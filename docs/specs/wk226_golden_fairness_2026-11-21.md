@@ -1,0 +1,298 @@
+# WK-226 (CD8-07): golden tank placement fairness. Spec + pre-registration
+
+- Author: game-designer, 2026-11-21. Status: **PRE-REGISTERED, nothing built.** Next: gameplay-programmer build (§6), then a headless A/B
+  (headless #3, after WK-206), then a WK-93 recording, then a DECISIONS entry.
+- Sources: BACKLOG WK-226; `docs/audit/2026-11-21_cd8_playthrough.md` CD8-07; WK-189 / 189c (`tools/out/wk/WK-189_data/PREREG_189c.json`,
+  `result189c.txt`, `an189c.py`); DECISIONS 2026-11-20 (WK-189 re-ruling, 189c B2 re-rule, WK-191 ship); WK-188 GOLD SURGE
+  (`docs/audit/2026-11-16_wk169c_goldsurge.md`); `src/systems/ShowdownDirector.gd` `fair_point()` / `wk189_synth_point()`.
+- **Provenance caveat:** this session had no shell. I could not run git, Python or `an189c.py`. Every number here is hand-tabulated from the
+  drop records (`d_a`, `d_b`, `fair`, `collected_by`) pulled out of `round_stats` with ripgrep. Build step 0 (§6) re-computes them with a
+  script. If any cell is off by more than one drop, the bars are re-derived with the same formulas **before** the batch runs, and nothing
+  else changes.
+
+---
+
+## 1. Player fantasy
+
+"The gold drops **between** us. Whoever flies better gets it."
+
+- The showdown's payoff is a mid-air scramble. Both goats see the 1.0 s ding-and-sparkle, both launch, and they collide over the bubble.
+- The failure the CD felt is "it spawned on top of him." The near goat hovers on the telegraph and grabs at +0.03 s, and the far goat
+  never had a race.
+- That near-goat hover is also camping (Pillar 2): the placement pays one goat to sit still.
+- Fair placement turns the drop back into a flying contest (Pillars 1 and 3).
+- Readability (Pillar 5) is unchanged. The telegraph sparkle and ground glow (WK-169c) still say where, whether the point is authored or
+  synthetic.
+
+## 2. Diagnosis
+
+### 2.1 The spawner choice rule today (HEAD, `fair_point()`)
+
+1. **Candidates:** the authored `powerup_spawner` points inside the camera view inset by `showdown_drop_view_inset` (120 screen px). If
+   none are in view, all of them are candidates.
+2. **Pick:** the candidate minimising **max(d_a, d_b)** (minimax). Ties within 0.5 px go to the one nearest the camera centre.
+3. **WK-189c fair point (`showdown_drop_fairpoint` = true):** only if the nearest spawner (any spawner, not just in-view ones) is more than
+   `showdown_drop_far_px` (900) from the fighters' midpoint. Then a synthetic point over a bounce deck near the midpoint
+   (`wk189_synth_point`), **also minimax**, replaces the spawner if its max is smaller (`fair: synth`). Otherwise the spawner stays
+   (`fair: fallback`).
+4. **Nothing in this chain ever looks at |d_a - d_b|.** Minimax keeps the farther goat's trip short. It does not make the two trips equal.
+
+Why that produces lopsided drops:
+
+- **Few spawners.** All 98 levels have 2 or 3 spawners (289 total), typically 1,200-2,300 px apart (The Cliff x = 700 / 2960 / 4840;
+  Pinball Pit 450 / 2030 / 3830).
+- **The bound.** For a point at distance r from the midpoint, |d_a - d_b| <= min(separation, 2r).
+- **What that means for placement.** A gap of 300 px or less needs a spawner within about 150 px of the midpoint along the fighters' axis,
+  or one sitting near their perpendicular bisector. With 3 fixed points and two roaming goats, that is the exception.
+- **Why 189c misses these drops.** Its 900 px trigger tests *distance from the midpoint*, not balance. A spawner 719 px from the midpoint
+  can still produce a 1,438 px gap, and 189c stays silent.
+- **CD8 example.** The Pinball Pit drop (1750 / 324, `sp_mid_d` 718.7) has a 1,426 px gap, against a 1,437 px bound: the spawner sat almost
+  on the fighters' axis.
+
+### 2.2 The gap distribution per arena, all existing showdown data
+
+"Gap" means |d_a - d_b| at telegraph.
+
+"Decided" is defined in §3.1: the far goat is more than 0.375 s behind once the telegraph's free 1.0 s is used up.
+
+**Today's build** (189c ON arm, seeds 41-45, all-L3 forced 1v1, 15 runs: this *is* HEAD's rule):
+
+| Arena | drops | median gap | gap <= 300 | gap > 300 | gap > 600 | decided |
+|---|---|---|---|---|---|---|
+| The Cliff | 78 | 298.6 | 39 (50.0 %) | 39 (50.0 %) | 22 (28.2 %) | 25 (32.1 %) |
+| River Split | 84 | 149.0 | 57 (67.9 %) | 27 (32.1 %) | 14 (16.7 %) | 20 (23.8 %) |
+| High Pasture | 59 | 237.4 | 30 (50.8 %) | 29 (49.2 %) | 7 (11.9 %) | 7 (11.9 %) |
+| **Pooled** | **221** | **220.0** | **126 (57.0 %)** | **95 (43.0 %)** | **43 (19.5 %)** | **52 (23.5 %)** |
+
+**Today's build, split by pick kind** (pooled 221):
+
+| Kind | n | gap <= 300 | gap > 600 | decided | note |
+|---|---|---|---|---|---|
+| spawner | 157 | 79 (50.3 %) | 32 | 40 | half of authored picks are lopsided |
+| synth (189c) | 51 | 40 (78.4 %) | 6 | 6 | median gap ~9 px; 17 of 51 land at exactly 0 |
+| fallback (no valid synth) | 13 | 7 | 5 | 6 | synth valid rate on its trigger: 51 / 64 = 79.7 % |
+
+**The pure-spawner rule** (189c OFF arm, same seeds; the pre-189c behaviour):
+
+| Arena | drops | median gap | gap <= 300 | gap > 600 |
+|---|---|---|---|---|
+| The Cliff | 81 | 552.8 | 21 (25.9 %) | 39 (48.1 %) |
+| River Split | 82 | 318.7 | 39 (47.6 %) | 21 (25.6 %) |
+| High Pasture | 51 | 288.6 | 26 (51.0 %) | 7 (13.7 %) |
+| Pooled | 214 | 413.4 | 86 (40.2 %) | 67 (31.3 %) |
+
+**Couch playthroughs** (HumanSim seats + bots, 3-4 goats, mixed circuits):
+
+| Data | drops | gaps (px) | median | gap > 300 | decided |
+|---|---|---|---|---|---|
+| CD6 m1 / m2 / m4 (pre-189) | 8 | 218, 109, 119, 142, 251, 43, 214, 106 | 130 | 0 | 0 |
+| CD7 m1 / m2 (pre-189c) | 6 | 85, 121, 152, 278, 478, 884 | 215 | 2 | 1 |
+| **CD8 m1 (189c build)** | 6 | 26, 718, 1426, 675, 50, 1124 | **696** | 4 | 2 |
+| Pooled CD6-8 | 20 | | 183 | 6 (30 %) | 3 (15 %) |
+
+The forced-SD fixture (`wk191h_189c_*`, 6 unique drops: 154, 822, 83, 127, 711, 1570) has 3 / 6 decided. It is listed for completeness and
+not pooled.
+
+**Read:**
+
+1. 189c already halved the median gap on the rig (413 -> 220). **The producer's primary bar "median gap < 300" is already met at OFF, on
+   the rig (220) and on the pooled couch data (183).** Only CD8 on its own (n = 6) misses it. As a bar it is vacuous: it cannot tell a fix
+   from no fix.
+2. The real problem is the **tail**:
+   - 43 % of today's drops are more than 300 px lopsided, and 23.5 % are decided before anyone flies.
+   - Almost all of it (40 of 52 decided drops) comes from **authored-spawner picks the 900 px trigger never examined**. This is exactly
+     CD8's "every pick `spawner`".
+3. The tail is arena-shaped. The Cliff decides 32 % of its drops and High Pasture 12 %.
+4. **Bots under-express the near goat's edge.** On the rig the nearer goat collects only 53 of 90 decisive grabs (59 %; 15 grabs were
+   exact ties), because the bot seek is a per-decision roll. In CD8's HumanSim seats it was 3 / 3, with 2 grabs at +0.03 s. A bot A/B can
+   prove the *geometry* moved. The *felt* outcome is judged at CD9.
+
+## 3. Arms
+
+All arms keep the in-view candidate filter, the WK-169c claim, the telegraph and every bot rule unchanged.
+
+### 3.1 The race model used by the bars and the tuning
+
+- **Speed and telegraph.** Flight speed v = `normal_boost_max_speed` = 800 px/s. Telegraph T = `showdown_drop_telegraph` = 1.0 s.
+- **The free radius.** Both goats see the telegraph at once, so anything a goat reaches within T is free: the bubble isn't live yet.
+  That is 800 px of flight.
+- **Race margin:** margin = max(T, d_far / v) - max(T, d_near / v).
+- **"Decided" drop:** margin > 0.375 s (300 px of flight). Equivalently, **d_far > max(d_near, 800) + 300**.
+- **Why 0.375 s.** It is more than a third of the telegraph and longer than a human reaction (about 0.25 s). Past it, the near goat is
+  parked on the bubble before the far goat can contest.
+- **Checks against CD8.** 994 / 320 is *not* decided (the far goat arrives 0.24 s after live), and that bubble was grabbed at +2.16 s, a
+  real race. 1750 / 324 and 1360 / 236 *are* decided.
+- **Limitation (known, not gated):** the model ignores vertical asymmetry (climbing costs thrust, falling is free) and the 1.12 x
+  BOOST_MAX profile.
+
+### Arm OFF: today (189c rule), byte for byte
+
+### Arm A (recommended): fairest spawner, gap-first fair point as fallback
+
+1. Compute today's minimax pick among the candidates. Call its max distance M.
+2. **Reach cap:** keep the candidates with max(d_a, d_b) <= M + `wk226_far_slack_px` (400). The farther goat never flies more than 0.5 s
+   further than under today's rule, so a "fair" spawner 2,000 px above both goats can never win.
+3. Among those, pick the **minimum |d_a - d_b|**. Ties within `wk226_tie_px` (25) go to the smaller max(d_a, d_b), then to the point
+   nearest the midpoint.
+4. **Fallback:** if that best gap is > `wk226_gap_max_px` (300), *or* the 189c trigger fires (nearest spawner > 900 px from the midpoint),
+   run the synthetic search with **gap-first scoring**:
+   - Same candidate columns, decks and clearance checks as `wk189_synth_point`.
+   - Keep the points with max <= (the synth's own minimax max) + 400, then take the minimum gap, with the same tie rule.
+   - Use the synthetic point only if its gap is smaller than the spawner's (never less fair). Otherwise keep the spawner (kind `fallback`).
+5. Telemetry kinds: `spawner`, `synth_far` (189c trigger), `synth_gap` (the new trigger), `fallback`.
+
+Gap-first scoring can only lower a synth drop's gap: it searches the same candidate set with a better objective. So today's measured synth
+gaps are an **upper bound** for Arm A's synth.
+
+### Arm F: always the fair point (synth on every drop, spawner only when synth is invalid). Not run
+
+- **The arithmetic.** A drop can only be *decided* if its gap is > 300 (necessary condition). Arm A already sends every gap > 300 drop to
+  the synth. So Arm F has **identical best-case and expected values to Arm A on B1, B2 and B3**, and differs only inside the <= 300 band,
+  which no bar or race cares about.
+- **What it costs.** Authored spots would host only about 20 % of drops (the synth-invalid ones), against about 49 % under A and 77 % today.
+  Every drop would also pay for the physics query.
+- **Free to try.** F is Arm A with `wk226_gap_max_px = 0`, so it needs no build. Reopen if A fails B2 while passing B1.
+
+### Arm S: fairest spawner only (no new synth trigger). Not run
+
+- S is Arm A with `wk226_gap_max_px = 99999`, and Arm A includes S, so **S <= A on every bar**.
+- With 2-3 spawners, S cannot fix any drop where every spawner is lopsided. How often an alternative spawner beats the minimax pick can't
+  be computed from drop records (fighter positions live only in the recorder frames).
+- Build step 0 computes it offline from the frames. That is information only: it changes no bar.
+
+### Rejected outright
+
+- **Velocity-predicted midpoint.** It punishes juking, and it hides the rule from players.
+- **Alternating the drop toward the loser.** That is rubber-banding, and it contradicts "whoever flies better gets it."
+
+## 4. Pre-registered bars (OFF value, best-case ON value, expected ON value, all from existing data)
+
+These terms are used throughout the table:
+
+- **Rig:** the 189c rig unchanged. Headless RecordBoot `--fixed-fps 30`, BRAWL single arena, bots L3 x4, lives 1, `eliminate=2,3`
+  (forced 1v1), 300 s of COMBAT. Arenas: the_cliff, river_split, high_pasture.
+- **Arms:** `GB_WK226=0` vs `GB_WK226=1`. **Fresh seeds 61-65**, so 15 runs per arm (about 220 drops per arm expected; 189c gave 221).
+- **n rule:** at least 150 drops per arm pooled. Remedy, once only: add seeds 66 and 67 to both arms.
+- **Measurement:** every bar is computed at telegraph from the drop record's `d_a` / `d_b`, over **all drops** (live or KO-cut alike:
+  placement is geometry).
+- **Inputs to the expected values:** synth valid rate 0.797 (51 / 64), and the shares of valid synth drops with gap <= 300 (0.784) and not
+  decided (0.882), all from today's data.
+
+| ID | Bar (pass requires all) | OFF (today, n = 221) | Best-case ON | Expected ON | Reachable? |
+|---|---|---|---|---|---|
+| **B1a** (construction, paired) | In the ON arm, decided share of the actual picks <= **0.6 x** decided share of the counterfactual today-pick logged on the **same drops** | 23.5 % (52 / 221) | 0 % in theory. **2.7 %** (6 / 221) if the 13 fallback drops keep their spawner | 10.8 %, ratio **0.46**: 6 fallback + 6 synth (minimax) + 40 x (1 - 0.797 x 0.882) = 11.9 spawner residual, so 23.9 / 221 | yes, margin 0.14 on the ratio |
+| **B1b** (in play, unpaired) | ON-arm decided share <= **0.6 x** OFF-arm decided share **and** one-sided two-proportion p < 0.05 | 23.5 % | 2.7 % | 10.8 % (z about 3.5 at n = 220 / arm) | yes |
+| **B2** (the producer's 300 px, as a share) | ON share of drops with gap > 300 <= **0.7 x** OFF share | 43.0 % (95 / 221) | 2.7 % (6 / 221) holding the fallbacks. **7.7 %** (17 / 221) also holding today's 11 minimax-synth misses | 20.9 %, ratio **0.49**: 6 + 11 + 78 x (1 - 0.797 x 0.784) = 29.3, so 46.3 / 221 | yes |
+| **B3** (no arena worse) | Per arena, ON decided share <= OFF + 5 pp | Cliff 32.1 / River 23.8 / Pasture 11.9 % | 7.7 / 7.1 / 0 % (fallback + synth floors) | 14.9 / 12.1 / <= 11.9 % | yes (High Pasture's 2 / 2 189c fallbacks hint that synth may rarely validate there, so expect a small or no change, never worse by construction) |
+
+Why this replaces the producer's "median gap < 300 px" as primary:
+
+- At OFF it is **already 220 px**. Best case ON is about 0 and expected about 100 px. A bar that passes with no change tests nothing (the
+  mirror image of the WK-189 / 189c-B2 / 201b unreachable bars).
+- It stays as a reported line, below.
+
+**Reported, not gated** (each with a prediction):
+
+| ID | Metric | OFF | Predicted ON | Why not gated |
+|---|---|---|---|---|
+| R1 | **Holder-wins** (last collector wins the stage, GOLD SURGE definition) | about 90 % (WK-188 A1 56 / 62 = 90.3 %; CD8 3 / 3; CD6 5 / 5) | about 90 % (+/- 8) | **Unreachable by placement** (arithmetic below) |
+| R2 | Median gap | 220 px | about 100 px | vacuous (OFF passes < 300) |
+| R3 | Placement-handed grabs: collected drops whose collector was the near goat by > 300 px | 21.9 % (23 / 105) | about 11 % (floor 7.6 %, 8 / 105) | follows B2; bot seek under-expresses it (§2.2 read 4) |
+| R4 | Authored-spot share (spawner + fallback picks) | 76.9 % (170 / 221) | about 49 % | design cost, judged by eye at the WK-93 recording |
+| R5 | Per-kind counts (`spawner` / `synth_far` / `synth_gap` / `fallback`) and the synth valid rate on the `synth_gap` trigger | 157 / 51 / 0 / 13 | about 79 / 51 / 61 / 30 | sanity |
+| R6 | The report-only lane, CD8 arenas (pinball_pit, first_hammer, seeds 61-63, both arms): drops, median gap, gap > 300, decided | no existing rig data (CD8: 6 drops, gap > 300 4 / 6, decided 2 / 6) | ON well below OFF on both | no pre-existing OFF to pre-register against |
+
+**Holder-wins arithmetic (why R1 is not a bar):**
+
+- Write H = Σ over the two goats of P(goat holds) x P(win | holds).
+- Placement acts **before** the grab, so it moves P(holds) between the goats. P(win | holds) is a property of the tank: 6 s of unlimited
+  boost with full fuel.
+- WK-188 measured that factor directly:
+  - GOLD SURGE gave the race loser the first strike 44 % of the time instead of 18 % (a far bigger intervention on the holder than any
+    placement).
+  - Yet H moved +0.2 pp (90.3 -> 90.5), because the second tank decides the duel instead.
+- So best-case ON H is about 90 %, and "< 80 %" needs a 10 pp drop that no placement channel can supply.
+- Power check: detecting 90 % -> 80 % at alpha 0.05 and power 0.8 needs about 154 pickup-showdowns per arm; this rig yields about 80.
+- The lever for H stays where WK-188 left it: the `showdown_drop_dur` 6 -> 4 ladder, judged by the CD.
+
+## 5. Guardrails (gated; relative bars are measured in the same batch)
+
+| ID | Guardrail | Today | Bar |
+|---|---|---|---|
+| G1 | `SCRIPT ERROR` lines in any run log | 0 | = 0 |
+| G2 | Self-KO: uncredited share of 1v1 deaths after SHOWDOWN entry (189c's G2) | 0.205 (42 / 205, 189c ON) | ON <= OFF + 0.10 (watch: WK-206 self-KO creep; report the delta) |
+| G3 | Collected share of all drops | 0.475 (105 / 221) | ON >= OFF - 0.05 (a fairer drop must not become an uncollectable one; the reach cap bounds this) |
+| G4 | Showdown length: P(two-alive tail `tail.t2_s` > 15 s) | measured in-batch | ON <= OFF + 5 pp; medians reported |
+| G5 | No 189c regression: median far distance on the 189c target subset (nearest spawner > 900 px from the midpoint) | 661.8 px (189c ON) | ON <= 900 px (189c's B1) |
+
+**Rendered check (accept, after the batch):** a WK-93 recording on The Cliff with 3 drops where the ON pick differs from the
+counterfactual pick (kind `synth_gap` or a changed spawner). Stills at `t_tel` and `t_live`, looked at. Pass:
+
+- the bubble sits between the goats, over a deck, not touching geometry or a hazard;
+- both goats are in frame;
+- the telegraph reads.
+
+**Fail rule:** miss any of B1a, B1b, B2, B3, G1-G5 (or the rendered check) and the result is FAIL:
+
+- `wk226_fair_gap` stays false;
+- the patch goes to `docs/wip/`;
+- BACKLOG gets [~];
+- a DECISIONS entry records it;
+- docs-only commit.
+
+**Pass:** flip the default to true, add the DECISIONS entry, and CD9 judges it in a couch match (R1 / R3 read by eye).
+
+## 6. Build (size S)
+
+- **Step 0 (offline, no Godot, before any code; information, not a gate):** fork `an189c.py` as `an226.py`.
+  - (a) Re-compute every number in §2.2 and §4 from the recordings. Re-derive the bars if any cell is off by more than one drop (§ header).
+  - (b) Using the fighter positions in the 189c ON frames plus the level JSON spawners, compute Arm S's counterfactual decided share. Use
+    all spawners, since the in-view filter needs the camera; that makes it an upper bound on S's help.
+- **Step 1 (`Tuning.gd`, lane G):**
+  - `wk226_fair_gap: bool = false`;
+  - `wk226_gap_max_px = 300.0`: 0.375 s at 800 px/s, under half the 1.0 s telegraph; equals the race model's decided margin, so a drop it
+    leaves alone can never be decided;
+  - `wk226_far_slack_px = 400.0`: 0.5 s of boost; the farther goat's worst extra trip versus today;
+  - `wk226_tie_px = 25.0`: 0.03 s of flight, noise;
+  - an env hook `GB_WK226` ("0" / "1"), next to `GB_WK189`.
+- **Step 2 (`ShowdownDirector.fair_point`):**
+  - the Arm A chain from §3;
+  - a scoring flag on `wk189_synth_point` (minimax as today vs gap-first under the slack cap);
+  - an early-out for the edge cases in §7. About 60-80 lines.
+- **Step 3 (telemetry, ON arm only):** per drop, write
+  - `wk226: {kind, gap, pa:[x,y], pb:[x,y], sp_best_gap, old:{pos, d_a, d_b, fair}}`;
+  - `old` = what the switch-OFF rule picks from the same positions (call the 189c path once). This makes B1a a paired test.
+- **Step 4:** fork `run189c.sh` as `run226.sh` (main lane plus the report-only lane), and write `PREREG_226.json` from §4-§5 before any
+  batch data.
+- **Gates:**
+  - the parse gate;
+  - a 1-run smoke per arm with 0 errors and the `wk226` record present only in ON;
+  - the batch: about 22 min per arm on the main lane plus about 10 min for the report-only lane, never more than 2 Godot processes.
+- No art, no UI, no bot change.
+
+## 7. Edge cases (programmer: implement exactly)
+
+1. **Goats overlapping or brawling** (separation <= 300). Every point's gap is <= separation, so it is <= 300 and the gap trigger never
+   fires. Arm A keeps today's minimax pick: no change, and no bubble spawned onto a brawl by the new path.
+2. **A fighter dead or respawning at telegraph** (LIVES > 1, SD revive lock). Use today's rule unchanged and log kind `dead`. The drop
+   already waits up to `showdown_drop_live_wait`.
+3. **Radial-gravity arenas** (`wk189_synth_point` returns INF). Arm A runs as fairest spawner plus the reach cap, kind `fallback`.
+4. **No spawner in view.** All spawners are candidates (today), and the reach cap and gap pick still apply.
+5. **A spawner on the bisector but far from both goats.** The reach cap (M + 400) excludes it. This is the guard against "fair but
+   unreachable", backed by G3.
+6. **SD showdown drops** (`phase: sd`). Same rule, and they count in every bar.
+7. **The WK-169c claim.** Claim whichever point is chosen, as today. A synthetic point is claimed like a spawner.
+8. **Successive drops.** The rule stays stateless: no alternation, no memory of who got the last one (see §3, rejected).
+9. **Bots.** No change. With gaps under 300 both L3 bots pass the 1.25 seek ratio more often, so expect more contested grabs (watch G2).
+
+## 8. Predictions, in one place
+
+- **Arm A:** decided 23.5 % -> about 11 % (ratio 0.46); gap > 300 43 % -> about 21 %; median gap 220 -> about 100 px.
+- **Collected share:** unchanged or up.
+- **Self-KO:** within +0.05.
+- **Holder-wins:** about 90 % in both arms.
+- **Authored-spot share:** 77 % -> about 49 %.
+- **If B1a fails:**
+  - the synth's valid rate on gap-triggered drops is far below 0.80 (check R5);
+  - next step is to widen `showdown_drop_fair_search_r` with its own pre-registration;
+  - do not loosen the bar.
