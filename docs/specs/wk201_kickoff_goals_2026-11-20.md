@@ -916,8 +916,8 @@ OFF values are the 201b B0 / B0r blocks, the closest measured stand-in for this 
 |---|---|---|---|---|---|
 | **P1** | **Free gate goals F** (§2: a goal within 1.0 s of the lift with no accepted touch in [lift − ½ tick, ball_t]) | pooled `hum`; pooled `bot`; each `hum` block | `hum` **6.0 % (19/318) / 4.2 % (13/306)**; `bot` 2.3 % (11/474) / 3.7 % (18/487). Blocks: BOX `hum` 8.6 / 6.0, CENTER `hum` 5.9 / 4.3, BOWL `hum` 2.2 / 2.1 | **≈ 0.1 %.** A touch lift is a touch in F's window, so only safety lifts can make F. Evidence: 0 F in about 476 B2 touch lifts. Upper bound: B2's unconditioned fallback made 14 F in 358 lifts (3.9 % per lift). Safety lifts on ≤ 10.5 % (`bot`) of kickoffs × 3.9 % gives ≤ 0.41 % of goals, before the ≥ 600 px condition cuts it further | pooled ≤ **0.5 %** per seat type, **AND** ≤ 1 F goal per `hum` block, **AND** every F goal has `lift` = `safety` (a touch-lift F is a bug, not a result) |
 | **P2a** | **Lift delay p50** (whistle → lift), ALL kickoffs | pooled `hum` / pooled `bot` | **0 s by construction** (timed). Counterfactual (B0 first touch ≥ T, capped at 0.75): `hum` CENTER 0.58 / 0.38, BOWL 0.46 / 0.34, BOX 0.28 / 0.19; `bot` 0.47-0.75 (4 of 6 courts sit at the cap); 201a HEAD, all 1045 kickoffs: 0.70 | **= the uncapped counterfactual** (B2's lift matched B0's cf block by block, §8.3 item 1). `hum` ≈ 0.2-0.6 s. `bot` ≈ 0.93 s pooled (constant-hazard extrapolation from the pooled 0.57 survival past 0.75 s) | `hum` ≤ **0.6 s**; `bot` ≤ **1.2 s** |
-| **P2b** | **Lift delay p90**, ALL kickoffs | each `hum` block; pooled `bot` | 0 s (timed). cf survival past 0.75 s: `hum` 13-40 % per block, `bot` 31-65 % | Constant-hazard extrapolation. It is pessimistic, because goats converge on an untouched ball so the hazard rises. `hum` 0.9-1.9 s (CENTER B0 is the worst: 40.4 % past 0.75 → 1.90 s); `bot` pooled ≈ 3.1 s. Phase 0 replaces these | `hum` ≤ **2.5 s** on every block; `bot` pooled ≤ **3.5 s**; **AND** HT p90 ≤ this batch's A0 cf p90 + 0.3 s (same seeds: the rule must not slow touches) |
-| **P2c** | **Long waits:** share of kickoffs with lift delay > 3.0 s | each `hum` block; pooled `bot` | 0 (timed). cf: Phase 0 | Constant hazard: `hum` ≤ 2.7 % (CENTER); `bot` ≈ 10.5 % pooled (worst block about 18 %) | `hum` ≤ **5 %** per block; `bot` ≤ **15 %** pooled; the longest lift delay of any kickoff ≤ **8.0 s** |
+| **P2b** | **Lift delay p90**, ALL kickoffs | each `hum` block; pooled `bot` | 0 s (timed). cf survival past 0.75 s: `hum` 13-40 % per block, `bot` 31-65 %. **Phase 0 (§9.13), uncapped cf p90:** `hum` CENTER 1.59, BOWL 1.56, BOX 0.86 s; `bot` pooled 3.33 s (8 courts) / 3.20 s (the 6 batch courts) | Constant-hazard extrapolation. It is pessimistic, because goats converge on an untouched ball so the hazard rises. `hum` 0.9-1.9 s (CENTER B0 is the worst: 40.4 % past 0.75 → 1.90 s); `bot` pooled ≈ 3.1 s. Phase 0 replaces these | `hum` ≤ **2.5 s** on every block; `bot` pooled ≤ **3.5 s**; **AND** HT p90 ≤ this batch's A0 cf p90 + 0.3 s (same seeds: the rule must not slow touches) |
+| **P2c** | **Long waits:** share of kickoffs with lift delay > 3.0 s | each `hum` block; pooled `bot` | 0 (timed). **cf (Phase 0, §9.13):** `hum` CENTER 0.5 %, BOWL 1.0 %, BOX 0.0 %; `bot` pooled 11.6 % (8 courts) / 11.1 % (6); longest first-touch wait 3.94 s `hum`, **33.75 s** `bot` | Constant hazard: `hum` ≤ 2.7 % (CENTER); `bot` ≈ 10.5 % pooled (worst block about 18 %) | `hum` ≤ **5 %** per block; `bot` ≤ **15 %** pooled; the longest lift delay of any kickoff ≤ **8.0 s** |
 | **P3** | **Gate excess E** around the lift (touch lifts must not create a new spike) | pooled `hum` / pooled `bot` (bins summed over blocks) | `hum` blocks 0.56-1.04 / 0.62-1.11; `bot` 0.54-1.24 / 0.37-1.27 | **≈ 1.0.** Proxy: B2, whose touch lifts are the same event. Pooled `hum` ≈ 1.0 (G1 41/289 = 14.2 % against h_ref 12.0-16.7 %); pooled `bot` ≈ 1.07; the worst B2 block was 1.31 | pooled ≤ **1.3** with one-sided Poisson p ≥ 0.05 |
 
 **Guardrails.** They are binding when pooled per seat type, and reported per block. A per-block fail counts only if |HT − A0| >
@@ -1074,6 +1074,104 @@ OFF values are the 201b B0 / B0r blocks, the closest measured stand-in for this 
 | Dropshot, Trials nets | No gates (gated on `_sport == "soccer"`, as today) |
 
 ### 9.13 DECISIONS draft (fill in after 9.8 / 9.10; Phase 0 table goes here first)
+
+#### 9.13.0 Phase 0 results (9.6; 2026-11-21; no Godot, files read only)
+- **Script:** `wk201c_phase0.py` (+ `longwaits.py` for item 1 below), run as `python -I wk201c_phase0.py tools/out/wk`. It lives in the
+  session scratchpad (`scratchpad/WK-201c/`), not yet in `tools/out/wk/wk201c/harness/`, because that folder is created by the 9.8
+  harness copy. Copy it in then.
+- **Inputs (as 0.1 names them):** every stage of `wk201a/raw/*.json` (59 runs: 8 courts, plus the `rep` blocks) and of
+  `wk201b/raw/{b0,b0r}*.json` (84 runs). `b2*.json` is used only for 0.3.
+- **Method:**
+  - d = (first stage touch with ball clock ≥ 3.5 − 0.0001) − 3.5.
+  - Censored: a goal with no touch after T at `ball_t` − 3.5; a `partial` stage at `rc_close` − 3.5. Stages that ended before T are
+    not at risk and are left out.
+  - Kaplan-Meier. p50 / p90 = the first event time where S ≤ 0.5 / 0.1. P(d > 3.0) = S(3.0). Max = the longest observed first-touch
+    delay.
+  - Censoring is 6 % of kickoffs (`hum` 60 / 933, `bot` 89 / 1764), almost all untouched goals within about 2 s of T.
+- **Cross-check:** the uncapped B0 `hum` medians (CENTER 0.56, BOWL 0.42, BOX 0.27 s) sit just under `summary.txt`'s capped cf
+  (0.58 / 0.46 / 0.28). The cap counted untouched goals as 0.75; here they are censored. Consistent.
+
+**0.1 / 0.2: uncapped first-touch delay after the whistle, ALL kickoffs** (rows pool 201a + B0 + B0r per court; the last column is
+the p90 spread over those three sources, i.e. the seed noise)
+
+| Seats | Court | Kickoffs (censored) | p50 (s) | p90 (s) | P(d > 3.0 s) | Max (s) | p90: 201a / B0 / B0r |
+|---|---|---|---|---|---|---|---|
+| `hum` | CENTER | 276 (24) | 0.48 | 1.59 | 0.5 % | 3.94 | 1.80 / 1.92 / 1.33 |
+| `hum` | BOWL | 285 (15) | 0.38 | 1.56 | 1.0 % | 3.09 | 1.56 / 1.59 / 1.41 |
+| `hum` | BOX | 372 (21) | 0.25 | 0.86 | 0.0 % | 2.12 | 0.88 / 0.92 / 0.78 |
+| **`hum`** | **pooled** | 933 (60) | **0.33** | **1.29** | **0.5 %** | 3.94 | 1.27 / 1.46 / 1.12 |
+| `bot` | CENTER | 291 (11) | 1.00 | 3.70 | 14.7 % | 15.53 | 3.64 / 4.23 / 2.93 |
+| `bot` | BOWL | 245 (14) | 1.01 | 5.46 | 16.0 % | **33.75** | 3.98 / 6.15 / 3.44 |
+| `bot` | BOX | 400 (22) | 0.56 | 2.10 | 3.9 % | 5.05 | 2.31 / 2.39 / 1.90 |
+| `bot` | HAMMER YARD | 210 (11) | 1.19 | 3.67 | 12.8 % | 9.72 | 2.90 / 3.28 / 4.36 |
+| `bot` | MINEFIELD | 253 (13) | 0.98 | 3.13 | 11.0 % | 9.93 | 4.22 / 3.13 / 2.94 |
+| `bot` | THE SCRAPHEAP | 223 (13) | 1.13 | 3.16 | 12.1 % | 6.00 | 2.72 / 3.15 / 3.63 |
+| `bot` | LONG HAUL (201a only) | 72 (3) | 1.22 | 4.14 | 21.7 % | 7.31 | |
+| `bot` | THE CRUSHER (201a only) | 70 (2) | 0.71 | 3.47 | 12.2 % | 8.11 | |
+| **`bot`** | **pooled, all 0.1 inputs (8 courts)** | 1764 (89) | **0.90** | **3.33** | **11.6 %** | 33.75 | |
+| `bot` | pooled, the 6 batch courts | 1622 (84) | 0.89 | 3.20 (3.197) | 11.1 % | 33.75 | 2.87 / 3.57 / 3.08 |
+
+- The 9.7 paper estimates held: `hum` P(d > 3) ≤ 2.7 % (measured 0-1.0 %); `bot` ≈ 10.5 % (11.1-11.6 %); `bot` p90 ≈ 3.1 s (3.20-3.33).
+
+**0.3: HTF free-goal ceiling** (B2's 14 F goals; all were fallback lifts at ball clock 4.250-4.258; distance from each mouth plane is
+measured along the mouth normal at the lift)
+- Ball ≥ 600 px from both mouths: **2 of 14.**
+  - `bot` CENTER seed 45: 674 / 1546 px; scored 0.43 s after the lift.
+  - `hum` BOWL seed 44: 634 / 1586 px; scored 0.46 s after the lift.
+- The other 12 were 114-583 px from a mouth, so HTF would not have lifted on them.
+- **Ceiling: `bot` 1 / 514 = 0.19 %, `hum` 1 / 289 = 0.35 %** (pooled 2 / 803 = 0.25 %).
+- Sensitivity: a third F goal (`hum` BOX seed 44) was at **597 px**, 3 px inside the doorstep. Counted, `hum` would be 2 / 289 = 0.69 %,
+  still ≤ 0.7 %.
+
+**0.4: switch rule, applied as written**
+- **Rule 1, `hum`: pass.** p90 is 0.86-1.59 s per court (≤ 2.2), and every source block passes too (worst 1.92 s, B0 CENTER).
+  P(d > 3) is 0-1.0 % per court (≤ 5 %; worst source block 4.4 %, B0r BOWL).
+- **Rule 1, `bot`: FAIL.**
+  - 0.1's inputs are every 201a stage plus B0 and B0r. Pooled `bot` p90 = **3.33 s > 3.2 s**. P(d > 3) 11.6 % ≤ 15 % passes.
+  - Restricted to the 6 courts the batch runs, p90 = 3.197 s: a pass by 3 ms. Picking that subset only after seeing that it flips the
+    result would be post-hoc, so the rule is applied to the inputs it names.
+  - Either way the margin is inside the seed noise. The same 6 courts give 2.87 s on 201a's seeds, 3.08 on B0r's and 3.57 on B0's.
+- **Rule 2: pass.** The HTF ceiling is 0.19 % `bot` and 0.35 % `hum`, both ≤ 0.7 %.
+
+> **PHASE 0 RESULT: the 9.8 arm is HTF (`sports_gate_open_mode` 3, `GB_WK201C=htf`), not HT.** HT's pooled `bot` first-touch p90
+> (3.33 s) misses the 3.2 s switch line. HTF's free-goal ceiling (0.19 % `bot`, 0.35 % `hum`) is under 0.7 %. If the designer rules
+> that "pooled" meant the 6 batch courts, the arm is HT (by 3 ms). That ruling has to be made before the batch runs, not after it.
+
+**Bars checked against OFF and the best case (lesson WK-189). Nothing below changes a bar. Re-rules are proposals for the designer.**
+1. **P2c "longest lift delay ≤ 8.0 s" can't be met by touches alone. It rides entirely on the non-touch lift.**
+   - 12 of 1,622 `bot` kickoffs on the batch courts (0.74 %) waited > 8 s for a first touch: 33.75, 15.58, 15.53, 13.97, 12.04, 11.57,
+     9.93 (×2), 9.72, 9.17, 8.17 and 8.07 s. At about 400 `bot` kickoffs per arm that is ≈ 3 expected, P(none) ≈ 5 %.
+   - 10 of the 12 had the ball ≥ 600 px from both mouths both at T and at the eventual touch. In many of them the ball barely moved:
+     it lay dead on the floor under the serve point (x = 1400.0 at T and at the touch) or sat still near the top of the court, and no L3
+     bot fetched it for 6-34 s. The other 2 were inside a doorstep at T and clear of it by the touch.
+   - HT's safety lift (+3.0 s) or HTF's fallback (+0.75 s) ends those, so the best case is ≤ 8 s and the bar stays. `hum` max 3.94 s:
+     no issue.
+   - Flag for QA: if P2c's 8 s fails, check whether the ball was parked inside a doorstep. That is a bot dead-ball pathology (the
+     6-34 s untouched balls above), a WK-164 / bot item, not the rule. File the dead-ball pattern as a bot item either way.
+2. **P1 is unreachable for an HTF arm in one clause, and thin in another.**
+   - "Every F goal has `lift` = `safety`": an HTF lift onto an untouched far ball logs `fallback`. 0.3 predicts about 1-2 such F goals
+     per arm, so the clause fails by construction. **Proposed re-rule:** for an HTF arm read it as `lift` ∈ {`safety`, `fallback`}.
+     A touch-lift F is still a bug (9.9 rule 3).
+   - "Pooled ≤ 0.5 %": the HTF best case is `bot` 0.19 %, `hum` 0.35 % (0.69 % if the 597 px ball counts). It is reachable, but thin
+     on `hum`: at about 420 `hum` goals per arm it allows ≤ 2 F. 9.9 rule 2 already gives HTF a P1 of "Phase 0.3 ceiling + 0.3 pts",
+     which is `bot` 0.49 %, `hum` 0.65 %, but rule 2 is written for an HTF run after HT has failed. **Proposed:** the designer states
+     which P1 line this Phase-0-swapped HTF arm uses. Recommendation: 9.9 rule 2's, since it is the pre-stated HTF bar and is computed
+     from this table.
+   - The 0.3 ceiling is not a strict upper bound. B2 only lifted at exactly +0.75 s; HTF also lifts on the first later tick the ball
+     clears 600 px, and B2's data has no such lifts.
+3. **P2b `bot` pooled p90 ≤ 3.5 s:** OFF cf is 3.20-3.33 s, and B0's seeds alone give 3.57 s. Under HT it is reachable only because
+   the safety lift pulls the > 3 s tail down to about 3.0 s. Under HTF the +0.75 s far-ball lift trims it much further. Reachable; no
+   re-rule.
+4. **P2c "> 3.0 s" definition (matters mainly under HT):** a safety lift fires on the first tick at or after T + 3.0, so it logs as
+   3.000-3.008 s and would count as a long wait. `bot` P(d > 3) is 11.1-11.6 %, under 15 % even if every one counts, so it decides
+   nothing here. **Proposed clarification:** "> 3.0 s" means > 3.0 s + 1 tick (1/120 s).
+5. **P2a** (`hum` ≤ 0.6 s, `bot` ≤ 1.2 s): cf p50 is `hum` 0.33 s pooled (worst court 0.48, worst source block 0.56) and `bot`
+   0.89-0.90 s. Reachable.
+6. **P2c rates** (`hum` ≤ 5 % per block, `bot` ≤ 15 % pooled): cf is 0-1.0 % per `hum` court (worst source block 4.4 %) and `bot`
+   11.1-11.6 % (B0's seeds 14.1 %). Reachable; thin for `bot` under HT, wide under HTF.
+- **Caveat on all of 0.1:** in the timed builds an untouched ball could score after T, and those stages are censored. Under HT / HTF
+  that ball clonks and stays in play, so the real untouched tail may be a little heavier than Kaplan-Meier assumes. The censoring is
+  not independent of "nobody is near the ball".
 
 > **2026-11-xx** WK-201c HIT TO OPEN [SHIPPED | NOT SHIPPED] (spec `docs/specs/wk201_kickoff_goals_2026-11-20.md` §9).
 > - Rule: Rocketball kickoff gates whistle at 3.5 s and hand the key to the ball (gold halo). The bars lift on the first goat hit at or
