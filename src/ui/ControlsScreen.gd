@@ -25,7 +25,10 @@ const HEAD_IDLE := Color(0.231373, 0.141176, 0.105882, 0.07)   # the ToyRow well
 ## the four move_* actions). `{btn}` in a description = the looking device's button for that action. Copy only.
 const MOVES := [
 	{"action": "move", "verb": "MOVE", "desc": "STEER YOUR FLIGHT, AIM YOUR SUPER"},
-	{"action": "boost", "verb": "FLY", "desc": "HOLD {btn} TO FLY  ·  EVERY BOUNCE REFUELS"},
+	# WK-228: was "EVERY BOUNCE REFUELS" (false since WK-175 WR: a Brawl wall pays once per re-arm). Floors always pay under
+	# OFF / WR / WS, so the generic "BOUNCES REFUEL" holds in every mode and stays true if WK-175e scopes WR into sports.
+	# The super minimum lives in the tips chip (ControlsScreen.tscn): it does not fit this 648 px cell at >= 28 px.
+	{"action": "boost", "verb": "FLY", "desc": "HOLD {btn} TO FLY  ·  BOUNCES REFUEL"},
 	{"action": "super", "verb": "SUPER-SMASH", "desc": "HOLD {btn} TO AIM, RELEASE TO FIRE"},
 	{"action": "use_powerup", "verb": "POWERUP", "desc": "USE THE POWERUP YOU CARRY"},
 	{"action": "taunt", "verb": "TAUNT", "desc": "BAAA!"},
