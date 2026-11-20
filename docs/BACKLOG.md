@@ -94,7 +94,7 @@ CD7-10, WK-214's tag dimming, CD8-11), WK-201c (second human-driven match with ~
 | 1 | **WK-225** (CD8-04) a seated couch backs out of a lobby with seats kept (hold-B for seated devices; keeps WK-82's L8 guard) | P2/S | L | ui-ux-designer (call) -> gameplay-programmer | ui-ux call now |
 | 2 | **WK-222** (CD8-01) THE ASCENT: make the lethal lid visible, or keep humans from dying to it at GO | P2/S | Lv | level-designer + art-director | now (design/art outside the cap) |
 | 3 | **WK-226** (CD8-07) golden tank: pick the fairest spawner, fall back to the 189c fair point | P2/S | G + headless #3 | game-designer (bar) -> gameplay-programmer | bar now; A/B after WK-206 |
-| 4 | **WK-223** (CD8-02) name tags: minimum dwell after any side change | P2/S | H | gameplay-programmer | now |
+| 4 | ~~**WK-223**~~ DONE 9fa301a, ruled SHIP (DECISIONS 2026-11-21) | P2/S | H | - | done |
 | 5 | **WK-175e** WR in sports: CD Q4 re-ask in Rocketball with the fuel arc, WK-184 ruled in the same pass, then flip | P2/S | F | creative-director -> game-designer -> gameplay-programmer | now |
 | 6 | **WK-210** (CD7-10 + CD8-11) Trials: goats are specks on tall courses; co-op goats bonk on vertical courses | P2/S | T | gameplay-programmer + game-designer | owner camera rules first |
 | 7 | **WK-201c** (+ CD8-05) Rocketball kickoff free goals: redesign, bars measured on HumanSim seats too | P2/S design | S + headless #4 | game-designer -> gameplay-programmer | design now (outside the cap) |
@@ -105,6 +105,7 @@ CD7-10, WK-214's tag dimming, CD8-11), WK-201c (second human-driven match with ~
 **On deck (11+, in order; lane in brackets):**
 1. WK-228 (CD8-10) CONTROLS copy no longer true after WR / WK-48 (P3/S) [U]
 2. WK-186 sports tags avoid fuel arcs (P3/S) [H, after WK-223; re-measure jitter after both]
+   - WK-223b lateral tag slot (dodge a passing goat without a side flip) (P3/M) [H] — ONLY if CD9 calls tags jumpy (DECISIONS 2026-11-21)
 3. WK-208 per-track music share on gameplay_3 (P3/S) [A] · WK-211 B on the title (P3/S) [A + ui-ux]
 4. WK-209 (unverified) confirming device not auto-joined (P3/S) [L, after WK-225; CD8: auto-join 5/5 on normal entries, exact path not re-run]
 5. WK-213 SCOREBOARD entry tick ~17 ms (P3/S) [perf]
@@ -115,7 +116,7 @@ CD7-10, WK-214's tag dimming, CD8-11), WK-201c (second human-driven match with ~
 10. WK-168, WK-177, WK-123b (unverified; may absorb WK-210's co-op bonk half), WK-129, WK-103, WK-57, WK-53c, WK-84, WK-102
 11. Parked on the owner: WK-152 stage-start zoom (OQ list).
 
-**Next cold playthrough: WK-CD9.** Trigger: WK-225, WK-222, WK-226 and WK-223 have landed, or ~6 deliverables, whichever comes first.
+**Next cold playthrough: WK-CD9.** Watch: name tags in motion (WK-223 shipped by ruling; "jumpy" -> pull WK-223b). Trigger: WK-225, WK-222, WK-226 and WK-223 have landed, or ~6 deliverables, whichever comes first.
 Scope is in its entry.
 
 ---
@@ -3526,7 +3527,7 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
   would only show when someone is already at the lid) and the HumanSim >= 20-start batch (headless slot held by lane B) -> WK-CD9 re-checks the
   opening; WK-206's batch should confirm THE ASCENT still lands credited top KOs with nobody spawning on the deck.
 
-### [~] WK-223 [P2][S] (CD8-02) Name tags flicker above and below their goat: minimum dwell after any side change (WK-220 follow-up) — attempted: 9fa301a ships the dwell (0 one-frame flips, flip-backs down 6-42 pts) but flip-backs < 20 % and switches <= pre-WK-220 baseline are NOT met; those bars conflict with keeping tags off goats (see the attempt note) - needs a producer ruling or a lateral slot
+### [x] WK-223 [P2][S] (CD8-02) Name tags flicker above and below their goat: minimum dwell after any side change (WK-220 follow-up) — 9fa301a, RULED SHIP (DECISIONS 2026-11-21; bars 3-4 conflicted with WK-220 cover; reopen via WK-223b if CD9 calls tags jumpy). Was attempted: 9fa301a ships the dwell (0 one-frame flips, flip-backs down 6-42 pts) but flip-backs < 20 % and switches <= pre-WK-220 baseline are NOT met; those bars conflict with keeping tags off goats (see the attempt note) - needs a producer ruling or a lateral slot
 - Area: HUD (tags) · Owner: gameplay-programmer · Source: WK-CD8 CD8-02 (WK-220 residual 3, judged jumpy in motion)
 - Evidence: `CD8_data/tagjit.py.txt` on the 4 CD8 recordings: side switches per tag-second Brawl P1 0.68, AimScrum 1.33, Dropshot
   0.75 / 0.84 / 0.98 / 0.86; 60-75 % of flips come within 1 s of the previous one (flip-backs). Single-frame flip-flops: BILLY CPU above f730,

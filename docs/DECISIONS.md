@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-223 RULED SHIP, CLOSED (producer): the 0.3 s side dwell + hit-stop timer cap + 1.05 s look-ahead return (9fa301a) stay
+  ON. Two of four pre-registered bars (flip-backs < 20 %, switches <= pre-WK-220 baseline) were unreachable together with WK-220's
+  "tags stay off goats": the pre-WK-220 baseline is low only because those tags sat ON goats (235 brawl cover frames), and every goat pass
+  costs either two side changes or cover frames. The bars that measure the CD8-02 complaint itself pass: 0 one-frame flips on all four
+  fixtures, flip-backs down on all four (51/48/68/63 -> 45/34/52/21 %), cover inside 2x WK-220 on its own seeds. Same lesson as WK-189 /
+  189c B2 / 201b: a bar inherited from an earlier state must be checked against the OFF value and the competing bar before data.
+  Reopen: CD9 judges the tags still jumpy in motion -> pull WK-223b (a lateral slot so a tag can dodge a passing goat without flipping).
 - **2026-11-21** WK-205 DROPSHOT IS AN "INVADE" GAME (docs/specs/wk205_dropshot_halves_2026-11-20.md): free movement; the net blocks the
   ball and straight-line flight, not players. No side rule. Evidence: CD7's "human" invaders were HumanSim ball-chasers; anything without K5
   (WK-108b bot net brake) crosses ~40 % (HumanSim DOME 29/45/51 %, bots K5-off BEACH 39.8 %), K5 bots ~1 %; K5 never changed pace (18.6 s/point
