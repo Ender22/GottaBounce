@@ -3233,7 +3233,7 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
   frame is mid-COMBAT (PUFF's tank drained, no intro card), so that HURT! was a real in-match hit on an idle seat.
   Evidence: docs/audit/2026-11-20_wk195_repro.md, tools/out/wk/WK-195_*.png + *_framelog.json.
 
-### [ ] WK-196 [P2][S] Sports kickoff: faded goats nearly vanish on light court paintings
+### [x] WK-196 [P2][S] Sports kickoff: faded goats nearly vanish on light court paintings — f3dbf9d
 - Area: sports / VFX · Owner: gameplay-programmer · Source: docs/audit/2026-11-20_wk66d_art_grade.md (out-of-scope note)
 - Evidence: `tools/out/wk/WK-66d_reef_kickoff.png`: Billy brown on khaki rock, P1 pink into salmon coral while the kickoff freeze fades goats.
 - Do: keep the outline at full opacity during the kickoff fade, or floor the fade alpha at >= 0.75 (constant in Tuning.gd).
