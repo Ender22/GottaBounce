@@ -3119,7 +3119,7 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
   noise), no ghost-credited KO; a WK-93 recording of one showdown with the surge on, looked at.
 - Status: open. Next-10 #3; batch = headless #1 (the slot is free now).
 
-### [ ] WK-189 [P2][S] (CD6-02) A third of golden drops never become a race (fair point lands across the map; L3 bot ignores a bubble in reach)
+### [~] WK-189 [P2][S] (CD6-02) A third of golden drops never become a race (fair point lands across the map; L3 bot ignores a bubble in reach) — attempted: pre-registered bar missed on the all-L3 forced-showdown slice (final code, 144 drops): pooled median far 875 px vs <= 800 / <= 691 (OFF 922); collected 44 % of all drops vs >= 70 % (OFF 31 %; the 1v1 ends a median 3 s after the 1st telegraph, so most drops are cut by the KO); The Cliff median 962 -> 1064. Bar was miscalibrated vs the spec: the 900 px trigger touches ~27 % of drops, perfect-synth ceiling 808 px. On those eligible drops (post-hoc): median far 1684 -> 765 px, collected 29 -> 46 %; in-reach-at-live collects 18/25 -> 23/26; self-KO share 0.19 -> 0.14. Work saved as docs/wip/WK-189_wip_2026-11-20.patch (applies to HEAD; GB_WK189 env arms 0/a/b/1; + fix 1 deeper deck search). Needs a re-ruled bar (eligible-drop tail), not a rebuild. Data tools/out/wk/WK-189_data/
 - Area: brawl (showdown) · Owner: game-designer + gameplay-programmer · Source: WK-CD6 CD6-02
 - Evidence: The Cliff drop 1,579 / 1,830 px from the two fighters, never collected; River Split 1st drop 1,783 / 1,674 px (3.6 s to grab),
   2nd 1,577 / 1,696 px. Recording `CD6_rec_showdown/sd.png` f948-1128: the live bubble sat 7 s with POGO (L3) passing 80-150 px from it at

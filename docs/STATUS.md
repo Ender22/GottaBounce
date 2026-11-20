@@ -9,15 +9,17 @@
 the OWNER deletes it by hand (deny rules block recursive deletes). GPU FIXED after reboot (both AMD adapters OK) -> WK-90 / WK-101 UNBLOCKED;
 perf numbers valid again with the screen on (keep-awake running). Resuming: WK-189 (patch) + WK-195 repro + WK-190b, then WK-90.
 2026-11-20 results: WK-195 closed not-a-bug (02a5fae). WK-190b A/B -> R1 SHIP (921f24e; DECISIONS 2026-11-20): SD showdown flips ON after
-the T-191h recording, queued behind WK-189 (Tuning.gd). WK-66d courts: reef + dome Ship, beach in a re-grade (art grade docs/audit/2026-11-20_wk66d_art_grade.md).
+the T-191h recording (Tuning.gd is free again: WK-189 left nothing uncommitted). WK-66d courts: reef + dome Ship, beach in a re-grade (art grade docs/audit/2026-11-20_wk66d_art_grade.md).
+WK-189 [~] ATTEMPTED (2026-11-20): pre-registered bar missed (pooled median far 875 px vs <= 800/691; collected 44 % vs >= 70 %), but the
+bar was miscalibrated vs the spec (900 px trigger touches ~27 % of drops); on those drops far 1684 -> 765 px, collected 29 -> 46 %. Files restored;
+work in docs/wip/WK-189_wip_2026-11-20.patch (applies to HEAD) awaiting a re-ruled bar (producer/game-designer). See BACKLOG WK-189.
 Remote: origin = github.com/Ender22/GottaBounce; agents may push (owner removed the block 2026-11-16): `git push origin weekend/polish`.
 Owner checklist: docs/feedback/owner_questions_2026-11-16.md. Tree was CLEAN at d80fb10.
 Shipped since 03:40: WK-169 SHOWDOWN ON; WK-169c polish (83d92d9); WK-183 sports fuel arc + refuel ding (UX SHIP); WK-187 + WK-194
 end-screen mash guard + WINNER! plate (UX SHIP); WK-175c wall-refund feedback (fc4591c, gate still OFF; per-mode `wk175_gate_modes`);
 WK-191-prep SD showdown built OFF (f88027c). Ruled: WK-188 GOLD SURGE not shipped; WK-190 accepted (no lever); WK-161b tune rejected.
 STOPPED at ~08:50 for a PC shutdown (owner). WK-175 WR is ON in brawl (2c06fb6). Two lanes were cut mid-work:
-  1. WK-189 golden-drop fair point + L3 seek fix: unvalidated WIP saved as docs/wip/WK-189_wip_2026-11-16.patch (InputBot, Tuning,
-     ShowdownDirector). Resume: `git apply docs/wip/WK-189_wip_2026-11-16.patch`, then finish + validate per the WK-189 BACKLOG entry.
+  1. WK-189: resumed + validated 2026-11-20 -> [~] attempted (see above); superseded patch docs/wip/WK-189_wip_2026-11-20.patch.
   2. WK-190b SD-showdown A/B (RIG=all): had not produced results. Re-run from tools/out/wk/wk190b_batch (build_proj.py + RIG=all
      run_190b.sh; delete the old scratchpad wk190b dirs first).
 Next after: WK-195 rematch HURT! carry-over repro; WK-66d Dropshot courts art; WK-164 sports bots; WK-45 UI sounds; WK-CD7.

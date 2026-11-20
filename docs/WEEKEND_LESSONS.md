@@ -307,3 +307,17 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
 - (WK-45) MenuScreen's entry `_grab_first()` used to fire the focus-move sound 7-50 ms after the confirm/back that opened the
   screen (a phantom "move" on every transition; at boot too). Now silent via `_quiet_focus`. Any screen that grabs focus
   itself on open (PauseMenu `_grab_open`) needs the same guard, or `last_sfx` ends on `ui_move` instead of the real event.
+
+
+- 2026-11-20 (WK-189): a cheap forced-SHOWDOWN slice needs no scratch project: run `res://scenes/dev/RecordBoot.tscn` HEADLESS
+  (`--headless --fixed-fps 30 ... -- arena=<x> levels=3,3,3,3 seconds=300 seed=S eliminate=2,3 lives=1 --gb-port=0`): 300 s of COMBAT in
+  ~100 s wall, round_stats (showdown drops) + per-frame positions in tools/out/rec/<name>/data.json; arms via a Tuning env override
+  (GB_WK189 pattern). Harness + analysers: tools/out/wk/WK-189_data/ (run189.sh, an189.py, tail189.py).
+- WK-189: in an all-L3 forced 1v1 the stage ends a median 3.0 s after the first golden telegraph (bubble life 7 s), so ~65 % of drops are
+  CUT by the KO: 'collected / all drops' is ~31 % there, not comparable to the rendered human CD6 63 %. Gate collection on resolved drops
+  or on drops whose stage outlived them.
+- WK-189: before pre-registering a POOLED median bar for a rule that only fires on a subset (the far-spawner trigger hit ~27 % of drops),
+  compute the ceiling (perfect fix on the eligible subset; here geometric floor sep/2 + hover) - it was 808 px, so my <= 691 px bar was
+  unreachable by construction and the item failed while the targeted tail improved 1684 -> 765 px. Gate on the eligible subset.
+- WK-189: when mapping round_stats times onto recorder frames, stop each stage's window at its STAGE_END: SD revives respawn the pair at
+  fixed points (High Pasture: right where the expired bubble sat), which reads as a fake 20 px 'near miss'.
