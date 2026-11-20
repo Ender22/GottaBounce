@@ -1492,6 +1492,9 @@ Scope is in its entry.
 - Do: WK-CD3 re-judge (3) says whether co-op blocking still shows anywhere. If not, this goes to Won't do. If it does, a HOME goat parks
   (frozen, non-colliding, celebrating) or loses player-vs-player contact in Trials.
 - Accept: a 2P co-op recording on a shared-column course: P1 HOME is parked and P2's super reaches the ring.
+- 2026-11-21 WK-210 (7c5d5a1): Trials goats now pass through each other (`Tuning.wk210_trials_coop_pass`), so a HOME goat can no longer
+  block a partner. The contact half of this item is likely covered. Only the "parked / celebrating" presentation is left, if anyone
+  still wants it.
 - WK-CD3 §3: "structurally addressed" in Flight School (four rings 600 px apart, one lane each), but CD3 ran it solo, so co-op blocking is
   **not verified** anywhere.
 - Status: open (unverified). Before any build: a qa-playtester 2P co-op check on one shared-column course (e.g. `s3_tap_in` or
@@ -3376,7 +3379,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Status: open (unverified). On deck #7. Re-rank #13: CD8 saw auto-join work on 5 of 5 mode entries (lobby logs), but not on the exact path
   above; still needs the 3x repro or a not-reproduced close. On deck #4, lane L after WK-225.
 
-### [ ] WK-210 [P2][S] (CD7-10 + CD8-11) Trials framing: the goat is a speck on tall courses and was off-screen once at a course start
+### [x] WK-210 [P2][S] (CD7-10 + CD8-11) Trials framing: the goat is a speck on tall courses and was off-screen once at a course start — 7c5d5a1
 - Area: trials (camera) · Owner: gameplay-programmer (+ game-designer) · Source: WK-CD7 CD7-10
 - Evidence: courses 2-3 the goat is ~20 px tall at 720p, ~30 px at 1080p (`WK-CD7_53_c2_super.png`); FUEL LINE start framed the pads and
   goal with the goat as an edge bubble off the left (`WK-CD7_67_course_02_fuel_line_start.png`).
@@ -3395,6 +3398,35 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
   goats pass through each other (head-bounce is a versus mechanic). That half is the same root as WK-123b (player-vs-player contact in
   Trials); split it there if it needs `Player.gd` / `TrialsMode.gd` code rather than holding up the camera half.
 - Accept (added): FS3 start still with both tags fully on screen; a 2P co-op SKY LADDER run where P2 climbing under P1 is not blocked.
+- **Done 7c5d5a1 (gameplay-programmer).** Results:
+  - Trials floor 0.45 (goat ~48 px at 1080p).
+  - FS start stills, before -> after:
+    - goat px at BOUNCE!: FF 82 -> 82, SS 24 -> 48, SL 21 -> 48, FR 43 -> 48, TR 42 -> 48, FL 30 -> 48, ST 39 -> 48, PP 39 -> 48,
+      TC 34 -> 48;
+    - goat off-screen in the first stage frames: 8/9 -> 0/9.
+  - Goal framed by BOUNCE!+1 s on the 6 horizontal courses. **NOT met on the 3 vertical ones (SS / SL / TC): infeasible.** A ring
+    4,700 px above the goat cannot share a readable frame, so the frame leans toward it and it appears once within ~2,400 px (-> WK-210b).
+  - FS3 2P: both tags on screen.
+  - Co-op pass-through is in Player._handle_smashes, scoped to Trials: SKY LADDER 3 head-bounce contacts -> 0.
+  - Evidence: `tools/out/wk/WK-210/WK-210_start_stills_before_after.png` and `tools/out/rec/WK-210_{before,after}_{skyladder,fuelline}`.
+    Motion: zoom constant during the climb, no pumping, jerk <= 3.6 px/frame outside the super launch.
+  - Pre-existing, not WK-210: after a Trials respawn, the goat is off-screen for 4-5 frames while the camera catches up (both builds;
+    follow-up WK-210c).
+
+### [ ] WK-210b [P3][S] Trials: off-screen goal marker when the WK-210 floor hides the goal (vertical courses)
+- Area: trials UI · Owner: ui-ux-designer -> gameplay-programmer · Source: WK-210 (7c5d5a1)
+- Evidence: on Super Shot / Sky Ladder / The Climb the goal ring is off the top of the frame for the first ~3 s of the climb
+  (`tools/out/wk/WK-210/after_c2_c16.png`). The hint line says what to do, but nothing points at the ring.
+- Do: a gold edge chevron (TrialsHUD) for each objective focus point outside the camera's target frame. Same placement rules as the player
+  edge bubble, and it hides when the point is on screen.
+- Accept: SS / SL / TC start stills show the marker at the top edge above the ring; it disappears once the ring scrolls in (WK-93 strip).
+
+### [ ] WK-210c [P3][S] Trials respawn: the goat is off-screen for 4-5 frames while the camera catches up (owner rule 2)
+- Area: camera · Owner: gameplay-programmer · Source: WK-210 recordings (before AND after builds, frame 476-480 of `WK-210_*_skyladder`)
+- Evidence: after a ring-out respawn at the start gate, the camera eases from the old frame, and the goat sits at screen x -565 .. -15 for
+  5 frames.
+- Do: snap (or fast-ease) the Trials camera on a respawn far outside the current frame. Check DECISIONS / owner camera rules first.
+- Accept: 0 in-bounds off-screen frames across a respawn in a WK-93 recording.
 
 ### [ ] WK-211 [P3][S] (CD7-11) B on the title plays the "back" boop and does nothing
 - Area: menus / audio · Owner: ui-ux-designer -> sound-designer · Source: WK-CD7 CD7-11
