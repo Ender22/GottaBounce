@@ -1630,6 +1630,8 @@ func _refresh_banner(animate: bool) -> void:
 	for i in range(MAX_SLOTS):
 		if slots[i]["state"] == S_EMPTY:
 			(_slot_views[i] as Object).call("set_join_lift", banner_up or hint_up)
+		# WK-203 ux Fix 1: a READY panel under the band lifts its "B / ESC CHANGE" chip above it (at rest on entry)
+		(_slot_views[i] as Object).call("set_band_lift", banner_up and slots[i]["state"] == S_READY, animate)
 
 ## WK-45: the READY roster signature the all-ready sting keys on (WK-203 primes it on a restored-READY entry).
 func _roster_sig() -> String:

@@ -122,8 +122,9 @@ and pad players see pad buttons. Rules 2-5 of that brief still stand.
   non-sports one re-seats goats on the balanced teams. The title (or a cold boot) clears the herd. CC-3.5 disconnect
   rules apply on every restore. Full table: `docs/specs/wk203_couch_stays_seated_2026-11-20.md` §1 (WK-203 / WK-193;
   supersedes WK-144's "lobby cleared" on QUIT TO MENU, whose destination, mode select, stands).
-- **CC-4.8** The device that confirmed the mode card is auto-joined as P1 (Smash does this). Solo players never
-  have to "join" a second time.
+- **CC-4.8** The device that confirmed the mode card is auto-joined if it isn't seated, into the lowest EMPTY seat
+  (P1 on a fresh couch). A device that is already seated changes nothing (WK-125). Solo players never have to "join"
+  a second time.
 
 ## 5. Menu navigation
 - **CC-5.1** Focus is **always visible and always singular**: exactly one element looks focused (scale ≥1.08 plus a

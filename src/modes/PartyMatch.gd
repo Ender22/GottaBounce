@@ -1714,6 +1714,9 @@ func _on_match_button(id: StringName) -> void:
 			GameConfig.resume_setup = true
 			get_tree().change_scene_to_file(SHELL_SCENE)
 		&"menu":
+			# WK-203 ux Fix 2: every QUIT TO MENU lands on mode select with the herd kept (the SportsHUD fallback row
+			# never set it and went to the title, which clears the herd); harmless for callers that already set it
+			GameConfig.quit_to_modes = true
 			get_tree().change_scene_to_file(SHELL_SCENE)
 
 ## The `pause` action (pad Start/Menu [6] · keyboard Esc / P) during a live match opens the PauseMenu

@@ -341,7 +341,7 @@ func _do_quit() -> void:
 	if watch != null:
 		watch.overlay_closed(self)
 	get_tree().paused = false
-	GameConfig.quit_to_modes = true   # WK-144: lands on mode select, lobby cleared (same as the pause menu's QUIT)
+	GameConfig.quit_to_modes = true   # WK-144: lands on mode select, herd kept (WK-193) (same as the pause menu's QUIT)
 	get_tree().change_scene_to_file("res://scenes/ui/ShellRoot.tscn")
 
 func _resolve(h: int, how: String, key: String) -> void:

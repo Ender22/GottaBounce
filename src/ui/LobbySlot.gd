@@ -81,6 +81,10 @@ var _row := 0
 var _on_back := false
 var _bust_rest := Vector2.ZERO
 var _join_rest_y := 0.0
+const BAND_LIFT_TOP := 354.0   # WK-203 ux Fix 1: status chip top while the band is up (the tagline's top; clears the tilted band by >= 12 px at 1080p)
+var _status_rest_y := 480.0    # WK-203: the status row's authored y (read in _ready)
+var _band_lifted := false      # WK-203: eval-readable
+var _band_tw: Tween
 var _rest_x := 0.0
 var _lifted := false
 var _kb_wanted := false
@@ -106,6 +110,7 @@ func _ready() -> void:
 	_blurb.set_meta("rest_top", _blurb.offset_top)
 	_blurb.set_meta("rest_bottom", _blurb.offset_bottom)
 	_join_rest_y = _join_box.position.y
+	_status_rest_y = _status.position.y   # WK-203
 	_rest_x = position.x
 	for c in [_chev_l, _chev_r, _fchev_l, _fchev_r]:
 		(c as Control).set_meta("rest_x", (c as Control).position.x)
@@ -361,12 +366,16 @@ func flash_chip(text: String, secs: float) -> void:
 		if gen != _flash_gen or not is_instance_valid(self):
 			return
 		_flash.visible = false
-		_blurb.modulate.a = 1.0)
+		_blurb.modulate.a = _blurb_rest_alpha())
 
 func _hide_flash() -> void:
 	_flash_gen += 1
 	_flash.visible = false
-	_blurb.modulate.a = 1.0
+	_blurb.modulate.a = _blurb_rest_alpha()
+
+## WK-203: the tagline stays faded while the band lift is on.
+func _blurb_rest_alpha() -> float:
+	return 0.0 if _band_lifted else 1.0
 
 ## PICKING <-> READY (E.10 lock / un-ready motion). WK-81 F7: READY fades the carousel chevrons out —
 ## the locked panel looks finished; un-ready fades them back.
@@ -437,6 +446,32 @@ func set_join_lift(on: bool) -> void:
 	_lift_tw.tween_property(_join_box, "position:y", _join_rest_y - (90.0 if on else 0.0), 0.20) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_apply_kb_hint()
+
+## WK-203 ux Fix 1: while READY TO FIGHT! crosses the panel bottoms it covers the status row, i.e. a READY player's
+## only "B / ESC CHANGE" prompt. A READY panel then fades its tagline out (0.12 s) and lifts the status chip into the
+## tagline's spot (fades in over 0.12 s from +0.06 s); off reverses it. SPORTS panels have no free row above the band
+## (their tagline sits under the team ribbon, half behind the band), so there the TEAM ribbon steps aside for the chip
+## and the sliced tagline fades too: the team still reads from the goat colourway and the RED / BLUE roster plates.
+## `animate` false = at rest (the restored-READY entry, which rides the screen's own scale-in).
+func set_band_lift(on: bool, animate: bool) -> void:
+	if on == _band_lifted and animate:
+		return
+	_band_lifted = on
+	_kill(_band_tw)
+	var tags: Array = [_ribbon, _blurb] if _sports else [_blurb]
+	var y_to: float = BAND_LIFT_TOP if on else _status_rest_y
+	if not animate:
+		for tag in tags:
+			(tag as Control).modulate.a = 0.0 if on else 1.0
+		_status.position.y = y_to
+		_status.modulate.a = 1.0
+		return
+	_band_tw = create_tween().set_parallel(true)
+	for tag in tags:
+		_band_tw.tween_property(tag, "modulate:a", 0.0 if on else 1.0, 0.12).set_ease(Tween.EASE_OUT)
+	_band_tw.tween_property(_status, "modulate:a", 0.0, 0.06)
+	_band_tw.tween_callback(func() -> void: _status.position.y = y_to).set_delay(0.06)
+	_band_tw.tween_property(_status, "modulate:a", 1.0, 0.12).set_ease(Tween.EASE_OUT).set_delay(0.06)
 
 func set_kb_hint(on: bool) -> void:
 	_kb_wanted = on
