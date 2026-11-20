@@ -3236,7 +3236,7 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
 CD7 played the 8b8c055 tree on a real GPU, with WK-189 forced off. It did **not** judge WK-189c, WK-191 (SD showdown ON) or WK-196, which
 landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `tools/out/wk/` unless stated. "§" = the audit's section.
 
-### [ ] WK-201 [P2][S+S] (CD7-01) Rocketball THE BOWL: a third of goals drop in as the kickoff gates lift
+### [~] WK-201 [P2][S+S] (CD7-01) Rocketball THE BOWL: a third of goals drop in as the kickoff gates lift — attempted: 201b B2 (lift on first touch, 0.75 s fallback) failed prereg bars: F pooled 3.8->1.7 % (<=1 % on 2/9 blocks), lift median 0.60 s, fallback 43 %; carried free goals 21/23->0 but fallback re-creates loose-ball goals. Built OFF (5a64eef), spec §8 (46168f7) -> WK-201c design
 - Area: sports (rules) · Owner: game-designer (bar + ruling) -> gameplay-programmer · Source: WK-CD7 CD7-01; promotes the CD5-03 watch
   (re-rank #10, parked in WK-164's batch) and WK-109's unexplained THE BOX gate-drop goals
 - Evidence: `CD7_data/rb1.json` `round_stats.length_s`: 4 of 11 goals at 3.60 / 3.65 / 4.02 / 4.06 s, i.e. 0.1-0.56 s after the 3.5 s
@@ -3455,3 +3455,11 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Source: WK-217 (3c5f226) part 3 not built: no icon art exists (map pin / net / door) and the end buttons are plain text buttons.
 - Do: art brief + generate 3-4 small icons (art pipeline, art-director grade), then add an icon slot to both end cards' buttons.
 - Accept: 1080p/720p end-card stills; art-director + ui-ux Ship.
+
+### [ ] WK-201c [P3][S design] Kickoff free goals: redesign after B2's fail (no fallback lift on an untouched ball)
+- Source: docs/specs/wk201_kickoff_goals_2026-11-20.md §8 (46168f7; §8.4 lists what the data points to). B2 code exists OFF (5a64eef, Tuning.sports_gate_open_mode).
+- Facts: B2 removed every carried-shot free goal (21/23 -> 0) but all 14 remaining were 0.75 s fallback lifts on a loose ball; 48 % of kickoffs
+  have no touch within 0.75 s. B2's "waiting" state is subtle at play zoom (padlock glyphs differ only in the shackle).
+- Do (game-designer): pick an arm that never lifts onto an untouched loose ball (e.g. no fallback + a stronger "go touch it" tell, or a
+  whistle-time ball nudge toward midfield) and pre-register bars computed on ALL kickoffs (not a contested subset). Low priority: pooled free
+  goals are ~4 % today; CD7's 4/11 on THE BOWL was likely a hot match.
