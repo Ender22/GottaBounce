@@ -9,6 +9,14 @@ shader_type canvas_item;
 // interior, so cords move but the solid frame (separate sprites) stays rigid. Holes get a flat veil
 // (veil.a; Dropshot white 0.10, goal team 0.18, front veil 0). Cords are modulated by the node colour.
 // clip_y: nothing is drawn below this WORLD y (DOME: never draw net art under the floor line).
+// WK-198b Dropshot CURTAIN (opt-in, goals keep the defaults):
+//   grid_mode 1: the diamond tile is sampled at 45 deg (x2 scale), so its cords run horizontal + vertical:
+//                a square volleyball-net grid of cell_wpx with a knot bead on every crossing.
+//   drape.x > 0: the mask is a hanging curtain instead of the interior rect. Half-width at depth v (0 = tape,
+//                1 = hem) = mix(drape.x, drape.y, v) * (1 - drape.z * sin(pi v)); the grid is squeezed with it, so
+//                the vertical cords bow inward like a soft net and the outermost cords ARE the curtain edges
+//                (tile_origin.x sits on the left edge cord; drape.w = edge pad = half a cord). drape_sag: the
+//                horizontal cords droop between the edge cords (a parabola), the soft-rope cue a rigid truss never has.
 
 uniform sampler2D mesh_tex : source_color, repeat_enable, filter_linear_mipmap;
 uniform vec4 interior = vec4(-28.0, -240.0, 56.0, 480.0);   // local x, y, w, h of the frame interior
@@ -24,6 +32,10 @@ uniform float ripple_wavelength = 90.0;
 uniform float ripple_falloff = 260.0;                       // wpx e-fold of the wave away from the contact
 uniform vec4 bulge = vec4(0.0, 0.0, 0.0, 45.0);             // (centre x, centre y, signed amp px, sigma)
 uniform vec2 bulge_dir = vec2(-1.0, 0.0);
+uniform int grid_mode = 0;                                  // WK-198b
+uniform float cell_wpx = 24.0;                              // WK-198b: square cell (grid_mode 1)
+uniform vec4 drape = vec4(0.0, 0.0, 0.0, 0.0);              // WK-198b: (half_top, half_bottom, waist, edge pad)
+uniform float drape_sag = 0.0;                              // WK-198b: horizontal cords droop this many wpx mid-span
 
 varying vec2 v_lp;
 varying float v_wy;
@@ -60,9 +72,28 @@ void fragment() {
 	vec2 lo = interior.xy;
 	vec2 hi = interior.xy + interior.zw;
 	float aa = max(fwidth(v_lp.x), 0.5);
-	float m = smoothstep(lo.x - aa, lo.x + aa, q.x) * (1.0 - smoothstep(hi.x - aa, hi.x + aa, q.x))
-		* smoothstep(lo.y - aa, lo.y + aa, q.y) * (1.0 - smoothstep(hi.y - aa, hi.y + aa, q.y));
-	vec4 t = texture(mesh_tex, (q - tile_origin) / tile_wpx);
+	float my = smoothstep(lo.y - aa, lo.y + aa, q.y) * (1.0 - smoothstep(hi.y - aa, hi.y + aa, q.y));
+	float m;
+	vec2 sp = q;
+	if (drape.x > 0.0) {
+		// WK-198b curtain: squeeze the grid toward the centre line with the hanging shape
+		float v = clamp((q.y - lo.y) / max(interior.w, 1.0), 0.0, 1.0);
+		float hw = max(mix(drape.x, drape.y, v) * (1.0 - drape.z * sin(3.1415927 * v)), 1.0);
+		float cx = lo.x + interior.z * 0.5;
+		float gx = (q.x - cx) * drape.x / hw;
+		float u = clamp(gx / drape.x, -1.0, 1.0);
+		sp = vec2(cx + gx, q.y - drape_sag * (1.0 - u * u));
+		float ga = aa * drape.x / hw;
+		m = (1.0 - smoothstep(drape.x + drape.w - ga, drape.x + drape.w + ga, abs(gx))) * my;
+	} else {
+		m = smoothstep(lo.x - aa, lo.x + aa, q.x) * (1.0 - smoothstep(hi.x - aa, hi.x + aa, q.x)) * my;
+	}
+	vec2 d = sp - tile_origin;
+	vec2 uv = d / tile_wpx;
+	if (grid_mode == 1) {
+		uv = vec2(d.x + d.y, d.y - d.x) / (4.0 * cell_wpx);   // WK-198b: diamond tile at 45 deg = square grid
+	}
+	vec4 t = texture(mesh_tex, uv);
 	float ca = t.a * v_col.a;
 	vec3 crgb = t.rgb * v_col.rgb;
 	float va = veil.a * v_col.a;

@@ -78,6 +78,41 @@ thumbnail size. That is the same failure as WK-66a test 1. Options for the AD (n
 3. Beach contrast: whiten the Dropshot mesh (`net_tint` `#FFF3DC` -> white on BEACH, or lerp the mesh modulate toward
    white) so the cords separate by value, not only by outline.
 
+## 4c. WK-198b as built (2026-11-20, uncommitted, for the AD grade): hanging CURTAIN, no posts
+
+Option 2 + 3 above. The WIP patch (`docs/wip/WK-198_wip_2026-11-20.patch`) was applied for its generated art; the 3-slice
+frame is gone. `setup_dropshot` now builds:
+- **Top band**: the knobs + stitched tape rows [0, 412) of `net_dropshot_frame_v2.png`, 140 wpx wide (uniform scale),
+  tape top `net_tape_rise` above the collider. Court-tinted.
+- **Curtain**: `net_mesh_dropshot.png` sampled at 45 deg (`net_mesh.gdshader` `grid_mode 1`), so the diamond lattice draws as
+  a SQUARE volleyball grid (27 wpx cell, 4 cells = 108 wpx across at the tape, knot on every crossing). `drape` mask/warp:
+  half-width tapers to 0.94 at the hem with a 6 % waist, the outermost vertical cords ARE the edges (no rails), and the
+  horizontal cords droop 9 wpx mid-span (`drape_sag`). That droop is the soft-rope cue a rigid truss never has. Cords are
+  **pure white on every court** (mesh modulate = white; only band + hem take the court tint). White veil 0.10.
+- **Weighted hem**: new `net_dropshot_hem.png` (generated pixels re-arranged, CATALOG row), 150 wpx, so its rounded cuffs
+  stick out past the curtain corners like weights; cuff bottoms 7 wpx above the floor line (the drop tiles' top bevel hid
+  the lower half at 0).
+- DOME: hem glow = the hem redrawn cyan (gradient map) + additive halo + floor pool, as before. Clip at the floor unchanged.
+- Collider, ripple feed and timing, tape dip, DOME motion: untouched. Goal nets: shader defaults (grid_mode 0, drape off),
+  Rocketball checked rendered (unchanged).
+Layout = `CURTAIN_*` consts in SportsNetArt.gd (Tuning.gd locked by another lane: migrate later). `rebuild_dropshot()` is a
+dev helper for live tuning via gbplay eval.
+
+Design round: two beach calibration variants (hourglass waist 0.20 + band 160, vs straight 0.05 + band 140), each blind-read
+by its own fresh agent: both said "net" ("narrow mesh net on a frame" / "vertical white mesh net with a rounded cap"); the
+straighter one was kept.
+
+**Accept blind read (480 px rally thumbs, fresh no-context agent, question "What is the tall object in the middle of each
+image?"), verbatim:**
+1. "Image 1 (beach sunset court): a tall, narrow volleyball-style mesh net on a post with a small cap, splitting the court in half."
+2. "Image 2 (underwater reef court): the same tall, narrow mesh net on a capped post in the middle of the court."
+3. "Image 3 (stadium court): the same tall, narrow mesh net on a capped post dividing the court."
+PASS (net / volleyball net on all 3). Caveat: it still sees a "capped post" under the net. The knobs on the band (and the
+narrow column) read as a post top. If the AD wants that gone, the knobs could shrink or move inward (band crop only).
+
+Stills: `tools/out/wk/WK-198b_{beach,reef,dome}_{kickoff,rally}.png`, `WK-198b_dome_midmove.png`,
+`WK-198b_dome_gap_open.png`, thumbs `WK-198b_thumb480_*.png`.
+
 ## 5. Accept
 
 1080p stills (port 9102) of BEACH / CORAL COVE / DOME at kickoff + rally, DOME mid-move:

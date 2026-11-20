@@ -3,12 +3,15 @@ extends Node2D
 ## goal latch or the ball. Loaded by path (no class_name): ArenaRenderer / MovingPlatform / GoalZone do
 ## `preload("res://src/systems/SportsNetArt.gd").new()` then call setup_dropshot() or setup_goal().
 ##
-## DROPSHOT net (BEACH / CORAL COVE / DOME): a toy volleyball set squeezed front-on. Vertical 3-slice frame
-## (net_dropshot_frame.png: knobs + fat top tape, slim posts, hem + feet) over the shared rope mesh tile.
+## DROPSHOT net (BEACH / CORAL COVE / DOME), WK-198b: a hanging volleyball-net CURTAIN, no posts (two full-height
+## posts + a diagonal lattice blind-read as a "lattice tower"). Fat stitched top band with knobs (the knobs+tape rows of
+## net_dropshot_frame_v2.png), a soft square rope grid hanging from it (net_mesh_dropshot.png sampled at 45 deg, squeezed
+## into a slight waist so the cords bow like a real net; the outermost cords are the curtain edges) and a weighted bottom
+## hem (net_dropshot_hem.png). Cords are pure white on every court (they read by value, not only by the outline).
 ## Parented to the net collider (static bumper column or the DOME MovingPlatform) with the origin at the
-## collider centre. z 4 absolute (under DropTile 5, so the floor hides the feet); nothing is drawn below the
-## floor line (clip_y, from the drop tiles under the net). DOME: when the under-gap >= dome_gap_glow_min the
-## hem lights up (additive cyan hem + floor light pool), fading over dome_gap_fade.
+## collider centre. z 4 absolute (under DropTile 5); nothing is drawn below the floor line (clip_y, from the
+## drop tiles under the net). DOME: when the under-gap >= dome_gap_glow_min the hem lights up (cyan hem + additive
+## halo + floor light pool), fading over dome_gap_fade.
 ##
 ## GOAL net (Rocketball): side-view cage mounted in the wall gap. Back layer (mesh + team veil z -2, frame
 ## z -1) sits under the wall art (z 0) so the wall caps and back post overlap the tube ends; a cords-only
@@ -18,22 +21,37 @@ extends Node2D
 ##   on_contact(world_pos, speed, is_player) -> ripple (ball via Ball's contact report, goats via
 ##   EventBus.surface_bounced in ArenaRenderer). Goal score -> bulge (polls the zone's existing latch).
 
-const MESH_TEX: Texture2D = preload("res://assets/world/sports/net_mesh.png")
-const DROP_FRAME_TEX: Texture2D = preload("res://assets/world/sports/net_dropshot_frame.png")
+const MESH_TEX: Texture2D = preload("res://assets/world/sports/net_mesh.png")   # goals (Rocketball / Trials)
+# WK-198 / WK-198b (docs/briefs/WK-198_dropshot_net.md): Dropshot-only art. The frame v2 image is only used for its
+# knobs + stitched tape rows (the posts are never drawn); the hem is re-arranged from the same generated frame.
+const DROP_FRAME_TEX: Texture2D = preload("res://assets/world/sports/net_dropshot_frame_v2.png")
+const DROP_MESH_TEX: Texture2D = preload("res://assets/world/sports/net_mesh_dropshot.png")
+const DROP_HEM_TEX: Texture2D = preload("res://assets/world/sports/net_dropshot_hem.png")
 const GOAL_FRAME_TEX: Texture2D = preload("res://assets/world/sports/goal_frame.png")
 const PUFF_TEX: Texture2D = preload("res://assets/fx/puff_soft.png")
 const MESH_SHADER: Shader = preload("res://assets/shaders/net_mesh.gdshader")
 const FRAME_SHADER: Shader = preload("res://assets/shaders/net_frame.gdshader")
 
 # --- art facts measured at intake (assets/CATALOG.md rows; source px of the committed PNGs) ---
-const DROP_CAP_FRAC := 0.23          # top cap holds knobs + tape, bottom cap holds hem + feet
-const DROP_TAPE_TOP_SRC := 83.0      # tape top outline row
-const DROP_TAPE_MID_SRC := 117.0     # tape centre row (mesh starts here, hidden under the tape)
-const DROP_TAPE_BOTTOM_SRC := 150.0  # tape bottom outline row (centre-column alpha ends here; AD F1)
-const DROP_HEM_MID_FROM_BOTTOM := 38.0     # hem centre row, measured up from the image bottom
-const DROP_HEM_BOTTOM_FROM_BOTTOM := 24.0  # hem bottom outline row, measured up from the image bottom
-const DROP_HEM_TOP_FROM_BOTTOM := 52.0     # hem top outline row, measured up from the image bottom
-const DROP_POST_C_SRC := 123.5       # post centre offset from the frame centre (src px)
+# net_dropshot_frame_v2.png (1123x1406): the top band = rows [0, DROP_BAND_SRC_H) (knobs + tape, ends above the post stubs)
+const DROP_TAPE_TOP_SRC := 202.0     # tape top outline row (centre column)
+const DROP_TAPE_MID_SRC := 312.0     # tape centre row (the curtain starts here, hidden under the tape)
+const DROP_BAND_SRC_H := 412.0       # band crop height (tape bottom outline is ~410 at the ends, 422 mid; posts start below)
+# net_dropshot_hem.png (1033x100, WK-198b, tools/out/wk198b/compose_hem.py): bar centre row + cuff bottom row
+const DROP_HEM_MID_SRC := 51.0
+const DROP_HEM_BOTTOM_SRC := 95.0
+# WK-198b curtain layout (display only, collider untouched; local consts because Tuning.gd is locked by another lane -
+# migrate into the WK-66a Tuning block later). Mirrored into instance vars so they can be live-tuned via rebuild_dropshot().
+const CURTAIN_BAND_W := 140.0        # knobs+tape band draw width (wpx)
+const CURTAIN_CELL := 27.0           # square grid cell (wpx); cords ~0.44 of the cell incl. outline (tile fact)
+const CURTAIN_CELLS := 4             # cells across at the tape: top width = CELLS x CELL, edge cord centre to centre
+const CURTAIN_BOT_FRAC := 0.94       # hem width / top width (the weighted hem gathers the curtain a little)
+const CURTAIN_WAIST := 0.06          # extra inward bow at mid-height (fraction of the half-width)
+const CURTAIN_SAG := 9.0            # horizontal cords droop this far mid-span (wpx)
+const CURTAIN_HEM_W := 150.0         # hem draw width (wpx): the rounded end cuffs stick out past the curtain like weights
+const CURTAIN_HEM_LIFT := 7.0        # cuff bottoms this far above the collider bottom (the drop tiles' top bevel covers ~6 wpx)
+const CURTAIN_VEIL_A := 0.10         # hole veil alpha (white)
+const CURTAIN_EDGE_PAD := 0.24       # mask past the edge cord centre, x CELL (half a cord + AA)
 const GOAL_CAP_FRAC := 0.13          # elbows / caps end at ~11 % top and bottom
 const GOAL_TUBE_C_SRC := 91.0        # top/bottom tube centre row, from the image top/bottom edge
 const GOAL_BACK_C_SRC := 76.0        # back tube centre column, from the image left edge
@@ -95,6 +113,16 @@ var _glow_a: float = 0.0
 var _glow_t: float = 0.0
 var _hem_glow: Node2D
 var _pool: Sprite2D
+var _hem: Sprite2D                    # WK-198b weighted hem
+var _tint: Color = Color.WHITE
+var cur_band_w: float = CURTAIN_BAND_W      # WK-198b live-tunable mirrors of the CURTAIN_* consts
+var cur_cell: float = CURTAIN_CELL
+var cur_cells: int = CURTAIN_CELLS
+var cur_bot_frac: float = CURTAIN_BOT_FRAC
+var cur_waist: float = CURTAIN_WAIST
+var cur_hem_w: float = CURTAIN_HEM_W
+var cur_sag: float = CURTAIN_SAG
+var cur_veil: Color = Color(1.0, 1.0, 1.0, CURTAIN_VEIL_A)
 # WK-116 PRESSURE NETS (docs/specs/wk116_long_rally_2026-11-15.md §4.1 / §5): the Rocketball cage follows a live mouth
 # resize (resize_goal: frame rebuilt at the new height, mesh quads + shader interior updated, x untouched) and carries a
 # pressure TRIM: a second copy of the frame through the same gradient-map shader, modulated to the trim colour (set_trim; the
@@ -111,66 +139,67 @@ var _heat_a: float = 0.0       # WK-116
 
 # ============================================================== DROPSHOT
 
-## Dropshot volleyball set for a `cw` x `ch` collider centred on this node. `tint` = per-court modulate.
+## Dropshot volleyball-net curtain for a `cw` x `ch` collider centred on this node. `tint` = per-court modulate of the
+## top band + hem (the cords stay pure white).
 func setup_dropshot(cw: float, ch: float, tint: Color) -> void:
 	kind = "dropshot"
 	_cw = cw
 	_ch = ch
+	_tint = tint
 	z_as_relative = false
 	z_index = Z_DROPSHOT
-	var draw_w: float = Tuning.net_dropshot_draw_w
 	var src: Vector2 = DROP_FRAME_TEX.get_size()
-	var s: float = draw_w / src.x
+	var kb: float = cur_band_w / src.x
 	var tape_top: float = -ch * 0.5 - Tuning.net_tape_rise
-	var img_top: float = tape_top - DROP_TAPE_TOP_SRC * s
-	var img_bot: float = ch * 0.5 + DROP_HEM_BOTTOM_FROM_BOTTOM * s   # hem bottom edge on the collider bottom (floor line)
-	var vis_h: float = img_bot - img_top
-	_hem_y = img_bot - DROP_HEM_MID_FROM_BOTTOM * s
-	var post_x: float = DROP_POST_C_SRC * s
-	var mesh_top: float = img_top + DROP_TAPE_MID_SRC * s
-	_interior = Rect2(-post_x, mesh_top, 2.0 * post_x, _hem_y - mesh_top)
+	var curtain_top: float = tape_top + (DROP_TAPE_MID_SRC - DROP_TAPE_TOP_SRC) * kb
+	var kh: float = cur_hem_w / DROP_HEM_TEX.get_width()
+	var hem_bot: float = ch * 0.5 - CURTAIN_HEM_LIFT            # cuff bottoms just above the floor line
+	_hem_y = hem_bot - (DROP_HEM_BOTTOM_SRC - DROP_HEM_MID_SRC) * kh
+	var half_top: float = float(cur_cells) * cur_cell * 0.5
+	var half_bot: float = half_top * cur_bot_frac
+	var pad: float = CURTAIN_EDGE_PAD * cur_cell
+	_interior = Rect2(-half_top - pad, curtain_top, 2.0 * (half_top + pad), _hem_y - curtain_top)
 
-	_mesh_mat = _make_mesh_mat(Color(1.0, 1.0, 1.0, Tuning.net_veil_alpha), 1.0)
-	_mesh_mat.set_shader_parameter("tile_wpx", Tuning.net_dropshot_tile_wpx)   # AD F2: finer than the goals (no 2-diamond truss)
+	# the curtain: square rope grid, pure white, squeezed into the hanging shape by the shader (drape)
+	_mesh_mat = _make_mesh_mat(cur_veil, 1.0)
+	_mesh_mat.set_shader_parameter("mesh_tex", DROP_MESH_TEX)
+	_mesh_mat.set_shader_parameter("grid_mode", 1)
+	_mesh_mat.set_shader_parameter("cell_wpx", cur_cell)
+	_mesh_mat.set_shader_parameter("drape", Vector4(half_top, half_bot, cur_waist, pad))
+	_mesh_mat.set_shader_parameter("drape_sag", cur_sag)
+	_mesh_mat.set_shader_parameter("tile_origin", Vector2(-half_top, curtain_top))   # a vertical cord on each edge
 	_mesh = _make_quad(_mesh_mat, Z_DROPSHOT)
-	_mesh.modulate = tint
+	_mesh.modulate = Color.WHITE
 	add_child(_mesh)
 
 	_frame_mat = ShaderMaterial.new()
 	_frame_mat.shader = FRAME_SHADER
 	_frame_mat.set_shader_parameter("tint_mode", 0)
-	_frame = ThreeSlice.build(DROP_FRAME_TEX, draw_w, vis_h, DROP_CAP_FRAC, true, tint)
-	_frame.position = Vector2(0.0, (img_top + img_bot) * 0.5)
-	_apply_frame_mat(_frame)
-	add_child(_frame)
-	# AD F1 (docs/audit/2026-11-15_wk66a_artgrade.md): the art's tape is ~60 % of the briefed height, so the
-	# knobs+tape band is redrawn net_tape_scale x bigger (UNIFORM scale, never a stretch) as its own sprite,
-	# anchored on the tape centre row, and the 3-slice top cap is hidden (the body tiles already run 2 px under
-	# it). The wide "T" is what makes the column read as a net, not a mast. Top cap = the second-to-last
-	# segment (ThreeSlice lists tiles first, then top cap, bottom cap).
-	var n: int = _frame.get_child_count()
-	if n >= 2:
-		var top_cap: Sprite2D = _frame.get_child(n - 2) as Sprite2D
-		if top_cap != null:
-			top_cap.visible = false
-	var band_h: float = DROP_TAPE_BOTTOM_SRC + 2.0
-	var k: float = s * Tuning.net_tape_scale
+	# weighted hem over the cord ends, cuff bottoms on the floor line
+	_hem = Sprite2D.new()
+	_hem.texture = DROP_HEM_TEX
+	_hem.scale = Vector2(kh, kh)
+	_hem.material = _frame_mat
+	_hem.modulate = tint
+	_hem.position = Vector2(0.0, hem_bot - (DROP_HEM_BOTTOM_SRC - DROP_HEM_TEX.get_height() * 0.5) * kh)
+	add_child(_hem)
+	# fat stitched top band with knobs (uniform scale, never a stretch); the curtain hangs from its centre row
 	_tape = Sprite2D.new()
 	_tape.texture = DROP_FRAME_TEX
 	_tape.region_enabled = true
-	_tape.region_rect = Rect2(0.0, 0.0, src.x, band_h)
-	_tape.scale = Vector2(k, k)
+	_tape.region_rect = Rect2(0.0, 0.0, src.x, DROP_BAND_SRC_H)
+	_tape.scale = Vector2(kb, kb)
 	_tape.material = _frame_mat      # court tint + DOME floor clip
 	_tape.modulate = tint
-	_tape_y = (img_top + DROP_TAPE_MID_SRC * s) - (DROP_TAPE_MID_SRC - band_h * 0.5) * k
+	_tape_y = tape_top + (DROP_BAND_SRC_H * 0.5 - DROP_TAPE_TOP_SRC) * kb
 	_tape.position = Vector2(0.0, _tape_y)
-	add_child(_tape)                 # after _frame -> draws on top
+	add_child(_tape)
 
-	# DOME gap cue: cyan-lit hem (the hem rows of the frame art, re-drawn tinted) + additive halo + floor pool.
+	# DOME gap cue: the hem re-drawn cyan (gradient map: outline + gloss survive) + additive halo + floor pool.
 	_hem_glow = Node2D.new()
 	_hem_glow.z_as_relative = false
 	_hem_glow.z_index = Z_DOME_GLOW
-	_hem_glow.position = Vector2(0.0, _hem_y)
+	_hem_glow.position = _hem.position
 	_hem_glow.modulate = Color(Tuning.dome_gap_glow_color, 0.0)
 	_hem_glow.visible = false
 	var add_mat := CanvasItemMaterial.new()
@@ -178,18 +207,11 @@ func setup_dropshot(cw: float, ch: float, tint: Color) -> void:
 	var halo := Sprite2D.new()
 	halo.texture = PUFF_TEX
 	halo.material = add_mat
-	halo.scale = Vector2((draw_w + 110.0) / PUFF_TEX.get_width(), 70.0 / PUFF_TEX.get_height())
+	halo.scale = Vector2((cur_hem_w + 110.0) / PUFF_TEX.get_width(), 70.0 / PUFF_TEX.get_height())
 	_hem_glow.add_child(halo)
 	var hem := Sprite2D.new()
-	hem.texture = DROP_FRAME_TEX
-	hem.region_enabled = true
-	var hem_top_src: float = src.y - DROP_HEM_TOP_FROM_BOTTOM - 4.0
-	var hem_h_src: float = (DROP_HEM_TOP_FROM_BOTTOM - DROP_HEM_BOTTOM_FROM_BOTTOM) + 8.0
-	hem.region_rect = Rect2(0.0, hem_top_src, src.x, hem_h_src)
-	hem.scale = Vector2(s, s)
-	hem.position = Vector2(0.0, (hem_top_src + hem_h_src * 0.5 - (src.y - DROP_HEM_MID_FROM_BOTTOM)) * s)
-	# the hem itself turns cyan (fx_tint-style gradient map: outline + gloss survive); additive on a white
-	# hem would add nothing visible
+	hem.texture = DROP_HEM_TEX
+	hem.scale = Vector2(kh, kh)
 	var hem_mat := ShaderMaterial.new()
 	hem_mat.shader = FRAME_SHADER
 	hem_mat.set_shader_parameter("tint_mode", 1)
@@ -208,13 +230,24 @@ func setup_dropshot(cw: float, ch: float, tint: Color) -> void:
 	add_child(_pool)
 	_find_floor.call_deferred()
 
+## WK-198b dev helper: rebuild the Dropshot curtain after changing the cur_* vars live (gbplay eval). Display only.
+func rebuild_dropshot() -> void:
+	if kind != "dropshot":
+		return
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_floor_y = INF
+	_floor_tries = 0
+	setup_dropshot(_cw, _ch, _tint)
+
 ## Floor top under the net = the highest drop-tile top overlapping the net's x (tiles are built after the
 ## net in the court JSON, hence deferred). No tiles -> no clip and no gap cue.
 func _find_floor() -> void:
 	if not is_inside_tree():
 		return
 	var gx: float = global_position.x
-	var half: float = Tuning.net_dropshot_draw_w * 0.5
+	var half: float = cur_band_w * 0.5   # WK-198b: the widest drawn part (band)
 	var best: float = INF
 	for t in get_tree().get_nodes_in_group("drop_tile"):
 		var n2: Node2D = t as Node2D
