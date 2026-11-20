@@ -3413,7 +3413,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
   - Pre-existing, not WK-210: after a Trials respawn, the goat is off-screen for 4-5 frames while the camera catches up (both builds;
     follow-up WK-210c).
 
-### [ ] WK-210b [P2][S] Trials: off-screen goal marker when the WK-210 floor hides the goal (vertical courses)
+### [x] WK-210b [P2][S] Trials: off-screen goal marker when the WK-210 floor hides the goal (vertical courses) — 067cf41
 - Area: trials UI · Owner: ui-ux-designer -> gameplay-programmer · Source: WK-210 (7c5d5a1)
 - Evidence: on Super Shot / Sky Ladder / The Climb the goal ring is off the top of the frame for the first ~3 s of the climb
   (`tools/out/wk/WK-210/after_c2_c16.png`). The hint line says what to do, but nothing points at the ring.
@@ -3423,13 +3423,44 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - **Producer (2026-11-21): P3 -> P2, pulled next in lane T.** WK-210 traded the owner's 07-19 "let me see the goal" for goat size on the 3
   vertical courses (start stills: goat on a deck in empty sky, no ring). The marker restores "where do I go" at a glance. Also check: on
   Sky Ladder at BOUNCE!+1.6 s the start deck sits on the controls bar (`WK-210_start_stills_before_after.png` row 2) - keep the deck above it.
+- **Done 067cf41.** `src/ui/GoalMarkers.gd` + `scenes/ui/GoalMarkers.tscn`.
+  - Markers: one per goat still flying (its nearest ring). Sky Ladder's 4 lane rings would otherwise put 4 bubbles on the edge
+    for 1P.
+  - SS / SL / TC (and N&K Wall Climb) start with the marker on the top edge straight above the ring. Stills:
+    `tools/out/wk/WK-210/b_after_c{1,2,8}_go.png`, `b_after2p_c2_go.png` (2 markers), `circ_navigation_c2_go.png`.
+  - Horizontal courses also get a right-edge marker during the intro/countdown window; it is gone once the 0.9 s reveal brings
+    the goal in.
+  - Hand-off strip: `tools/out/rec/WK-210bc_after_skyladder/marker_handoff.png`. The marker fades over f139-f142 and is gone at
+    f145 as the rings enter the top of the frame.
+  - Panel: its dock chooser counts the marker spot as a goal footprint, so on SS / SL it docks top-right / mid-left instead of
+    top-centre.
+  - Deck: the lean window keeps the frame still through spring bounces. At BOUNCE!+1.6 s the Sky Ladder deck sits at y ~795-860,
+    above the controls bar at 940 (`b_after_c2_c16.png`).
+  - Ugly / untested:
+    - At the horizontal-course start the right-edge marker partly covers the last visible pad for <= 1 s (Fuel Line).
+    - The window costs look-ahead on long climbs: the goat sits mid-screen (y ~466) instead of y ~726.
+    - Not tested with 3-4 goats (up to 4 markers on one edge are separated by EdgeIndicators.separate).
 
-### [ ] WK-210c [P3][S] Trials respawn: the goat is off-screen for 4-5 frames while the camera catches up (owner rule 2)
+### [x] WK-210c [P3][S] Trials respawn: the goat is off-screen for 4-5 frames while the camera catches up (owner rule 2) — 067cf41
 - Area: camera · Owner: gameplay-programmer · Source: WK-210 recordings (before AND after builds, frame 476-480 of `WK-210_*_skyladder`)
 - Evidence: after a ring-out respawn at the start gate, the camera eases from the old frame, and the goat sits at screen x -565 .. -15 for
   5 frames.
 - Do: snap (or fast-ease) the Trials camera on a respawn far outside the current frame. Check DECISIONS / owner camera rules first.
 - Accept: 0 in-bounds off-screen frames across a respawn in a WK-93 recording.
+- **Done 067cf41.** While a Trials goat is dead, the frame glides (smoothstep, 0.8 x respawn_delay) from the fall point to the
+  respawn point, so the camera is there first. Guard: a cut if the goat still respawns off-screen; it never fired.
+  - WK-93 Sky Ladder -> Fuel Run ring-out at 14.4 s, `tools/out/rec/WK-210c_before_skyladder` vs `WK-210bc_after_skyladder`
+    (`respawn.png` strips):
+    - off-screen frames 5 -> 0;
+    - camera step max 117 -> 42 px/frame;
+    - jerk max 117 -> 11.
+  - The glide pans the camera while the goat is dead (about 1 s). That is new motion, but slower than the old catch-up.
+  - Other-circuit floor check (stills only):
+    - N&K Wall Climb (vertical): goat 48 px, marker top-right at the ring.
+    - N&K One Clean Thread: goal in frame at 0.45.
+    - Physics Lab Chain Dive: zoom 0.72, floor inactive.
+    - ORBIT Liftoff / Moonwalk: zoom 0.70 / 0.79, floor inactive. The stage-start snap is now stable (a stale-goal bug fixed in
+      TrialsMode: the first frame had included the previous course's rings).
 
 ### [ ] WK-211 [P3][S] (CD7-11) B on the title plays the "back" boop and does nothing
 - Area: menus / audio · Owner: ui-ux-designer -> sound-designer · Source: WK-CD7 CD7-11
