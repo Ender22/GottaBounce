@@ -3526,7 +3526,7 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
   would only show when someone is already at the lid) and the HumanSim >= 20-start batch (headless slot held by lane B) -> WK-CD9 re-checks the
   opening; WK-206's batch should confirm THE ASCENT still lands credited top KOs with nobody spawning on the deck.
 
-### [ ] WK-223 [P2][S] (CD8-02) Name tags flicker above and below their goat: minimum dwell after any side change (WK-220 follow-up)
+### [~] WK-223 [P2][S] (CD8-02) Name tags flicker above and below their goat: minimum dwell after any side change (WK-220 follow-up) — attempted: 9fa301a ships the dwell (0 one-frame flips, flip-backs down 6-42 pts) but flip-backs < 20 % and switches <= pre-WK-220 baseline are NOT met; those bars conflict with keeping tags off goats (see the attempt note) - needs a producer ruling or a lateral slot
 - Area: HUD (tags) · Owner: gameplay-programmer · Source: WK-CD8 CD8-02 (WK-220 residual 3, judged jumpy in motion)
 - Evidence: `CD8_data/tagjit.py.txt` on the 4 CD8 recordings: side switches per tag-second Brawl P1 0.68, AimScrum 1.33, Dropshot
   0.75 / 0.84 / 0.98 / 0.86; 60-75 % of flips come within 1 s of the previous one (flip-backs). Single-frame flip-flops: BILLY CPU above f730,
@@ -3538,6 +3538,26 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Accept: `tagjit` on a fresh Dropshot + AimScrum recording: < 0.4 switches per tag-second in sports, 0 flips < 6 frames apart; `tag_qa()`
   tag-over-goat frames no worse than WK-220's after numbers; recording viewed.
 - Status: open. Next-10 #4.
+- Attempted 9fa301a (gameplay-programmer, 2026-11-21): min dwell 0.3 s on the DRAWN side after ANY change (escape only to a LEGAL side,
+  cover > 0.1 after 0.1 s, no second escape in the dwell; never legal -> illegal), return 0.6 -> 1.05 s with a 0.3 s look-ahead, and the
+  side timers capped at 0.05 s/frame. Root cause of the 1-frame flips: rdelta divides by the time_scale Juice already set for the NEXT frame,
+  so a hit-stop's first frame counted ~0.67 s (Movie Maker) / 0.28 s (live) and lapsed every side timer. WK-93 A/B, same seeds
+  (GB_WK223=0 vs shipped; scrum 7/8/9, brawl 11/12/13, rocketball the_box 11/12, dropshot beach 83):
+  | measure | scrum | brawl | rocketball | dropshot |
+  |---|---|---|---|---|
+  | 1-frame flips | 3 -> 0 | 2 -> 0 | 3 -> 0 | 0 -> 0 |
+  | flips < 6 frames apart | 5 -> 3 | 5 -> 2 | 32 -> 11 | 13 -> 3 |
+  | flip-backs within 1 s | 51 -> 45 % | 48 -> 34 % | 68 -> 52 % | 63 -> 21 % |
+  | switches / tag-s | 0.94 -> 0.82 | 0.60 -> 0.61 | 1.09 -> 0.84 | 0.78 -> 0.47 |
+  | tag-over-goat frames (c > 0) | 6 -> 16 (s7: 5; WK-220 4) | 1 -> 28 (s11: 0; WK-220 7) | 93 -> 119 | 19 -> 17 |
+  Pass bars NOT met: flip-backs < 20 % (dropshot 21 % only) and switches <= pre-WK-220 baseline. Today's pre-WK-220 tags (GB_WK220=0) switch
+  0.07/s in brawl (s11-13) / 0.27 scrum s7 only because they sit on goats: 235 / 61 cover frames. Arms that cut switching further by
+  ignoring goats passing through: brawl 0.27/s, 9 % flip-backs, but sports cover 49 -> 186 and 3 -> 128 (the P1 tag on Butch's face again,
+  `tools/out/rec/WK-223_scrum_a1b/wk223_cover.png`). A 1.0 s WK-150 hold changed nothing. Every goat pass costs either 2 side changes or
+  cover frames, so "< 20 %" and "<= baseline" need a non-flip escape (WK-220 residual: a lateral slot) or a ruling on the bars.
+  Single runs are noisy (near-identical code, same seed: rocketball s12 cover 46 vs 93); arms diverge after ~7 s (wall-clock-dependent sim).
+  Evidence: tools/out/wk/WK-223_timeline_final.png (per-tag side bands, red = on a goat), WK-223_scrum_motion_s9.png (in-motion sheet),
+  WK-223_final_rb_sheet.png (rendered 9101); data.json in tools/out/rec/WK-223f_*; scripts scratchpad/WK-223/ (tagm.py, agg.py).
 
 ### [x] WK-224 [P2][S] (CD8-03) The FLIGHT SCHOOL crest is a Kirby look-alike; ORBIT's crest is a hornless blob, not one of the Herd — 38ea607
 - Area: art (menus) · Owner: art-director -> art pipeline · Source: WK-CD8 CD8-03

@@ -370,3 +370,8 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   ring-out. 5 gravity arenas had incidental tops 600-860 px over a seat (dead in 0.8-1.7 s). Keep >= ~1700 px over the highest uncovered seat,
   or seat goats under a platform. In a radial well, held A thrusts screen-UP, and the well bends the path into island corners.
 - 2026-11-21 (WK-222 incident): the session scratchpad is SHARED by all agents. Another agent overwrote stills.py mid-loop, so this agent ran THEIR script (hard-wired to port 9101) and injected pad-0 B holds into a live game owned by another agent (~02:45). RULE: every agent keeps its scripts in its own scratchpad subfolder named after its item (scratchpad/<item-id>/), and helper scripts take --port, never hard-code it.
+- 2026-11-21 (WK-223): `delta / Engine.time_scale` ("rdelta") SPIKES on the frame a hit-stop starts: delta was scaled by the old
+  time_scale but Juice has already set the new one (~0.04), so one frame reads ~0.67 s under Movie Maker / ~0.28 s live. Any real-time
+  hold / dwell / cooldown timer built on rdelta lapses in one frame at every hit: cap the per-frame step (PlayerPips uses 0.05 s).
+- 2026-11-21 (WK-223): same-seed WK-93 recordings are NOT identical across arms after ~5-10 s (wall-clock-dependent sim), and a single
+  run's tag-over-goat count swings 2x on identical code. Judge presentation A/Bs on >= 3 seeds per fixture, pooled.
