@@ -1813,11 +1813,11 @@ Scope is in its entry.
 - UX4-09 (re-rank #8): in sports the rim should take the TEAM colour (team variant), so the side reads from the body, not just the tag.
 - Status: open
 
-### [ ] WK-48 [P2][S] Dry-tank tell: jetpack sputters when fuel < super minimum
+### [x] WK-48 [P2][S] Dry-tank tell: jetpack sputters when fuel < super minimum — a0834b8
 - Sources: D-19
 - Area: brawl · Owner: gameplay-programmer · Deps: none
 - Accept (rendered): eval fuel=3 -> sputter emitter visible; fuel=50 -> not.
-- Status: open
+- Status: done a0834b8. Accept passed rendered on keyboard AND pad device 0 (`tools/out/wk/WK-48_final_*`, `WK-48_seq_crop`, `WK-48_dry_crop`, `WK-48_rec_p*_f*.png`); WK-93 rec `tools/out/rec/WK-48_brawl` (recorded with every goat at -18 dB to measure the human level). Unheard by a human: listen-test item for the owner checklist. Bots never hold boost dry (WK-167), so dry coughs are human-only in practice.
 
 ### [ ] WK-49 [P2][S] Powerup name pop on pickup + a distinct activation sound per powerup
 - Sources: D-20a
