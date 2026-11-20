@@ -28,6 +28,7 @@ start of every loop tick (it survives context compaction; your memory of earlier
   perf/feel timings with no other rendered game running (CPU sharing).
 
 - CONCURRENCY CAP: <= 3 agents running Godot at once; <= 1 headless batch (<= 2 processes). The PC froze at 5.
+- SCRATCH ISOLATION: each agent writes its scripts/data only under scratchpad/<item-id>/ and passes --port explicitly; the scratchpad is shared (2026-11-21 WK-222 incident: a clobbered script drove another agent's game).
 
 ## One tick
 1. `git status` + `git log -3` — if a previous tick left uncommitted work, finish/validate it or

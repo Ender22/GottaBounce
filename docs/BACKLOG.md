@@ -74,7 +74,7 @@ There have been eight cold passes (CD1-CD8), all on simulated pads, and nobody h
   46168f7) -> WK-201c · **WK-CD8 SHIP 4e931e6.**
 - CD8 re-checked in play: 202, 203/193, 192, 204, 214, 215, 217, 221 and the CD6-05 mash guard (WK-187). **WK-213 is NOT done** (still open, P3).
 
-**Filed from WK-CD8 (`docs/audit/2026-11-21_cd8_playthrough.md`):** WK-222..228 (CD8-01/02/03/04/07/09/10) + WK-CD9. Folded, no new id:
+**Filed from WK-CD8 (`docs/audit/2026-11-21_cd8_playthrough.md`):** WK-222..228 (CD8-01/02/03/04/07/09/10) + WK-CD9. Folded, no new id: CD9 also: re-verify WK-225 back-out end to end (A1-A3, A6 READY guard) with real-UI input — the 9101 game got stray pad-0 B holds from another agent's clobbered script ~02:45 2026-11-21 during WK-225's checks; and THE ASCENT opening after WK-222 (spawns under the deck).
 CD8-05 -> WK-201c (raised P2) · CD8-06 + CD8-08 -> WK-206 · CD8-11 -> WK-210 (raised P2) · CD8-10's lobby chip -> WK-225. Details in
 "Re-rank #13 filings" at the bottom.
 

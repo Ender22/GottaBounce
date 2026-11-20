@@ -369,3 +369,4 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
 - 2026-11-21 (WK-222): an unseen near top bound is a GO trap: hold A from every seat at GO (scripted provider, aim 0 + boost) and time the
   ring-out. 5 gravity arenas had incidental tops 600-860 px over a seat (dead in 0.8-1.7 s). Keep >= ~1700 px over the highest uncovered seat,
   or seat goats under a platform. In a radial well, held A thrusts screen-UP, and the well bends the path into island corners.
+- 2026-11-21 (WK-222 incident): the session scratchpad is SHARED by all agents. Another agent overwrote stills.py mid-loop, so this agent ran THEIR script (hard-wired to port 9101) and injected pad-0 B holds into a live game owned by another agent (~02:45). RULE: every agent keeps its scripts in its own scratchpad subfolder named after its item (scratchpad/<item-id>/), and helper scripts take --port, never hard-code it.
