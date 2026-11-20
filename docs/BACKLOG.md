@@ -1886,7 +1886,7 @@ entry).
   itself ships with WK-33.
 - Status: **done 2e406dc**. Corrected at re-rank #9; superseded note: open. Deps: WK-19 for RUMBLE only; the grid / SCREEN SHAKE / footer half can ship first. Lane U after WK-33 (`OptionsScreen.gd`).
 
-### [ ] WK-45 [P2][S] Distinct UI sounds (move/confirm/back/deny/join x4/ready/all-ready/hold-tick)
+### [x] WK-45 [P2][S] Distinct UI sounds (move/confirm/back/deny/join x4/ready/all-ready/hold-tick) — 71ad7fe
 - Sources: C-22, CC-9.1, lobby review L4 (lobby uses re-pitched powerup/super/click placeholders)
 - Area: audio · Owner: sound-designer · Deps: none · Note: CC0 audio is already allowed (DECISIONS 2026-11-14 ruling b2; licence note in `assets/sfx/LICENSES.md`)
 - Lobby set (L4): `ui_join` (slot-pitched), `ui_ready`, `ui_all_ready` banner sting, `ui_deny`, `ui_hold_tick`, `ui_card_flip`
@@ -3250,3 +3250,12 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
 - Evidence: every `tools/out/wk/WK-66d_*` still vs the WK-65 Dropshot court cards.
 - Do: re-art the net body to the card's chunky white tape + mesh, same collider.
 - Accept: 1080p stills on all 3 courts; blind read "volleyball net"; art-director Ship.
+
+### [ ] WK-199 [P3][S] Victory/SportsVictory focus moves are silent; remaining `ui_click` users (row-ready pop, StageIntroCard, Cannon, KeyToken)
+- Area: audio / UI · Owner: gameplay-programmer + sound-designer · Source: WK-45 report (71ad7fe)
+- Do: route end-screen focus moves through `AudioManager.play_ui("ui_move")`; decide per remaining `ui_click` site (keep, or a WK-45 id).
+- Accept: eval `last_sfx` on VictoryScreen + SportsVictory focus moves; no `ui_click` left on menu paths.
+
+### [ ] WK-200 [P3][S] Lobby "that's me" ping is silent
+- Area: audio / lobby · Owner: sound-designer · Source: WK-45 report (71ad7fe)
+- Accept: the ping sets a distinct `last_sfx`; the pinged seat's pitch matches its join pitch.
