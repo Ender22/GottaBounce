@@ -3542,7 +3542,7 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
   art-director Ship.
 - Status: **in-progress** (art agent, 2026-11-21). Not in the Next-10 because it is in flight; do not let it slide (IP risk).
 
-### [ ] WK-225 [P2][S] (CD8-04 + CD8-10b) A seated couch can't back out of a lobby without un-seating everyone (CC-4.3 / CC-4.7)
+### [x] WK-225 [P2][S] (CD8-04 + CD8-10b) A seated couch can't back out of a lobby without un-seating everyone (CC-4.3 / CC-4.7) — b2811a8
 - Area: menus (lobby) · Owner: ui-ux-designer (call) -> gameplay-programmer · Source: WK-CD8 CD8-04; CD8-10's lobby-chip nit merged here
 - Evidence: after QUIT TO MENU from Dropshot one "right" wrapped mode select to TRIALS (correct per CC-5.6, an easy slip). In the Trials lobby
   with all three devices seated, holding B on pad 0 un-joined P1 instead of going back (`WK-CD8_32_holdB_back.png`, looked at: the only exit

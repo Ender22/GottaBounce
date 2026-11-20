@@ -362,3 +362,4 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
 - 2026-11-21 (WK-201b): a bar derived from a SELECTED subset (e.g. contested gate-window kickoffs) must be checked on ALL cases before
   pre-registering — the 0.07 s lift-delay figure was 0.70 s across all kickoffs (third time today a bar was unreachable by construction:
   WK-189, WK-189c B2, WK-201b). Clean A/B build without touching the branch: temporary index + `git commit-tree`, then `git archive` that object.
+- 2026-11-21 (WK-225): a gbplay screenshot freezes the game ~350 ms and delays in-game timers; to capture a mid-hold/mid-tween state, set get_tree().paused = true when the condition hits, then screenshot. AudioManager.ui_log already records every UI sound's id/pitch/dB — use it instead of injecting an SfxLog.
