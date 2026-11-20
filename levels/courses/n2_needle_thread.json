@@ -10,7 +10,7 @@
   "hint": "SLOW DOWN — THREAD THE NEEDLE",
   "bounds": { "left": -700, "top": -1800, "right": 4700, "bottom": 1900 },
   "platforms": [
-    { "x": 0, "y": 1000, "w": 320, "h": 128, "tier": "trampoline" },
+    { "x": -240, "y": 1000, "w": 560, "h": 128, "tier": "trampoline" },
 
     { "x": 900, "y": -2000, "w": 120, "h": 2300, "tier": "bumper" },
     { "x": 900, "y": 540, "w": 120, "h": 760, "tier": "bumper" },

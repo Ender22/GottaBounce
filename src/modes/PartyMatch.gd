@@ -182,7 +182,8 @@ var players: Array = []
 var bounds: Rect2
 
 var _spawns: Array = []
-var _body_rects: Array = []      # WK-215: planetoid body AABBs (gravity_source body_r > 0)
+var _platform_rects: Array = []  # WK-214: static platform rects (LevelLoader) - the deck under a shared spawn point
+var _body_rects: Array = []      # WK-214/215: planetoid body AABBs (gravity_source body_r > 0)
 var _pu_points: Array = []       # powerup_spawner positions from the level JSON
 var _pu_director                 # PowerupSpawnDirector (spec v1_powerups §4 pacing)
 var _stage_rect := Rect2(0, 0, 1920, 320)
@@ -505,7 +506,8 @@ func _load_stage(path: String, pre: Dictionary = {}) -> void:
 	else:
 		data = LevelLoader.load_level(path, _level_root)
 	_spawns = data.get("spawns", [])
-	_body_rects = data.get("body_rects", [])           # WK-215
+	_platform_rects = data.get("platform_rects", [])   # WK-214
+	_body_rects = data.get("body_rects", [])           # WK-214/215
 	_pu_points = data.get("powerup_spawners", [])
 	# CD1-01: the director must spawn at THIS level's points (it used to keep the boot placeholder's array
 	# forever). Empty (sports courts / trials courses, by authoring) = no powerups this stage.
@@ -2180,7 +2182,68 @@ func nearest_opponent(me) -> Player:
 
 func _spawn_at(i: int) -> Vector2:
 	if _spawns.size() > 0:
-		var base: Vector2 = _spawns[i % _spawns.size()]
-		var ring := i / _spawns.size()
-		return base + Vector2(0.0, -60.0 * float(ring))
+		var n := _spawns.size()
+		var base: Vector2 = _spawns[i % n]
+		var ring := i / n
+		if not Tuning.spawn_share_spread:
+			return base + Vector2(0.0, -60.0 * float(ring))   # pre-WK-214 vertical stack
+		# WK-214: the seats sharing this point (Trials: one start gate for every goat) spread sideways, centred on it.
+		var total := maxi(players.size(), i + 1)
+		var seats := (total - (i % n) + n - 1) / n
+		if seats <= 1:
+			return base
+		return _shared_seat_pos(base, ring, seats)
 	return Vector2(960.0, 300.0)
+
+## WK-214: seat `k` of `seats` goats sharing spawn point `base`: a centred row, P1 leftmost, Tuning.spawn_share_spacing_px
+## apart. On a deck (the nearest static platform under the point) every goat centre stays Tuning.spawn_share_deck_margin_px
+## inside the deck's ends (the row slides / squeezes to fit). A deck too narrow for one row at spawn_share_min_gap_px takes
+## TWO rows (even seats on the deck row, odd seats spawn_share_stagger_px higher: 3P a triangle, 4P two columns). A point
+## over a planetoid (ORBIT) spreads along the body's arc instead.
+func _shared_seat_pos(base: Vector2, k: int, seats: int) -> Vector2:
+	var sp: float = Tuning.spawn_share_spacing_px
+	var deck := _deck_under(base)
+	if deck.has_area():
+		var lo: float = deck.position.x + Tuning.spawn_share_deck_margin_px
+		var hi: float = deck.end.x - Tuning.spawn_share_deck_margin_px
+		var room := maxf(hi - lo, 0.0)
+		var row := 0
+		var j := k
+		var m := seats
+		if room < Tuning.spawn_share_min_gap_px * float(seats - 1):
+			row = k % 2
+			j = k / 2
+			m = (seats - row + 1) / 2
+		var rsp := sp if m <= 1 else minf(sp, room / float(m - 1))
+		var half_w := rsp * float(m - 1) * 0.5
+		var cx: float = clampf(base.x, lo + half_w, hi - half_w) if lo + half_w <= hi - half_w else (lo + hi) * 0.5
+		return Vector2(cx + (float(j) - float(m - 1) * 0.5) * rsp, base.y - Tuning.spawn_share_stagger_px * float(row))
+	var off := (float(k) - float(seats - 1) * 0.5) * sp
+	var body := _body_near(base)
+	if body.has_area():
+		var c := body.get_center()
+		var rel := base - c
+		return c + rel.rotated(off / maxf(rel.length(), 1.0))
+	return base + Vector2(off, 0.0)
+
+## WK-214: the nearest static platform whose top is at/below `p` and whose x-span covers it (Rect2() when none).
+func _deck_under(p: Vector2) -> Rect2:
+	var best := Rect2()
+	for r in _platform_rects:
+		var rr: Rect2 = r
+		if rr.position.x <= p.x and p.x <= rr.end.x and rr.position.y >= p.y - 4.0:
+			if not best.has_area() or rr.position.y < best.position.y:
+				best = rr
+	return best
+
+## WK-214: the planetoid body whose surface is within Tuning.spawn_share_body_reach_px of `p` (nearest; Rect2() when none).
+func _body_near(p: Vector2) -> Rect2:
+	var best := Rect2()
+	var best_d := INF
+	for b in _body_rects:
+		var br: Rect2 = b
+		var gap: float = p.distance_to(br.get_center()) - br.size.x * 0.5
+		if gap <= Tuning.spawn_share_body_reach_px and gap < best_d:
+			best_d = gap
+			best = br
+	return best

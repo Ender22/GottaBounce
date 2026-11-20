@@ -343,3 +343,9 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   is set only when a card is actually chosen). For timing tests against a screen's entry, an in-game `await` that fires
   `Input.parse_input_event` relative to the screen's `_enter_msec` is far more precise than gbplay round-trips.
 - 2026-11-20 (director): in this Bash tool, a Python heredoc's double backslash reaches Python as a SINGLE backslash, so a JSON \n escape becomes a real newline (invalid JSON). Build backslashes with chr(92) and always json.loads the result before committing.
+- 2026-11-20 (WK-214/215): play_rect / camera bounds only read `platforms`. Anything else a goat stands on (ORBIT planetoids =
+  gravity_source body_r) must be merged in explicitly or the camera clamps that goat off-screen (WK-215 merges body_rects). Fast
+  Trials course-jump for spawn stills: `s._discard_prebuilt(); s._mode._course_idx = k; s._begin_stage()`, then an in-game await until
+  COUNTDOWN `_state_t >= 0.72` and `get_tree().paused = true` before the screenshot (harness: tools/out/wk/WK-214_data/).
+- WK-214: name tags are a FIXED screen size (~55 px). At a far Trials zoom (<= 0.2: Cannon School, Double Barrel, 10,000 px courses)
+  150 px world spacing is ~30 px on screen, so WK-150 flips/dims tags. Spawn layout cannot fix that; the zoom (WK-210) can.

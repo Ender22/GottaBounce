@@ -15,7 +15,7 @@
     "bottom": 1950
   },
   "platforms": [
-    { "x": 200, "y": 1000, "w": 400, "h": 128, "tier": "trampoline" },
+    { "x": 40, "y": 1000, "w": 560, "h": 128, "tier": "trampoline" },
     { "x": 3600, "y": 1000, "w": 1750, "h": 120, "tier": "marshmallow" },
     { "x": 5350, "y": 660, "w": 120, "h": 640, "tier": "bumper" },
     { "x": 5700, "y": -400, "w": 200, "h": 1700, "tier": "bumper" },

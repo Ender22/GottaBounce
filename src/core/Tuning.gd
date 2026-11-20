@@ -278,6 +278,16 @@ var cam_close_fraction: float = 0.75
 # surface. false = platforms only (pre-WK-215: ORBIT Liftoff/Moonwalk clamped the goat on its moon off the bottom of the frame).  # WK-215
 var cam_bounds_include_bodies: bool = true  # WK-215
 
+# --- WK-214 shared spawn points: when more seats than spawn points (a Trials start gate = ONE point for 1-4 goats), the  # WK-214
+# seats sharing a point spread SIDEWAYS, centred on it, P1 leftmost, kept on the deck under it (PartyMatch._spawn_at).  # WK-214
+# Trials start decks are authored >= 560 px wide (room for 4 goats at spawn_share_spacing_px); narrower ones take two rows.  # WK-214
+var spawn_share_spread: bool = true          # false = pre-WK-214 vertical stack (60 px per extra seat: P2's tag sat on P1's goat)  # WK-214
+var spawn_share_spacing_px: float = 150.0    # px between neighbouring goats' centres (goat art incl. jetpack ~125 px wide at size 1.0)  # WK-214
+var spawn_share_deck_margin_px: float = 48.0 # px every goat centre stays inside its deck's ends (= the largest body radius, 44 x 1.10)  # WK-214
+var spawn_share_min_gap_px: float = 120.0    # a deck too narrow for one row at this spacing takes TWO rows: even seats on the deck ...  # WK-214
+var spawn_share_stagger_px: float = 150.0    # ... odd seats this many px higher (3P: a triangle, 4P: two columns); tags fit between rows  # WK-214
+var spawn_share_body_reach_px: float = 200.0 # a point within this of a planetoid's surface spreads AROUND the body (same arc length)  # WK-214
+
 # --- Input (FEEL §6) ---
 var stick_deadzone: float = 0.22
 var input_buffer: float = 0.10               # seconds

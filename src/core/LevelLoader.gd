@@ -15,8 +15,10 @@ const LAYER_HAZARDS := 1 << 3    # 8
 
 static func load_level(path: String, parent: Node2D) -> Dictionary:
 	var result := { "spawns": [], "bounds": Rect2(), "powerup_spawners": [] }
-	# WK-215 (additive readout): every round planetoid BODY's AABB (gravity_source body_r > 0) - a moon is a surface you
-	# bounce on, so it counts toward the camera bounds (owner camera rule 1) even though it is not in "platforms".
+	# WK-214/215 (additive readouts): every static platform rect (start-deck lookup for shared spawns) and every
+	# round planetoid BODY's AABB (gravity_source body_r > 0) - a moon is a surface you bounce on, so it counts
+	# toward the camera bounds (owner camera rule 1) even though it is not in "platforms".
+	result["platform_rects"] = []
 	result["body_rects"] = []
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
@@ -51,6 +53,7 @@ static func load_level(path: String, parent: Node2D) -> Dictionary:
 		play_rect = r if first else play_rect.merge(r)
 		first = false
 	result["play_rect"] = play_rect
+	result["platform_rects"] = platform_rects
 
 	for o in json.get("objects", []):
 		var otype := str(o.get("type", ""))

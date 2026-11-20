@@ -10,7 +10,7 @@
   "hint": "KILL YOUR SPEED — RE-AIM EACH HOLE",
   "bounds": { "left": -700, "top": -1800, "right": 5020, "bottom": 1900 },
   "platforms": [
-    { "x": 0, "y": 1000, "w": 320, "h": 128, "tier": "trampoline" },
+    { "x": -240, "y": 1000, "w": 560, "h": 128, "tier": "trampoline" },
 
     { "x": 900, "y": -1800, "w": 120, "h": 2250, "tier": "bumper" },
     { "x": 900, "y": 650, "w": 120, "h": 850, "tier": "bumper" },

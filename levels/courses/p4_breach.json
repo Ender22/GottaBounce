@@ -15,7 +15,7 @@
     "bottom": 1950
   },
   "platforms": [
-    { "x": 200, "y": 1050, "w": 450, "h": 128, "tier": "trampoline" },
+    { "x": -110, "y": 1050, "w": 760, "h": 128, "tier": "trampoline" },
     { "x": 2200, "y": -900, "w": 200, "h": 1050, "tier": "bumper" },
     { "x": 2200, "y": 600, "w": 200, "h": 700, "tier": "bumper" },
     { "x": 2650, "y": 650, "w": 700, "h": 128, "tier": "trampoline" },
@@ -23,7 +23,7 @@
   ],
   "objects": [
     { "type": "void", "x": -500, "y": 1300, "w": 4900, "h": 650, "wall_px": 120 },
-    { "type": "start_gate", "x": 420, "y": 950 },
+    { "type": "start_gate", "x": 300, "y": 950 },
     { "type": "cannon", "x": 700, "y": 700, "angle_min": -20, "angle_max": -20, "period_s": 2.4, "impulse": 2600, "hold_s": 0.8 },
     { "type": "destructible_block", "x": 2200, "y": 150, "w": 200, "h": 150, "tier": "trampoline", "break_on": "smash", "hp": 1 },
     { "type": "destructible_block", "x": 2200, "y": 300, "w": 200, "h": 150, "tier": "trampoline", "break_on": "smash", "hp": 1 },

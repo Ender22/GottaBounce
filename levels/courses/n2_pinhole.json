@@ -10,7 +10,7 @@
   "hint": "FLY THROUGH THE HOLE",
   "bounds": { "left": -700, "top": -1800, "right": 3100, "bottom": 1900 },
   "platforms": [
-    { "x": 400, "y": 1000, "w": 320, "h": 128, "tier": "trampoline" },
+    { "x": 160, "y": 1000, "w": 560, "h": 128, "tier": "trampoline" },
 
     { "x": 1300, "y": -1800, "w": 120, "h": 2300, "tier": "bumper" },
     { "x": 1300, "y": 800, "w": 120, "h": 700, "tier": "bumper" },

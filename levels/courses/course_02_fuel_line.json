@@ -9,9 +9,9 @@
   "sky_bottom": "#bfe6ff",
   "platforms": [
     {
-      "x": 0,
+      "x": -200,
       "y": 1000,
-      "w": 360,
+      "w": 560,
       "h": 128,
       "tier": "trampoline"
     },
