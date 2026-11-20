@@ -3239,6 +3239,7 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
 - Do: keep the outline at full opacity during the kickoff fade, or floor the fade alpha at >= 0.75 (constant in Tuning.gd).
 - Accept: rendered kickoff stills on all 3 Dropshot courts + one soccer court: every goat trackable; art-director or ui-ux nod.
 
+- Accept reviewer gate: DIRECTOR graded from tools/out/wk/WK-196_goat_crops_sheet.png (2026-11-20) — all 4 goats trackable on reef/beach/dome/soccer at the 0.785 trough vs washed-out at 0.44; no separate art-director pass (unambiguous). Open: pulse 0.75-1.0 not watched in motion -> CD7/next CD to judge whether the 'not live yet' cue is too subtle; brawl keeps 0.35 (re-file if a CD flags brawl backdrops).
 ### [x] WK-197 [P3][S] "SPIKE IT OVER THE NET" tip banner low-contrast on the SUNSET BEACH sky — 837a021
 - Area: UI · Owner: ui-ux-designer -> gameplay-programmer · Source: docs/audit/2026-11-20_wk66d_art_grade.md
 - Evidence: `tools/out/wk/WK-66d_beach_kickoff.png` (khaki banner over the peach sky).
