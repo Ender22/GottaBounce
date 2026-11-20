@@ -1,9 +1,13 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://src/ui/SportsVictory.gd" id="1_sv"]
 [ext_resource type="Theme" path="res://assets/ui/theme.tres" id="2_theme"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/star_full.png" id="3_star"]
 [ext_resource type="Script" path="res://src/ui/HintStrip.gd" id="4_hint"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/end_rematch.png" id="wk221_rematch"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/end_arena.png" id="wk221_arena"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/end_setup.png" id="wk221_setup"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/end_quit.png" id="wk221_quit"]
 
 [sub_resource type="Shader" id="rays_tint"]
 code = "shader_type canvas_item;
@@ -597,32 +601,36 @@ custom_minimum_size = Vector2(360, 90)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
-theme_type_variation = &"ShellBtn"
+theme_type_variation = &"EndRowBtnShort"
 text = "REMATCH"
+icon = ExtResource("wk221_rematch")
 
 [node name="BtnArena" type="Button" parent="Root/PromptArea/Prompts"]
 custom_minimum_size = Vector2(360, 90)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
-theme_type_variation = &"ShellBtn"
+theme_type_variation = &"EndRowBtn"
 text = "CHANGE COURT"
+icon = ExtResource("wk221_arena")
 
 [node name="BtnSetup" type="Button" parent="Root/PromptArea/Prompts"]
 custom_minimum_size = Vector2(360, 90)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
-theme_type_variation = &"ShellBtn"
+theme_type_variation = &"EndRowBtn"
 text = "CHANGE SETUP"
+icon = ExtResource("wk221_setup")
 
 [node name="BtnQuit" type="Button" parent="Root/PromptArea/Prompts"]
 custom_minimum_size = Vector2(360, 90)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
-theme_type_variation = &"ShellBtn"
+theme_type_variation = &"EndRowBtn"
 text = "QUIT TO MENU"
+icon = ExtResource("wk221_quit")
 
 [node name="Hints" type="HBoxContainer" parent="Root/PromptArea"]
 custom_minimum_size = Vector2(0, 48)

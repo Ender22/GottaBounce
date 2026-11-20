@@ -13,6 +13,8 @@ extends RefCounted
 
 const PRIMARY := &"ShellBtnPrimary"
 const SECONDARY := &"ShellBtn"
+## WK-221: button families that share the focus rule (each has a `<name>Primary` twin in assets/ui/theme.tres).
+const FAMILIES: Array[String] = ["ShellBtn", "EndRowBtn", "EndRowBtnShort"]
 const FOCUS_SCALE := 1.12
 const BREATH_SCALE := 1.075
 ## WK-139 (UX4-06): the unfocused-button alpha now lives in Tuning.end_btn_unfocused_alpha (1.0): at 0.8 the cream
@@ -22,12 +24,20 @@ const BREATH_SCALE := 1.075
 static func owns(c: Control) -> bool:
 	if not (c is Button):
 		return false
-	var v: StringName = (c as Button).theme_type_variation
-	return v == PRIMARY or v == SECONDARY
+	return _base((c as Button).theme_type_variation) in FAMILIES
 
-## The one style rule: focused = primary, unfocused = secondary.
+## The one style rule: focused = primary, unfocused = secondary. WK-221: a button keeps its family (`X` <-> `XPrimary`),
+## so the end-row icon buttons (EndRowBtn / EndRowBtnPrimary: 16 px side margins, 40 px type in both states;
+## EndRowBtnShort: 68 px margins so a short label like REMATCH sits as a centred icon+word group) swap inside
+## their own pair. Anything outside FAMILIES falls back to the plain ShellBtn pair, as before.
 static func style(b: Button, focused: bool) -> void:
-	b.theme_type_variation = PRIMARY if focused else SECONDARY
+	var base: String = _base(b.theme_type_variation)
+	if not (base in FAMILIES):
+		base = String(SECONDARY)
+	b.theme_type_variation = StringName(base + "Primary") if focused else StringName(base)
+
+static func _base(v: StringName) -> String:
+	return String(v).trim_suffix("Primary")
 
 ## Manual focus row: button `i` is focused (style swap + spring to 1.12 + a breathing pulse), the rest are the
 ## cream style (WK-139: at full opacity by default). Returns the new pulse tween (kill the old one through `old_pulse`).
