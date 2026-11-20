@@ -48,6 +48,45 @@ const KILL_STAGGER := 0.07
 var _tw: Tween
 var _present_gen := 0   # bumps per present(); a superseded call stops after its layout wait
 
+# WK-213: the rows and kill chips are POOLED. Duplicating the template row cost 2-3 ms per row (+ ~2 ms per kill chip)
+# and all of it landed on the SCOREBOARD entry tick (a 34-44 ms frame every stage). The pool is built hidden, one node
+# per frame, right after the screen enters the tree (stage 1), and present() only refills and shows the nodes it needs.
+const ROW_POOL := 4                 # one per seat; grows on demand if a mode ever seats more
+var _row_pool: Array[PanelContainer] = []
+var _row_fill_sb: Array[StyleBoxFlat] = []   # per pooled row: its bar-fill style (recoloured per present)
+var _chip_pool: Array[PanelContainer] = []   # KILL_LIST_MAX chips (the last one doubles as the "+N MORE" chip)
+var _anim_tweens: Array[Tween] = []          # row / chip tweens of the last present(); killed before a refill
+
+func _ready() -> void:
+	set_process(true)
+
+## WK-213: warm the pools one node per frame (hidden, so they cost no layout until shown).
+func _process(_d: float) -> void:
+	if _row_pool.size() < ROW_POOL:
+		_new_row()
+	elif _chip_pool.size() < KILL_LIST_MAX:
+		_new_chip()
+	else:
+		set_process(false)
+
+func _new_row() -> PanelContainer:
+	var row: PanelContainer = _template.duplicate()
+	row.visible = false
+	_rows_box.add_child(row)
+	_row_pool.append(row)
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(8)
+	(row.get_node("H/BarSlot/BarFill") as Panel).add_theme_stylebox_override("panel", sb)
+	_row_fill_sb.append(sb)
+	return row
+
+func _new_chip() -> PanelContainer:
+	var chip: PanelContainer = _kill_template.duplicate()
+	chip.visible = false
+	_kill_list.add_child(chip)
+	_chip_pool.append(chip)
+	return chip
+
 ## rows: [{pn:int, name:String, sub:String, color:Color, skin:String, score:int, delta:int, oops:bool}],
 ## target = kills_to_win. `oops` (WK-20c, optional) = a self-KO this stage that cost nothing.
 ## pn = 1-based player index (row identity); name/sub = CC-8.5 identity (WK-88): "P3"+"POGO" / "VEX"+"CPU".
@@ -56,9 +95,12 @@ var _present_gen := 0   # bumps per present(); a superseded call stops after its
 func present(rows: Array, target: int, kills: Array = []) -> void:
 	visible = true
 	_root.modulate.a = 1.0
-	for c in _rows_box.get_children():
-		if c != _template:
-			c.queue_free()
+	for t in _anim_tweens:
+		if t != null and t.is_valid():
+			t.kill()
+	_anim_tweens.clear()
+	while _row_pool.size() < rows.size():
+		_new_row()   # only if present() comes before the warm-up finished (or more seats than the pool)
 	# match-point staging (TowerFall pattern): the sub-line turns red the moment someone sits 1 away
 	var match_point := false
 	var leader := -1
@@ -78,8 +120,11 @@ func present(rows: Array, target: int, kills: Array = []) -> void:
 		_sub.add_theme_color_override("font_color", CHOCO)
 		_set_ribbon(GOLD)
 	var built: Array = []
-	for r in rows:
-		built.append(_build_row(r, target))
+	for i in range(_row_pool.size()):
+		if i < rows.size():
+			built.append(_build_row(i, rows[i], target))
+		else:
+			_row_pool[i].visible = false
 	var kill_chips: Array = _build_kill_list(kills)
 	if _tw != null and _tw.is_valid():
 		_tw.kill()
@@ -106,6 +151,7 @@ func present(rows: Array, target: int, kills: Array = []) -> void:
 		var tw := create_tween()
 		tw.tween_interval(k0 + float(j) * KILL_STAGGER)
 		tw.tween_property(chip, "modulate:a", 1.0, 0.14)
+		_anim_tweens.append(tw)
 
 ## Fade out over Tuning.scoreboard_fade_out. PartyMatch starts this INSIDE the hold and only loads the next stage
 ## (and its intro card) once the fade has finished — WK-41: the overlays run in sequence, never on top of each other.
@@ -126,21 +172,20 @@ func set_countdown(remaining: float) -> void:
 func is_showing() -> bool:
 	return visible and _root.modulate.a > 0.02
 
-## WK-25: rebuild the kill-list chips from the template (hidden when the stage had no KOs). Chips start
-## transparent and are faded in by present(). Returns the chip nodes.
+## WK-25: fill the kill-list chips (hidden when the stage had no KOs). WK-213: chips come from the pool (refilled,
+## never duplicated here). Chips start transparent and are faded in by present(). Returns the chip nodes.
 func _build_kill_list(kills: Array) -> Array:
-	for c in _kill_list.get_children():
-		if c != _kill_template:
-			c.queue_free()
 	var out: Array = []
 	var n: int = kills.size()
 	var shown: int = n if n <= KILL_LIST_MAX else KILL_LIST_MAX - 1
+	var used: int = shown + (1 if n > shown else 0)
+	while _chip_pool.size() < used:
+		_new_chip()
 	for i in range(shown):
-		out.append(_build_kill_chip(kills[i]))
+		out.append(_build_kill_chip(_chip_pool[i], kills[i]))
 	if n > shown:
-		var more: PanelContainer = _kill_template.duplicate()
-		more.visible = true
-		_kill_list.add_child(more)
+		var more: PanelContainer = _chip_pool[shown]
+		_reset_chip(more)
 		for nm in ["KHead", "Arrow", "VHead", "VName", "Tag"]:
 			(more.get_node("H/" + nm) as CanvasItem).visible = false
 		var ml: Label = more.get_node("H/KName")
@@ -149,13 +194,20 @@ func _build_kill_list(kills: Array) -> Array:
 		ml.add_theme_constant_override("outline_size", 0)
 		more.modulate.a = 0.0
 		out.append(more)
+	for i in range(used, _chip_pool.size()):
+		_chip_pool[i].visible = false
 	_kill_list.visible = n > 0
 	return out
 
-func _build_kill_chip(e: Dictionary) -> Control:
-	var chip: PanelContainer = _kill_template.duplicate()
+## WK-213: a pooled chip back to the template's layout (a "+N MORE" or self-KO fill hid some of its parts).
+func _reset_chip(chip: PanelContainer) -> void:
 	chip.visible = true
-	_kill_list.add_child(chip)
+	for nm in ["KHead", "KName", "Arrow", "VHead", "VName"]:
+		(chip.get_node("H/" + nm) as CanvasItem).visible = true
+	(chip.get_node("H/Tag") as CanvasItem).visible = false
+
+func _build_kill_chip(chip: PanelContainer, e: Dictionary) -> Control:
+	_reset_chip(chip)
 	var kind: String = str(e.get("kind", "ko"))
 	var k_head: TextureRect = chip.get_node("H/KHead")
 	var k_name: Label = chip.get_node("H/KName")
@@ -191,19 +243,15 @@ func _build_kill_chip(e: Dictionary) -> Control:
 
 func _set_head(tr: TextureRect, skin: String) -> void:
 	var path := "res://assets/characters/bouncer_%s_idle.png" % skin
-	if skin != "" and ResourceLoader.exists(path):
-		tr.texture = load(path)
+	tr.texture = load(path) if skin != "" and ResourceLoader.exists(path) else null   # WK-213: pooled, clear a stale head
 
-## Duplicate the hidden template row and fill its identity slots. Returns the animation handles.
-func _build_row(r: Dictionary, target: int) -> Dictionary:
-	var row: PanelContainer = _template.duplicate()
+## Refill pooled row `i` (WK-213; it used to be a fresh duplicate of the hidden template) and fill its identity
+## slots. Returns the animation handles.
+func _build_row(i: int, r: Dictionary, target: int) -> Dictionary:
+	var row: PanelContainer = _row_pool[i]
 	row.visible = true
-	_rows_box.add_child(row)
 	var color: Color = r["color"]
-	var head: TextureRect = row.get_node("H/Head")
-	var head_path := "res://assets/characters/bouncer_%s_idle.png" % str(r["skin"])
-	if ResourceLoader.exists(head_path):
-		head.texture = load(head_path)
+	_set_head(row.get_node("H/Head"), str(r["skin"]))
 	# WK-88 (CC-8.5): "P3" / "VEX" — WK-34 F1: in a goat-colour identity pill
 	ToyKit.id_pill(row.get_node("H/NameBox/NamePill"), row.get_node("H/NameBox/NamePill/PName"),
 		str(r.get("name", "P%d" % int(r["pn"]))), color)
@@ -211,10 +259,9 @@ func _build_row(r: Dictionary, target: int) -> Dictionary:
 	sub_l.text = str(r.get("sub", ""))                          # small tag: goat name / "CPU"
 	sub_l.visible = sub_l.text != ""
 	var fill: Panel = row.get_node("H/BarSlot/BarFill")
-	var fill_sb: StyleBoxFlat = StyleBoxFlat.new()
-	fill_sb.bg_color = color
-	fill_sb.set_corner_radius_all(8)
-	fill.add_theme_stylebox_override("panel", fill_sb)
+	_row_fill_sb[i].bg_color = color
+	fill.position = Vector2(BAR_PAD, BAR_PAD)   # the template's empty bar until _animate_row sizes it (after layout)
+	fill.size = Vector2(0.0, 24.0)
 	var score_l: Label = row.get_node("H/Score")
 	var delta: int = int(r["delta"])
 	var from_score: int = maxi(0, int(r["score"]) - delta)
@@ -222,6 +269,7 @@ func _build_row(r: Dictionary, target: int) -> Dictionary:
 	# WK-34 F1: the delta is a filled pill. WK-20c (Ra): a self-KO that cost nothing is a non-scoring OOPS! pill.
 	var delta_l: PanelContainer = row.get_node("H/DeltaSlot/Delta")
 	var oops: bool = delta == 0 and bool(r.get("oops", false))
+	delta_l.scale = Vector2.ONE
 	if ToyKit.delta_pill(delta_l, delta_l.get_node("Text"), delta, oops):
 		delta_l.modulate.a = 0.0
 	return {"row": row, "fill": fill, "score_l": score_l, "delta_l": delta_l,
@@ -238,6 +286,7 @@ func _animate_row(h: Dictionary, delay: float) -> void:
 	fill.size = Vector2(w_from, inner_h)
 	fill.visible = true
 	var tw := create_tween()
+	_anim_tweens.append(tw)
 	tw.tween_interval(maxf(0.01, delay))
 	if w_to != w_from:
 		tw.tween_property(fill, "size:x", w_to, FILL_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
