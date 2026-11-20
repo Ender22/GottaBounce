@@ -880,7 +880,7 @@ var unlock_icon_goat_px: float = 66.0         # px the tiny goat wearing the fla
 var tv_safe_margin_x: float = 0.05            # share of screen WIDTH kept clear left + right: corner chips x >= 96, <= 1824 at 1920  # WK-149
 
 # --- WK-141 controls legend: first frame + sports legend out of the ball's band (UX4-10/11). Read by src/ui/ControlsLegend.gd.  # WK-141
-var sports_legend_touch_alpha: float = 0.4    # sports legend alpha after the first live ball touch (removed at the first goal)  # WK-141
+var sports_legend_touch_alpha: float = 0.6    # sports legend chip BACKING alpha (the chip plates; text + rule banner stay opaque) after the first live ball touch (removed at the first goal)  # WK-141 WK-197
 var sports_legend_touch_fade: float = 0.3     # s the dip to sports_legend_touch_alpha takes  # WK-141
 
 # --- WK-44 Options RUMBLE + SCREEN SHAKE (CC-3.6). Read by src/core/Settings.gd, src/core/InputRouter.gd, src/ui/OptionsScreen.gd.  # WK-44

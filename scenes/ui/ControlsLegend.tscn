@@ -1,23 +1,42 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://src/ui/ControlsLegend.gd" id="1_cl"]
 [ext_resource type="Theme" path="res://assets/ui/theme.tres" id="2_theme"]
 
-[sub_resource type="StyleBoxFlat" id="goal_gold"]
-content_margin_left = 24.0
-content_margin_top = 8.0
-content_margin_right = 24.0
-content_margin_bottom = 8.0
-bg_color = Color(1, 0.823529, 0.247059, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
+[sub_resource type="StyleBoxFlat" id="goal_plate"]
+content_margin_left = 11.0
+content_margin_top = 10.0
+content_margin_right = 11.0
+content_margin_bottom = 10.0
+bg_color = Color(1, 0.968627, 0.921569, 0.97)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
 border_color = Color(0.231373, 0.141176, 0.105882, 1)
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+shadow_color = Color(0.12, 0.07, 0.05, 0.35)
+shadow_size = 8
+shadow_offset = Vector2(0, 5)
+
+[sub_resource type="StyleBoxFlat" id="goal_gold"]
+content_margin_left = 22.0
+content_margin_top = 1.0
+content_margin_right = 22.0
+content_margin_bottom = 2.0
+bg_color = Color(1, 0.823529, 0.247059, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.231373, 0.141176, 0.105882, 1)
+corner_radius_top_left = 17
+corner_radius_top_right = 17
+corner_radius_bottom_right = 17
+corner_radius_bottom_left = 17
 
 [node name="ControlsLegend" type="CanvasLayer"]
 layer = 11
@@ -51,13 +70,19 @@ alignment = 1
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
+theme_override_styles/panel = SubResource("goal_plate")
+
+[node name="GoalPill" type="PanelContainer" parent="Root/GoalRow/GoalChip"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_styles/panel = SubResource("goal_gold")
 
-[node name="GoalLabel" type="Label" parent="Root/GoalRow/GoalChip"]
+[node name="GoalLabel" type="Label" parent="Root/GoalRow/GoalChip/GoalPill"]
 layout_mode = 2
 theme_type_variation = &"CardTag"
 theme_override_colors/font_color = Color(0.231373, 0.141176, 0.105882, 1)
-theme_override_constants/outline_size = 0
+theme_override_colors/font_outline_color = Color(1, 0.968627, 0.921569, 1)
+theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 32
 text = "HEADBUTT THE BALL INTO THEIR GOAL"
 horizontal_alignment = 1

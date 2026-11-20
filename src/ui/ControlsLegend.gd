@@ -36,7 +36,8 @@ const SPORTS_SUPER_LABEL := "SUPER-SMASH BALL OR RIVAL"
 @onready var _strip2: HBoxContainer = $Root/Strip2   # WK-29: overflow row (mixed-couch twin glyphs widen the chips)
 @onready var _goal_row: HBoxContainer = $Root/GoalRow
 @onready var _goal_chip: PanelContainer = $Root/GoalRow/GoalChip
-@onready var _goal_label: Label = $Root/GoalRow/GoalChip/GoalLabel
+@onready var _goal_pill: PanelContainer = $Root/GoalRow/GoalChip/GoalPill   # WK-197: gold rule pill inside the cream plate
+@onready var _goal_label: Label = $Root/GoalRow/GoalChip/GoalPill/GoalLabel
 @onready var _root: Control = $Root   # WK-141: held transparent until the rows are laid out
 
 var _combat := false
@@ -74,6 +75,8 @@ func present(verbs: Array = DEFAULT_VERBS, goal: String = "") -> void:
 	_strip2.modulate.a = 1.0
 	_goal_row.modulate.a = 1.0
 	_goal_retired = false   # WK-147
+	_goal_chip.self_modulate.a = 1.0   # WK-197: undo a previous present's touch dim (REMATCH re-presents)
+	_goal_pill.self_modulate.a = 1.0
 	_popped = false   # WK-156
 	_goat_dim.clear()   # WK-156
 	var sports: bool = _is_sports()   # WK-113
@@ -261,6 +264,7 @@ func _dim_under_goats(delta: float) -> void:
 		chip.modulate.a = lerpf(1.0, Tuning.legend_goat_overlap_alpha, d)
 
 ## WK-156: screen rects of every living goat (body x 1.15 for horns / jet flame) and every visible identity tag.
+## WK-197: plus every "sports_ball" (radius x 1.15).
 func _goat_rects() -> Array:
 	var out: Array = []
 	var m: Node = get_parent()
@@ -277,6 +281,15 @@ func _goat_rects() -> Array:
 			var rv: Variant = p.get("_radius")
 			var rr: float = (float(rv) if rv != null else 44.0) * 1.15 * xf.get_scale().x
 			out.append(Rect2(xf.origin - Vector2(rr, rr), Vector2(rr, rr) * 2.0))
+	# WK-197: the sports ball too. The legend text stays opaque after the touch dim, so a ball flying up under a chip or
+	# the rule banner would be hidden behind it; that element fades out of the way like it does for a goat.
+	for b in get_tree().get_nodes_in_group("sports_ball"):
+		if not (b is Node2D) or not is_instance_valid(b) or not (b as Node2D).is_visible_in_tree():
+			continue
+		var bxf: Transform2D = (b as Node2D).get_global_transform_with_canvas()
+		var bv: Variant = b.get("radius")
+		var br: float = (float(bv) if bv != null else 60.0) * 1.15 * bxf.get_scale().x
+		out.append(Rect2(bxf.origin - Vector2(br, br), Vector2(br, br) * 2.0))
 	var pips: Variant = m.get("_pips")
 	if pips is Control and is_instance_valid(pips):
 		for pip in (pips as Control).get_children():
@@ -292,8 +305,14 @@ func _bounce_chip(p: PanelContainer) -> void:
 	tw.tween_property(p, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 ## WK-141 (UX4-10): the sports legend sits in the court's top band, where the ball flies. The first live touch dims
-## it to Tuning.sports_legend_touch_alpha (still readable, no longer a wall); the first goal removes it. The ball
+## it to Tuning.sports_legend_touch_alpha (no longer a wall); the first goal removes it. The ball
 ## re-spawns every kickoff, so the hook re-finds it by group ("sports_ball") instead of holding a reference.
+## WK-197: the dim fades the chip BACKINGS only (each chip's cream panel, via self_modulate), never the text or glyphs.
+## Fading the whole layer blended chocolate text and its plate toward the painting together (3.7:1 khaki-on-khaki on
+## the SUNSET BEACH sky, the chips worse). The rule banner's cream plate does NOT take the resting dim: a translucent
+## cream ring over a near-black court (Center Pitch) reads as a grey band between its two chocolate rims. The banner
+## still gets out of the way where it matters: it fades fully (text included) under a goat, a tag or the ball
+## (_dim_under_goats) and leaves at the first goal.
 func _hook_ball() -> void:
 	if _ball_hooked != null and is_instance_valid(_ball_hooked):
 		return
@@ -307,8 +326,21 @@ func _on_ball_touched(_p: Variant = null, _is_power: Variant = null) -> void:
 	if _touch_dimmed or _dying or not visible:
 		return
 	_touch_dimmed = true
-	var tw := create_tween()
-	tw.tween_property(_root, "modulate:a", Tuning.sports_legend_touch_alpha, Tuning.sports_legend_touch_fade)
+	var backs: Array = _backings()
+	if backs.is_empty():
+		return
+	var tw := create_tween().set_parallel(true)
+	for b in backs:
+		tw.tween_property(b, "self_modulate:a", Tuning.sports_legend_touch_alpha, Tuning.sports_legend_touch_fade)
+
+## WK-197: every backing panel the touch dim fades (the chip panels; the text / glyphs inside them keep full alpha).
+func _backings() -> Array:
+	var out: Array = []
+	for c in _chip_nodes:
+		var p: Variant = c["panel"]
+		if p is Control and is_instance_valid(p):
+			out.append(p)
+	return out
 
 func _on_goal_scored(_team: Variant = null, _scorer: Variant = null, _own: Variant = null) -> void:
 	if _sports and visible and not _dying:
@@ -344,9 +376,17 @@ func set_goal_text(text: String, pop: bool = false) -> void:   # WK-131
 		tw.tween_property(_goal_chip, "scale", Vector2(1.12, 1.12), 0.07)
 		tw.tween_property(_goal_chip, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-## eval-readable (QA): the legend's effective alpha (layer x rows).
+## eval-readable (QA): the legend's effective alpha (layer x rows) = the TEXT alpha (WK-197: the touch dim no longer
+## lowers it; see backing_alpha()).
 func shown_alpha() -> float:
 	return _root.modulate.a * _strip.modulate.a if visible else 0.0
+
+## eval-readable (QA, WK-197): the chip backings' alpha (Tuning.sports_legend_touch_alpha after the first touch).
+func backing_alpha() -> float:
+	if not visible or _chip_nodes.is_empty():
+		return 0.0
+	var p: Variant = _chip_nodes[0]["panel"]
+	return (p as Control).self_modulate.a * shown_alpha() if p is Control and is_instance_valid(p) else 0.0
 
 func _fade_out() -> void:
 	_dying = true
