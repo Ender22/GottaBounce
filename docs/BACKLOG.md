@@ -3412,7 +3412,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Evidence: tools/out/wk/WK-202_other_g6_liftoff_1p.png. Related: CD7 "goat once started off-screen" (WK-210, owner camera rules).
 - Do: repro by playing ORBIT normally from course 1; if real, fold into WK-210 and raise to P2.
 
-### [ ] WK-216 [P3][S] TV safe margin: nothing a player must read in the outer 4 % (new CC-8.6)
+### [x] WK-216 [P3][S] TV safe margin: nothing a player must read in the outer 4 % (new CC-8.6) — c683494
 - Area: UI / conventions · Owner: ui-ux-designer -> gameplay-programmer · Source: docs/audit/2026-11-20_wk202_ux.md
 - Evidence: Trials panel edge docks put hint text 2.6 % from the left edge; 1P top-right glyph ~3.75 % from the right; player cards share the 24 px margin.
 - Do: add CC-8.6 to COUCH_CONVENTIONS; move HUD cards + Trials panel docks together to >= 4 % (77 px at 1080p).
