@@ -3398,3 +3398,14 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
   5. Self-KO share (WK-206 baseline) and the CD6-05 mash test CD7 skipped.
 - Accept: findings doc in `docs/audit/`, every finding mapped to a WK id, then producer re-rank #13.
 - Status: open (trigger above).
+
+### [ ] WK-214 [P3][S] Trials 2P: P1 and P2 spawn stacked on one start gate (FLIGHT SCHOOL courses 5-9) — P2's tag sits on P1's goat
+- Area: Trials · Owner: level-designer -> gameplay-programmer · Source: WK-202 builder (5f3f2c3), pre-existing
+- Evidence: tools/out/wk/WK-202_fs{5..9}_2p_pad.png.
+- Do: offset co-op spawns (per-seat spawn points or a lateral spread) so goats and tags don't overlap; check tag avoidance (WK-150).
+- Accept: 2P/3P/4P spawn-frame stills on courses 5-9: goats and tags separate.
+
+### [ ] WK-215 [P2?][S] ORBIT g6_liftoff: goat spawns below the screen during the countdown (off-screen bubble only) — confirm in a normal run
+- Area: Trials / camera · Owner: qa-playtester (repro) -> gameplay-programmer · Source: WK-202 builder; may be an artefact of jumping straight to the course
+- Evidence: tools/out/wk/WK-202_other_g6_liftoff_1p.png. Related: CD7 "goat once started off-screen" (WK-210, owner camera rules).
+- Do: repro by playing ORBIT normally from course 1; if real, fold into WK-210 and raise to P2.
