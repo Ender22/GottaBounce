@@ -192,6 +192,17 @@ var _t := 0.0
 static var _art_keepalive: Dictionary = {}   # res path -> Texture2D (strong ref = stays in ResourceCache)
 static var _art_pending: Array[String] = []
 static var _art_requested := false
+# WK-101: level ENTITIES that load art by path in their _ready (GravitySource's moon / black hole: ~45 ms cold, paid on
+# EVERY Singularity / Twin Moons stage that followed another theme) join the same prewarm + keepalive. Their *_PATH
+# string constants are collected exactly like this script's own.
+const PREWARM_ENTITY_SCRIPTS: Array[String] = [
+	"res://src/entities/GravitySource.gd", "res://src/entities/Cannon.gd",
+	"res://src/entities/KeyDoor.gd", "res://src/entities/KeyToken.gd",
+]
+# WK-101: per-session caches for the two per-load image passes (same texture in -> same result out, so visuals are
+# unchanged): the solid-bottom-row colour scan (a GPU readback of the whole texture each call) and the feathered hills.
+static var _bottom_color_cache: Dictionary = {}   # texture key -> Color
+static var _feather_cache: Dictionary = {}        # "path|frac" -> ImageTexture
 
 func _ready() -> void:
 	EventBus.surface_bounced.connect(_on_surface_bounced)
@@ -748,30 +759,7 @@ func _gradient_sprite(rect: Rect2, grad: Gradient, fill: int, fill_from: Vector2
 ## through under a painted horizon (a color extension of the art, not a debug fill). Scans up past
 ## any soft alpha fade to a genuinely solid row, and darkens slightly toward the bottom for depth.
 func _extend_below(layer: Node2D, tex: Texture2D, top_center: Vector2, width: float, world_bottom: float) -> void:
-	var img := tex.get_image()
-	if img == null:
-		return
-	if img.is_compressed():
-		img.decompress()
-	var xstep := maxi(1, int(img.get_width() / 24.0))
-	var col := Color(0, 0, 0, 0)
-	var y := img.get_height() - 2
-	while y > img.get_height() / 2:
-		var acc := Color(0, 0, 0, 0)
-		var solid := 0
-		var total := 0
-		var x := xstep / 2
-		while x < img.get_width():
-			var c := img.get_pixel(x, y)
-			total += 1
-			if c.a > 0.85:
-				acc += c
-				solid += 1
-			x += xstep
-		if total > 0 and float(solid) / float(total) >= 0.7:
-			col = Color(acc.r / solid, acc.g / solid, acc.b / solid, 1.0)
-			break
-		y -= 4
+	var col := _solid_bottom_color(tex)   # WK-101: the same scan, cached per texture for the session
 	if col.a == 0.0:
 		return
 	var h := maxf(200.0, world_bottom - top_center.y)
@@ -825,7 +813,16 @@ func _extend_drop(layer: Node2D, tex: Texture2D, top_center: Vector2, width: flo
 	layer.add_child(sp)
 
 ## The art's genuinely solid bottom-row colour (the scan _extend_below uses); alpha 0 if none found.
+## WK-101: cached per texture (resource path, or instance id for runtime textures such as the cached feathered hills).
 func _solid_bottom_color(tex: Texture2D) -> Color:
+	var key: String = tex.resource_path if tex.resource_path != "" else "#%d" % tex.get_instance_id()
+	if _bottom_color_cache.has(key):
+		return _bottom_color_cache[key]
+	var col := _scan_solid_bottom_color(tex)
+	_bottom_color_cache[key] = col
+	return col
+
+func _scan_solid_bottom_color(tex: Texture2D) -> Color:
 	var img := tex.get_image()
 	if img == null:
 		return Color(0, 0, 0, 0)
@@ -909,6 +906,17 @@ func _add_cloud_bank(layer: Node2D, top_y: float, width: float) -> void:
 ## Copy of a texture with the left/right edges alpha-feathered, for seamless horizontal tiling
 ## of soft background strips (brief §4 item 11: overlap with alpha feather in code).
 func _feathered_texture(tex: Texture2D, feather_frac: float) -> Texture2D:
+	# WK-101: the per-pixel GDScript feather pass ran on every meadow stage load; same input -> same output, so keep
+	# one copy per session. (A runtime texture with no path is never cached: no stable key.)
+	var fkey := "%s|%s" % [tex.resource_path, str(feather_frac)]
+	if tex.resource_path != "" and _feather_cache.has(fkey):
+		return _feather_cache[fkey]
+	var out := _build_feathered_texture(tex, feather_frac)
+	if tex.resource_path != "":
+		_feather_cache[fkey] = out
+	return out
+
+func _build_feathered_texture(tex: Texture2D, feather_frac: float) -> Texture2D:
 	var img := tex.get_image()
 	if img == null:
 		return tex
@@ -1793,6 +1801,10 @@ func _prewarm_art() -> void:
 		_art_requested = true
 		var paths: Array[String] = []
 		_collect_art_paths(get_script().get_script_constant_map(), paths)
+		for sp in PREWARM_ENTITY_SCRIPTS:   # WK-101
+			var scr: Script = load(sp) if ResourceLoader.exists(sp) else null
+			if scr != null:
+				_collect_art_paths(scr.get_script_constant_map(), paths)
 		for path in paths:
 			if ResourceLoader.has_cached(path):
 				_art_keepalive[path] = load(path)

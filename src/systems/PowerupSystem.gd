@@ -31,9 +31,36 @@ var _active := {}
 # player -> over-head held-icon Node2D
 var _held_icons := {}
 
+# WK-101 (perf): each icon is a 0.5-0.8 MB painting. Once no bubble / held icon referenced one it fell out of the
+# ResourceCache, and the next bubble spawn decoded it synchronously inside the physics tick (11-14 ms measured, ~3.5 s
+# into most stages). Every icon is requested on a worker thread at boot and kept for the session (~12 MB VRAM).
+var _icon_keep: Dictionary = {}          # res path -> Texture2D (strong ref = stays cached)
+var _icon_pending: Array[String] = []
+
 func _ready() -> void:
 	KillPipeline.killed.connect(_on_killed)
 	EventBus.bounced_juicy.connect(_on_bounced_juicy)
+	_prewarm_icons()
+
+func _prewarm_icons() -> void:
+	var ids: Array = SHIPPED.duplicate()
+	ids.append("golden_tank")   # WK-169c showdown drop icon (same folder / naming)
+	for id in ids:
+		var path: String = ICON_PATH % str(id)
+		if ResourceLoader.has_cached(path):
+			_icon_keep[path] = load(path)
+		elif ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path, "Texture2D") == OK:
+			_icon_pending.append(path)
+
+## Move finished background icon loads into the keepalive (cheap status polls until all are in).
+func _harvest_icons() -> void:
+	for path in _icon_pending.duplicate():
+		var st := ResourceLoader.load_threaded_get_status(path)
+		if st == ResourceLoader.THREAD_LOAD_LOADED:
+			_icon_keep[path] = ResourceLoader.load_threaded_get(path)
+			_icon_pending.erase(path)
+		elif st != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_icon_pending.erase(path)
 
 # ------------------------------------------------------------------ grant / use (QA hooks)
 
@@ -192,6 +219,8 @@ func _begin_effect(player, id: String, nodes: Array) -> void:
 	player.powerup_time_left = _duration(id)
 
 func _physics_process(delta: float) -> void:
+	if not _icon_pending.is_empty():
+		_harvest_icons()   # WK-101
 	for player in _active.keys():
 		if not is_instance_valid(player):
 			_active.erase(player)

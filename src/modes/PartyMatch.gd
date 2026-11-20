@@ -95,6 +95,19 @@ const PHASE_LOG_MAX := 600
 const BURST_STATES := ["STAGE_END", "SCOREBOARD", "STAGE_INTRO", "COUNTDOWN"]
 var phase_log: Array = []
 var overlay_overlaps: Dictionary = {}
+# WK-101 stage-load profile (QA, read via gbplay eval): one row per _begin_stage, wall ms of each part of the
+# STAGE_INTRO tick: {stage, level, prebuilt, prebuild_ms (off-tree build cost in SCOREBOARD, -1 = none), load_ms, wave_ms,
+# respawn_ms, intro_ms, total_ms}. Cheap (usec reads).
+const STAGE_LOAD_LOG_MAX := 64
+var stage_load_log: Array = []
+var _last_load_prebuilt := false
+# WK-101: the next stage's level, built OFF-TREE during the SCOREBOARD hold ({path, holder, data, build_ms}); _begin_stage
+# swaps its nodes into _level_root, so the STAGE_INTRO tick no longer runs the JSON parse / art / collider build.
+# Empty = no prebuild (non-BRAWL modes, a too-short hold): _begin_stage loads in-tick exactly as before.
+# PREBUILD_AT: scoreboard time of the build tick (s) — never the screen's own (already heavy) entry tick. Perf
+# scheduling only, not a feel constant.
+const PREBUILD_AT := 0.25
+var _prebuilt: Dictionary = {}
 var _flow_clock := 0.0
 var _last_frame_usec := 0
 
@@ -471,10 +484,22 @@ func _skins() -> Array:
 # The shuffle-bag rotation moved into BrawlMode.next_level_path (v1_frontend_shell §3). The runner
 # just asks the mode for the next stage's level via `_mode.next_level_path(self)`.
 
-func _load_stage(path: String) -> void:
+## `pre` (WK-101, optional): an off-tree prebuild from _prebuild_next_stage() — its nodes move into _level_root in
+## their original order (they enter the tree and _ready here, exactly as an in-tick load would) and its loader result
+## is used as-is. Empty = load `path` in-tick (boot, non-BRAWL modes, no prebuild).
+func _load_stage(path: String, pre: Dictionary = {}) -> void:
 	for c in _level_root.get_children():
 		c.queue_free()
-	var data := LevelLoader.load_level(path, _level_root)
+	var data: Dictionary
+	if not pre.is_empty() and is_instance_valid(pre.get("holder")):
+		var holder: Node2D = pre["holder"]
+		for c in holder.get_children():
+			holder.remove_child(c)
+			_level_root.add_child(c)
+		holder.free()
+		data = pre["data"]
+	else:
+		data = LevelLoader.load_level(path, _level_root)
 	_spawns = data.get("spawns", [])
 	_pu_points = data.get("powerup_spawners", [])
 	# CD1-01: the director must spawn at THIS level's points (it used to keep the boot placeholder's array
@@ -493,6 +518,32 @@ func _load_stage(path: String) -> void:
 	level_index = maxi(0, LEVEL_POOL.find(path))
 	level_name = str(data.get("name", path.get_file().get_basename()))
 	_kill_shape = str(data.get("kill_shape", "central_pit"))   # v2a §4b#1: QA target class
+
+## WK-101: draw the next stage's level from the mode and build it into a detached holder (no _ready, no physics, no
+## drawing until _load_stage swaps it in). Called once per SCOREBOARD, off its entry tick.
+func _prebuild_next_stage() -> void:
+	if not _prebuilt.is_empty():
+		return
+	var t0 := Time.get_ticks_usec()
+	var path: String = _mode.next_level_path(self)
+	var holder := Node2D.new()
+	holder.name = "PrebuiltLevel"
+	var data: Dictionary = LevelLoader.load_level(path, holder)
+	_prebuilt = {"path": path, "holder": holder, "data": data,
+		"build_ms": snappedf((Time.get_ticks_usec() - t0) / 1000.0, 0.01)}
+
+## WK-101: free an unused prebuild (rematch / restart / scene exit while one is pending) so it never leaks as an orphan.
+func _discard_prebuilt() -> void:
+	if _prebuilt.is_empty():
+		return
+	var h: Variant = _prebuilt.get("holder")
+	_prebuilt = {}
+	if is_instance_valid(h):
+		(h as Node).free()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_discard_prebuilt()   # WK-101: quit-to-menu mid-SCOREBOARD
 
 # ------------------------------------------------------------------- state machine
 
@@ -657,6 +708,7 @@ func _start_match() -> void:
 	_pending_match_point.clear()
 	_tiebreaker_next = false
 	_match_winner = -1
+	_discard_prebuilt()   # WK-101: a stale prebuild belongs to the old match's sequence
 	_mode.configure(self, _config)   # fresh level sequence (shuffle-bag) each match (spec §6)
 	_hud.reset_scores()
 	EventBus.match_started.emit()   # audio: (re)start gameplay music
@@ -685,8 +737,21 @@ func _begin_stage() -> void:
 	_stage_self_kos.clear()
 	_had_contact.clear()
 	_smash_off_stage.clear()
+	var _us0 := Time.get_ticks_usec()   # WK-101 profile
 	# rotate the level BEFORE the pop-in so the establishing shot frames the new level (§6)
-	_load_stage(_mode.next_level_path(self))
+	var _prebuild_ms := -1.0
+	if not _prebuilt.is_empty():
+		# WK-101: the SCOREBOARD already drew this stage's level (next_level_path was consumed there) and built it
+		# off-tree; only the swap runs in this tick.
+		var pre: Dictionary = _prebuilt
+		_prebuilt = {}
+		_last_load_prebuilt = true
+		_prebuild_ms = float(pre.get("build_ms", -1.0))
+		_load_stage(str(pre["path"]), pre)
+	else:
+		_last_load_prebuilt = false
+		_load_stage(_mode.next_level_path(self))
+	var _us1 := Time.get_ticks_usec()
 	# NEW (v4_gauntlet, additive). A mode with a per-stage bot roster (GAUNTLET waves) swaps its bots
 	# here, AFTER _load_stage and BEFORE the per-player respawn/pop-in loop below (so the new bots get
 	# respawn + pop-in + name tags for free). BRAWL/TRIALS return [] -> this block never runs -> parity.
@@ -697,6 +762,7 @@ func _begin_stage() -> void:
 			if players.size() >= MatchConfig.MAX_FIGHTERS:
 				break                             # WK-02 roster cap holds for wave rosters too
 			_spawn_player(players.size(), desc)   # REUSE the exact runner spawn path (humans-first invariant holds)
+	var _us2 := Time.get_ticks_usec()
 	if _camera != null:
 		_snap_camera_stage_start()   # WK-148b
 	_hud.hide_center()
@@ -717,6 +783,7 @@ func _begin_stage() -> void:
 	# no-op -> this call does literally nothing for them -> byte-for-byte parity (same guarantee as
 	# wave_spawn_plan). This is the ENTIRE runner delta for SPORTS: one no-op seam + this one call site.
 	_mode.on_stage_ready(self)
+	var _us3 := Time.get_ticks_usec()
 	state = "STAGE_INTRO"
 	if _tiebreaker_next:
 		_tiebreaker_next = false
@@ -732,6 +799,15 @@ func _begin_stage() -> void:
 		# card (Sports/Trials) carry their goal as the legend's gold chip; BRAWL's rule lives on the intro card.
 		var goal: String = _mode.goal_line(self) if _intro_card == null else ""
 		_legend.present(_mode.legend_verbs(), goal)
+	var _us4 := Time.get_ticks_usec()
+	stage_load_log.append({
+		"stage": stage_index, "level": level_name, "prebuilt": _last_load_prebuilt, "prebuild_ms": _prebuild_ms,
+		"load_ms": snappedf((_us1 - _us0) / 1000.0, 0.01), "wave_ms": snappedf((_us2 - _us1) / 1000.0, 0.01),
+		"respawn_ms": snappedf((_us3 - _us2) / 1000.0, 0.01), "intro_ms": snappedf((_us4 - _us3) / 1000.0, 0.01),
+		"total_ms": snappedf((_us4 - _us0) / 1000.0, 0.01),
+	})
+	if stage_load_log.size() > STAGE_LOAD_LOG_MAX:
+		stage_load_log.pop_front()
 
 func _tick_intro(delta: float) -> void:
 	_state_t += delta
@@ -1468,6 +1544,8 @@ func _leader_set(arr: Array) -> Array:
 
 func _tick_scoreboard(delta: float) -> void:
 	_state_t += delta
+	if _prebuilt.is_empty() and _state_t >= PREBUILD_AT:
+		_prebuild_next_stage()   # WK-101: the next level is built here, off-tree, not in the STAGE_INTRO tick
 	var fade: float = Tuning.scoreboard_fade_out
 	if _score_leave_t < 0.0:
 		_score_screen.set_countdown(1.0 - _state_t / maxf(score_hold - fade, 0.01))   # ring empties as the fade starts
