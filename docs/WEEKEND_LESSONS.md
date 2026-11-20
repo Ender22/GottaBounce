@@ -334,3 +334,8 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   is also the arm's own focus landing: gate the ui_move on a real change and keep the arm call `quiet`, or the row tocks on entry.
 - WK-189c / T-191h (2026-11-20): before gating one item on another, check the dependent rig can SEE the change. The forcesd rig revives seats 0+1, and with levels 2,2,3,3 those are the L2 bots - an L3-only seek fix is a no-op there, and MEADOW MILE SD drops mostly have a spawner within 900 px (fair-point synth never fires). 'Run 189c then re-check T-191h' could not change the spec-rig result.
 - T-191h convergence rule (conv2.py, min distance over [0, +2.0 s] <= 400 px) counts a fighter who STARTS near the telegraph and flies away (ed9647b f699 P0, normal f844 P0 202 -> 2318 px). Report the distance at +2.0 s next to it; under 'both <= 400 at +2.0 s' every SD/normal telegraph on both builds fails except one L3-pair case.
+- WK-101 (2026-11-20): a `load(path)` inside a node's `_ready` / spawn is a COLD decode every time the last node holding that
+  texture was freed (stage swap, bubble pickup). 0.5-1 MB paintings cost 11-45 ms in the physics tick. Before moving work
+  around, read the per-part timing (PartyMatch `stage_load_log`, or a node_added probe on >6 ms physics ticks) and check
+  `ResourceLoader.has_cached(path)`. The fix is a session keepalive (ArenaRenderer prewarm / PowerupSystem `_icon_keep`), not more ticks.
+  `stage_cycle_run.py` (diagnostics skill) gives the 180 s, 15-stage frame table in one command; the game must be on Arena.tscn at 1080p.

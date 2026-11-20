@@ -111,7 +111,7 @@ court or circuit is in the 10.
 | 10 | **WK-206** (CD7-06 + WK-189c G2) Brawl self-KO creep: fuel-at-death + blocked wall contacts log | P3/S | headless #3 | qa-playtester -> game-designer | after WK-164's batch |
 
 **On deck (11+, in order; lane in brackets):**
-1. WK-101 stage-load spike + CD7's 64 ms hitch (P3/M) [perf; the exclusive window right after WK-90]
+1. ~~WK-101~~ done 4de79bb — stage-load spike + CD7's 64 ms hitch (P3/M) [perf; the exclusive window right after WK-90]
 2. ~~WK-212~~ done 6cb97c7 — `tools/out/.gdignore` + prune `.godot/imported` (P3/S) [tooling; any gap with no Godot running]
 3. WK-208 (CD7-08) per-track music share on gameplay_3 (P3/S) [A; analysis is offline]
 4. WK-186 sports tags avoid arcs and the ball (P3/S) [H]
@@ -2199,7 +2199,7 @@ Scope is in its entry.
 - Accept (79a): report in `docs/audit/` with the numbers and the recording names. Every measured event lands within its target, or is filed.
 - Status: open. Next-10 #6.
 
-### [ ] WK-101 [P3][M] Residual stage-load spike (62-72 ms) at STAGE_INTRO
+### [x] WK-101 [P3][M] Residual stage-load spike (62-72 ms) at STAGE_INTRO — 4de79bb
 - **Re-rank #12: UNBLOCKED** (GPU fixed 2026-11-20). On deck #1; run it in the exclusive window right after WK-90's measurement. **Merged
   CD7 watch:** one 64 ms frame in 56.3 s of 1080p Brawl COMBAT on the real GPU (p50/p95/p99 8.33 ms; `tools/out/wk/CD7_data/FrameProbe.gd.txt`),
   probably a first-use shader / VFX compile. Add to Accept: log the timestamp and phase of every frame > 25 ms across the 15 stages, and
@@ -2210,7 +2210,27 @@ Scope is in its entry.
 - Impact: low. The spike hides behind the stage intro card, and the game otherwise holds 120 fps. It would matter on a slower couch PC.
 - Do: build the next level off-tree during SCOREBOARD and swap it in at STAGE_INTRO, or spread the load over 2-3 ticks.
 - Accept: same 180 s recorder run, screen on: 0 frames over 33 ms at STAGE_INTRO across 15 stages including Singularity.
-- Status: open. BLOCKED (GPU) since re-rank #7: frame-time numbers are invalid under software rendering until the owner reboots.
+- Status: **done 4de79bb** (2026-11-20). Run: `stage_cycle_run.py` (diagnostics skill), 1920x1080, vsync 120 Hz, screen awake, 16-17 stage
+  intros in 180 s (Singularity x2-3, Twin Moons x2, every pool level). Data: `tools/out/wk/WK-101_before.json` / `WK-101_after.json`.
+  - Root cause: not the build itself. `GravitySource._ready` cold-loaded moon.png / black_hole.png (~45 ms) on every Singularity / Twin
+    Moons stage that followed another theme. Islands Void also re-ran a per-pixel feather of the hills every load (18 ms). Both are now
+    session-cached. On top of that, BRAWL builds the next level off-tree in SCOREBOARD (1.6-6.5 ms, one tick at 0.25 s), and the
+    STAGE_INTRO tick only swaps it in (load part 0.9-1.6 ms).
+  - Before -> after: STAGE_INTRO max frame 86.5 -> 15.5 ms; >33 ms 4 -> 0; >25 ms 6 -> 0. Worst `load_ms` 74 -> 1.6.
+    COMBAT max 37.3 -> 18.0 ms; ticks with phys >9 ms 20 -> 2.
+  - CD7 64 ms combat hitch: not reproduced in 2 x 180 s. The measured combat cost was a cold powerup-icon decode in the bubble-spawn tick
+    (11-14 ms, ~3.5 s into most stages). Icons are now kept for the session. First-KO shader use showed no frame > 25 ms. The single 37 ms
+    before-run frame (Wrecking Yard, 1.06 s into COMBAT, draw 18.8 ms) is not attributed.
+  - Left: SCOREBOARD entry tick, see WK-213.
+
+### [ ] WK-213 [P3][S] SCOREBOARD entry tick costs ~17 ms (ScoreScreen.present row duplicates)
+- Area: perf / UI · Owner: gameplay-programmer (+ ui-ux-designer sign-off) · Source: WK-101 measurement 2026-11-20
+- Evidence: every SCOREBOARD entry frame is 30-38 ms (phys ~17 ms; 16-17 per 180 s run, 3-4 over 33 ms). `ScoreScreen.present()` measured
+  15-16 ms: `_build_row` duplicates the template row at 2.3-2.9 ms each x 4, plus kill chips. Pre-existing; WK-101 did not change it.
+- Impact: low. A single frame on the cut from the KO freeze to the tally, which nobody sees. It would matter on a slower couch PC.
+- Do: build the 4 rows (+ kill-chip pool) once and refill them on present(), or spread the build over the first 2-3 frames.
+- Accept: `stage_cycle_run.py` 180 s: 0 SCOREBOARD frames over 25 ms; rendered tally unchanged (screenshot).
+- Status: open
 
 ### [ ] WK-102 [P3][S] Perf hygiene: static `_warn_once`, diagnostics skill frame_time note, golden draw-call count
 - Area: tooling · Owner: gameplay-programmer (tooling) · Source: performance-analyst docs/audit/2026-11-14_perf_wk91.md recs 5 + 6
