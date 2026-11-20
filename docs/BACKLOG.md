@@ -3121,7 +3121,7 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
   ball and net contrast held (ball vs painting), no letterbox; art-director Ship.
 - Status: open. Next-10 #4.
 
-### [ ] WK-192 [P2][S] (CD6-08) The Dropshot end card doesn't add up (a point with no scorer)
+### [x] WK-192 [P2][S] (CD6-08) The Dropshot end card doesn't add up (a point with no scorer) — ac6fe24
 - **Re-rank #12: P3 -> P2, Next-10 #5. Seen twice.** CD7: BLUE 6 but the rows sum to 4 + 1 = 5 (`tools/out/wk/WK-CD7_ds1_end_b.png`,
   `CD7_data/ds1.json`). Rocketball's card does add up (`WK-CD7_rb1_end_b.png`), so the gap is Dropshot-only.
 - Area: sports (end screen) · Owner: gameplay-programmer + ui-ux · Source: WK-CD6 CD6-08
