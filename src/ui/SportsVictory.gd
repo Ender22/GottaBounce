@@ -590,7 +590,7 @@ func _activate(i: int) -> void:
 	if not _armed:
 		return
 	_armed = false
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_ui("ui_confirm")   # WK-45
 	match i:
 		0: rematch_pressed.emit()
 		1: setup_pressed.emit()

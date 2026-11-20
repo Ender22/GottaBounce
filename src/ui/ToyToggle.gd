@@ -40,7 +40,7 @@ func set_focus_active(active: bool) -> void:
 func toggle() -> void:
 	on = not on
 	_refresh(true)
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_ui("ui_value", {"pitch": 1.12 if on else 0.9})   # WK-45
 	changed.emit(on)
 
 func set_on(v: bool) -> void:

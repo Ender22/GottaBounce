@@ -45,7 +45,7 @@ func step(d: int, quiet := false) -> void:
 		if quiet:
 			return
 		MenuFX.reject_shake(_segs[index])
-		AudioManager.play_sfx("ui_click", {"pitch": 0.6, "volume_db": -6.0})
+		AudioManager.play_ui("ui_deny", {"db": -2.0})   # WK-45
 		return
 	_select(ni)
 
@@ -55,7 +55,7 @@ func cycle() -> void:
 func _select(i: int) -> void:
 	index = i
 	_refresh(true)
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_ui("ui_value")   # WK-45
 	changed.emit(index)
 
 func _refresh(anim: bool) -> void:

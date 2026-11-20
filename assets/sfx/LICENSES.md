@@ -82,6 +82,29 @@ Rendered by `python tools/audio/render_wk169c_showdown.py` (numpy/scipy + ffmpeg
 WK-169c entry / step cues reuse listed files at playback: the WK-116 `pressure_ka` (`kenney_impactWood_medium_*` x1.5) then `pressure_chunk`
 (`kenney_impactPunch_heavy_*` x0.78) 70 ms later; steps 2 / 3 = a single `pressure_chunk` x0.73 / x0.68. The held-UB deny is the WK-20e `super_locked` click.
 
+## WK-45 UI sounds (2026-11-20) — Kenney (kenney.nl), Creative Commons Zero (CC0 1.0), http://creativecommons.org/publicdomain/zero/1.0/
+Downloaded 2026-11-20 from the official pack pages (the page's own "Continue without donating" link): **Interface Sounds (1.0)**,
+https://kenney.nl/assets/interface-sounds, and **Music Jingles**, https://kenney.nl/assets/music-jingles (the pack the SAX goal stingers
+above came from). Both packs' `License.txt`: "License: (Creative Commons Zero, CC0) http://creativecommons.org/publicdomain/zero/1.0/ ...
+free to use in personal, educational and commercial projects". The zips are not committed. Rendered by
+`python tools/audio/render_wk45_ui.py --ui <Interface Sounds/Audio> --jingles <Music Jingles/Audio>` (deterministic): mono 44.1 kHz,
+leading samples under -45 dBFS cut (2 ms fade-in when cut), trailing under -60 dBFS cut (8 ms fade-out), peak -1 dBFS, Vorbis q6.
+No other processing, no synthesis. Levels are set at playback (`AudioManager.UI_SFX`).
+
+| File | Source file (pack) | Use (AudioManager key) |
+|---|---|---|
+| `kenney_ui_select_002.ogg` | `select_002.ogg` (Interface Sounds) | `ui_move` — focus / carousel step, soft woody tock |
+| `kenney_ui_drop_002.ogg` | `drop_002.ogg` (Interface Sounds) | `ui_confirm` — confirm pop |
+| `kenney_ui_back_002.ogg` | `back_002.ogg` (Interface Sounds) | `ui_back` — back / un-ready / leave, low boop |
+| `kenney_ui_error_007.ogg` | `error_007.ogg` (Interface Sounds) | `ui_deny` — buzz |
+| `kenney_ui_confirmation_001.ogg` | `confirmation_001.ogg` (Interface Sounds) | `ui_join` — rising chime, pitched by P-slot (0/+2/+4/+7 st) |
+| `kenney_ui_pluck_001.ogg` | `pluck_001.ogg` (Interface Sounds) | `ui_hold_tick` — hold-to-confirm / hold-to-exit rising ticks |
+| `kenney_ui_toggle_001.ogg` | `toggle_001.ogg` (Interface Sounds) | `ui_value` — a value changed (stepper / toggle / slider / CPUs / rule) |
+| `kenney_ui_open_002.ogg`, `kenney_ui_close_002.ogg` | `open_002.ogg`, `close_002.ogg` (Interface Sounds) | `ui_card_flip` — lobby RULES panel flip over / back |
+| `kenney_ui_maximize_009.ogg`, `kenney_ui_minimize_009.ogg` | `maximize_009.ogg`, `minimize_009.ogg` (Interface Sounds) | `ui_pause` / `ui_resume` |
+| `kenney_jingles_STEEL09.ogg` | `Steel jingles/jingles_STEEL09.ogg` (Music Jingles) | `ui_all_ready` — READY TO FIGHT! sting |
+| `ui_ready_stamp.ogg` | DERIVED: `kenney_impactPunch_medium_001.ogg` (Impact Sounds, listed above) x1.12 resample, onset-aligned, 0.22 s with a cosine fade 0.14-0.22 s, + Interface Sounds `toggle_001.ogg` at -8 dB on the onset | `ui_ready` — rubber-stamp "ka-THUNK" (AudioManager layers that goat's `bleat_*` from the freesound table above) |
+
 ## WK-183 refuel ding (2026-11-16) — SYNTHESIZED in-house (no source audio, no download). Self-made; no third-party licence.
 Rendered by `python tools/audio/render_wk183_refuel_ding.py` (numpy/scipy + ffmpeg, deterministic). Synthesized because every short
 bright blip already here carries another meaning (pickup_bubble = powerup pickup / golden bell, pickup_health = heal, btnClick = UI).

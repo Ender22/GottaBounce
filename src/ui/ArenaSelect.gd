@@ -261,7 +261,7 @@ func _ready() -> void:
 	# WK-40 (CC-5.5): BACK is a "B BACK" glyph chip, mouse-clickable, never a pad focus stop (B / Esc go back).
 	_back.focus_mode = Control.FOCUS_NONE
 	_back.pressed.connect(func() -> void:
-		AudioManager.play_sfx("ui_click", {"pitch": 0.72, "pitch_var": 0.0, "volume_db": -4.0})
+		AudioManager.play_ui("ui_back")   # WK-45
 		on_back())
 	# WK-166 (G1, CC-1.6): on a mixed pad + keyboard couch the header chip reads "B / ESC BACK", like the footer.
 	InputRouter.joined_changed.connect(_refresh_back_twin)
@@ -844,7 +844,7 @@ func _on_card_gui(e: InputEvent, card: Button) -> void:
 	if InputRouter.is_repeat(e) and not (e is InputEventMouseButton):
 		return   # WK-46: a held direction at a shelf end / on a single shelf just stops (the fresh press gave the deny)
 	if (e.is_action_pressed("ui_up") or e.is_action_pressed("ui_down")) and _b_cards.is_empty():
-		AudioManager.play_sfx("ui_click", {"pitch": 0.55, "pitch_var": 0.0, "volume_db": -6.0})   # WK-40: no shelf to go to
+		AudioManager.play_ui("ui_deny", {"db": -2.0})   # WK-40: no shelf to go to (WK-45)
 		MenuFX.reject_shake(card)
 	elif e.is_action_pressed("ui_left") and idx == 0:
 		_edge_deny(shelf_id, -1)
@@ -860,7 +860,7 @@ func _on_card_gui(e: InputEvent, card: Button) -> void:
 ## End of shelf: 6px rail nudge + the low deny tick at -6dB (§3.5).
 func _edge_deny(shelf_id: int, dir: int) -> void:
 	(_shelf_a if shelf_id == 0 else _shelf_b).call("edge_nudge", dir)
-	AudioManager.play_sfx("ui_click", {"pitch": 0.55, "pitch_var": 0.0, "volume_db": -6.0})
+	AudioManager.play_ui("ui_deny", {"db": -2.0})   # WK-45
 
 func _on_wheel(dir: int, shelf_id: int) -> void:
 	_step_shelf(shelf_id, dir)
@@ -924,7 +924,7 @@ func activate(c: Control) -> void:
 	var a: Dictionary = c.get_meta("arena", {})
 	# locked circuit: no launch -- a denied buzz + a small shake, then bail (v6 §4.3)
 	if bool(a.get("locked", false)):
-		AudioManager.play_sfx("ui_click", {"pitch": 0.55, "pitch_var": 0.0, "volume_db": -3.0})
+		AudioManager.play_ui("ui_deny")   # WK-45: locked circuit
 		_deny_shake(c)
 		return
 	var cfg: MatchConfig = GameConfig.match_config
@@ -989,7 +989,7 @@ func _play_unlock_celebration(cid: String) -> void:
 			break
 	# delay until the stagger has mostly landed, then celebrate
 	get_tree().create_timer(0.5).timeout.connect(func() -> void:
-		AudioManager.play_sfx("ui_click", {"pitch": 1.5, "pitch_var": 0.0, "volume_db": 0.0})
+		AudioManager.play_ui("ui_confirm", {"pitch": 1.2})   # WK-45 (the fanfare follows)
 		EventBus.unlock_celebrated.emit("circuit")   # WK-179: the fanfare only (match_won also swapped the music to the scoreboard loop)
 		if is_instance_valid(target):
 			(_shelf_a as Object).call("scroll_to", target)

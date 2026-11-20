@@ -365,7 +365,7 @@ func _set_focus(i: int) -> void:
 	_pulse = FocusRow.row(self, _btns, i, _pulse)   # "press me" breath on the focused button
 
 func _activate(i: int) -> void:
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_ui("ui_confirm")   # WK-45
 	match i:
 		0: rematch_pressed.emit()
 		1: setup_pressed.emit()

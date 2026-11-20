@@ -301,3 +301,9 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   byte-identical to the viewer's Download button (verified by cmp). No viewer/modal clicking, no stale-file race.
 - (WK-66d) Sports interiors: `interior_fill: frame` maps the painting so the 16:9 view sees painting x 4-96 %, y 11-89 %
   (ceiling bar ~17-21 %, net top ~53 %, tile floor ~75-82 %) on every Dropshot court (all h=1600). Compose to that.
+- (WK-45) Kenney packs download headless: the asset page carries `data-download-id='<hex>'`; GET
+  `https://kenney.nl/download-link/<hex>` (same cookie jar, Referer = the page) returns JSON `{"url": ...}` = a signed zip link.
+  Kenney oggs decode up to +3.6 dBFS (drop / error / pluck / steel) - re-normalise before use (tools/audio/render_wk45_ui.py).
+- (WK-45) MenuScreen's entry `_grab_first()` used to fire the focus-move sound 7-50 ms after the confirm/back that opened the
+  screen (a phantom "move" on every transition; at boot too). Now silent via `_quiet_focus`. Any screen that grabs focus
+  itself on open (PauseMenu `_grab_open`) needs the same guard, or `last_sfx` ends on `ui_move` instead of the real event.

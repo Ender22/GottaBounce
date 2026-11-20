@@ -61,7 +61,7 @@ func _ready() -> void:
 		_rows_box.add_child(row)
 		_rows.append({"row": row, "spec": spec})
 	_back_chip.pressed.connect(func() -> void:
-		AudioManager.play_sfx("ui_click", {"pitch": 0.72, "pitch_var": 0.0, "volume_db": -4.0})
+		AudioManager.play_ui("ui_back")   # WK-45
 		_close())
 	InputRouter.last_device_changed.connect(_on_last_device)   # bound method: auto-disconnects when freed
 	InputRouter.joined_changed.connect(_refresh)
@@ -194,7 +194,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e.is_action_pressed("menu_back"):
 		get_viewport().set_input_as_handled()
-		AudioManager.play_sfx("ui_click", {"pitch": 0.72, "pitch_var": 0.0, "volume_db": -4.0})
+		AudioManager.play_ui("ui_back")   # WK-45
 		_close()
 
 func _close() -> void:

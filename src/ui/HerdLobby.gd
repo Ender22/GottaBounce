@@ -39,7 +39,7 @@ const S_EMPTY := "EMPTY"
 const S_PICKING := "PICKING"
 const S_READY := "READY"
 const S_DISC := "DISCONNECTED"   # WK-28a (CC-3.5): the seat's pad was unplugged; goat + colour held for the grace window
-const JOIN_PITCH := [1.0, 1.12, 1.26, 1.41]   # E.10: ui_join pitched by slot
+# E.10 ui_join pitch by slot: AudioManager.UI_JOIN_PITCH (WK-45)
 
 @onready var _slot_views: Array = [$Slots/Slot1, $Slots/Slot2, $Slots/Slot3, $Slots/Slot4]
 @onready var _roster: HBoxContainer = $Roster
@@ -116,6 +116,7 @@ var _lock_queue: Array = []   # slot indices that pressed lock THIS frame (tie-b
 var _spinning: Array = [false, false, false, false]
 var _spin_tw: Array = [null, null, null, null]
 var _banner_since := 0
+var _sting_sig := ""   # WK-45: the READY roster the all-ready sting last played for (a re-show after RULES stays quiet)
 var _banner_tw: Tween
 var _hint_tw: Tween
 var _breathe_tw: Tween
@@ -696,7 +697,7 @@ func _join(key: String, sound: bool, takeover_first: bool = true) -> void:
 	_push_flair_view(si)
 	v.call("set_row", 0)
 	if sound:
-		AudioManager.play_sfx("powerup_pickup", {"pitch": JOIN_PITCH[si], "pitch_var": 0.0, "volume_db": -4.0})
+		AudioManager.play_ui("ui_join", {"slot": si})   # WK-45: rising chime P1->P4
 	InputRouter.rumble(key, 0.4, 0.6, 0.18)   # WK-81 F3: the pad in YOUR hands buzzes — "that panel is mine"
 	_after_change()
 
@@ -713,7 +714,7 @@ func _leave(si: int) -> void:
 	InputRouter.leave(dev)
 	_clear_device_input(dev)
 	(_slot_views[si] as Object).call("show_empty", not _kb_joined(), true)
-	AudioManager.play_sfx("ui_click", {"pitch": 0.6, "pitch_var": 0.0, "volume_db": -4.0})
+	AudioManager.play_ui("ui_back", {"pitch": 0.85})   # WK-45: leave = a lower back
 	_after_change()
 
 # ------------------------------------------------------------------ DISCONNECTED seats (WK-28a, CC-3.5)
@@ -764,7 +765,7 @@ func _reclaim(si: int, key: String) -> void:
 	v.call("set_ready", slots[si]["state"] == S_READY, false)
 	_push_flair_view(si)
 	v.call("set_row", 0)
-	AudioManager.play_sfx("powerup_pickup", {"pitch": JOIN_PITCH[si], "pitch_var": 0.0, "volume_db": -4.0})
+	AudioManager.play_ui("ui_join", {"slot": si})   # WK-45: rising chime P1->P4
 	InputRouter.rumble(key, 0.4, 0.6, 0.18)
 	_after_change()
 
@@ -772,7 +773,7 @@ func _reclaim(si: int, key: String) -> void:
 func _expire_disc(si: int) -> void:
 	slots[si] = _empty_slot()
 	(_slot_views[si] as Object).call("show_empty", not _kb_joined(), true)
-	AudioManager.play_sfx("ui_click", {"pitch": 0.6, "pitch_var": 0.0, "volume_db": -4.0})
+	AudioManager.play_ui("ui_back", {"pitch": 0.85, "db": -3.0})   # WK-45
 	_after_change()
 
 func _tick_disc(now: int) -> void:
@@ -821,7 +822,7 @@ func _resolve_locks() -> void:
 			continue
 		s["state"] = S_READY
 		(_slot_views[si] as Object).call("set_ready", true, true)
-		AudioManager.play_sfx("super_fire", {"volume_db": -20.0, "pitch": 1.25, "pitch_var": 0.05})   # WK-79c (was -12): -8 dB like the WK-79b super blast
+		AudioManager.play_ui("ui_ready", {"skin": str((HEROES[g] as Dictionary)["skin"])})   # WK-45: stamp + that goat's bleat (CC-9.1)
 	_after_change()
 
 ## B: READY -> PICKING -> EMPTY (CC-4.3). Only a B press that changed NOTHING (a device with no slot)
@@ -837,7 +838,7 @@ func _on_back_press(key: String, si: int) -> void:
 		if s["state"] == S_READY:
 			s["state"] = S_PICKING
 			(_slot_views[si] as Object).call("set_ready", false, true)
-			AudioManager.play_sfx("ui_click", {"pitch": 0.72, "pitch_var": 0.0, "volume_db": -4.0})
+			AudioManager.play_ui("ui_back")   # WK-45: un-READY
 			_after_change()
 		else:
 			_leave(si)
@@ -854,7 +855,7 @@ func _tick_hold_b(now: int) -> void:
 		var ticks: int = int(best / 0.2)
 		if ticks > _hold_ticks:
 			_hold_ticks = ticks
-			AudioManager.play_sfx("ui_click", {"pitch": 0.9 + 0.12 * ticks, "pitch_var": 0.0, "volume_db": -10.0})
+			AudioManager.play_ui("ui_hold_tick", {"pitch": 0.9 + 0.12 * ticks})   # WK-45: rising hold ticks
 	if best >= 1.0:
 		_hold_b.clear()
 		_exit()
@@ -942,7 +943,7 @@ func _random_pick(si: int) -> void:
 		if slots[si]["state"] == S_PICKING:
 			var g: int = int(slots[si]["goat"])
 			(_slot_views[si] as Object).call("show_goat", _hero(g), _portrait(g), 1)
-			AudioManager.play_sfx("ui_click", {"pitch": 1.1, "pitch_var": 0.0, "volume_db": -4.0})
+			AudioManager.play_ui("ui_value", {"pitch": 1.1})   # WK-45: random pick lands
 		_after_change())
 	_spin_tw[si] = tw
 
@@ -956,7 +957,7 @@ func _spin_step(si: int) -> void:
 	var g: int = free[randi() % free.size()]
 	slots[si]["goat"] = g
 	(_slot_views[si] as Object).call("show_goat", _hero(g), _portrait(g), 1)
-	AudioManager.play_sfx("ui_click", {"pitch": 1.4, "pitch_var": 0.0, "volume_db": -14.0})
+	AudioManager.play_ui("ui_move", {"pitch": 1.4, "db": -2.0})   # WK-45: spin step
 
 func _stop_spin(si: int) -> void:
 	var tw: Variant = _spin_tw[si]
@@ -1021,7 +1022,7 @@ func _cpu_step(d: int) -> void:
 		return
 	_cpu_pref = n
 	MenuFX.value_pop(_rb_glyph if d > 0 else _lb_glyph, 1.2)
-	AudioManager.play_sfx("ui_click", {"pitch": 1.2 if d > 0 else 0.9, "pitch_var": 0.0, "volume_db": -6.0})
+	AudioManager.play_ui("ui_value", {"pitch": 1.12 if d > 0 else 0.9})   # WK-45
 	_after_change()
 
 ## The skins the CPUs will wear — the exact BrawlMode._bot_skin rule (first SKIN_ROSTER skin no human
@@ -1149,7 +1150,7 @@ func _proceed() -> void:
 			cfg.bot_count = 0
 	_persist()
 	_launching = true
-	AudioManager.play_sfx("ui_click", {"pitch": 1.3, "pitch_var": 0.0, "volume_db": 0.0})
+	AudioManager.play_ui("ui_confirm")   # WK-45: lobby -> arena
 	if shell != null:
 		shell.go_forward("arena")
 
@@ -1158,7 +1159,7 @@ func _exit() -> void:
 		return
 	_leaving = true
 	_persist()
-	AudioManager.play_sfx("ui_click", {"pitch": 0.72, "pitch_var": 0.0, "volume_db": -4.0})
+	AudioManager.play_ui("ui_back")   # WK-45
 	if shell != null:
 		shell.go_back()
 	else:
@@ -1240,7 +1241,7 @@ func _open_rules(key: String, si: int) -> void:
 	_edit_tw = _edit_chip.create_tween().set_loops()
 	_edit_tw.tween_property(_edit_chip, "scale", Vector2(1.05, 1.05), 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_edit_tw.tween_property(_edit_chip, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	AudioManager.play_sfx("ui_click", {"pitch": 1.2, "pitch_var": 0.0, "volume_db": -4.0})   # interim ui_card_flip
+	AudioManager.play_ui("ui_card_flip")   # WK-45: RULES flip over
 	_after_change()
 
 ## DONE keeps the live values; UNDO (`undo`) restores the snapshot, shaking the rows it rolls back.
@@ -1265,7 +1266,7 @@ func _close_rules(undo: bool) -> void:
 	_edit_chip.visible = false
 	if _edit_tw != null and _edit_tw.is_valid():
 		_edit_tw.kill()
-	AudioManager.play_sfx("ui_click", {"pitch": 0.72 if undo else 1.0, "pitch_var": 0.0, "volume_db": -4.0})
+	AudioManager.play_ui("ui_card_flip", {"close": true, "pitch": 0.85 if undo else 1.0})   # WK-45: flip back (UNDO lower)
 	_after_change()   # roster recomputed: a valid roster slides the banner in fresh (0.35 s guard restarts)
 
 func _apply_rules(r: Dictionary) -> void:
@@ -1337,7 +1338,7 @@ func _rules_step(axis: String, dir: int, rep := false) -> void:
 	r[f] = int(vals[ni])
 	_apply_rules(r)
 	view.call("refresh_rules", _rules_view_data(), _rules_row_i, dir)
-	AudioManager.play_sfx("ui_click", {"pitch": 1.15, "pitch_var": 0.0, "volume_db": -6.0})
+	AudioManager.play_ui("ui_value", {"pitch": 1.06})   # WK-45: a rule value changed
 	_refresh_rules_bar()
 	_refresh_cpu_tray()
 	_refresh_taken()   # WK-27: 2V2 -> 1V1 can fill a team under a browsing player ("RED IS FULL" chip)
@@ -1566,9 +1567,14 @@ func _refresh_banner(animate: bool) -> void:
 			_banner_since = Time.get_ticks_msec()
 			_slide_band(_banner, true, animate, "_banner_tw")
 			_start_banner_breathe()
-			AudioManager.play_sfx("go", {"volume_db": -8.0, "pitch": 1.1})
+			var sig: String = str(slots.map(func(x): return [x["state"], x["device"], x["goat"]]))   # WK-45
+			if sig != _sting_sig:   # WK-45: only a NEW ready roster stings (closing RULES re-shows the banner)
+				_sting_sig = sig
+				AudioManager.play_ui("ui_all_ready")   # WK-45: READY TO FIGHT! sting
 		else:
 			_slide_band(_banner, false, animate, "_banner_tw")
+			if _rules_owner == "":
+				_sting_sig = ""   # WK-45: a real un-ready / leave re-arms the sting (only RULES keeps it quiet)
 	if want_hint != hint_up:
 		hint_up = want_hint
 		_slide_band(_hint_banner, hint_up, animate, "_hint_tw")
@@ -1751,13 +1757,13 @@ func _deny_device(key: String) -> void:
 	_deny_sound()
 
 func _deny_sound() -> void:
-	AudioManager.play_sfx("ui_click", {"pitch": 0.55, "pitch_var": 0.0, "volume_db": -4.0})
+	AudioManager.play_ui("ui_deny")   # WK-45
 
 func _soft_tick() -> void:
-	AudioManager.play_sfx("ui_click", {"pitch": 0.8, "pitch_var": 0.0, "volume_db": -14.0})
+	AudioManager.play_ui("ui_move", {"pitch": 0.8, "db": -2.0})   # WK-45
 
 func _move_sound() -> void:
-	AudioManager.play_sfx("ui_click", {"pitch": 1.26, "pitch_var": 0.0, "volume_db": -12.0})
+	AudioManager.play_ui("ui_move")   # WK-45
 
 func _portrait(g: int) -> Texture2D:
 	var h: Dictionary = HEROES[g]
@@ -1783,7 +1789,7 @@ func _play_flair_celebration(fid: String) -> void:
 	get_tree().create_timer(Tuning.unlock_card_delay).timeout.connect(func() -> void:
 		if not is_instance_valid(_unlock_card):
 			return
-		AudioManager.play_sfx("ui_click", {"pitch": 1.5, "pitch_var": 0.0, "volume_db": 0.0})
+		AudioManager.play_ui("ui_confirm", {"pitch": 1.2})   # WK-45 (the fanfare follows)
 		EventBus.unlock_celebrated.emit("flair")   # WK-179: the fanfare only (match_won also swapped the music to the scoreboard loop)
 		_unlock_name.text = display
 		_unlock_owner.text = "THE HERD'S %d KOs EARNED IT  ·  EVERY PLAYER CAN WEAR IT" % int(item.get("threshold", 0))

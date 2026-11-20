@@ -57,6 +57,7 @@ var suspended := false               # WK-28b: a DisconnectOverlay is on top (se
 var _lost_owner_key := ""            # WK-28b: the owner's pad while it is disconnected ("" = owner not lost)
 var _focus_before: Control = null    # WK-28b: focus to restore when un-suspended
 var last_action := ""                # "resume" / "restart" / "setup" / "quit" / "options" / "controls"
+var _sfx_live := false               # WK-45: focus moves tock only after the opening grab (ui_pause answers the open)
 
 func setup(m, owner_key: String = "") -> void:
 	match_ref = m
@@ -106,7 +107,7 @@ func set_suspended(on: bool) -> void:
 	else:
 		var back: Control = _focus_before if _focus_before != null and is_instance_valid(_focus_before) else _resume
 		_focus_before = null
-		call_deferred("_grab", back)
+		call_deferred("_grab_open", back)   # WK-45: quiet (un-suspend restores focus)
 
 ## Pause-owner gate (CC-1.5). _input runs before GUI focus navigation, so marking a non-owner event
 ## handled here stops it moving focus, pressing / holding buttons, or resuming. Mouse is never gated.
@@ -135,7 +136,8 @@ func _ready() -> void:
 	t.set_parallel(true)
 	t.tween_property(_menu, "modulate:a", 1.0, 0.15)
 	t.tween_property(_panel, "scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	call_deferred("_grab", _resume)
+	AudioManager.play_ui("ui_pause")   # WK-45
+	call_deferred("_grab_open", _resume)
 
 # ------------------------------------------------------------------ owner header + context (CC-7.2)
 
@@ -215,7 +217,8 @@ func _reg(b: Button) -> void:
 		MenuFX.focus_in(b)
 		_style_focus(b, true)
 		_refresh_hints()
-		AudioManager.play_sfx("ui_click", {"pitch": 1.26, "volume_db": -12.0}))
+		if _sfx_live:   # WK-45: the open grab is covered by ui_pause
+			AudioManager.play_ui("ui_move"))
 	b.focus_exited.connect(func() -> void:
 		MenuFX.focus_out(b)
 		_style_focus(b, false))
@@ -253,8 +256,14 @@ func _grab(b: Control) -> void:
 	if is_instance_valid(b):
 		b.grab_focus()
 
+## WK-45: a programmatic focus grab is silent (ui_pause / the sub-screen's back already answered the press); user moves tock.
+func _grab_open(b: Control) -> void:
+	_sfx_live = false
+	_grab(b)
+	_sfx_live = true
+
 func _on_pressed(b: Button) -> void:
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_ui("ui_resume" if b == _resume else "ui_confirm")   # WK-45
 	MenuFX.press_pop(b)
 	if b == _resume:
 		_do_resume()
@@ -318,7 +327,7 @@ func _close_options() -> void:
 		_options.queue_free()
 		_options = null
 	_menu.visible = true
-	call_deferred("_grab", _options_btn)   # WK-80(a): back out of a submenu -> focus the item that opened it
+	call_deferred("_grab_open", _options_btn)   # WK-45 quiet; WK-80(a): back out of a submenu -> focus the item that opened it
 
 ## WK-33: CONTROLS opens the shared ControlsScreen in place (Options' hosting pattern): owner glyphs + colour,
 ## B (handled by the screen) returns here with focus back on CONTROLS (CC-5.6), Start resumes straight from it.
@@ -339,7 +348,7 @@ func _close_controls() -> void:
 		_controls.queue_free()
 		_controls = null
 	_menu.visible = true
-	call_deferred("_grab", _controls_btn)
+	call_deferred("_grab_open", _controls_btn)   # WK-45: quiet (the sub-screen's back already sounded)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_echo() or suspended:   # WK-28b
@@ -349,7 +358,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.is_action_pressed("pause") and not e.is_action_pressed("menu_back"):
 			get_viewport().set_input_as_handled()
 			_close_controls()
-			AudioManager.play_sfx("ui_click", {"pitch": 0.72, "volume_db": -4.0})
+			AudioManager.play_ui("ui_resume")   # WK-45
 			_do_resume()
 		return
 	if _options != null:
@@ -358,12 +367,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.is_action_pressed("pause") and not e.is_action_pressed("menu_back"):
 			get_viewport().set_input_as_handled()
 			_close_options()
-			AudioManager.play_sfx("ui_click", {"pitch": 0.72, "volume_db": -4.0})
+			AudioManager.play_ui("ui_resume")   # WK-45
 			_do_resume()
 		return
 	if e.is_action_pressed("menu_back") or e.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
-		AudioManager.play_sfx("ui_click", {"pitch": 0.72, "volume_db": -4.0})
+		AudioManager.play_ui("ui_resume")   # WK-45
 		_do_resume()
 
 func _wire_col(list: Array) -> void:

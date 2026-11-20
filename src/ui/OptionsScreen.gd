@@ -75,7 +75,7 @@ func _ready() -> void:
 		(r as Control).focus_entered.connect(_refresh_glyphs)
 	wire_col(_rows)   # 7 rows (CONTROLS + 6), wrap top<->bottom; Back is B (CC-5.5), never in the focus chain
 	_back_chip.pressed.connect(func() -> void:
-		AudioManager.play_sfx("ui_click", {"pitch": 0.72, "pitch_var": 0.0, "volume_db": -4.0})
+		AudioManager.play_ui("ui_back")   # WK-45
 		on_back())
 	_apply_accent()
 	_refresh_glyphs()

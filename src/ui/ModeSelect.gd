@@ -64,7 +64,7 @@ func _ready() -> void:
 	# and it is never a pad focus stop. Up / down on a card answer with a deny tick + shake (never silently dead).
 	_back.focus_mode = Control.FOCUS_NONE
 	_back.pressed.connect(func() -> void:
-		AudioManager.play_sfx("ui_click", {"pitch": 0.72, "pitch_var": 0.0, "volume_db": -4.0})
+		AudioManager.play_ui("ui_back")   # WK-45
 		on_back())
 	for c in _cards:
 		c.focus_neighbor_top = c.get_path_to(c)
@@ -116,14 +116,14 @@ func _on_card_gui(e: InputEvent, c: Control) -> void:
 	if InputRouter.is_repeat(e):
 		return   # WK-46: holding up / down denies once (the fresh press), not at the repeat rate
 	if e.is_action_pressed("ui_up") or e.is_action_pressed("ui_down"):
-		AudioManager.play_sfx("ui_click", {"pitch": 0.55, "pitch_var": 0.0, "volume_db": -6.0})
+		AudioManager.play_ui("ui_deny")   # WK-45
 		MenuFX.reject_shake(c)
 
 func activate(c: Control) -> void:
 	var m: Dictionary = c.get_meta("mode", {})
 	if bool(m.get("soon", false)):
 		MenuFX.reject_shake(c)
-		AudioManager.play_sfx("ui_click", {"pitch": 0.6, "volume_db": -6.0})
+		AudioManager.play_ui("ui_deny")   # WK-45
 		_show_toast("Coming soon!")
 		return
 	GameConfig.match_config.mode_id = StringName(str(m.get("id", "brawl")))

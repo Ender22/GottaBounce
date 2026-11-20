@@ -110,6 +110,20 @@ const SFX := {
 	# WK-175c blocked-wall "tok": the Kenney impactWood knock (CC0, already licensed; LICENSES.md) pitched DOWN (Tuning.wk175c_tok_pitch)  # WK-175c
 	# = a dull dead knock under the bright spring bounce. gate_clonk uses the same files pitched UP x1.25 (sports kickoff gates only).  # WK-175c
 	"wall_tok":          ["res://assets/sfx/kenney_impactWood_medium_000.ogg", "res://assets/sfx/kenney_impactWood_medium_001.ogg"],   # WK-175c
+	# --- WK-45 distinct UI sounds (CC-9.1). Kenney Interface Sounds / Music Jingles (CC0), rendered by tools/audio/render_wk45_ui.py
+	# (trim + peak -1 dBFS); provenance in assets/sfx/LICENSES.md. Play these through play_ui() (levels in UI_SFX below). ---  # WK-45
+	"ui_move":           ["res://assets/sfx/kenney_ui_select_002.ogg"],        # WK-45 soft woody tock (focus / carousel step)
+	"ui_confirm":        ["res://assets/sfx/kenney_ui_drop_002.ogg"],          # WK-45 water-drop pop
+	"ui_back":           ["res://assets/sfx/kenney_ui_back_002.ogg"],          # WK-45 low boop
+	"ui_deny":           ["res://assets/sfx/kenney_ui_error_007.ogg"],         # WK-45 86 Hz buzz
+	"ui_join":           ["res://assets/sfx/kenney_ui_confirmation_001.ogg"],  # WK-45 rising 4-note chime, pitched by slot
+	"ui_ready":          ["res://assets/sfx/ui_ready_stamp.ogg"],              # WK-45 stamp (+ the goat's bleat, play_ui opts.skin)
+	"ui_all_ready":      ["res://assets/sfx/kenney_jingles_STEEL09.ogg"],      # WK-45 READY TO FIGHT! steel-drum sting
+	"ui_hold_tick":      ["res://assets/sfx/kenney_ui_pluck_001.ogg"],         # WK-45 hold-to-confirm rising plucks
+	"ui_value":          ["res://assets/sfx/kenney_ui_toggle_001.ogg"],        # WK-45 a value changed (stepper / toggle / CPUs / rule)
+	"ui_card_flip":      ["res://assets/sfx/kenney_ui_open_002.ogg"],          # WK-45 RULES flip over (flip back: UI_FLIP_CLOSE)
+	"ui_pause":          ["res://assets/sfx/kenney_ui_maximize_009.ogg"],      # WK-45 pause opens (glide up)
+	"ui_resume":         ["res://assets/sfx/kenney_ui_minimize_009.ogg"],      # WK-45 pause closes (glide down)
 }
 
 # --- WK-53 bleat voice per goat skin (PlayerIdentity names). Six different goats (adult / buck / kid recordings)
@@ -163,7 +177,8 @@ const FILLER_SFX := {"bounce": true}
 # Per-sound voice caps: past the cap the sound recycles its OWN oldest voice. "countdown" doubles as the Bomb.gd
 # telegraph beep (4 -> 14 Hz, 0.22-0.32 s each): Everything Yard fired 556 in 89 s and held the pool at 14/14 for
 # 85 of 1574 samples. The match 3-2-1 (1 Hz) never reaches the cap.
-const SFX_VOICE_CAP := {"countdown": 3, "super_aim": 3, "refuel_ding": 2, "wall_tok": 2}   # WK-175c: wall_tok <= 2   # WK-183: refuel_ding <= 2 (4 goats refuelling at once stay a tick, not a chord)   # WK-26: <= 3 wind-ups at once (a 4th recycles the oldest)
+const SFX_VOICE_CAP := {"countdown": 3, "super_aim": 3, "refuel_ding": 2, "wall_tok": 2,
+	"ui_move": 2, "ui_value": 2, "ui_hold_tick": 2, "ui_deny": 2}   # WK-45: held-nav repeat / mashing can't stack UI voices   # WK-175c: wall_tok <= 2   # WK-183: refuel_ding <= 2 (4 goats refuelling at once stay a tick, not a chord)   # WK-26: <= 3 wind-ups at once (a 4th recycles the oldest)
 # WK-79b (was -7; audit docs/audit/2026-11-15_audio_measure.md §2): the one looped jetpack voice was 38-65 % of all combat
 # sound, 5-9 dB over the music, masking bounce/KO/aim in 0.5-1.5 kHz. With the SFX makeup gone this is -9 dB effective.
 const THRUST_ON_DB := -12.0
@@ -517,6 +532,74 @@ func play_menu_music() -> void:
 	if s != null and _music.stream == s and _music.playing:
 		return
 	play_music(MUSIC_MENU, true, -4.0)
+
+# --------------------------------------------------------------------- WK-45 UI sounds (CC-9.1)
+## One distinct sound per UI meaning (CC-9.1: "one pitch-shifted click for everything does not meet this"). Levels: `db` is the
+## voice volume_db on the SFX bus, set from tools/audio/render_wk45_ui.py's K-weighted 50 ms loudness max ("LKblip", in-file) so
+## each lands at its target in-file level = LKblip + db (the SFX bus then takes the same -4.5 dB off all of them). Targets keep
+## the old ui_click hierarchy (old in-file: move -22.8, hold tick -20.8, back / deny -14.8, confirm -10.8, join -16.2, all-ready
+## "go" -17.5) with the lobby payoffs (join / ready / all-ready) lifted into the -11..-13 band. Menu bed: title.wav -11.8 LUFS
+## at -4 dB on the Music bus (-9) = ~-25 LUFS at master vs a confirm at ~-17 LK. Constants live here (not Tuning.gd: WK-45).
+const UI_SFX := {   # WK-45
+	"ui_move":      {"db": -6.5,  "pvar": 0.02},   # select_002   LKblip -16.4 -> -22.9 (old -22.8): the quietest, fires most
+	"ui_hold_tick": {"db": -4.0,  "pvar": 0.0},    # pluck_001    -16.8 -> -20.8 (old -20.8); callers pass the rising pitch
+	"ui_value":     {"db": -10.0, "pvar": 0.03},   # toggle_001    -8.3 -> -18.3 (old stepper -10.8 / lobby -16.8)
+	"ui_back":      {"db": 0.0,   "pvar": 0.02},   # back_002     -15.6 -> -15.6 (old -14.8)
+	"ui_deny":      {"db": -6.0,  "pvar": 0.0},    # error_007     -9.0 -> -15.0 (old -14.8)
+	"ui_confirm":   {"db": 2.0,   "pvar": 0.02},   # drop_002     -14.5 -> -12.5 (old -10.8; the pop is all attack, reads louder)
+	"ui_join":      {"db": -6.0,  "pvar": 0.0},    # confirmation_001 -7.1 -> -13.1 at P1 (old -16.2), x UI_JOIN_PITCH per slot
+	"ui_ready":     {"db": -1.5,  "pvar": 0.03},   # ui_ready_stamp -10.7 -> -12.2; the goat's bleat UI_READY_BLEAT_DB under it
+	"ui_all_ready": {"db": 0.0,   "pvar": 0.0},    # STEEL09      -10.9 -> -10.9 (old "go" -17.5): the lobby's payoff
+	"ui_card_flip": {"db": -10.0, "pvar": 0.03},   # open_002      -6.2 -> -16.2; flip back = close_002 + UI_FLIP_CLOSE_DB
+	"ui_pause":     {"db": -7.5,  "pvar": 0.0},    # maximize_009  -6.6 -> -14.1
+	"ui_resume":    {"db": -8.5,  "pvar": 0.0},    # minimize_009  -6.5 -> -15.0
+}
+const UI_JOIN_PITCH := [1.0, 1.1225, 1.2599, 1.4983]   # WK-45: P1..P4 = 0 / +2 / +4 / +7 semitones (a rising major chime)
+const UI_FLIP_CLOSE := "res://assets/sfx/kenney_ui_close_002.ogg"   # WK-45
+const UI_FLIP_CLOSE_DB := 3.5      # WK-45: close_002 LKblip -9.8 vs open_002 -6.2 -> the flip back lands at the same -16.2
+const UI_READY_BLEAT_DB := -5.0    # WK-45: lobby READY bleat (bleat files ~-11 LKblip) ~-16 + the hero trim, under the stamp
+const UI_BLEAT_GAP := 0.3          # WK-45: s between lobby bleats of one goat (READY / un-READY mashing stays one bleat)
+const UI_BLEAT_MAX_VOICES := 2     # WK-45
+var ui_log: Array = []             # WK-45 QA: last 32 heard UI sounds {ms, id, pitch, db, bleat}
+var last_ui_bleat := ""            # WK-45 QA: the last lobby READY bleat key ("" = none yet)
+var _ui_bleat_last := {}           # WK-45: skin -> ms of its last lobby bleat
+
+## WK-45: play UI sound `id` (a UI_SFX key) at its table level. opts: pitch (multiplies), db (added), slot (ui_join: P-slot 0..3 ->
+## UI_JOIN_PITCH), skin (ui_ready: that goat's WK-53 bleat layered under the stamp), close (ui_card_flip: the flip-back swoosh).
+func play_ui(id: String, opts: Dictionary = {}) -> void:
+	var d: Dictionary = UI_SFX.get(id, {})
+	var pitch: float = float(opts.get("pitch", 1.0))
+	var vdb: float = float(d.get("db", 0.0)) + float(opts.get("db", 0.0))
+	var o := {"pitch_var": float(d.get("pvar", 0.02)), "tag": "ui"}
+	if opts.has("slot"):
+		pitch *= float(UI_JOIN_PITCH[clampi(int(opts["slot"]), 0, UI_JOIN_PITCH.size() - 1)])
+	if id == "ui_card_flip" and bool(opts.get("close", false)):
+		o["path"] = UI_FLIP_CLOSE
+		vdb += UI_FLIP_CLOSE_DB
+	var bleat := ""
+	if opts.has("skin"):
+		bleat = _ui_bleat(str(opts["skin"]))   # first, so last_sfx ends on the UI id
+	o["pitch"] = pitch
+	o["volume_db"] = vdb
+	play_sfx(id, o)
+	ui_log.append({"ms": Time.get_ticks_msec(), "id": id, "pitch": snappedf(pitch, 0.001), "db": vdb, "bleat": bleat})
+	if ui_log.size() > 32:
+		ui_log.pop_front()
+
+## WK-45 (CC-9.1 "ready = stamp plus goat bleat"): the skin's WK-53 bleat voice, rate-limited per goat. Returns the key played or "".
+func _ui_bleat(skin: String) -> String:
+	if not BLEAT_BY_SKIN.has(skin):
+		return ""
+	var now: int = Time.get_ticks_msec()
+	if now - int(_ui_bleat_last.get(skin, -100000)) < int(UI_BLEAT_GAP * 1000.0) or voices_tagged("ui_bleat") >= UI_BLEAT_MAX_VOICES:
+		return ""
+	_ui_bleat_last[skin] = now
+	var v: Dictionary = BLEAT_BY_SKIN[skin]
+	var key: String = "bleat_" + str(v["hero"])
+	play_sfx(key, {"pitch": float(v["pitch"]), "pitch_var": BLEAT_PITCH_VAR, "volume_db": UI_READY_BLEAT_DB + float(v["db"]),
+		"tag": "ui_bleat"})
+	last_ui_bleat = key
+	return key
 
 # --------------------------------------------------------------------- signal handlers
 

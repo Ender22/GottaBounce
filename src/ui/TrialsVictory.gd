@@ -320,7 +320,7 @@ func _on_verb(v: String, _key: String) -> void:
 
 ## CC-5.2 / CC-9.2: a direction with nowhere to go answers with the low click + the reject wobble.
 func _deny() -> void:
-	AudioManager.play_sfx("ui_click", {"pitch": 0.55, "pitch_var": 0.0, "volume_db": -6.0})
+	AudioManager.play_ui("ui_deny", {"db": -2.0})   # WK-45
 	MenuFX.reject_shake(_btns[_focus])
 
 func _arm() -> void:
@@ -331,7 +331,7 @@ func _set_focus(i: int) -> void:
 	if i == I_NEXT and not _has_next:
 		i = I_AGAIN
 	if _focus != i and _armed:
-		AudioManager.play_sfx("ui_click", {"pitch": 1.25, "volume_db": -8.0})
+		AudioManager.play_ui("ui_move")   # WK-45
 	_focus = i
 	var row: Array = _btns if _has_next else _btns.slice(1)
 	var fi: int = row.find(_btns[i])
@@ -345,7 +345,7 @@ func _activate(i: int) -> void:
 		return
 	_armed = false
 	activated = str(IDS[i])
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_ui("ui_confirm")   # WK-45
 	choice.emit(IDS[i])
 
 ## Accept during the choreography: land everything instantly (never a black cut); the gate re-arms later.

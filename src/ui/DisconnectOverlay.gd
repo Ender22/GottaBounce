@@ -85,7 +85,7 @@ func _ready() -> void:
 	var t := _panel.create_tween()
 	t.tween_property(_menu, "modulate:a", 1.0, Tuning.disconnect_pop_time)
 	t.parallel().tween_property(_panel, "scale", Vector2.ONE, Tuning.disconnect_pop_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	AudioManager.play_sfx("ui_click", {"pitch": 0.55, "pitch_var": 0.0, "volume_db": -2.0})
+	AudioManager.play_ui("ui_pause")   # WK-45: the match pauses for the lost pad
 	call_deferred("_grab_default")
 
 # ------------------------------------------------------------------ queue (DeviceWatch calls these)
@@ -120,7 +120,7 @@ func on_found(key: String) -> void:
 		if str(e["key"]) == key:
 			e["back"] = true
 	_refresh()
-	AudioManager.play_sfx("powerup_pickup", {"pitch": 1.2, "pitch_var": 0.0, "volume_db": -6.0})
+	AudioManager.play_ui("ui_join", {"db": -2.0})   # WK-45: the pad is back
 
 func on_lost_again(key: String) -> void:
 	for e in queue:
@@ -213,7 +213,7 @@ func _reg(b: Button) -> void:
 	b.focus_entered.connect(func() -> void:
 		MenuFX.focus_in(b)
 		_style_focus(b, true)
-		AudioManager.play_sfx("ui_click", {"pitch": 1.26, "volume_db": -12.0}))
+		AudioManager.play_ui("ui_move"))   # WK-45
 	b.focus_exited.connect(func() -> void:
 		MenuFX.focus_out(b)
 		_style_focus(b, false))
@@ -300,7 +300,7 @@ func _input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			# WK-166 (CC-5.2 "nothing silently dead"): a driver's B / Esc does nothing here, so it says so
 			if (e.is_action_pressed("ui_cancel") or e.is_action_pressed("menu_back")) and not e.is_echo():
-				AudioManager.play_sfx("ui_click", {"pitch": 0.55, "pitch_var": 0.0, "volume_db": -4.0})
+				AudioManager.play_ui("ui_deny")   # WK-45
 				deny_count += 1
 		return
 	# 3) a free device: A takes the current seat over. WK-166 (F4): with nobody left to drive, nothing else is
@@ -352,7 +352,7 @@ func _resolve(h: int, how: String, key: String) -> void:
 		pause_under.on_seat_rebound(str(queue[i]["key"]), key)
 	if i >= 0:
 		queue.remove_at(i)
-	AudioManager.play_sfx("powerup_pickup", {"pitch": 1.35 if how != "without" else 0.9, "pitch_var": 0.0, "volume_db": -4.0})
+	AudioManager.play_ui("ui_confirm" if how != "without" else "ui_back")   # WK-45
 	if not queue.is_empty():
 		_open_msec = Time.get_ticks_msec()   # re-arm: the press that solved P2 must not also solve P3
 		_refresh()

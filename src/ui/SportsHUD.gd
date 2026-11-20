@@ -473,7 +473,7 @@ func _activate_match(i: int) -> void:
 	if not _match_armed or i < 0 or i >= _match_btns.size():
 		return
 	_match_armed = false   # one activation per row life — repeated accepts can't double-fire
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_ui("ui_confirm")   # WK-45
 	match_button_pressed.emit(_match_btns[i].get_meta("id"))
 
 # ------------------------------------------------------------------ TOP banner (transient)

@@ -48,12 +48,12 @@ func step(d: int, quiet := false) -> void:
 		if quiet:
 			return
 		MenuFX.reject_shake(_knob)
-		AudioManager.play_sfx("ui_click", {"pitch": 0.6, "volume_db": -6.0})
+		AudioManager.play_ui("ui_deny", {"db": -2.0})   # WK-45
 		return
 	value = nv
 	_refresh()
 	MenuFX.value_pop(_knob, 1.15)
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_ui("ui_value", {"pitch": 0.9 + 0.3 * value})   # WK-45: pitch follows the level
 	changed.emit(value)
 
 func _refresh() -> void:

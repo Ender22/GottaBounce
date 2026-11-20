@@ -13,6 +13,7 @@ const FocusRow := preload("res://src/ui/FocusRow.gd")   # WK-14: the focused she
 
 var shell   # ShellRoot (set via setup); null when a screen is hosted outside the shell (Options in pause)
 var _entered := false
+var _quiet_focus := false   # WK-45: true while _grab_first() places the entry focus (no move tock)
 var _focusables: Array[Control] = []
 ## WK-80(a) / CC-5.6: index into _focusables to focus on entry instead of first_focus() — ShellRoot sets it
 ## when coming BACK to this screen, so B lands on the item the player left from (OPTIONS, the mode card...).
@@ -92,7 +93,7 @@ func _on_focus_in(c: Control) -> void:
 		FocusRow.style(c as Button, true)
 	MenuFX.focus_in(c)
 	_recolor_focus(c, accent_for(c))
-	if _entered:
+	if _entered and not _quiet_focus:   # WK-45
 		_play_move()
 
 func _on_focus_out(c: Control) -> void:
@@ -126,13 +127,12 @@ func _recolor_focus(c: Control, accent: Color, out := false) -> void:
 		tg.tween_property(glow, "modulate:a", 0.0 if out else 1.0, 0.18)
 
 func _on_pressed(c: Control) -> void:
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_ui("ui_confirm")   # WK-45
 	MenuFX.press_pop(c)
 	activate(c)
 
 func _play_move() -> void:
-	# lighter focus-move blip: pitch the click up ~4 semitones, quieter (spec §0 audio)
-	AudioManager.play_sfx("ui_click", {"pitch": 1.26, "pitch_var": 0.0, "volume_db": -12.0})
+	AudioManager.play_ui("ui_move")   # WK-45: soft focus tock (was the click pitched up, spec §0 audio)
 
 # ------------------------------------------------------------------ enter animation
 func enter() -> void:
@@ -233,7 +233,14 @@ func focus_index() -> int:
 	var f := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	return _focusables.find(f) if f != null else -1
 
+## WK-45: the entry grab is silent - the confirm / back that brought us here already answered the press (a ui_move tock
+## 7-50 ms after it read as a phantom "move"). focus_entered fires synchronously inside grab_focus(), so a flag is enough.
 func _grab_first() -> void:
+	_quiet_focus = true   # WK-45
+	_grab_first_inner()
+	_quiet_focus = false   # WK-45
+
+func _grab_first_inner() -> void:
 	if restore_focus_index >= 0 and restore_focus_index < _focusables.size():
 		var rc: Control = _focusables[restore_focus_index]
 		restore_focus_index = -1
@@ -307,5 +314,5 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e.is_action_pressed("menu_back"):
 		accept_event()
-		AudioManager.play_sfx("ui_click", {"pitch": 0.72, "pitch_var": 0.0, "volume_db": -4.0})
+		AudioManager.play_ui("ui_back")   # WK-45
 		on_back()

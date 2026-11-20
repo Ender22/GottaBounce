@@ -108,7 +108,7 @@ func _process(_delta: float) -> void:
 		while _ticks_played < tick_n:
 			_ticks_played += 1
 			# rising tick (CC-9.1 "hold-to-confirm (rising ticks)")
-			AudioManager.play_sfx("ui_click", {"pitch": 0.85 + 0.13 * _ticks_played, "pitch_var": 0.0, "volume_db": -10.0})
+			AudioManager.play_ui("ui_hold_tick", {"pitch": 0.85 + 0.13 * _ticks_played})   # WK-45
 		if progress >= 1.0:
 			_confirm()
 	elif progress > 0.0:
@@ -123,7 +123,7 @@ func _confirm() -> void:
 	progress = 1.0
 	confirm_count += 1
 	queue_redraw()
-	AudioManager.play_sfx("ui_click", {"pitch": 1.7, "pitch_var": 0.0, "volume_db": -2.0})
+	AudioManager.play_ui("ui_confirm", {"pitch": 1.12})   # WK-45: the hold completes
 	MenuFX.press_pop(self)
 	confirmed.emit()
 

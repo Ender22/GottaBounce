@@ -137,12 +137,12 @@ func step(d: int, quiet := false) -> void:
 		if quiet:
 			return
 		MenuFX.reject_shake(self)
-		AudioManager.play_sfx("ui_click", {"pitch": 0.6, "volume_db": -6.0})
+		AudioManager.play_ui("ui_deny", {"db": -2.0})   # WK-45
 		return
 	index = ni
 	_refresh()
 	MenuFX.value_pop(_value)
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_ui("ui_value")   # WK-45
 	changed.emit(index, value())
 
 func _refresh() -> void:
@@ -153,7 +153,7 @@ func _set_editing(on: bool) -> void:
 	_apply_state()
 	if on:
 		MenuFX.value_pop(_value)
-	AudioManager.play_sfx("ui_click", {"pitch": 1.35 if on else 1.0, "volume_db": -6.0})
+	AudioManager.play_ui("ui_value", {"pitch": 1.26 if on else 0.94})   # WK-45: pick up / put down
 
 func _gui_input(e: InputEvent) -> void:
 	# mouse: clicking the chip toggles edit (chevron Buttons handle their own clicks while visible)
