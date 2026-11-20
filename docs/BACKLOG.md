@@ -3429,7 +3429,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Do: WK-93 recording of a BOX bot match, find the stuck geometry (ceiling? goal mouth?), fix route/court data; fold into WK-164 if it is the same brain issue.
 - Accept: BOX stuck + underside-bounce rates within 1.5x of the other courts' median on the same rig; recording viewed.
 
-### [ ] WK-219 [P3][S] Brawl victory card: "STAGE N" chip + clipped grey arena name peek out from behind the WINNER! banner
+### [x] WK-219 [P3][S] Brawl victory card: "STAGE N" chip + clipped grey arena name peek out from behind the WINNER! banner — 5e22bae
 - Area: UI / end screen · Owner: gameplay-programmer -> ui-ux · Source: docs/audit/2026-11-20_wk216_ux.md (pre-existing; visible in WK-216_before_victory and after)
 - Do: hide (or move clear of) the stage-intro chip/name layer while the Victory card is up; no other change.
 - Accept: 1080p + 720p Brawl victory stills with nothing peeking behind WINNER!; ui-ux nod.
