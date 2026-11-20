@@ -363,3 +363,9 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   pre-registering — the 0.07 s lift-delay figure was 0.70 s across all kickoffs (third time today a bar was unreachable by construction:
   WK-189, WK-189c B2, WK-201b). Clean A/B build without touching the branch: temporary index + `git commit-tree`, then `git archive` that object.
 - 2026-11-21 (WK-225): a gbplay screenshot freezes the game ~350 ms and delays in-game timers; to capture a mid-hold/mid-tween state, set get_tree().paused = true when the condition hits, then screenshot. AudioManager.ui_log already records every UI sound's id/pitch/dB — use it instead of injecting an SfxLog.
+- 2026-11-21 (WK-222): the session scratchpad is SHARED by every parallel agent. Another agent overwrote my `stills.py` mid-loop and my loop
+  then ran ITS script (WK-225's lobby helper, hard-wired to port 9101) four times - pad/key input into another agent's game. Keep scratch
+  tools in a per-item subfolder (`scratchpad/wk222/`) with item-prefixed names, and never re-run a scratch script by a generic name.
+- 2026-11-21 (WK-222): an unseen near top bound is a GO trap: hold A from every seat at GO (scripted provider, aim 0 + boost) and time the
+  ring-out. 5 gravity arenas had incidental tops 600-860 px over a seat (dead in 0.8-1.7 s). Keep >= ~1700 px over the highest uncovered seat,
+  or seat goats under a platform. In a radial well, held A thrusts screen-UP, and the well bends the path into island corners.
