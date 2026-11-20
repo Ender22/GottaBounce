@@ -2,6 +2,12 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-20** WK-191 SD SHOWDOWN RULED SHIP (R1), switch pending T-191h (docs/audit/2026-11-20_wk190b_ab.md, 921f24e): on the current
+  build (HEAD 38c9828, WK-175 WR ON) RIG=all, pooled control n=477 SD stages vs S1 265: P(duel >15 s | >7 s) 8.2 % vs 18.4 % (ratio 0.45,
+  p 0.033), E_sd ratio 0.53, SK -1.9 pp, NS +1.0 pp, all zero-guardrails 0, gold collected 100 %; R5 on the first pass was cleared by the
+  spec's own +6-seed remedy and the extension alone also lands R1. The 11-16 pre-WK-175 batch read R5/no-effect; the shipping build is what
+  counts, and the result held on two seed sets. Flip `sd_showdown = true` only after the T-191h WK-93 recording passes (the rig cannot see
+  duelling-goat motion). Spec nit: SD revive lock measures 0.531 s game time vs 0.8 s spec (real-time during KO slow-mo) -> reconcile later.
 - **2026-11-16** WK-175 WR wall-only refund gate ON in BRAWL (2c06fb6): A/B SHIP WR, rendered PASS, CD feel FIX -> WK-175c/e cues
   (ding+flare paid, tok+two-tone puff blocked, no tok 0.30 s after a pay, zoom-scaled) -> CD's stated bar met (full-frame shots readable).
   Scope wk175_gate_modes = ["brawl"]; sports needs a Q4 re-ask with the fuel arc visible before "sports" is added.

@@ -8,6 +8,8 @@
 2026-11-20: REPO MOVED to D:\Projects\GottaBounce (67718ac). Old Dropbox copy verified redundant (robocopy /L: nothing newer there, same refs);
 the OWNER deletes it by hand (deny rules block recursive deletes). GPU FIXED after reboot (both AMD adapters OK) -> WK-90 / WK-101 UNBLOCKED;
 perf numbers valid again with the screen on (keep-awake running). Resuming: WK-189 (patch) + WK-195 repro + WK-190b, then WK-90.
+2026-11-20 results: WK-195 closed not-a-bug (02a5fae). WK-190b A/B -> R1 SHIP (921f24e; DECISIONS 2026-11-20): SD showdown flips ON after
+the T-191h recording, queued behind WK-189 (Tuning.gd). WK-66d courts: reef + dome Ship, beach in a re-grade (art grade docs/audit/2026-11-20_wk66d_art_grade.md).
 Remote: origin = github.com/Ender22/GottaBounce; agents may push (owner removed the block 2026-11-16): `git push origin weekend/polish`.
 Owner checklist: docs/feedback/owner_questions_2026-11-16.md. Tree was CLEAN at d80fb10.
 Shipped since 03:40: WK-169 SHOWDOWN ON; WK-169c polish (83d92d9); WK-183 sports fuel arc + refuel ding (UX SHIP); WK-187 + WK-194
