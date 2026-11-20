@@ -143,6 +143,36 @@ func set_badge(text: String, color: Color) -> void:
 	_badge.add_theme_stylebox_override("panel", sb)
 	($Content/VBox/Plate/Badge/BadgeLabel as Label).text = text
 
+## WK-217 (WK-203 spec §2.2 SHOULD): a cream-on-chocolate corner chip, top-right of the art plate, opposite the
+## top-left badge ("LAST PLAYED" on arena / court select). "" hides it. The chip drops under the badge when both
+## would not fit side by side on a narrow plate (a CLEARED circuit that is also the last played one).
+func set_corner_chip(text: String) -> void:
+	var chip: PanelContainer = $Content/VBox/Plate/Corner
+	chip.visible = text != ""
+	if text == "":
+		return
+	($Content/VBox/Plate/Corner/CornerLabel as Label).text = text
+	if not _plate.resized.is_connected(_fit_corner_chip):
+		_plate.resized.connect(_fit_corner_chip)
+	_fit_corner_chip.call_deferred()
+
+func corner_chip_text() -> String:
+	var chip: PanelContainer = $Content/VBox/Plate/Corner
+	return ($Content/VBox/Plate/Corner/CornerLabel as Label).text if chip.visible else ""
+
+func _fit_corner_chip() -> void:
+	var chip: PanelContainer = get_node_or_null("Content/VBox/Plate/Corner")
+	if chip == null or not chip.visible:
+		return
+	var w: float = chip.get_combined_minimum_size().x
+	var top := 12.0
+	if _badge.visible:
+		var badge_r: float = _badge.position.x + _badge.get_combined_minimum_size().x
+		if badge_r + 8.0 > _plate.size.x - 12.0 - w:
+			top = _badge.position.y + _badge.get_combined_minimum_size().y + 6.0
+	chip.offset_top = top
+	chip.offset_bottom = top
+
 ## Colored key-art plate — a top-bright -> bottom-dark vertical gradient (never a flat block, §2.2).
 func set_plate_color(c: Color) -> void:
 	accent = c

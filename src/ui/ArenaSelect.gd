@@ -258,6 +258,12 @@ func _ready() -> void:
 		_build_trials()
 	else:
 		_build_brawl()
+	# WK-217 (WK-203 spec §2.2 SHOULD): the remembered card wears a LAST PLAYED chip, so the couch can tell the game
+	# remembered (when it is also the first card, the focus ring alone reads as the cold default). Only after a real
+	# pick (GameConfig.arena_picked), so a cold first visit never shows it.
+	var lp: Button = last_played_card()
+	if lp != null and lp.has_method("set_corner_chip"):
+		lp.call("set_corner_chip", "LAST PLAYED")
 	# WK-40 (CC-5.5): BACK is a "B BACK" glyph chip, mouse-clickable, never a pad focus stop (B / Esc go back).
 	_back.focus_mode = Control.FOCUS_NONE
 	_back.pressed.connect(func() -> void:

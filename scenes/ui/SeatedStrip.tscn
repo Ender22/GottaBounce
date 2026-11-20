@@ -1,0 +1,62 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/ui/SeatedStrip.gd" id="1_strip"]
+[ext_resource type="PackedScene" path="res://scenes/ui/SeatChip.tscn" id="2_seat"]
+
+[sub_resource type="StyleBoxFlat" id="divider"]
+bg_color = Color(0.231373, 0.141176, 0.105882, 0.3)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="SeatedStrip" type="PanelContainer"]
+visible = false
+mouse_filter = 2
+theme_type_variation = &"ToyPill"
+script = ExtResource("1_strip")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Seat1" parent="Row" instance=ExtResource("2_seat")]
+visible = false
+layout_mode = 2
+
+[node name="Div1" type="Panel" parent="Row"]
+visible = false
+custom_minimum_size = Vector2(3, 44)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("divider")
+
+[node name="Seat2" parent="Row" instance=ExtResource("2_seat")]
+visible = false
+layout_mode = 2
+
+[node name="Div2" type="Panel" parent="Row"]
+visible = false
+custom_minimum_size = Vector2(3, 44)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("divider")
+
+[node name="Seat3" parent="Row" instance=ExtResource("2_seat")]
+visible = false
+layout_mode = 2
+
+[node name="Div3" type="Panel" parent="Row"]
+visible = false
+custom_minimum_size = Vector2(3, 44)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("divider")
+
+[node name="Seat4" parent="Row" instance=ExtResource("2_seat")]
+visible = false
+layout_mode = 2

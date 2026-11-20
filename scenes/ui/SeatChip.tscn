@@ -1,0 +1,74 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/ui/SeatChip.gd" id="1_seat"]
+[ext_resource type="Script" path="res://src/ui/PadGlyph.gd" id="2_glyph"]
+
+[sub_resource type="StyleBoxFlat" id="head_disc"]
+bg_color = Color(1, 0.968627, 0.921569, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.231373, 0.141176, 0.105882, 1)
+corner_radius_top_left = 30
+corner_radius_top_right = 30
+corner_radius_bottom_right = 30
+corner_radius_bottom_left = 30
+
+[node name="SeatChip" type="HBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 4
+script = ExtResource("1_seat")
+
+[node name="PPill" type="PanelContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"ToyIdPill"
+
+[node name="PLabel" type="Label" parent="PPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ToyIdLabel"
+theme_override_font_sizes/font_size = 30
+text = "P1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Head" type="Control" parent="."]
+custom_minimum_size = Vector2(60, 60)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Disc" type="Panel" parent="Head"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("head_disc")
+
+[node name="Portrait" type="TextureRect" parent="Head"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = -6.0
+offset_right = -4.0
+offset_bottom = -3.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Device" type="Control" parent="."]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("2_glyph")
+glyph = "pad"
