@@ -1,0 +1,86 @@
+# Art brief: WK-198 Dropshot net re-art (chunky white volleyball net, like the WK-65 cards)
+
+Date 2026-11-20 · Backlog WK-198 [P3][S] · Parent WK-66a (`docs/briefs/sports_nets_2026-11-15.md`, grade
+`docs/audit/2026-11-15_wk66a_artgrade.md`) · Source: `docs/audit/2026-11-20_wk66d_art_grade.md` cross-lane note.
+
+## 1. Problem (measured)
+
+In game the net reads as a thin chain-link column (`tools/out/wk66d/beach_net_zoom.png`). The WK-65 cards
+(`assets/ui/courts/court_dropshot_*.png`) show a chunky white volleyball set: fat padded top tape with grommets and a dashed
+stitch, two big ball knobs, thick white posts, and a white rope diamond mesh with ~4 big openings across.
+
+| | Card (beach) | In game now |
+|---|---|---|
+| Net width vs court interior | ~20 % | ~4 % (80 wpx frame, 56 wpx mesh panel) |
+| Mesh cell | ~45 card px, ~4.5 across | 20 wpx (F2 `net_dropshot_tile_wpx 80`), ~2.8 across, ~14 screen px at 0.69 |
+| Cord incl. outline | ~16 % of the cell, but huge on screen | ~3 wpx -> ~2 screen px: averages to grey "chain-link" |
+| Posts | ~10 % of the net width, glossy tubes | 5.7 % of 80 wpx = 4.5 wpx (a hairline at couch distance) |
+
+Root cause: the same rope tile drawn at 0.31x, so cords and outline fall under the ~10 screen px legibility floor and
+blend into a mid-grey texture. A literal copy of the card's proportions can't fix this, because the card is drawn ~3x
+bigger than the in-game net. **Chunky in game means fewer, fatter cords and fatter posts,** not 4.5 thin diamonds.
+
+## 2. Target (world px; court zooms 0.62 CORAL COVE · 0.69 BEACH · 0.77 DOME)
+
+| Element | Now | Target | @0.69 |
+|---|---|---|---|
+| Frame (body) draw width | 80 | **104** | 72 |
+| Post thickness | 4.5 | **~11-12** (10-12 % of width) | ~8 |
+| Mesh period (diamond cell) | 20 | **~27** (~2.9 across the ~80 wpx panel) | ~19 |
+| Cord thickness incl. outline | ~3 | **~7** (25-28 % of the period: openings ~3x cord) | ~5 |
+| Outline | ~1 | **>= 2.5** (`#3B241B`) | ~2 |
+| Top tape | 116 x 22 (F1 overlay) | fat padded band clearly wider than the posts, knobs on top, grommets + dashed stitch | |
+
+Colour: cords and posts near-white (L >= 230 after the court tint), chocolate outline on every edge. That pair is what
+reads on all three paintings: peach sky (L ~160), aqua (L ~170), indigo night (L ~106). On the pale beach/reef the
+**outline** carries the separation; on the dome the **white value** does.
+
+Bleed (deviation from WK-66a §4 "<= 17 wpx per side", stated on purpose): the body now bleeds ~37 wpx per side past the
+30 wpx collider. Why it is acceptable: the beach ball (r 84) and the goats (r 44) draw in FRONT of the net (z 40 vs 4)
+and already cover more than this when they press the collider, so it reads as "pressing the net" (WK-66a F1 used the same
+argument for the tape). The collider, physics and all gameplay are untouched. If the AD wants it narrower, it is one
+constant (`WK198_DRAW_W`).
+
+## 3. Assets (ChatGPT, one chat, magenta key; `art.py keyout-color`)
+
+- **M2 `assets/world/sports/net_mesh_dropshot.png`**: Dropshot-only mesh tile, 256x256, seamless, exactly 4x4 diamond
+  periods (64 px/period), **thick** rope cords (~16-18 px incl. a ~5 px chocolate outline), knot at each crossing,
+  greyscale tintable. Goals keep `net_mesh.png`.
+- **D2 `assets/world/sports/net_dropshot_frame_v2.png`**: the card's volleyball set frame, front-on, tall and narrow:
+  big ball knobs, fat padded top tape (grommets + dashed stitch), **thick** glossy posts (~11 % of the width each), slim
+  bottom hem + feet, EMPTY interior, plain repeating middle (vertical 3-slice). Greyscale tintable.
+- Refs attached: the WK-65 beach card (the look to match), `assets/reference/style_north_star.png`, the current
+  `net_dropshot_frame.png` / `net_mesh.png` (family + layout).
+
+## 4. Code (display only, `src/systems/SportsNetArt.gd` `setup_dropshot`)
+
+Same structure as WK-66a (frame 3-slice + shader mesh + F1 tape overlay + DOME hem glow/pool/clip), new textures and new
+measured art-fact constants. New layout constants live as `WK198_*` consts in SportsNetArt.gd (art facts, not feel;
+`Tuning.gd` is locked by another lane right now: migrate them into the WK-66a Tuning block later). No collider, ball,
+bot, ripple-timing or DOME-motion change.
+
+## 4b. As built (2026-11-20, uncommitted, for the AD grade)
+
+Live-tuned on port 9102 (mesh stroke 4/8/12 x tile 52/76/88/96/100/112 compared in game) and landed on:
+`WK198_DRAW_W 132` (posts ~18 wpx, visible mesh ~85 wpx; ~51 wpx bleed per side past the collider, more than the 37 in
+section 2), `WK198_TAPE_SCALE 1.25` (tape ~165 x 28 wpx, knobs ~36), `WK198_MESH_TILE_WPX 88` (44 wpx diamond, crossings
+every 22 wpx, cords ~10 wpx incl. outline), mesh outline stroke 8 src px. Why bigger than section 2: at 52 wpx/tile the
+diamond lattice still showed ~5 crossing columns (crossings sit every HALF period), so it still read as fine lattice.
+
+Self-check result: the **blind 480 px read FAILS.** A fresh agent with no context said "lattice tower / mesh pillar" on all
+three courts (alternatives: scaffold, radio tower, fence post) and "not a net". Contrast: beach weak (tan mesh on peach
+sunset), reef ok, dome strong. Up close (`tools/out/wk/WK-198_net_before_after.png`) it is the card's chunky white rope
+net, but the 30x490 collider's ~1:3.7 visible proportion, filled with a framed lattice, still reads as a truss at
+thumbnail size. That is the same failure as WK-66a test 1. Options for the AD (not done here):
+1. Accept a context read (court banner "SPIKE IT OVER THE NET", beach ball) and grade in play, not blind.
+2. A different net language for a tall column: drop the full-height rigid posts (tape + knobs on top, a soft mesh
+   "curtain" hanging to a weighted hem, sagging side edges), so there are no parallel rails + bracing, which is the truss cue.
+3. Beach contrast: whiten the Dropshot mesh (`net_tint` `#FFF3DC` -> white on BEACH, or lerp the mesh modulate toward
+   white) so the cords separate by value, not only by outline.
+
+## 5. Accept
+
+1080p stills (port 9102) of BEACH / CORAL COVE / DOME at kickoff + rally, DOME mid-move:
+`tools/out/wk/WK-198_*.png`. Blind 480 px read = "net" / "volleyball net" (not pole/tower/ladder/fence). Net
+separates from the painting on all three courts by outline AND value. No seams, no stretched caps, no magenta fringe.
+Art-director Ship.

@@ -3245,7 +3245,7 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
 - Do: give the tip banner the cream panel-kit backing/outline (WK-34/35 look) so it reads on any painting.
 - Accept: rendered on beach/reef/dome kickoff; ui-ux Ship.
 
-### [ ] WK-198 [P3][S] Dropshot net reads as a thin chain-link post, not the chunky white volleyball net on the court cards
+### [~] WK-198 [P3][S] Dropshot net reads as a thin chain-link post, not the chunky white volleyball net on the court cards — attempted: two tuning passes; chunkier v2 still blind-reads 'lattice tower' at 480 px, beach mesh weak; WIP docs/wip/WK-198_wip_2026-11-20.patch -> WK-198b
 - Area: art / sports · Owner: art pipeline + art-director · Source: docs/audit/2026-11-20_wk66d_art_grade.md (belongs to WK-66a's net art)
 - Evidence: every `tools/out/wk/WK-66d_*` still vs the WK-65 Dropshot court cards.
 - Do: re-art the net body to the card's chunky white tape + mesh, same collider.
@@ -3259,3 +3259,11 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
 ### [ ] WK-200 [P3][S] Lobby "that's me" ping is silent
 - Area: audio / lobby · Owner: sound-designer · Source: WK-45 report (71ad7fe)
 - Accept: the ping sets a distinct `last_sfx`; the pinged seat's pitch matches its join pitch.
+
+### [ ] WK-198b [P3][S] Dropshot net as a hanging CURTAIN, not a framed column (WK-198 follow-up)
+- Area: art / sports · Owner: art pipeline + art-director · Source: WK-198 attempt (brief docs/briefs/WK-198_dropshot_net.md "as built"; stills
+  tools/out/wk/WK-198_*.png; WIP docs/wip/WK-198_wip_2026-11-20.patch has the chunky rope mesh + v2 frame + SportsNetArt slicing)
+- Why: the 30x490 collider forces a tall column; two full-height posts + diagonal mesh read as a truss/lattice tower (blind read on old AND v2).
+- Do: drop the full-height posts; fat stitched top band + knobs, soft rope-mesh curtain hanging to a weighted bottom hem; pure-white cords on
+  every court (brightness, not just outline); keep the collider; DOME gap glow kept. Reuse the WIP mesh tile if it helps.
+- Accept: fresh-agent blind read of 480 px thumbnails says "net" / "volleyball net" on all 3 courts; art-director Ship.
