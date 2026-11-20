@@ -1365,7 +1365,7 @@ Scope is in its entry.
 
 ---
 
-### [ ] WK-90 [P1][S] (RE-MEASURE with screen on first) Hit-stop fires after ~3 frames regardless of duration (Godot 4.7 timer arg quirk) — design call first
+### [x] WK-90 [P1][S] (RE-MEASURE with screen on first) Hit-stop fires after ~3 frames regardless of duration (Godot 4.7 timer arg quirk) — design call first — fc42639
 - **Re-rank #12 (2026-11-20): IN FLIGHT** (gameplay-programmer). GPU fixed, so the BLOCKED (GPU) note below is history. Step 1 needs the machine
   to itself (no other Godot process) until the 30/60/120 fps measurement reports.
 - Source: WK-23/24 programmer, 2026-11-14. `Juice._hitstop` uses `create_timer(t, true, false, true)`, which in 4.7 fires
