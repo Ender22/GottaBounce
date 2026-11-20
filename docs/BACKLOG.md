@@ -119,7 +119,7 @@ court or circuit is in the 10.
 6. WK-210 (CD7-10) Trials framing on tall courses / goat off-screen at FUEL LINE start (P3/S) [T; owner camera rules]
 7. WK-209 (CD7-09, unverified) confirming device not auto-joined once (P3/S) [qa repro first]
 8. WK-207 (CD7-07) art seams: meadow movers, reef/dome Dropshot tiles (P3/M) [art outside the cap]
-9. WK-198c net polish + `CURTAIN_*` to Tuning (P3/S)
+9. ~~WK-198c~~ done 0492146 — net polish + `CURTAIN_*` to Tuning (P3/S)
 10. WK-109 power shot (P2/S; its hit-stop half follows WK-90's ruling) · WK-32a goat-pick decision (P2/S, design)
 11. WK-184 (ruled with WK-175e) · WK-127b + WK-185 bot motion pass [B] · WK-161c (bar restated first) [B]
 12. Re-verify before pulling: WK-112, WK-114, WK-47, WK-49, WK-50, WK-51, WK-54
@@ -3227,7 +3227,7 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
   every court (brightness, not just outline); keep the collider; DOME gap glow kept. Reuse the WIP mesh tile if it helps.
 - Accept: fresh-agent blind read of 480 px thumbnails says "net" / "volleyball net" on all 3 courts; art-director Ship.
 
-### [ ] WK-198c [P3][S] Net polish from the WK-198b grade + move CURTAIN_* to Tuning
+### [x] WK-198c [P3][S] Net polish from the WK-198b grade + move CURTAIN_* to Tuning — 0492146
 - Source: docs/audit/2026-11-20_wk198b_art_grade.md (optional polish). Hem: light body ~14 wpx, round end weights ~1.5x hem height, overlap
   hem 3-4 wpx over the curtain; Dropshot-only cord mid-tones toward L >= 230. Move `CURTAIN_*` display constants from SportsNetArt.gd into
   Tuning.gd. Gameplay note: band draws 140 wpx vs 30 wpx collider (goats "on a knob end" slide off) -> game-designer call.
