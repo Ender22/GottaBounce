@@ -17,3 +17,8 @@ The studio decided everything it could on its own (see `docs/DECISIONS.md`). The
 - **OQ-3** Pause the 8 s damage heal during a showdown? Only if the showdown A/B fails. [No for now.]
 - **WK-152** Brawl/Trials stages start zoomed in and ease out over ~15 frames (sports now snaps straight to the court). Change it?
   [Probably harmless to snap, but it's your camera area — we left it.]
+
+- **2026-11-20 camera (WK-215, 597f74b) — owner eyes wanted:** camera bounds now include planet bodies (moons/planets the goat stands on),
+  per owner rule 1's intent. Effect: ORBIT courses keep the goat on screen during the countdown (Moonwalk off-screen 46 % -> 0 % of frames),
+  and brawl arena TWIN MOONS now follows the goats over the moons (zoom 0.58-0.92 instead of fixed 0.92). Recordings:
+  tools/out/rec/WK-215_{before,after}_{moonwalk,twin_moons}/. Revert switch: Tuning.cam_bounds_include_bodies = false.
