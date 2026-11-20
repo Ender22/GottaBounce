@@ -3462,7 +3462,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
     - ORBIT Liftoff / Moonwalk: zoom 0.70 / 0.79, floor inactive. The stage-start snap is now stable (a stale-goal bug fixed in
       TrialsMode: the first frame had included the previous course's rings).
 
-### [ ] WK-211 [P3][S] (CD7-11) B on the title plays the "back" boop and does nothing
+### [x] WK-211 [P3][S] (CD7-11) B on the title plays the "back" boop and does nothing — 99c468c
 - Area: menus / audio · Owner: ui-ux-designer -> sound-designer · Source: WK-CD7 CD7-11
 - Evidence: SfxLog `ui_back` at the title with no screen change (`CD7_data/SfxLog.gd.txt`). CC-1.4 allows "nothing"; a back sound that goes
   nowhere reads as a missed input.
