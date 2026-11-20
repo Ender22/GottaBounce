@@ -18,7 +18,7 @@ files its findings) · WK-224 (CD8-03) Trials crests re-generated with a Herd go
 NEXT-10 (re-rank #13): 1 WK-225 seated couch backs out of a lobby with seats kept (P2/S, ui-ux call first) · 2 WK-222 THE ASCENT lethal lid
 visible / no deaths at GO (P2/S) · 3 WK-226 golden tank fairest spawner + 189c fallback (P2/S, bar first) · 4 WK-223 DONE (ruled ship)
  · 5 WK-175e WR in sports (P2/S, unblocked) · 6 WK-210 Trials speck goats + co-op bonk (P2/S, owner camera rules) · 7 WK-201c
-Rocketball kickoff free goals: spec ready de89aa9 (HIT TO OPEN; Phase 0 then headless A/B) · 8 WK-227 DONE b0d836b (art-director grade pending) · 9 WK-205b Dropshot "invade" copy + CPU chaser
+Rocketball kickoff free goals: spec ready de89aa9 (HIT TO OPEN; Phase 0 then headless A/B) · 8 WK-227 built b0d836b, art FIX 8ba82b4 (6 numeric blockers; apply + re-grade next free slot) · 9 WK-205b Dropshot "invade" copy + CPU chaser
 (P3/S, after WK-164) · 10 WK-206 self-KO + SD end-by-self + waits per circuit (P3/S, headless). Next cold pass: WK-CD9.
 CD8 watch answers: WK-196 pulse no change; WK-204 THROB_AMP stays 0.10; SD showdown (WK-191) stays ON; WK-220 tag jitter -> WK-223;
 golden race: 189c's fair point never fired (all spawner picks) -> WK-226.

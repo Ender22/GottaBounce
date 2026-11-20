@@ -98,7 +98,7 @@ CD7-10, WK-214's tag dimming, CD8-11), WK-201c (second human-driven match with ~
 | 5 | **WK-175e** WR in sports: CD Q4 re-ask in Rocketball with the fuel arc, WK-184 ruled in the same pass, then flip | P2/S | F | creative-director -> game-designer -> gameplay-programmer | now |
 | 6 | **WK-210** (CD7-10 + CD8-11) Trials: goats are specks on tall courses; co-op goats bonk on vertical courses | P2/S | T | gameplay-programmer + game-designer | owner camera rules first |
 | 7 | **WK-201c** (+ CD8-05) Rocketball kickoff free goals: redesign, bars measured on HumanSim seats too | P2/S | S + headless #4 | gameplay-programmer | spec ready de89aa9; Phase 0 now, A/B after WK-226 + WK-164b |
-| 8 | **WK-227** (CD8-09) crusher lane is a flat translucent red rectangle | P2/S | Lv / art | art-director -> gameplay-programmer | art call now |
+| 8 | **WK-227** (CD8-09) crusher lane: built b0d836b; art FIX 8ba82b4 (6 numeric changes) -> re-grade | P2/S | Lv / art | gameplay-programmer -> art-director | next free rendered slot |
 | 9 | **WK-205b** Dropshot teaches + plays "invade" (copy still says "SPIKE IT OVER THE NET") | P3/S | B | gameplay-programmer | after WK-164 commits |
 | 10 | **WK-206** (CD7-06 + CD8-06 + CD8-08) Brawl self-KO, SD end-by-self per bot level, human waits per circuit | P3/S | headless #2 | qa-playtester -> game-designer | when WK-164's batch frees the slot |
 
@@ -3613,7 +3613,7 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Status: open. Next-10 #3; A/B = headless #3.
 
 - Spec APPROVED by director 2026-11-21: docs/specs/wk226_golden_fairness_2026-11-21.md — arm A (reach-capped min-gap spawner, synthetic fallback when best gap > 300 px); bars B1a/B1b/B2/B3 with OFF + best-case computed (decided share 23.5 % -> expect 10.8 %); 'median gap < 300' demoted to report-only (already met: 220 px); holder-wins report-only (WK-188). Build step 0 re-derives the hand-tabulated numbers by script before the batch. Needs the headless slot (after WK-164/218).
-### [x] WK-227 [P2][S] (CD8-09) The crusher lane is a flat translucent red rectangle (reads as a debug rectangle) — b0d836b
+### [~] WK-227 [P2][S] (CD8-09) The crusher lane is a flat translucent red rectangle (reads as a debug rectangle) — b0d836b built; art-director FIX 8ba82b4 (6 numeric blockers: brown glow, centre plank, chevron cut-off, outlines, chevron gain, idle rails) -> apply + re-grade when a rendered slot frees
 - Area: art (hazards) · Owner: art-director -> gameplay-programmer · Source: WK-CD8 CD8-09
 - Evidence: `WK-CD8_11_rematch_intro.png`: between the striped crusher heads a plain dark-red rectangle (`Crusher.gd` `danger` rect,
   alpha 0.10-0.38) with a thin rail line; the countdown digit sits on it. Crushers appear in ~15 levels (the Foundry set, crusher_row,
