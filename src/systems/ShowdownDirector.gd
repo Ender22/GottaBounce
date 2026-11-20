@@ -540,6 +540,8 @@ func _tick_drop(now: float) -> void:
 
 ## The fair point (spec §6.1): among the in-view spawners (view inset showdown_drop_view_inset screen px; none -> all), the
 ## one minimising max(d_A, d_B); ties -> nearest the camera centre.
+## WK-189 (a, Tuning.showdown_drop_fairpoint): if EVERY spawner is > showdown_drop_far_px from the fighters' midpoint, the
+## synthetic point wk189_synth_point() replaces it ("fair": "synth"); none valid -> the spawner above ("fair": "fallback").
 func fair_point() -> Dictionary:
 	var pts: Array = runner.get("_pu_points") if runner.get("_pu_points") != null else []
 	if pts.is_empty() or fighters.size() < 2:
@@ -570,8 +572,113 @@ func fair_point() -> Dictionary:
 			best_m = m
 			best_c = c
 			best = pv
-	return {"pos": best, "d_a": best.distance_to(a.global_position), "d_b": best.distance_to(b.global_position),
+	var out := {"pos": best, "d_a": best.distance_to(a.global_position), "d_b": best.distance_to(b.global_position),
 		"in_view_n": from_n, "n": pts.size()}
+	if Tuning.showdown_drop_fairpoint:   # WK-189 (a): every spawner far from the fighters' midpoint -> a synthetic point near it
+		var mid: Vector2 = (a.global_position + b.global_position) * 0.5   # WK-189
+		var sp_d := INF   # WK-189: nearest authored spawner to the midpoint
+		for p in pts:   # WK-189
+			sp_d = minf(sp_d, (p as Vector2).distance_to(mid))   # WK-189
+		out["sp_mid_d"] = sp_d   # WK-189
+		out["fair"] = "spawner"   # WK-189
+		if sp_d > Tuning.showdown_drop_far_px:   # WK-189
+			var sp: Vector2 = wk189_synth_point(a.global_position, b.global_position, inset if inset.size.x > 0.0 and inset.size.y > 0.0 else Rect2())   # WK-189
+			var sp_m: float = maxf(sp.distance_to(a.global_position), sp.distance_to(b.global_position)) if sp != Vector2.INF else INF   # WK-189
+			if sp != Vector2.INF and sp_m < maxf(float(out["d_a"]), float(out["d_b"])):   # WK-189: never less fair than the spawner pick
+				out["pos"] = sp   # WK-189
+				out["d_a"] = sp.distance_to(a.global_position)   # WK-189
+				out["d_b"] = sp.distance_to(b.global_position)   # WK-189
+				out["fair"] = "synth"   # WK-189
+			else:   # WK-189: no valid point in the search box -> the authored minimax spawner above (today's rule)
+				out["fair"] = "fallback"   # WK-189
+	return out
+
+## WK-189 (a): a synthetic fair point near the fighters' midpoint (Tuning showdown_drop_fair_*). Candidate columns every
+## fair_step px within +- fair_search_r of the midpoint; in each column every bounce deck (a LAYER_SURFACES top with a bounce
+## tier, not a bumper) whose top lies within the search box below the column's start. The point hovers clamp(mid.y, top -
+## hover_max, top - hover_min) above that deck, so it is never over a pit / void column. It must be: inside `view` (the view
+## inset; empty = no view test), with no solid inside fair_clear_r (>= the golden collider), no hazard / moving hazard inside
+## fair_hazard_r, open air straight down to the deck, and the deck also under x +- fair_deck_half. Score = max(d_a, d_b), ties ->
+## nearest the midpoint. Radial-gravity spots (a gravity_source well) return INF (the caller falls back to the spawner rule).
+## Vector2.INF = no valid point.
+func wk189_synth_point(pa: Vector2, pb: Vector2, view: Rect2) -> Vector2:   # WK-189
+	var mid: Vector2 = (pa + pb) * 0.5   # WK-189
+	var gdir: Vector2 = GravityField.get_gravity_at(mid)   # WK-189
+	if gdir.length_squared() > 0.01 and gdir.normalized().y < 0.95:   # WK-189: "above a deck" is only defined for screen-down gravity
+		return Vector2.INF   # WK-189
+	var space := get_world_2d().direct_space_state   # WK-189
+	var surf_mask: int = 1 << 2   # WK-189: LevelLoader.LAYER_SURFACES
+	var haz_mask: int = (1 << 3) | (1 << 4)   # WK-189: LAYER_HAZARDS (spikes, crushers, hammers, debris, bombs, well cores) | LAYER_MOVING_HAZARD
+	var r_clear: float = maxf(Tuning.showdown_drop_fair_clear_r, 36.0 * Tuning.showdown_drop_scale)   # WK-189: >= the golden collider
+	var R: float = Tuning.showdown_drop_fair_search_r   # WK-189
+	var Rd: float = maxf(Tuning.showdown_drop_fair_search_down, R)   # WK-189 fix 1: how far BELOW the midpoint a candidate may sit
+	var step: float = maxf(Tuning.showdown_drop_fair_step, 8.0)   # WK-189
+	var hmin: float = Tuning.showdown_drop_fair_hover_min   # WK-189
+	var hmax: float = maxf(Tuning.showdown_drop_fair_hover_max, hmin)   # WK-189
+	var circ := CircleShape2D.new()   # WK-189
+	var q := PhysicsShapeQueryParameters2D.new()   # WK-189
+	q.shape = circ   # WK-189
+	q.collide_with_areas = true   # WK-189
+	q.collide_with_bodies = true   # WK-189
+	var best := Vector2.INF   # WK-189
+	var best_m := INF   # WK-189
+	var best_c := INF   # WK-189
+	var n: int = int(floor(R / step))   # WK-189
+	for ix in range(-n, n + 1):   # WK-189
+		var x: float = mid.x + float(ix) * step   # WK-189
+		var y_from: float = mid.y - R   # WK-189: decks whose hover band can reach the box: top in (mid.y - R, mid.y + Rd + hmin]
+		var y_to: float = mid.y + Rd + hmin   # WK-189 (fix 1: Rd >= R, fighters high in the sky still find the decks below)
+		for _deck in range(4):   # WK-189: up to 4 stacked decks per column
+			if y_from >= y_to:   # WK-189
+				break   # WK-189
+			var rq := PhysicsRayQueryParameters2D.create(Vector2(x, y_from), Vector2(x, y_to), surf_mask)   # WK-189
+			rq.hit_from_inside = false   # WK-189: a ray starting inside a deck skips it (finds the next one below)
+			var hit: Dictionary = space.intersect_ray(rq)   # WK-189
+			if hit.is_empty():   # WK-189: nothing below in the box = a pit / void column
+				break   # WK-189
+			var top: float = (hit["position"] as Vector2).y   # WK-189
+			y_from = top + 2.0   # WK-189: next deck search starts inside this one
+			var col = hit.get("collider")   # WK-189
+			if col == null or not (col as Object).has_meta("bounce_tier_height") or (hit["normal"] as Vector2).y > -0.7:   # WK-189: a bounce TOP, never a bumper
+				continue   # WK-189
+			var cand := Vector2(x, clampf(mid.y, top - hmax, top - hmin))   # WK-189
+			if cand.y - mid.y < -R or cand.y - mid.y > Rd:   # WK-189 (fix 1: up to R above, Rd below the midpoint)
+				continue   # WK-189
+			if view.size.x > 0.0 and not view.has_point(cand):   # WK-189: inside the camera's framing (view inset)
+				continue   # WK-189
+			var m: float = maxf(cand.distance_to(pa), cand.distance_to(pb))   # WK-189
+			var c: float = cand.distance_to(mid)   # WK-189
+			if m > best_m + 0.5 or (absf(m - best_m) <= 0.5 and c >= best_c):   # WK-189: cheap score test before the physics checks
+				continue   # WK-189
+			if not _wk189_open(space, q, circ, cand, top, x, r_clear, surf_mask, haz_mask):   # WK-189
+				continue   # WK-189
+			best_m = m   # WK-189
+			best_c = c   # WK-189
+			best = cand   # WK-189
+	return best   # WK-189
+
+## WK-189: is `cand` open air above its deck? No solid inside r_clear, no hazard inside fair_hazard_r, a clear drop to the deck
+## top, and deck under x +- fair_deck_half at the same top (+-24 px).
+func _wk189_open(space: PhysicsDirectSpaceState2D, q: PhysicsShapeQueryParameters2D, circ: CircleShape2D, cand: Vector2, top: float,
+		x: float, r_clear: float, surf_mask: int, haz_mask: int) -> bool:   # WK-189
+	q.transform = Transform2D(0.0, cand)   # WK-189
+	circ.radius = r_clear   # WK-189
+	q.collision_mask = surf_mask   # WK-189
+	if not space.intersect_shape(q, 1).is_empty():   # WK-189: inside / against geometry
+		return false   # WK-189
+	circ.radius = Tuning.showdown_drop_fair_hazard_r   # WK-189
+	q.collision_mask = haz_mask   # WK-189
+	if not space.intersect_shape(q, 1).is_empty():   # WK-189: near a hazard / moving hazard
+		return false   # WK-189
+	var down := PhysicsRayQueryParameters2D.create(cand, Vector2(x, top - 1.0), surf_mask)   # WK-189: open air straight down to the deck
+	if not space.intersect_ray(down).is_empty():   # WK-189
+		return false   # WK-189
+	for sx in [-Tuning.showdown_drop_fair_deck_half, Tuning.showdown_drop_fair_deck_half]:   # WK-189: deck under both sides (no lip perch)
+		var sq := PhysicsRayQueryParameters2D.create(Vector2(x + sx, cand.y), Vector2(x + sx, top + 24.0), surf_mask)   # WK-189
+		var sh: Dictionary = space.intersect_ray(sq)   # WK-189
+		if sh.is_empty() or absf((sh["position"] as Vector2).y - top) > 24.0:   # WK-189
+			return false   # WK-189
+	return true   # WK-189
 
 func _start_telegraph(now: float) -> void:
 	var fp: Dictionary = fair_point()
@@ -582,6 +689,9 @@ func _start_telegraph(now: float) -> void:
 	_tel_rec = {"t_tel": snappedf(now, 0.0001), "t_live": -1.0, "pos": [snappedf(_tel_pos.x, 0.1), snappedf(_tel_pos.y, 0.1)],
 		"d_a": snappedf(float(fp["d_a"]), 0.1), "d_b": snappedf(float(fp["d_b"]), 0.1), "picked_from_n": int(fp["in_view_n"]),
 		"points_n": int(fp["n"]), "collected_by": -1, "t_collect": -1.0, "popped": false, "step": step}
+	if fp.has("fair"):   # WK-189 telemetry (switch ON only): spawner / synth / fallback + nearest spawner to the midpoint
+		_tel_rec["fair"] = fp["fair"]   # WK-189
+		_tel_rec["sp_mid_d"] = snappedf(float(fp["sp_mid_d"]), 0.1)   # WK-189
 	(_stats["drops"] as Array).append(_tel_rec)
 	if _in_sd_showdown:   # WK-191 §5.5: an SD drop (same record, also listed in the stage's `sd` record)
 		_tel_rec["phase"] = "sd"   # WK-191

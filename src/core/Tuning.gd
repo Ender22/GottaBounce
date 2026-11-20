@@ -1000,6 +1000,10 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	if w161b != "":  # WK-161b
 		wk161b_chase_route = w161b == "1"  # WK-161b
 	_wk169_env(OS.get_environment("GB_WK169"))  # WK-169: SHOWDOWN QA arms (see the WK-169 block at the end of the file)
+	var w189: String = OS.get_environment("GB_WK189").strip_edges().to_lower()  # WK-189: QA arms. "0" both OFF, "a" fair point only, "b" near latch only, "1" both
+	if w189 != "":  # WK-189
+		showdown_drop_fairpoint = w189 == "1" or w189 == "a"  # WK-189
+		bot_golden_near_latch = w189 == "1" or w189 == "b"  # WK-189
 	if g == "1" and OS.get_environment("GB_WK175").strip_edges() == "":  # WK-175: the old phase-3 arm keeps meaning "gates on every face" (FULL)
 		wk175_gate_set = 3  # WK-175
 	_wk175_env(OS.get_environment("GB_WK175"))  # WK-175: wins over GB_WK135_GATES (see the WK-175 block at the end of the file)
@@ -1641,6 +1645,31 @@ var showdown_holder_rim_mult: float = 1.5     # holder's rim width while a golde
 var showdown_holder_trail_rate: float = 8.0   # star sparkles / s from the holder while a golden tank runs  # WK-169c
 var showdown_frame_glint_s: float = 0.8       # s between glint sweeps on the HOLDER's gold card frame  # WK-169c
 var showdown_frame_fade_s: float = 0.2        # s the gold card frame fades out on exit (real time)  # WK-169c
+# --- WK-189 golden drop fair point + L3 golden seek (BACKLOG WK-189 / CD6-02). Read by ShowdownDirector.fair_point (a) and  # WK-189
+# InputBot._wk169_golden_seek (b). (a) When EVERY authored powerup_spawner is > showdown_drop_far_px from the two fighters'  # WK-189
+# midpoint, the drop goes to a synthetic point near that midpoint: snapped hover_min..hover_max above a bounce deck (no pit / void  # WK-189
+# column under it), clear of solids (clear_r) and hazards (hazard_r), inside the view inset (showdown_drop_view_inset), minimax of  # WK-189
+# the two distances. No valid point in the search box (search_r across / above, search_down below) -> the authored minimax spawner. Flat-gravity arenas only.  # WK-189
+var showdown_drop_fairpoint: bool = true      # WK-189 (a) switch. false = the WK-169 spawner-only fair point byte for byte  # WK-189
+var showdown_drop_far_px: float = 900.0       # WORLD px: synthetic point only when the nearest spawner is farther than this from the midpoint  # WK-189
+var showdown_drop_fair_search_r: float = 600.0   # WORLD px: max |dx| (and max rise above) of a synthetic candidate from the midpoint  # WK-189
+var showdown_drop_fair_search_down: float = 1100.0   # WORLD px: max drop BELOW the midpoint (fix 1: with only search_r, 12 of 15 slice fallbacks had both fighters high over decks ~800-1300 px down)  # WK-189
+var showdown_drop_fair_step: float = 40.0     # WORLD px between candidate columns  # WK-189
+var showdown_drop_fair_hover_min: float = 140.0  # WORLD px: lowest point above the deck top (authored spawners sit 120-200 above theirs)  # WK-189
+var showdown_drop_fair_hover_max: float = 300.0  # WORLD px: highest point above the deck top (~ a trampoline bounce apex, 270)  # WK-189
+var showdown_drop_fair_clear_r: float = 90.0  # WORLD px: no solid inside this circle (>= golden collider 43.2 + room for the goat)  # WK-189
+var showdown_drop_fair_hazard_r: float = 200.0   # WORLD px: no hazard / moving hazard inside this circle  # WK-189
+var showdown_drop_fair_deck_half: float = 60.0   # WORLD px: the deck must also be under x +- this (no lip / wall-top perch)  # WK-189
+# (b) An L3 CPU passed a live bubble in reach: above its refuel floor the seek re-rolled p 0.5 EVERY decision, so a lost roll  # WK-189
+# sent it hunting away and a won roll inside bot_golden_boost_dist coasted (fell under the bubble). Fix: inside bot_golden_near_px a  # WK-189
+# won roll LATCHES (the WK-169c committed steer, same end rules + bot_golden_lowfuel_latch_s), rolled at bot_golden_near_p = 0.8 (the  # WK-189
+# WK-169c low-fuel ruling: a lost roll hunts away and burns the race). Beyond near_px: the WK-169 roll unchanged. WK-189c ruling: only bots  # WK-189
+# at level >= bot_golden_near_min_level commit (L1/L2 keep the sloppy WK-169 re-roll; the difficulty ladder). 2026-11-20 slice (L3 x4, forced 1v1, 3 arenas, GB_WK189=0 vs 1): a fighter <= 250 px  # WK-189
+# from the bubble when it went live collected it 18/25 OFF vs 35/39 ON (23/26 after fix 1). The 2026-11-16 30-trial fixture is lost.  # WK-189
+var bot_golden_near_latch: bool = true        # WK-189 (b) switch. false = the WK-169 per-decision re-roll at every distance  # WK-189
+var bot_golden_near_px: float = 250.0         # px: a bubble this close (reach rule passing) is "in reach"  # WK-189
+var bot_golden_near_p: float = 0.8            # p per decision to race an in-reach bubble (= bot_golden_lowfuel_seek_p; 0.5 = the §6.1 rule)  # WK-189
+var bot_golden_near_min_level: int = 3      # WK-189c: lowest bot level whose in-reach seek commits (L1/L2 keep the WK-169 re-roll)  # WK-189
 # --- WK-183 sports per-player fuel arc (WK-99 SP-14, the sports half). Read by src/ui/SportsFuelArc.gd (built per goat by  # WK-183
 # src/ui/SportsHUD.gd setup). A team-coloured arc hugs the LOWER half of each goat (screen-px widths, zoom-compensated), fills  # WK-183
 # left -> right through 6 o'clock, carries the WK-99 super-ready notch (same threshold + lit / unlit look + pop), pulses when low,  # WK-183

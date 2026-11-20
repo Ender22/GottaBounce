@@ -177,6 +177,7 @@ var _wk169c_latch_gp := Vector2.INF   # WK-169c: the bubble point it latched ont
 var wk169c_latches := 0          # WK-169c QA: low-fuel seeks committed
 var wk169c_latch_ends := {}      # WK-169c QA: reason -> count ("gone" / "timeout" / "void")
 var wk169c_reach_blocks := 0     # WK-169c QA: normal (above-floor) golden seeks refused by the reach / void guard
+var wk189_near_latches := 0      # WK-189 QA: above-floor in-reach golden seeks committed (latched)
 var _wk161b_tgt := Vector2.INF   # WK-161b: chase/plan target point of the last decision (dump telemetry, any path)
 var _wk161b_obj := 0             # WK-161b: instance id of the blocker the side is latched for (0 = none)
 var _wk161b_kind := ""           # WK-161b: "core" (round) / "rect"
@@ -1240,8 +1241,18 @@ func _wk169_golden_seek(pos: Vector2, p_seek: float = -1.0) -> bool:  # WK-169 (
 	if rival != null and is_instance_valid(rival) and not rival.is_dead():  # WK-169
 		if d_me > Tuning.bot_golden_seek_ratio * (rival.global_position as Vector2).distance_to(gp):  # WK-169
 			return false  # WK-169
-	if randf() >= (p_seek if p_seek >= 0.0 else Tuning.bot_golden_seek_p):  # WK-169 (WK-169c: low-fuel passes its own p)
+	var near: bool = Tuning.bot_golden_near_latch and level >= Tuning.bot_golden_near_min_level and p_seek < 0.0 and d_me <= Tuning.bot_golden_near_px  # WK-189 (b): in reach, above the floor (WK-189c: L3+ only)
+	var p_roll: float = p_seek if p_seek >= 0.0 else (Tuning.bot_golden_near_p if near else Tuning.bot_golden_seek_p)  # WK-189
+	if randf() >= p_roll:  # WK-169 (WK-169c: low-fuel passes its own p; WK-189: in-reach p)
 		return false  # WK-169
+	if near and Tuning.bot_golden_lowfuel_latch_s > 0.0:  # WK-189 (b): a won in-reach roll COMMITS (no per-decision re-roll, no coast)
+		_wk169c_latch = true  # WK-189: the WK-169c latch (ends on collect / gone / latch_s / void guard)
+		_wk169c_latch_t0 = _pin_clock  # WK-189
+		_wk169c_latch_gp = gp  # WK-189
+		wk189_near_latches += 1  # WK-189
+		_wk169c_steer(pos, gp, true)  # WK-189: the committed steer thrusts to the touch
+		wk169_golden_seeks += 1  # WK-189 (same telemetry as the WK-169 path)
+		return true  # WK-189
 	var g: Vector2 = gp - pos  # WK-169
 	_cached_aim = _jitter(_fly_aim(g.normalized())) if d_me > 1.0 else Vector2.ZERO  # WK-169
 	_cached_boost = d_me > Tuning.bot_golden_boost_dist and me.fuel > Tuning.bot_golden_boost_fuel  # WK-169
