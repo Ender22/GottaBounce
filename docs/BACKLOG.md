@@ -3251,12 +3251,12 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
 - Do: re-art the net body to the card's chunky white tape + mesh, same collider.
 - Accept: 1080p stills on all 3 courts; blind read "volleyball net"; art-director Ship.
 
-### [ ] WK-199 [P3][S] Victory/SportsVictory focus moves are silent; remaining `ui_click` users (row-ready pop, StageIntroCard, Cannon, KeyToken)
+### [x] WK-199 [P3][S] Victory/SportsVictory focus moves are silent; remaining `ui_click` users (row-ready pop, StageIntroCard, Cannon, KeyToken) — 07dd25a
 - Area: audio / UI · Owner: gameplay-programmer + sound-designer · Source: WK-45 report (71ad7fe)
 - Do: route end-screen focus moves through `AudioManager.play_ui("ui_move")`; decide per remaining `ui_click` site (keep, or a WK-45 id).
 - Accept: eval `last_sfx` on VictoryScreen + SportsVictory focus moves; no `ui_click` left on menu paths.
 
-### [ ] WK-200 [P3][S] Lobby "that's me" ping is silent
+### [x] WK-200 [P3][S] Lobby "that's me" ping is silent — 07dd25a
 - Area: audio / lobby · Owner: sound-designer · Source: WK-45 report (71ad7fe)
 - Accept: the ping sets a distinct `last_sfx`; the pinged seat's pitch matches its join pitch.
 
