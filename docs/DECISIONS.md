@@ -2,6 +2,15 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-20** WK-215 CAMERA RULE 1 DATA FIX: a round planetoid body (gravity_source `body_r` > 0) now counts as a surface
+  for the per-level camera bounds (platform AABB + planet bodies + cam_bounds_pad; `Tuning.cam_bounds_include_bodies`, false = old).
+  Rule 1 says bounds follow the extreme platforms; a moon you bounce on is one, but play_rect only read `platforms`, so on ORBIT
+  Moonwalk / Liftoff the goat standing on its moon was clamped to the pad's bounds and framed off the bottom (Liftoff countdown: goat
+  at screen y 1308 of 1080, reproduced in a normal ORBIT run from course 1). No targeting / smoothing / zoom-cap rule changed.
+  Levels with no platforms keep the all-bounds fallback. Changes framing on 5 ORBIT courses (Moonwalk, Liftoff, Slingshot, Gravity Chain, Grand Tour) + brawl Twin Moons. WK-93 before/after
+  (tools/out/rec/WK-215_{before,after}_{moonwalk,twin_moons}): living player-frames off-viewport while INSIDE camera bounds
+  Moonwalk 276/600 (46 %) -> 0/600, Twin Moons 8/1839 -> 0/2031; Twin Moons camera step p95 26.8 -> 33.9 px/frame, max 56 -> 51
+  (it now follows the goats over the moons and zooms 0.58-0.92 instead of sitting pinned at 0.92). Owner eyes still pending (as always).
 - **2026-11-20** WK-191 SHIPPED: sd_showdown = true (director re-rule of T-191h convergence, applying the 980eb41 fallback in substance).
   Evidence: 190b R1 (921f24e; long SD duels 18.4 -> 8.2 %, p 0.033, all guardrails in); on the 189c build (49c427a) T-191h passes parking,
   heal hand-off, >= 2 SD showdowns and 0 errors; convergence 1/3 vs the shipped NORMAL showdown 2/3 on the same build (n=3 each: not

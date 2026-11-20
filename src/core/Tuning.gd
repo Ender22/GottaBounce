@@ -274,6 +274,9 @@ var cam_bounds_pad: float = 200.0
 # Zoom-in cap (owner rule 6): at the CLOSEST allowed zoom, this fraction of the camera-bounds
 # extent must still be visible — even with 2 clustered players the camera never dives in tight.
 var cam_close_fraction: float = 0.75
+# WK-215: round planetoid bodies (gravity_source body_r > 0) join the platform AABB for camera bounds (rule 1): a moon is a  # WK-215
+# surface. false = platforms only (pre-WK-215: ORBIT Liftoff/Moonwalk clamped the goat on its moon off the bottom of the frame).  # WK-215
+var cam_bounds_include_bodies: bool = true  # WK-215
 
 # --- Input (FEEL §6) ---
 var stick_deadzone: float = 0.22

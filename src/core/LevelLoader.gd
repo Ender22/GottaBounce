@@ -15,6 +15,9 @@ const LAYER_HAZARDS := 1 << 3    # 8
 
 static func load_level(path: String, parent: Node2D) -> Dictionary:
 	var result := { "spawns": [], "bounds": Rect2(), "powerup_spawners": [] }
+	# WK-215 (additive readout): every round planetoid BODY's AABB (gravity_source body_r > 0) - a moon is a surface you
+	# bounce on, so it counts toward the camera bounds (owner camera rule 1) even though it is not in "platforms".
+	result["body_rects"] = []
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		push_error("LevelLoader: cannot open " + path)
@@ -178,6 +181,9 @@ static func load_level(path: String, parent: Node2D) -> Dictionary:
 				var gs := GravitySource.new()
 				gs.setup_from_json(o)
 				parent.add_child(gs)
+				var br := float(o.get("body_r", 0.0))   # WK-215: the planetoid body is a surface (camera rule 1)
+				if br > 0.0:
+					result["body_rects"].append(Rect2(float(o["x"]) - br, float(o["y"]) - br, 2.0 * br, 2.0 * br))
 			"physics_prop", "container", "physics_structure", \
 			"fan":
 				# v0: these entity types are not ported yet — skip cleanly so old levels still load.

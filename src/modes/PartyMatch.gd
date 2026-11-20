@@ -182,6 +182,7 @@ var players: Array = []
 var bounds: Rect2
 
 var _spawns: Array = []
+var _body_rects: Array = []      # WK-215: planetoid body AABBs (gravity_source body_r > 0)
 var _pu_points: Array = []       # powerup_spawner positions from the level JSON
 var _pu_director                 # PowerupSpawnDirector (spec v1_powerups §4 pacing)
 var _stage_rect := Rect2(0, 0, 1920, 320)
@@ -504,6 +505,7 @@ func _load_stage(path: String, pre: Dictionary = {}) -> void:
 	else:
 		data = LevelLoader.load_level(path, _level_root)
 	_spawns = data.get("spawns", [])
+	_body_rects = data.get("body_rects", [])           # WK-215
 	_pu_points = data.get("powerup_spawners", [])
 	# CD1-01: the director must spawn at THIS level's points (it used to keep the boot placeholder's array
 	# forever). Empty (sports courts / trials courses, by authoring) = no powerups this stage.
@@ -517,7 +519,13 @@ func _load_stage(path: String, pre: Dictionary = {}) -> void:
 		_stage_rect = bounds
 	# OWNER CAMERA RULE 1: per-level camera bounds = the platform-union AABB padded on every side.
 	# A player inside this rect is ALWAYS on-screen; outside it they're in off-screen-kill space.
-	camera_bounds = _stage_rect.grow(Tuning.cam_bounds_pad)
+	# WK-215: a planetoid body is a surface too (ORBIT moons are the floor) - without it Liftoff/Moonwalk clamped the goat
+	# standing on its moon to the pad's bounds and framed it off the bottom of the screen.
+	var surf := _stage_rect
+	if Tuning.cam_bounds_include_bodies:
+		for br in _body_rects:
+			surf = surf.merge(br as Rect2)
+	camera_bounds = surf.grow(Tuning.cam_bounds_pad)
 	level_index = maxi(0, LEVEL_POOL.find(path))
 	level_name = str(data.get("name", path.get_file().get_basename()))
 	_kill_shape = str(data.get("kill_shape", "central_pit"))   # v2a §4b#1: QA target class
