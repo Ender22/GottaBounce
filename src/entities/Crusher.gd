@@ -43,13 +43,25 @@ const MASK_TARGETS := (1 << 0) | (1 << 1)   # players (1) + enemies/props (2), m
 # exactly on the head's lethal contact face). The sprite's LOCAL x maps ALONG the slam axis and local y
 # ACROSS it (rotated PI/2 for a vertical crusher); head2 is flipped along the axis (flip_h in local ==
 # flip along the axis for BOTH orientations) so the pair MIRRORS and their striking faces point inward.
-# The code-drawn head BODIES are replaced by these sprites; the windup SHUDDER + hazard-red danger band
-# + guide rails stay as transient VFX (the fairness tell), and a windup FLASH tints the sprites hot. ---
+# The code-drawn head BODIES are replaced by these sprites; the windup SHUDDER + the WK-227 hazard lane
+# (guide rails + danger chevrons) are the fairness tell, and a windup FLASH tints the sprites hot. ---
 const CRUSHER_TEX: Texture2D = preload("res://assets/hazards/crusher.png")
 const CRUSHER_TEX_W := 774.0
 const CRUSHER_TEX_H := 657.0
 var _sprite1: Sprite2D
 var _sprite2: Sprite2D
+
+# --- WK-227 hazard LANE (replaces the flat translucent red rect + 6 px rail line that read as debug art). One
+# Polygon2D quad in lane-local px (x along the slam axis, y across) through crusher_lane.gdshader: an always-on
+# faint piston slot + glossy guide rails, and over the windup the SAME 0.10 + 0.28 * tele danger ramp as a heat
+# glow + hazard chevrons marching into the crush point. Drawn at ABSOLUTE z Tuning.crusher_lane_z: under the goats,
+# the decks and the head sprites.
+const LANE_SHADER: Shader = preload("res://assets/shaders/crusher_lane.gdshader")
+const LANE_TUCK := 10.0              # px the lane quad runs under each head's open face (no seam at the faces)
+var _lane: Polygon2D
+var _lane_mat: ShaderMaterial
+var _lane_scroll: float = 0.0
+var _lane_shimmer: float = 0.0
 
 # --- geometry / config (from JSON; all data, no Tuning) ---
 var center: Vector2 = Vector2.ZERO   # the crush point (both heads converge here)
@@ -113,9 +125,10 @@ func _ready() -> void:
 	_shape2 = _make_head_shape()
 	add_child(_shape1)
 	add_child(_shape2)
-	# the head-body sprites: added AFTER the shapes and rendered on top of _draw (children draw after the
-	# parent's _draw), so the glossy blocks sit over the danger band / rails exactly as the old opaque
-	# code-drawn heads did. head1 native, head2 flipped along the axis so the pair mirrors face-to-face.
+	_lane = _make_lane()   # WK-227: the hazard lane (absolute z under goats / decks / heads)
+	add_child(_lane)
+	# the head-body sprites: added AFTER the shapes; they sit over the WK-227 hazard lane (which is at a lower
+	# absolute z) exactly as the old opaque code-drawn heads did. head1 native, head2 flipped along the axis so the pair mirrors face-to-face.
 	_sprite1 = _make_head_sprite(false)
 	_sprite2 = _make_head_sprite(true)
 	add_child(_sprite1)
@@ -240,7 +253,7 @@ func _physics_process(delta: float) -> void:
 	if _ball_cd > 0.0:
 		_ball_cd = maxf(0.0, _ball_cd - delta)
 	_update(_t)
-	queue_redraw()
+	_update_lane(delta)
 	_kill_overlapping()
 	_eject_ball()
 
@@ -311,25 +324,54 @@ func _eject_ball() -> void:
 		break
 
 # ------------------------------------------------------------------ telegraphy (INV-12: display only)
-# The head BODIES are now the crusher.png sprites (children, kept fresh in _position_sprites). _draw keeps
-# only the transient TELEGRAPH VFX: the faint guide RAILS (structural travel track) and the hazard-red
-# danger BAND that reads the lethal crush lane during the windup/slam.
-func _draw() -> void:
-	var along := _along()
-	# 1) the guide RAILS: faint tracks showing each head's full travel (open extent -> crush point).
-	var rail := Color(0.30, 0.31, 0.36, 0.35)
-	var r1_open := _head_center(-1.0, 0.0)
-	var r2_open := _head_center(1.0, 0.0)
-	draw_line(r1_open, r2_open, rail, 6.0)
-	# 2) a hazard-red danger band across the crush lane during the windup/slam (reads the lethal zone).
+# The head BODIES are the crusher.png sprites (children, kept fresh in _position_sprites). The crush LANE is
+# the WK-227 shader quad: an always-on faint piston slot + guide rails, and during the windup/slam the
+# danger layer (heat glow + inward chevrons + hazard-tape rails) on the SAME alpha ramp the old flat
+# red band used (Tuning.crusher_lane_alpha_base + _gain * tele -> 0.10..0.38), so the slam timing reads.
+
+## The lane quad in lane-local px (x along the slam axis, y across), rotated PI/2 for a vertical crusher.
+## It spans head1's OPEN inner face -> head2's OPEN inner face (the anvil's fixed face in anvil mode), tucked
+## LANE_TUCK px under each head so no seam shows at the faces.
+func _make_lane() -> Polygon2D:
+	var x_min: float = -open_gap * 0.5 - LANE_TUCK
+	var x_face2: float = (closed_gap * 0.5) if anvil else (open_gap * 0.5)
+	var x_max: float = x_face2 + LANE_TUCK
+	var hw: float = head_w * 0.5
+	var poly := Polygon2D.new()
+	poly.name = "HazardLane"
+	poly.polygon = PackedVector2Array([
+		Vector2(x_min, -hw), Vector2(x_max, -hw), Vector2(x_max, hw), Vector2(x_min, hw)])
+	poly.position = center
+	poly.rotation = (PI * 0.5) if axis == "vertical" else 0.0
+	# under the goats + decks (the old band drew OVER a goat in the lane at z 40 and muddied it)
+	poly.z_as_relative = false
+	poly.z_index = Tuning.crusher_lane_z
+	_lane_mat = ShaderMaterial.new()
+	_lane_mat.shader = LANE_SHADER
+	_lane_mat.set_shader_parameter("x_min", x_min)
+	_lane_mat.set_shader_parameter("x_max", x_max)
+	# chevrons converge on the crush point: the centre for two heads, the anvil face for head + anvil.
+	_lane_mat.set_shader_parameter("crush_x", x_face2 if anvil else 0.0)
+	_lane_mat.set_shader_parameter("half_w", hw)
+	_lane_mat.set_shader_parameter("shaft_alpha", Tuning.crusher_lane_shaft_alpha)
+	_lane_mat.set_shader_parameter("chevron_gain", Tuning.crusher_lane_chevron_gain)
+	_lane_mat.set_shader_parameter("chevron_period", Tuning.crusher_lane_chevron_period)
+	_lane_mat.set_shader_parameter("chevron_slope", Tuning.crusher_lane_chevron_slope)
+	_lane_mat.set_shader_parameter("rail_w", Tuning.crusher_lane_rail_w)
+	poly.material = _lane_mat
+	return poly
+
+## Per-tick lane uniforms: the danger opacity on the old band's exact ramp (0 while idle / retracting), the
+## chevron march (speeds up with the windup) and the heat-shimmer phase. Game-time driven (pauses with play).
+func _update_lane(delta: float) -> void:
+	if _lane_mat == null:
+		return
+	var da: float = 0.0
 	if _tele > 0.0:
-		var perp := along.orthogonal()
-		var lane_half := head_w * 0.5
-		var danger := Color(0.86, 0.16, 0.16, 0.10 + 0.28 * _tele)
-		var band := PackedVector2Array([
-			center - along * (open_gap * 0.5) - perp * lane_half,
-			center + along * (open_gap * 0.5) - perp * lane_half,
-			center + along * (open_gap * 0.5) + perp * lane_half,
-			center - along * (open_gap * 0.5) + perp * lane_half,
-		])
-		draw_colored_polygon(band, danger)
+		da = Tuning.crusher_lane_alpha_base + Tuning.crusher_lane_alpha_gain * _tele
+	_lane_scroll = fposmod(_lane_scroll + delta * lerpf(Tuning.crusher_lane_scroll_idle, Tuning.crusher_lane_scroll_hot, _tele), 1000.0)
+	_lane_shimmer = fposmod(_lane_shimmer + delta * Tuning.crusher_lane_shimmer_speed, TAU * 100.0)
+	_lane_mat.set_shader_parameter("danger_alpha", da)
+	_lane_mat.set_shader_parameter("tele", _tele)
+	_lane_mat.set_shader_parameter("scroll", _lane_scroll)
+	_lane_mat.set_shader_parameter("shimmer", _lane_shimmer)

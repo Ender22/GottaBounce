@@ -521,6 +521,18 @@ var bot_radial_dive_fallback: float = 400.0 # px along the local pull to aim whe
 # (player diameter ~88 at Standard size, + a small pinch margin). Side/back/resting contact with a
 # head is harmless. Read by Crusher._kill_overlapping.
 var crusher_crush_gap: float = 100.0
+# WK-227 crusher HAZARD LANE look (assets/shaders/crusher_lane.gdshader; replaces the flat red rect). Display only.
+var crusher_lane_alpha_base: float = 0.10        # danger opacity the instant the windup starts (the old rect's 0.10)  # WK-227
+var crusher_lane_alpha_gain: float = 0.28        # + this * tele (0..1) -> 0.38 at the slam: the SAME ramp as before  # WK-227
+var crusher_lane_shaft_alpha: float = 0.7        # idle piston slot + guide rails (always on, faint)  # WK-227
+var crusher_lane_chevron_gain: float = 1.8       # chevron opacity = ramp * this (same timing, more punch; capped 0.9)  # WK-227
+var crusher_lane_chevron_period: float = 0.9     # chevron spacing, fraction of half the lane width  # WK-227
+var crusher_lane_chevron_slope: float = 0.65     # chevron arm sweep-back (along px per across px)  # WK-227
+var crusher_lane_scroll_idle: float = 0.6        # chevron march, periods/s at the start of the windup  # WK-227
+var crusher_lane_scroll_hot: float = 2.4         # ... and at full windup / slam  # WK-227
+var crusher_lane_shimmer_speed: float = 5.0      # heat-shimmer phase speed, rad/s  # WK-227
+var crusher_lane_rail_w: float = 14.0            # guide-rail width, px  # WK-227
+var crusher_lane_z: int = -2                     # ABSOLUTE z: under the goats (0) and decks (-1/0), over the backdrop (the PowerupBubble glow slot)  # WK-227
 
 # DROPSHOT beach-ball variant (owner item 5): the floaty volleyball. Applied by Ball.configure_dropshot
 # on courts whose JSON declares "sport": "dropshot"; the soccer ball keeps Ball.gd's mode-owned consts.
