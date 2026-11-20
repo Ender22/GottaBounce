@@ -3498,6 +3498,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
   from existing data before ruling (WK-189c lesson).
 - Accept: a DECISIONS ruling + an A/B whose bars hold on HumanSim-seated matches on >= 2 courts (BOWL, BOX), with an A0-repeat control; one
   WK-93 recording of 3 kickoffs looked at.
+- Phase 0 done c8ed32e -> arm HTF; bars re-ruled before data (DECISIONS 2026-11-21 "WK-201c PHASE 0 RULINGS"). A/B after WK-226 + WK-164b.
 - Status: spec ready de89aa9 (spec §9 HIT TO OPEN: gates lift only on the first goat hit after the 3.5 s whistle; safety lift at +3.0 s if
   the ball is >= 600 px from both mouths; Phase 0 = Python over 201a/201b raw data picks HT vs HTF, then headless A/B #4 (117 runs), BOWL +
   BOX HumanSim courts must pass). CD9: tally FREE goals (lift with no goat cause), not "goals within 1 s of the gates" (floored by normal scoring).
@@ -3633,6 +3634,14 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 
 - ux Final: **Ship** (6a5aade, docs/audit/2026-11-21_wk228_ux.md). Notes A (Sky Ladder hint vs "SPUTTERING? NO SUPER") and B (dry X press
   without flying gets no refusal cue) are CD9 watch items, filed only if seen.
+### [ ] WK-230 [P3][S] Rocketball L3 bots leave a dead ball untouched for 6-34 s (under the serve point / high on the court)
+- Area: sports bots · Owner: gameplay-programmer · Source: WK-201c Phase 0 (c8ed32e, scratchpad WK-201c/longwaits.py): 12 of 1,622 bot
+  kickoffs on the 6 batch courts had no first touch for > 8 s (max 33.75 s, BOWL); most were a resting ball no L3 bot went to fetch.
+- Impact: in a CPU-heavy couch match the game stalls after a kickoff; HIT TO OPEN (WK-201c) would hold gates shut through it.
+- Do: a "loose ball idle > 1.5 s -> nearest bot fetches" rule in InputBot's sports brain; check it against WK-164b's guard arm.
+- Accept: headless bot pool: kickoffs with no touch > 8 s -> 0 of >= 1,000; rally/own-goal guardrails per WK-164.
+- Status: open. On deck (after WK-164b, lane B).
+
 ### [ ] WK-CD9 [P1][M] Creative-director cold playthrough #9 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #14 · Area: all
 - When: after WK-225 + WK-222 + WK-226 + WK-223 land, or ~6 deliverables, whichever comes first.

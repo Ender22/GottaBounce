@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-201c PHASE 0 RULINGS, BEFORE ANY A/B DATA (director; spec §9.13.0, c8ed32e). (1) Arm = **HTF (mode 3)** by the switch
+  rule as written: bot first-touch p90 over Phase 0's full input pool is 3.33 s vs the 3.2 s line (the 6-court subset's 3.197 s is post-hoc and
+  inside seed noise 2.87-3.57 s, so not used). (2) P1 for HTF: a free goal may follow a safety OR far-ball fallback lift (a free goal after a
+  touch lift is a bug and fails); line = §9.9 rule 2's ceiling + 0.3 pts = **<= 0.49 % bot, <= 0.65 % hum**, replacing the flat 0.5 %.
+  (3) P2c "longest lift delay <= 8 s" becomes **<= 1 kickoff per arm over 8 s** (12 of 1,622 bot kickoffs waited > 8 s for a touch in the
+  control; 2 of those had the ball < 600 px from a mouth, which no lift rule covers). (4) A "wait over 3 s" counts only past 3.0 s + 1 tick
+  (a safety lift logs at 3.0 s + tick by construction). All other bars unchanged. Dead-ball fetch gap -> WK-230.
 - **2026-11-21** WK-223 RULED SHIP, CLOSED (producer): the 0.3 s side dwell + hit-stop timer cap + 1.05 s look-ahead return (9fa301a) stay
   ON. Two of four pre-registered bars (flip-backs < 20 %, switches <= pre-WK-220 baseline) were unreachable together with WK-220's
   "tags stay off goats": the pre-WK-220 baseline is low only because those tags sat ON goats (235 brawl cover frames), and every goat pass
