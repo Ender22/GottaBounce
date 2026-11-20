@@ -3297,7 +3297,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
   attacker colours still readable; art-director Ship.
 - Status: open. Next-10 #8.
 
-### [ ] WK-205 [P3][S design, M build] (CD7-05) Dropshot: humans invade, the CPUs stay home; decide which game it is
+### [x] WK-205 [P3][S design, M build] (CD7-05) Dropshot: humans invade, the CPUs stay home; decide which game it is — 731973b
 - Area: sports (design) · Owner: game-designer (ruling) -> gameplay-programmer (lane B or S per ruling) · Source: WK-CD7 CD7-05
 - Evidence: SideProbe on THE DOME (`CD7_data/SideProbe.gd.txt`, ~20 s): time on the enemy half P1 29 %, P2 45 %, P3 51 %, CPU 0 %. On SUNSET
   BEACH BLUE's P2 scored 4 of 6 by flying over and spiking into RED's floor (`WK-CD7_ds1_c001_L0.png`, `WK-CD7_39_dome_burst_sheet.png`,
