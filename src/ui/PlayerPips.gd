@@ -21,6 +21,10 @@ extends Control
 ##   - WK-220: the same side cost also counts OTHER living goats' bodies (the WK-204 "!" keep-out rect), so a tag never
 ##     sits on a goat flying over / under its owner; it takes the other side when that is clear (or <= half as blocked).
 ##     A body overlap never dims the tag (identity stays readable); tags snap between sides, so none slides across a goat.
+##   - WK-223 (CD8-02): a minimum dwell on the DRAWN side. After ANY side change a tag keeps its side for Tuning.pip_tag_dwell_s,
+##     whatever rule asked (avoid, return, escape, safe line flip, card). It leaves early only when its side became illegal (safe
+##     line / card / bubble), or to escape covering > pip_tag_dwell_escape_cover of another goat's body after
+##     pip_tag_dwell_escape_min_s on the side; an escaped tag cannot escape straight back inside its new dwell (no ping-pong).
 ##
 ## Screen space under a CanvasLayer (constant ~30 px type at every camera zoom; immune to the body's
 ## tumble rotation / spawn-blink modulate). Pure presentation: polls the runner, never feeds back.
@@ -54,6 +58,11 @@ var _bodies_now := {}           # WK-220: player idx -> this frame's body keep-o
 var _cores_now := {}            # WK-220: player idx -> the tight body square (tag_qa cover share)
 var _tag_qa: Array = []         # WK-220: this frame's living-tag rows (tag_qa())
 var _qa_side := {}              # WK-220: player idx -> side its tag was drawn on last frame (absent = not drawn)
+var _dw_side: Array = []        # WK-223: side the tag was last DRAWN on (-1 none yet / after death, 0 above, 1 below)
+var _dw_t: Array = []           # WK-223: _clock at that side's last change
+var _dw_esc: Array = []         # WK-223: the last change was a cover escape inside the dwell (no escaping straight back)
+var _clock := 0.0               # WK-223: real-time clock for the side dwell (rdelta, capped per frame: hit-stop proof)
+var _vel_now := {}              # WK-223: player idx -> this frame's screen velocity (px/s) (side look-ahead)
 var tag_moves := 0              # WK-220 QA: side changes of a tag drawn on both frames (jitter = tag_moves / tag-seconds)
 
 func setup(match_ref) -> void:
@@ -97,6 +106,9 @@ func _sync_roster() -> void:
 	_tag_hold.clear()
 	_tag_dim.clear()
 	_tag_clear.clear()   # WK-220
+	_dw_side.clear()   # WK-223
+	_dw_t.clear()   # WK-223
+	_dw_esc.clear()   # WK-223
 	_owners = players.duplicate()
 	for i in range(players.size()):
 		var pip = PIP_SCENE.instantiate()
@@ -119,6 +131,9 @@ func _sync_roster() -> void:
 		_tag_hold.append(0.0)
 		_tag_dim.append(0.0)
 		_tag_clear.append(0.0)   # WK-220
+		_dw_side.append(-1)   # WK-223
+		_dw_t.append(0.0)   # WK-223
+		_dw_esc.append(false)   # WK-223
 
 ## WK-119: player i's sports team (0 RED / 1 BLUE), or -1 outside sports / with the team dress switched off.
 ## SportsMode._teams is the spawn-order truth; the goat's team colourway (TEAM_SKINS) is the fallback.
@@ -141,6 +156,11 @@ func _process(delta: float) -> void:
 		return
 	_sync_roster()
 	var rdelta: float = delta / maxf(Engine.time_scale, 0.05)   # hitstop must not stretch the hold
+	# WK-223: the side timers (dwell clock, WK-150 hold, WK-220 return) step at most pip_tag_timer_max_step per frame. On the
+	# frame a hit-stop starts, delta was scaled by the old time_scale but Juice has already set the new (~0.04) one, so rdelta
+	# spikes to ~0.67 s and lapsed every side timer in ONE frame (the 1-frame flip-flops at hits).
+	var tdelta: float = minf(rdelta, Tuning.pip_tag_timer_max_step)   # WK-223
+	_clock += tdelta   # WK-223
 	var st: String = str(_match.state)
 	var cam = _match._camera
 	var active: bool = SHOW_STATES.has(st) and cam != null and is_instance_valid(cam)
@@ -169,6 +189,7 @@ func _process(delta: float) -> void:
 	_tag_qa = []   # WK-220
 	_bodies_now.clear()   # WK-220
 	_cores_now.clear()   # WK-220
+	_vel_now.clear()   # WK-223
 	if active:   # WK-220: every living goat's body keep-out this frame (a tag is scored against the OTHER goats' rects)
 		for bi in range(_owners.size()):   # WK-220
 			var bp = _owners[bi]   # WK-220
@@ -178,6 +199,8 @@ func _process(delta: float) -> void:
 				var br: float = (float(brv) if brv != null else 44.0) * maxf(z, 0.01)   # WK-220
 				_bodies_now[bi] = LIVING_CUES.body_keepout(bc, br)   # WK-220
 				_cores_now[bi] = LIVING_CUES.body_core(bc, br)   # WK-220
+				var bv: Variant = bp.get("velocity")   # WK-223
+				_vel_now[bi] = (bv as Vector2) * z if bv is Vector2 else Vector2.ZERO   # WK-223
 	for i in range(_pips.size()):
 		var pip = _pips[i]
 		var p = _owners[i]
@@ -187,6 +210,7 @@ func _process(delta: float) -> void:
 			_tag_avoid[i] = false   # WK-150: a respawned goat's tag starts on its preferred side
 			_tag_dim[i] = 0.0
 			_tag_clear[i] = 0.0   # WK-220
+			_dw_side[i] = -1   # WK-223: a respawned goat's tag is placed fresh (no dwell carried over)
 			# WK-37 / WK-37d (R3 identity): EVERY ghost carries its tag — "P#" for a human, NAME + "CPU" for a bot (the
 			# WK-88 naming / WK-10 pip style) — dressed smaller + fainter than a living pip and drawn behind them:
 			# ghost_pip_full_alpha for ghost_pip_full_time after it appears and whenever it moves again after
@@ -253,7 +277,8 @@ func _process(delta: float) -> void:
 		var pos_b: Vector2 = _carded(pip, dn if flip else sp, flip, vp)
 		var avoiding := false
 		var overlap := 0.0
-		_tag_hold[i] = maxf(0.0, float(_tag_hold[i]) - rdelta)
+		_tag_hold[i] = maxf(0.0, float(_tag_hold[i]) - tdelta)   # WK-223: was rdelta (hit-stop spike)
+		var hold0: float = float(_tag_hold[i])   # WK-223: restored when the dwell vetoes this frame's switch
 		if Tuning.pip_tag_avoid:
 			var pos_a: Vector2 = _carded(pip, sp if flip else dn, not flip, vp)
 			var rel_b: Rect2 = _tag_rel(pip, flip, 1.0)
@@ -274,8 +299,10 @@ func _process(delta: float) -> void:
 			# WK-220: a partly blocked other side also wins when it is clearly better (bodies only; WK-150 tag-only rule kept)
 			var much_better: bool = Tuning.pip_tag_body_avoid and o_a <= o_b * Tuning.pip_tag_body_switch
 			# WK-220 return delay: an avoiding tag goes back only once its preferred side has been clear for pip_tag_body_return_s
-			var pref_clear: bool = avoiding and _side_cost(i, r_b, hy, hp) <= 0.0
-			_tag_clear[i] = float(_tag_clear[i]) + rdelta if pref_clear else 0.0
+			# WK-223 look-ahead: the RETURN (the one optional move) also needs the preferred side clear of every other goat's path
+			# over the next pip_tag_lookahead_s, so a tag never goes back just as a goat flies in (avoid moves stay immediate)
+			var pref_clear: bool = avoiding and _side_cost(i, r_b, hy, hp, true) <= 0.0
+			_tag_clear[i] = float(_tag_clear[i]) + tdelta if pref_clear else 0.0   # WK-223: was rdelta
 			var settled: bool = not Tuning.pip_tag_body_avoid or float(_tag_clear[i]) >= Tuning.pip_tag_body_return_s
 			if float(_tag_hold[i]) <= 0.0:
 				if avoiding:
@@ -297,6 +324,16 @@ func _process(delta: float) -> void:
 			if avoiding:
 				pos_b = pos_a
 		var side: bool = flip != avoiding
+		if Tuning.pip_tag_dwell_s > 0.0:   # WK-223: the drawn side keeps its dwell whatever rule asked for the change
+			var want: bool = side
+			side = _dwell(i, pip, want, sp, dn, ph0, vp)
+			if side != want:
+				_tag_avoid[i] = side != flip   # the avoid state follows the side actually drawn
+				_tag_hold[i] = hold0
+				pos_b = _carded(pip, dn if side else sp, side, vp)
+				if Tuning.pip_tag_avoid:
+					var rel_d: Rect2 = _tag_rel(pip, side, 1.0)
+					overlap = _overlap_area(Rect2(pos_b + rel_d.position, rel_d.size), _living_tag_rects)
 		sp = pos_b
 		pip.set_flipped(side)
 		var rel: Rect2 = _tag_rel(pip, side, 1.0)
@@ -324,6 +361,58 @@ func _process(delta: float) -> void:
 		drawn[int(row["i"])] = bool(row["s"])
 	_qa_side = drawn
 
+## WK-223: the side player i's tag is drawn on this frame, given the side every earlier rule wants (`want`, true = below).
+## Inside Tuning.pip_tag_dwell_s after its last change the tag keeps its side unless that side is illegal (safe line, or a
+## card / bubble the wanted side clears), or it covers > pip_tag_dwell_escape_cover of another goat's body square after
+## pip_tag_dwell_escape_min_s, the other side covers less, and the last change was not itself such an escape.
+func _dwell(i: int, pip, want: bool, sp: Vector2, dn: Vector2, ph0: float, vp: Vector2) -> bool:
+	var cur: int = int(_dw_side[i])
+	if cur >= 0 and want != (cur == 1):
+		var cb: bool = cur == 1
+		var age: float = _clock - float(_dw_t[i])
+		var esc := false
+		var cur_ok: bool = _side_legal(pip, cb, sp, dn, ph0, vp)
+		var want_ok: bool = _side_legal(pip, want, sp, dn, ph0, vp)
+		if cur_ok and not want_ok:
+			return cb   # never leave a legal side for a card / safe-line one: it would be forced straight back next frame
+		# a forced move (the drawn side became illegal) needs a LEGAL side to go to: two bad sides never ping-pong
+		var forced: bool = not cur_ok and want_ok
+		if not forced and age < Tuning.pip_tag_dwell_s:
+			if bool(_dw_esc[i]) or age < Tuning.pip_tag_dwell_escape_min_s:
+				return cb
+			var c_cur: float = _cover(i, _side_rect(pip, cb, sp, dn, vp))
+			if c_cur <= Tuning.pip_tag_dwell_escape_cover or _cover(i, _side_rect(pip, want, sp, dn, vp)) >= c_cur:
+				return cb
+			esc = true
+		_dw_esc[i] = esc
+	elif cur >= 0:
+		return want
+	else:
+		_dw_esc[i] = false
+	_dw_side[i] = 1 if want else 0
+	_dw_t[i] = _clock
+	return want
+
+## WK-223: a side is legal when the tag fits inside the WK-216 safe lines there and no HUD card / off-screen bubble blocks it.
+func _side_legal(pip, below: bool, sp: Vector2, dn: Vector2, ph0: float, vp: Vector2) -> bool:
+	var fits: bool = (dn.y + ph0 <= vp.y - _safe.y) if below else (sp.y - ph0 >= _safe.y)
+	var rel: Rect2 = _tag_rel(pip, below, 1.0)
+	return fits and not _blocked(Rect2((dn if below else sp) + rel.position, rel.size))
+
+## WK-223: player i's tag rect (screen px, card-clamped) on one side of its goat.
+func _side_rect(pip, below: bool, sp: Vector2, dn: Vector2, vp: Vector2) -> Rect2:
+	var rel: Rect2 = _tag_rel(pip, below, 1.0)
+	return Rect2(_carded(pip, dn if below else sp, below, vp) + rel.position, rel.size)
+
+## WK-223: the largest share 0..1 of any OTHER living goat's body square (LivingCues.body_core) that rect `r` covers.
+func _cover(i: int, r: Rect2) -> float:
+	var c := 0.0
+	for k in _cores_now:
+		if int(k) != i:
+			var core: Rect2 = _cores_now[k]
+			c = maxf(c, r.intersection(core).get_area() / maxf(core.get_area(), 1.0))
+	return c
+
 ## QA (WK-220, gbplay eval / MatchRecorder "tg"): one row per living tag drawn this frame: {i: player idx, s: side (true =
 ## hangs below its goat), r: rect (screen px), c: the largest share 0..1 of any OTHER living goat's body square (radius x
 ## zoom) the tag covers, px: px^2 over other goats' body keep-out rects, mv: the tag changed side since last frame, a: alpha}.
@@ -349,13 +438,21 @@ func _qa_row(i: int, r: Rect2, side: bool, a: float) -> void:
 ## WK-220: the cost of putting player i's tag at `r`: px^2 over the living tags placed earlier this frame (r grown by
 ## `tag_grow`) + Tuning.pip_tag_body_cost x px^2 over every OTHER living goat's body keep-out (r grown by `body_grow`).
 ## With pip_tag_body_avoid off this is exactly the WK-150 tag-only overlap.
-func _side_cost(i: int, r: Rect2, tag_grow: float, body_grow: float) -> float:
+## WK-223 `ahead` (the return test): each other goat's keep-out is swept (bounding box) from now to Tuning.pip_tag_lookahead_s
+## ahead along its screen velocity relative to the tag's goat.
+func _side_cost(i: int, r: Rect2, tag_grow: float, body_grow: float, ahead := false) -> float:
 	var c: float = _overlap_area(r.grow(tag_grow), _living_tag_rects)
 	if Tuning.pip_tag_body_avoid:
 		var rb: Rect2 = r.grow(body_grow)
+		var la: float = Tuning.pip_tag_lookahead_s if ahead else 0.0
+		var v_own: Vector2 = _vel_now.get(i, Vector2.ZERO)
 		for k in _bodies_now:
 			if int(k) != i:
-				c += rb.intersection(_bodies_now[k] as Rect2).get_area() * Tuning.pip_tag_body_cost
+				var kr: Rect2 = _bodies_now[k]
+				if la > 0.0:
+					var dv: Vector2 = (_vel_now.get(k, Vector2.ZERO) as Vector2) - v_own
+					kr = kr.merge(Rect2(kr.position + dv * la, kr.size))   # WK-223: where it will be while the tag dwells
+				c += rb.intersection(kr).get_area() * Tuning.pip_tag_body_cost
 	return c
 
 ## WK-157 (CD4-07d): Sports and Trials own their end screen inside the mode HUD (SportsHUD / TrialsHUD `_victory`, a

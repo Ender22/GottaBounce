@@ -1005,7 +1005,20 @@ var pip_tag_claim_alpha: float = 0.25          # a living tag fainter than this 
 var pip_tag_body_avoid: bool = true            # a tag's side cost also counts px^2 over other living goats' bodies  # WK-220
 var pip_tag_body_cost: float = 1.0             # x px^2 of tag over another goat's body keep-out (a tag-on-tag px^2 costs 1)  # WK-220
 var pip_tag_body_switch: float = 0.5           # a tag also takes a PARTLY blocked other side when its cost <= this x the current side's  # WK-220
-var pip_tag_body_return_s: float = 0.6         # s the preferred side must stay clear (by pip_tag_hysteresis_px) before an avoiding tag goes back (no hop-back-hop in a scrum)  # WK-220
+var pip_tag_body_return_s: float = 1.05        # s the preferred side must stay clear (by pip_tag_hysteresis_px) before an avoiding tag goes back (no hop-back-hop in a scrum). WK-223: 0.6 -> 1.05 (returns were 2/3 of the flip-backs)  # WK-220
+# --- WK-223 (CD8-02) minimum dwell on the DRAWN side: after ANY side change (avoid, return, escape, safe line, card) a tag keeps  # WK-223
+# that side for pip_tag_dwell_s, unless the side became illegal (safe line / card / bubble) or the tag would cover more than  # WK-223
+# pip_tag_dwell_escape_cover of another goat's body square; that escape needs pip_tag_dwell_escape_min_s on the side (no 1-frame  # WK-223
+# flips), must reduce the cover, and an escaped tag cannot escape straight back inside its new dwell. An avoiding tag returns only  # WK-223
+# after 1.05 s clear AND with no goat heading into that side (look-ahead). QA arms: env GB_WK223 = 0 (HEAD tags) /  # WK-223
+# d (dwell only) / r (dwell + return) / 1 or unset (shipped). (A "pass-through goats don't make a tag leave" arm was measured and dropped:  # WK-223
+# sports tag-over-goat frames 49 -> 186 / 3 -> 128.)  # WK-223
+var pip_tag_dwell_s: float = 0.3               # s a tag keeps its drawn side after any side change. 0 = off (pre-WK-223 behaviour)  # WK-223
+var pip_tag_dwell_escape_cover: float = 0.1    # share 0..1 of another goat's body square the tag must cover to leave inside the dwell (0.25 A/B: Rocketball tag-over-goat 2.3x HEAD)  # WK-223
+var pip_tag_dwell_escape_min_s: float = 0.1    # s on a side before even that escape may move it (3 frames at 30 fps: never a 1-frame flip; 0.2 doubled cover)  # WK-223
+var pip_tag_timer_max_step: float = 0.05      # s max one frame advances the tag side timers (dwell / hold / return): a hit-stop's first frame spiked to ~0.67 s  # WK-223
+var pip_tag_lookahead_s: float = 0.3           # s the return-to-preferred-side test looks ahead (other goats swept by relative screen velocity). 0 = off  # WK-223
+var pip_tag_body_return_wk220: float = 0.6     # pip_tag_body_return_s the GB_WK223=0 / d QA arms restore (the WK-220 value)  # WK-223
 
 # --- WK-135 phase 1: bumpers kick, never cradle (docs/specs/wk135_bumper_min_bounce_2026-11-15.md §4.1/§4.4). INV-11 on  # WK-135
 # EVERY surface: a bumper contact leaves at >= max(sqrt(2|g| x bumper_min_rebound_height), bumper_min_rebound_floor) along  # WK-135
@@ -1079,6 +1092,20 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w220: String = OS.get_environment("GB_WK220").strip_edges()  # WK-220: QA A/B override of pip_tag_body_avoid ("0" = pre-WK-220 tags)
 	if w220 != "":  # WK-220
 		pip_tag_body_avoid = w220 == "1"  # WK-220
+	var w223: String = OS.get_environment("GB_WK223").strip_edges()  # WK-223: QA A/B override of pip_tag_dwell_s ("0" = no dwell)
+	if w223 == "0" or w223 == "d" or w223 == "r":  # WK-223: "0" = HEAD tags (no dwell), "d" = dwell only, "r" = dwell + return, "1" / unset = shipped
+		pip_tag_dwell_s = 0.0 if w223 == "0" else pip_tag_dwell_s  # WK-223
+		pip_tag_timer_max_step = 1000.0 if w223 == "0" else pip_tag_timer_max_step  # WK-223: "0" keeps HEAD's uncapped hold / return timers
+		pip_tag_lookahead_s = 0.0  # WK-223
+		if w223 != "r":  # WK-223
+			pip_tag_body_return_s = pip_tag_body_return_wk220  # WK-223
+	var w223p: String = OS.get_environment("GB_WK223_LOOKAHEAD_S").strip_edges()  # WK-223: QA override of pip_tag_lookahead_s
+	if w223p != "":  # WK-223
+		pip_tag_lookahead_s = clampf(float(w223p), 0.0, 1.0)  # WK-223
+	var w223e: PackedStringArray = OS.get_environment("GB_WK223_ESC").strip_edges().split(",", false)  # WK-223: QA "min_s,cover" escape override
+	if w223e.size() == 2:  # WK-223
+		pip_tag_dwell_escape_min_s = clampf(float(w223e[0]), 0.0, 1.0)  # WK-223
+		pip_tag_dwell_escape_cover = clampf(float(w223e[1]), 0.0, 1.0)  # WK-223
 	var w161b: String = OS.get_environment("GB_WK161B")  # WK-161b: QA arm override for wk161b_chase_route
 	if w161b != "":  # WK-161b
 		wk161b_chase_route = w161b == "1"  # WK-161b
