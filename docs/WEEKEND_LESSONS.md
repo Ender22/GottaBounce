@@ -295,3 +295,9 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
 - 2026-11-16 (WK-191): a forced 1v1 window loses ~21 % of pairs per second to natural deaths - force the end state in one frame when
   a rig needs a specific state. Real-time locks (SD revive lock) shrink in game-time under hit-stop and stall further during in-probe
   save_png; don't screenshot during a lock you are timing.
+- (WK-66d, 2026-11-20) ChatGPT image download: Chrome's default download dir on this PC is **D:\Downloads** (not
+  C:\Users\...\Downloads) - look there. Fastest reliable intake: in the chat tab, `javascript_tool` fetch the last
+  `img[alt^="Generated image"]` blob and click a temp `<a download="name.png">` - lands in D:\Downloads with YOUR filename,
+  byte-identical to the viewer's Download button (verified by cmp). No viewer/modal clicking, no stale-file race.
+- (WK-66d) Sports interiors: `interior_fill: frame` maps the painting so the 16:9 view sees painting x 4-96 %, y 11-89 %
+  (ceiling bar ~17-21 %, net top ~53 %, tile floor ~75-82 %) on every Dropshot court (all h=1600). Compose to that.

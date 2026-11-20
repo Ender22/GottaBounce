@@ -44,6 +44,14 @@ const INTERIORS := {
 	"arena_stadium": { "path": "res://assets/bg/interior_arena_stadium.png",
 		"housing": ["#0c1217", "#0b1513"] },
 	"silo_cavern": { "path": "res://assets/bg/interior_silo_cavern.png" },
+	# WK-66d: the three Dropshot courts get the setting their WK-65 select card promises
+	# (docs/briefs/WK-66d_dropshot_court_paintings.md). Housing = sampled edge tones x0.85.
+	"dropshot_beach": { "path": "res://assets/bg/interior_dropshot_beach.png",
+		"housing": ["#3e71a3", "#6e443b"] },
+	"dropshot_reef": { "path": "res://assets/bg/interior_dropshot_reef.png",
+		"housing": ["#127789", "#6f5947"] },
+	"dropshot_dome": { "path": "res://assets/bg/interior_dropshot_dome.png",
+		"housing": ["#494f8c", "#21264b"] },
 }
 # WK-122: per-level knob "interior_fill": "shell" (the painting is clipped to the play AABB; Zone-A
 # housing shows outside it) or "frame" (the painting covers the whole camera frame edge-to-edge: a sports
