@@ -34,7 +34,7 @@ Legend: `[ ]` open · `[~]` attempted · `[x]` done · `[>]` merged into another
   goes in the headless queue after WK-188). The headless slot: **WK-188 GOLD SURGE batch** as soon as the designer has pre-registered its arms.
 - **Outside the cap (start now):** WK-188 arm pre-registration · WK-66d-1 Dropshot court paintings (art pipeline + art-director grade) ·
   WK-190a dead-share decision with the WK-191 ruling in the same pass (game-designer) · WK-193 ui-ux call.
-- **Environment (unchanged since 02:00 2026-11-15): both GPUs are in an error state, so the game renders in SOFTWARE** (~50 fps). Visuals,
+- **Environment: GPU FIXED 2026-11-20 (both adapters OK after reboot; WK-90/WK-101 unblocked). HISTORICAL (2026-11-15..16): both GPUs were in an error state, so the game renders in SOFTWARE** (~50 fps). Visuals,
   screenshots, WK-93 recordings and game-time counters (`phase_log.tick_s`, `round_stats`, ball clock) are valid. Wall-clock perf, frame time
   and feel timing are NOT. **BLOCKED (GPU):** WK-90, WK-101. All arms of an A/B run in the same session. See "Needs a human" below.
 - **Housekeeping (director):** CD6's pinned snapshot (~3 GB) is still on C: under the session scratchpad (`...\scratchpad\snap`). Its delete
@@ -1464,7 +1464,7 @@ entry).
 
 ---
 
-### [ ] WK-90 [P1][S] BLOCKED (GPU) (RE-MEASURE with screen on first) Hit-stop fires after ~3 frames regardless of duration (Godot 4.7 timer arg quirk) — design call first
+### [ ] WK-90 [P1][S] (RE-MEASURE with screen on first) Hit-stop fires after ~3 frames regardless of duration (Godot 4.7 timer arg quirk) — design call first
 - Source: WK-23/24 programmer, 2026-11-14. `Juice._hitstop` uses `create_timer(t, true, false, true)`, which in 4.7 fires
   after ~3 frames whatever `t` is (reproduced outside eval). Designed 30-100 ms freeze + 120 ms ease-out actually lasts a
   few frames: ~0.1 s at 120 FPS, ~0.75 s at 16 FPS — so hit feel is FRAME-RATE DEPENDENT today.
@@ -2293,7 +2293,7 @@ entry).
 - Accept (79a): report in `docs/audit/` with the numbers and the recording names. Every measured event lands within its target, or is filed.
 - Status: open. Next-10 #6.
 
-### [ ] WK-101 [P3][M] BLOCKED (GPU) Residual stage-load spike (62-72 ms) at STAGE_INTRO
+### [ ] WK-101 [P3][M] Residual stage-load spike (62-72 ms) at STAGE_INTRO
 - Area: perf · Owner: gameplay-programmer · Source: performance-analyst docs/audit/2026-11-14_perf_wk91.md rec 4
 - Evidence: 180 s recorder on the fixed build: 6 frames over 33 ms, 0 over 100 ms; worst 62-72 ms at STAGE_INTRO (Twin Moons,
   Singularity). In-tree `_load_stage` costs 17-54 ms, plus respawn + HUD work in the same tick.

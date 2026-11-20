@@ -4,7 +4,10 @@
 > Durable history/rationale lives in `docs/DECISIONS.md`, `docs/specs/`, `docs/briefs/`,
 > `docs/feedback/` — this file is a lean current-state snapshot, not a session log.
 
-**>>> RESUME HERE (2026-11-16 ~08:10, owner left for work; agents may have died with the PC) <<<**
+**>>> RESUME HERE (2026-11-20, resumed in D:\Projects\GottaBounce) <<<**
+2026-11-20: REPO MOVED to D:\Projects\GottaBounce (67718ac). Old Dropbox copy verified redundant (robocopy /L: nothing newer there, same refs);
+the OWNER deletes it by hand (deny rules block recursive deletes). GPU FIXED after reboot (both AMD adapters OK) -> WK-90 / WK-101 UNBLOCKED;
+perf numbers valid again with the screen on (keep-awake running). Resuming: WK-189 (patch) + WK-195 repro + WK-190b, then WK-90.
 Remote: origin = github.com/Ender22/GottaBounce; agents may push (owner removed the block 2026-11-16): `git push origin weekend/polish`.
 Owner checklist: docs/feedback/owner_questions_2026-11-16.md. Tree was CLEAN at d80fb10.
 Shipped since 03:40: WK-169 SHOWDOWN ON; WK-169c polish (83d92d9); WK-183 sports fuel arc + refuel ding (UX SHIP); WK-187 + WK-194
@@ -16,7 +19,7 @@ STOPPED at ~08:50 for a PC shutdown (owner). WK-175 WR is ON in brawl (2c06fb6).
   2. WK-190b SD-showdown A/B (RIG=all): had not produced results. Re-run from tools/out/wk/wk190b_batch (build_proj.py + RIG=all
      run_190b.sh; delete the old scratchpad wk190b dirs first).
 Next after: WK-195 rematch HURT! carry-over repro; WK-66d Dropshot courts art; WK-164 sports bots; WK-45 UI sounds; WK-CD7.
-GPU PROBLEM: both AMD adapters in error -> software rendering since the 02:00 freeze. Visuals OK, perf/timing numbers invalid (WK-90 blocked).
+GPU OK again since 2026-11-20 (was software-rendering 2026-11-15..16; perf numbers from that window are invalid).
 WK-38: automation server is OFF unless --gb-port is passed. Don't pipe/redirect run_game.ps1. Recordings keep audio.wav.
 Frame cleanup: `python -I tools/sweep_frames.py tools/out go`. Stall check: no output > 45 min + no Godot -> TaskStop + recovery agent.
 CONCURRENCY CAP: <= 3 agents running Godot at once, <= 1 headless batch (and <= 2 processes per batch).
