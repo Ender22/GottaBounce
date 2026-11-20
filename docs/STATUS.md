@@ -10,8 +10,10 @@ SESSION 2026-11-20/21: repo moved to D:\Projects\GottaBounce (67718ac; the owner
 Two cold passes, both SHIP on every mode with no P0/P1: WK-CD7 (f97899d, docs/audit/2026-11-20_cd7_playthrough.md; 1080p Brawl 120 fps) and
 WK-CD8 (4e931e6, docs/audit/2026-11-21_cd8_playthrough.md; every door between screens now keeps the couch seated).
 Done since re-rank #12: WK-90, 101, 212, 203/193, 192, 202, 214, 215, 48, 204, 219, 216, 205 (ruled invade -> 205b), 217, 220, 198c, 221,
-WK-CD8; WK-201 [~] (B2 built OFF -> WK-201c). WK-213 is still open. Ranked list: docs/BACKLOG.md.
-IN FLIGHT: WK-164 + WK-218 sports bots (lane B, holds the headless slot) · soak test (port 9101 -> docs/audit/2026-11-21_soak_*.md; producer
+WK-CD8; WK-201 [~] (B2 built OFF -> WK-201c); WK-164 [~] + WK-218 [~] (2dcbe04, nothing ships: C court look-ahead off
+doubled underside, H horizon flat, G turn mult 2.0 -84 % sharp turns but failed the couch own-goal bar -> WK-164b re-rule;
+wk108b_guard_turn_mult stays 3.0 for WK-205b; BOX excess is court data -> WK-218b). WK-213 is still open. Ranked list: docs/BACKLOG.md.
+IN FLIGHT: soak test (port 9101 -> docs/audit/2026-11-21_soak_*.md; producer
 files its findings) · WK-224 (CD8-03) Trials crests re-generated with a Herd goat (FLIGHT SCHOOL crest is a Kirby look-alike: IP risk).
 NEXT-10 (re-rank #13): 1 WK-225 seated couch backs out of a lobby with seats kept (P2/S, ui-ux call first) · 2 WK-222 THE ASCENT lethal lid
 visible / no deaths at GO (P2/S) · 3 WK-226 golden tank fairest spawner + 189c fallback (P2/S, bar first) · 4 WK-223 DONE (ruled ship)

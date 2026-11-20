@@ -2792,7 +2792,7 @@ WK-CD8 (2026-11-21_cd8_playthrough.md, triaged re-rank #13): CD8-01 222 · CD8-0
   KO / goal / match win; (2) source a 0.3-0.6 s broadband KO sting layer (CC0); (3) optional 0.3 s duck of background SFX on KO.
   Also a listener call: WK-116 crowd chant may dominate the end of long rallies (-4 vs -6 dB).
 
-### [ ] WK-164 [P2][S] Sports bots round 3 (from the WK-108b A/B, docs/audit/2026-11-15_wk108b_ab.md)
+### [~] WK-164 [P2][S] Sports bots round 3 (from the WK-108b A/B, docs/audit/2026-11-15_wk108b_ab.md) — attempted: 2dcbe04: pre-registered A/B (docs/specs/wk164_sports_bots_r3_2026-11-21.md) shipped nothing - C (no court look-ahead) own +2.7 pts / underside x2.1, H (horizon 0.45) flat, G (turn mult 2.0) sharp turns -84 % but failed the couch CPU own-goal bar (7/143 vs 0/138); wk108b_guard_turn_mult stays 3.0 (settled for WK-205b); follow-up WK-164b
 - **Re-rank #13: IN FLIGHT** together with WK-218 (THE BOX stuck rate), lane B, holding the headless batch slot. WK-205b follows in lane B.
 - **Re-rank #12: Next-10 #6, lane B, batch = headless #2.** Batch changes: the CD5-03 gate-drop watch **left this item** (now WK-201, with
   CD7 evidence); the CD6-07 Dropshot rally watch is **closed for now** (CD7 median 13.6 s). **Added CD7-01's own-goal half:** THE BOWL 3 own
@@ -3449,7 +3449,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Do: the spec's optional LAST PLAYED chip; bundle WK-193b (who's still seated, on mode select); optional leading icons on the end row's secondary buttons.
 - Accept: ui-ux Ship on 1080p stills.
 
-### [ ] WK-218 [P2][S] THE BOX: CPU bots get stuck ~2x as often as on other Rocketball courts (stuck ~16/CPU-min, underside bounces 20-23 vs ~7-8 / 2-9)
+### [~] WK-218 [P2][S] THE BOX: CPU bots get stuck ~2x as often as on other Rocketball courts (stuck ~16/CPU-min, underside bounces 20-23 vs ~7-8 / 2-9) — attempted: 2dcbe04: accept unreachable in lane B by construction (BOX 2.2x stuck / 8.6x underside on every arm; excess = mid-height blocks + ceiling + post bars in a small bumper court, not a brain path); follow-up WK-218b (court data)
 - Area: sports bots · Owner: gameplay-programmer (lane B, InputBot.gd) · Source: WK-201a fresh batch (docs/specs/wk201_kickoff_goals_2026-11-20.md §7, 74df735)
 - Evidence: tools/out/wk/wk201a/summary.json (motion-health per court). BOX couch rally median 6.2 s (below the 8-20 s band). Not a gate issue.
 - Do: WK-93 recording of a BOX bot match, find the stuck geometry (ceiling? goal mouth?), fix route/court data; fold into WK-164 if it is the same brain issue.
@@ -3646,3 +3646,20 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Accept: same per-frame probe on 2 circuit clears: no frame > 33 ms at SOLVED -> CIRCUIT CLEAR.
 - Watch (from the same soak, not items): W2 one 1.3 s slow patch at a brawl stage change in 239 (likely multi-Godot contention);
   W3 bot blocked-climb rate up vs WK-176 (brawl 0.61 vs 0.38/bot-min, rocketball 0.60 vs 0.26; <= 0.28 % of play) -> WK-164/218 + WK-127b.
+
+### [ ] WK-164b [P3][S] Re-rule WK-164 arm G (guard turn mult 2.0): motion win, failed only a noise-anchored couch own-goal bar
+- Area: sports bots · Owner: game-designer (bar) -> gameplay-programmer (lane B) · Source: docs/specs/wk164_sports_bots_r3_2026-11-21.md section 6 (2dcbe04)
+- Evidence: G cut sharp guard turns 22.9 -> 3.6 per CPU-min (-84 %), `bot` CPU own goals 16.7 % = A0, all guardrails pass; P1h failed 7/143
+  vs A0 0/138 (A0r 4/163, 201a/b OFF 31/910 = 3.4 %; A0r fails the same bar). Dropshot enemy-half share was not measured (harness bug).
+- Do: designer sets a CI-based couch bar (e.g. Wilson upper <= pooled OFF + 3 pts at >= 400 `hum` goals); confirmatory G-only batch on fresh
+  seeds with the Dropshot half counter fixed (read goal_zone group directly; Dropshot zones are style hidden). Env arm: GB_WK164R3=g.
+- Accept: pre-registered bars pass -> `wk108b_guard_turn_mult` 2.0 BEFORE WK-205b's A/B (else 3.0 stays, as settled now).
+
+### [ ] WK-218b [P2][S] THE BOX motion excess is court data: mid-height blocks + ceiling + post bars in a small bumper court
+- Area: level design (levels/sports/the_box.json) · Owner: level-designer + game-designer · Source: WK-218 [~] (2dcbe04, spec section 2 M3 / 6)
+- Evidence: BOX underside per CPU-min by surface vs CENTER: blocks 8.4 vs 3.3, ceiling 6.9 vs 1.6, post bars 5.5 vs 1.5; blockless hazard
+  courts 1.4-2.4 total. Every bot arm left BOX at 1.9-2.4x stuck / 8.4-9.6x underside of the other courts' median; removing the danger
+  reflex made it worse (20.4 -> 26.7). Bumpers relaunch goats at 1400-2200 px/s (tools/out/rec/WK-164_box_off f150-196).
+- Do: design call on the BOX blocks (raise toward the ceiling, shrink, or drop like the hazard courts) and re-measure with the 201a rig.
+- Accept: WK-218's bar (BOX stuck + underside within 1.5x of the other courts' median, same rig) + a WK-93 recording viewed + court still reads.
+
