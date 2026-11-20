@@ -3218,7 +3218,7 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
 - Accept: findings doc in `docs/audit/`, every finding mapped to a WK id, then producer re-rank #12.
 - Status: open (trigger above).
 
-### [ ] WK-195 [P2][S] Possible damage carry-over on REMATCH: P3's card shows HURT! right after a rematch (WK-187 re-grade watch)
+### [x] WK-195 [P2][S] Possible damage carry-over on REMATCH: P3's card shows HURT! right after a rematch (WK-187 re-grade watch) — 02a5fae
 - Source: docs/audit/2026-11-16_wk187_ux.md Re-grade, tools/out/wk/WK-187b_brawl_rematch_goats_back.png. Check whether damage / the
   HURT! sticker state resets on REMATCH before combat; if it carries over it's a fairness bug. qa repro first (eval damage on all seats
   at REMATCH), then gameplay-programmer.
