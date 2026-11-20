@@ -4,30 +4,22 @@
 > Durable history/rationale lives in `docs/DECISIONS.md`, `docs/specs/`, `docs/briefs/`,
 > `docs/feedback/` — this file is a lean current-state snapshot, not a session log.
 
-**>>> RESUME HERE (2026-11-20, resumed in D:\Projects\GottaBounce) <<<**
-2026-11-20: REPO MOVED to D:\Projects\GottaBounce (67718ac). Old Dropbox copy verified redundant (robocopy /L: nothing newer there, same refs);
-the OWNER deletes it by hand (deny rules block recursive deletes). GPU FIXED after reboot (both AMD adapters OK) -> WK-90 / WK-101 UNBLOCKED;
-perf numbers valid again with the screen on (keep-awake running). Resuming: WK-189 (patch) + WK-195 repro + WK-190b, then WK-90.
-2026-11-20 results: WK-195 closed not-a-bug (02a5fae). WK-190b A/B -> R1 SHIP (921f24e; DECISIONS 2026-11-20): SD showdown flips ON after
-the T-191h recording (Tuning.gd is free again: WK-189 left nothing uncommitted). WK-66d courts: reef + dome Ship, beach in a re-grade (art grade docs/audit/2026-11-20_wk66d_art_grade.md).
-WK-189 [~] ATTEMPTED (2026-11-20): pre-registered bar missed (pooled median far 875 px vs <= 800/691; collected 44 % vs >= 70 %), but the
-bar was miscalibrated vs the spec (900 px trigger touches ~27 % of drops); on those drops far 1684 -> 765 px, collected 29 -> 46 %. Files restored;
-work in docs/wip/WK-189_wip_2026-11-20.patch (applies to HEAD) awaiting a re-ruled bar (producer/game-designer). See BACKLOG WK-189.
-WK-189c SHIPPED 49c427a (2026-11-20): B2 re-ruled to B2_live before data; fresh seeds 41-45, target n 70/66: far 1669 -> 662 px, collected/went-live 0.34 -> 0.68, Cliff 1664 -> 1155, G1 0, G2 0.149 -> 0.205. Part (b) is L3+ only. WK-191 T-191h re-check on that build: STILL 1/3 convergence (normal showdown 2/3 same build) -> sd_showdown stays OFF; the spec rig's SD pair is L2 and its drops are spawner picks, so 189c cannot touch it. Director: apply the 980eb41 fallback re-rule or file a seek item. See BACKLOG WK-191.
-WK-191 [~] T-191h FAILED, sd_showdown stays OFF (2026-11-20): SD entry/heal-bar handoff/no-parking all pass, but "both converge on the
-telegraph within 2.0 s" held in 1/3 SD showdowns (L3 pair 0/3, COMBAT control 0/2): the shipped bot gold seek, not the SD path. Director:
-re-rule T-191h (SD motion = COMBAT motion) or gate the flip on WK-189c. Evidence tools/out/rec/wk191h_*; forcesd rec rig tools/out/wk/wk191h/.
+**>>> RESUME HERE (2026-11-20, producer re-rank #12 after WK-CD7) <<<**
+Repo: D:\Projects\GottaBounce (moved 67718ac; the owner deletes the old Dropbox copy by hand). GPU FIXED 2026-11-20: perf, frame time and
+feel timing are valid again with the screen on (2026-11-15..16 software-render numbers stay invalid).
+WK-CD7 = SHIP on every mode (f97899d, docs/audit/2026-11-20_cd7_playthrough.md): no P0/P1; first real-GPU pass, 1080p Brawl locked 120 fps.
+Done 2026-11-20: WK-195 (not a bug), WK-66d, WK-45, WK-197, WK-198 [~] -> WK-198b, WK-199/200, WK-189c, WK-191 SD showdown ON, WK-196, WK-CD7;
+WK-66 closed on CD7's re-check. CD7-01..11 filed as WK-201..211; WK-212 tooling; WK-CD8 next cold pass. Ranked list: docs/BACKLOG.md.
+IN FLIGHT: WK-90 hit-stop timing (gameplay-programmer; uncommitted Juice.gd + its Tuning.gd hunks). Its step-1 measurement needs the
+machine to itself: NO other Godot process (rendered, headless or recording) until it reports. Design/copy/art/offline work carries on.
+NEXT-10 (re-rank #12): 1 WK-202 FLIGHT SCHOOL panel over the goat + cut-off copy (P2/S) · 2 WK-201 Rocketball gate-drop goals per court
+(P2/S+S) · 3 WK-203 + WK-193 couch never re-seats (P2/S+S, one ui-ux call) · 4 WK-175e WR in sports (P2/S) · 5 WK-192 Dropshot end card
+adds up (P2/S) · 6 WK-164 sports bots round 3 (P2/S) · 7 WK-48 dry-tank sputter (P2/S) · 8 WK-204 "!" markers merge (P3/S) · 9 WK-205
+Dropshot half ruling (P3, design) · 10 WK-206 Brawl self-KO creep log (P3/S). On deck #1-2: WK-101 (+ CD7 64 ms hitch, exclusive window
+after WK-90), WK-212 tools/out .gdignore (.godot/imported = 2.9 GB).
+Watches carried to WK-CD8: SD showdown duels felt verdict, WK-189c golden race, WK-196 kickoff pulse in motion.
 Remote: origin = github.com/Ender22/GottaBounce; agents may push (owner removed the block 2026-11-16): `git push origin weekend/polish`.
-Owner checklist: docs/feedback/owner_questions_2026-11-16.md. Tree was CLEAN at d80fb10.
-Shipped since 03:40: WK-169 SHOWDOWN ON; WK-169c polish (83d92d9); WK-183 sports fuel arc + refuel ding (UX SHIP); WK-187 + WK-194
-end-screen mash guard + WINNER! plate (UX SHIP); WK-175c wall-refund feedback (fc4591c, gate still OFF; per-mode `wk175_gate_modes`);
-WK-191-prep SD showdown built OFF (f88027c). Ruled: WK-188 GOLD SURGE not shipped; WK-190 accepted (no lever); WK-161b tune rejected.
-STOPPED at ~08:50 for a PC shutdown (owner). WK-175 WR is ON in brawl (2c06fb6). Two lanes were cut mid-work:
-  1. WK-189: resumed + validated 2026-11-20 -> [~] attempted (see above); superseded patch docs/wip/WK-189_wip_2026-11-20.patch.
-  2. WK-190b SD-showdown A/B (RIG=all): had not produced results. Re-run from tools/out/wk/wk190b_batch (build_proj.py + RIG=all
-     run_190b.sh; delete the old scratchpad wk190b dirs first).
-Next after: WK-195 rematch HURT! carry-over repro; WK-66d Dropshot courts art; WK-164 sports bots; WK-45 UI sounds; WK-CD7.
-GPU OK again since 2026-11-20 (was software-rendering 2026-11-15..16; perf numbers from that window are invalid).
+Owner checklist: docs/feedback/owner_questions_2026-11-16.md.
 WK-38: automation server is OFF unless --gb-port is passed. Don't pipe/redirect run_game.ps1. Recordings keep audio.wav.
 Frame cleanup: `python -I tools/sweep_frames.py tools/out go`. Stall check: no output > 45 min + no Godot -> TaskStop + recovery agent.
 CONCURRENCY CAP: <= 3 agents running Godot at once, <= 1 headless batch (and <= 2 processes per batch).
