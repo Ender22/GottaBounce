@@ -2,6 +2,11 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-20** WK-191 T-191h FAIL HELD, not re-ruled (ed9647b): convergence-within-2.0 s 1/3 SD showdowns; the already-shipped NORMAL showdown
+  also converges 0/2, so the cause is the shared bot golden-seek (nearer bot only, 50 % roll, fuel-gated), not the SD path. No parking; heal bars
+  hand off on time. Ruling: keep sd_showdown OFF; run WK-189c first (it targets the same far-fighter / seek gap), then re-run T-191h on the
+  combined build with the forcesd recorder fixture (tools/out/wk/wk191h/forcesd_rec_fixture.patch). If 189c fails, re-rule T-191h to
+  "SD showdown motion no worse than normal showdown" with a DECISIONS entry before flipping.
 - **2026-11-20** WK-189 RE-RULING (director): the 1ff7c87 FAIL stands as recorded (no post-hoc pass). The pooled bar was unreachable by
   construction (synthetic point fires on ~27 % of drops -> best-case pooled median ~808 px; ~65 % of bubbles are cut by the KO in an all-L3 1v1).
   WK-189c = confirmatory re-run of docs/wip/WK-189_wip_2026-11-20.patch on FRESH seeds with a bar pre-registered on the target subset
