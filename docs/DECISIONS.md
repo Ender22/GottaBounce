@@ -2,6 +2,10 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-20** WK-189c B2 RE-RULED BEFORE DATA (director): the 69f17ce B2 ("drops whose stage outlived the bubble") was infeasible — OFF already
+  0.90 there (lost drops are KO-cut, which that subset excludes). B2 := collected share among TARGET-SUBSET drops that went LIVE >= OFF + 10 pts
+  (1ff7c87 seeds: 0.36 -> 0.58; informs the bar only — the test is the fresh-seed run 41-45). B1, B3, G1, G2 unchanged. Lesson: compute each
+  pre-registered bar's OFF value and best-case ON value from existing data before ruling it.
 - **2026-11-20** WK-191 T-191h FAIL HELD, not re-ruled (ed9647b): convergence-within-2.0 s 1/3 SD showdowns; the already-shipped NORMAL showdown
   also converges 0/2, so the cause is the shared bot golden-seek (nearer bot only, 50 % roll, fuel-gated), not the SD path. No parking; heal bars
   hand off on time. Ruling: keep sd_showdown OFF; run WK-189c first (it targets the same far-fighter / seek gap), then re-run T-191h on the
