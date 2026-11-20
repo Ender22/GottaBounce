@@ -2,6 +2,22 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-226 SHIPPED: golden tank placement is gap-first (Tuning.wk226_fair_gap = true; spec
+  docs/specs/wk226_golden_fairness_2026-11-21.md arm A). Among the drop candidates within a reach cap (max(d_a, d_b) <= today's minimax
+  max + 400 px) the drop goes to the one with the smallest |d_a - d_b|; if that is still > 300 px (or the 189c 900 px trigger fires) the
+  189c synthetic point is searched gap-first and used only if fairer. Goats within 300 px of each other or a fighter dead: today's pick.
+  Pre-registered A/B (PREREG frozen before data; clean temp-index build dce2aef; fresh seeds 61-65, forced L3 1v1, 15 runs/arm, 227 / 228
+  drops): decided drops (far > max(near, 800) + 300) 25.6 -> 10.1 % (B1b ratio 0.40, z 4.3, p 1e-5); paired vs the counterfactual pick
+  on the same drops 25.4 -> 10.1 % (B1a 0.40); gap > 300 px 50.2 -> 19.7 % (B2 0.39); every arena down (Cliff 33.7 -> 11.2, River
+  18.1 -> 9.9, Pasture 24.1 -> 9.0 %). Guardrails: 0 script errors in 42 logs; self-KO 0.169 -> 0.152; collected share 0.467 -> 0.456
+  (bar >= 0.417); P(tail > 15 s) 6.2 -> 5.8 %; 189c target median far 842 px (<= 900). Report-only: median gap 302 -> 109 px; placement-
+  handed grabs 34.9 -> 8.7 %; holder-wins 82/89 -> 80/87 (unchanged, as predicted: WK-188's lever is the tank, not the drop); authored-spot
+  share 75.8 -> 40.4 %; CD8 arenas (pinball_pit, first_hammer) decided 31.5 -> 17.4 %. Step 0 re-derived the spec's hand counts exactly.
+  WK-93 recordings (WK-226_cliff_on_s62 / _s63): 4 changed-pick synth drops looked at, bubble over a deck between / beside both goats,
+  telegraph reads. Cost, reported not gated: drops where even the nearer goat is > 800 px away 17.6 -> 28.5 % (an equidistant point
+  between far-apart goats is far from both), and 10 / 228 drops are a "fallback" moved to a far authored spawner (near goat ~1,300 px;
+  rec s63 f4103: one goat off-screen high). Residual decided drops are mostly fallbacks (no valid synthetic point). CD9 judges the felt
+  race at the couch (R1 / R3 by eye). Evidence tools/out/wk/WK-226_data/.
 - **2026-11-21** WK-210b / WK-210c TRIALS CAMERA FOLLOW-UPS (Trials only; env GB_WK210=norespawn = the 7c5d5a1 camera).
   - (b) Off-screen goal marker (src/ui/GoalMarkers.gd + scenes/ui/GoalMarkers.tscn under the TrialsHUD).
     - Look and placement: a gold-rim bubble with a mini goal ring and a nub that points at the goal. Placed like the WK-36 player

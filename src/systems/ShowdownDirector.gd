@@ -591,7 +591,89 @@ func fair_point() -> Dictionary:
 				out["fair"] = "synth"   # WK-189
 			else:   # WK-189: no valid point in the search box -> the authored minimax spawner above (today's rule)
 				out["fair"] = "fallback"   # WK-189
+	if Tuning.wk226_fair_gap:   # WK-226 arm A: gap-first pick (today's pick above stays as the paired counterfactual)
+		var view_r: Rect2 = inset if inset.size.x > 0.0 and inset.size.y > 0.0 else Rect2()   # WK-226
+		return _wk226_fair(out, cand, pts, a, b, view_r)   # WK-226
 	return out
+
+## WK-226 arm A (spec docs/specs/wk226_golden_fairness_2026-11-21.md §3 + §7). `old` = today's pick (the WK-189c chain above,
+## logged as the paired counterfactual). Reach cap: candidates with max(d_a, d_b) <= today's minimax max + wk226_far_slack_px;
+## among them the min |d_a - d_b| (ties within wk226_tie_px -> smaller max, then nearest the midpoint). Gap still >
+## wk226_gap_max_px, or the WK-189 trigger (nearest spawner > showdown_drop_far_px from the midpoint): the synthetic point with
+## gap-first scoring, used only if its gap is smaller. Early-outs: a fighter dead (kind "dead") or the goats within
+## wk226_gap_max_px of each other (kind "close"): today's pick unchanged. Stateless.
+func _wk226_fair(old: Dictionary, cand: Array, pts: Array, a, b, view_r: Rect2) -> Dictionary:   # WK-226
+	var pa: Vector2 = a.global_position   # WK-226
+	var pb: Vector2 = b.global_position   # WK-226
+	var mid: Vector2 = (pa + pb) * 0.5   # WK-226
+	var out: Dictionary = old.duplicate()   # WK-226
+	var rec := {"pa": [snappedf(pa.x, 0.1), snappedf(pa.y, 0.1)], "pb": [snappedf(pb.x, 0.1), snappedf(pb.y, 0.1)],   # WK-226
+		"fi": fighters.duplicate(), "old": {"pos": [snappedf((old["pos"] as Vector2).x, 0.1), snappedf((old["pos"] as Vector2).y, 0.1)],   # WK-226
+		"d_a": snappedf(float(old["d_a"]), 0.1), "d_b": snappedf(float(old["d_b"]), 0.1), "fair": old.get("fair", "-")}}   # WK-226
+	out["wk226"] = rec   # WK-226
+	var sp_d := INF   # WK-226: nearest authored spawner (any) to the midpoint (the WK-189 trigger)
+	for p in pts:   # WK-226
+		sp_d = minf(sp_d, (p as Vector2).distance_to(mid))   # WK-226
+	out["sp_mid_d"] = sp_d   # WK-226: also logged when showdown_drop_fairpoint is off
+	var dead: bool = (a.has_method("is_dead") and a.is_dead()) or (b.has_method("is_dead") and b.is_dead())   # WK-226 §7.2
+	if dead or pa.distance_to(pb) <= Tuning.wk226_gap_max_px:   # WK-226 §7.1 / §7.2: today's pick unchanged
+		rec["kind"] = "dead" if dead else "close"   # WK-226
+		rec["synth"] = old.get("fair", "") == "synth"   # WK-226
+		rec["gap"] = snappedf(absf(float(old["d_a"]) - float(old["d_b"])), 0.1)   # WK-226
+		out["fair"] = rec["kind"]   # WK-226
+		return out   # WK-226
+	# 1-3: today's minimax max M over the candidates, reach cap M + slack, then the min gap with the tie rule
+	var items: Array = []   # WK-226: [pos, max, gap, mid distance]
+	var M := INF   # WK-226
+	for p in cand:   # WK-226
+		var pv: Vector2 = p   # WK-226
+		var da: float = pv.distance_to(pa)   # WK-226
+		var db: float = pv.distance_to(pb)   # WK-226
+		items.append([pv, maxf(da, db), absf(da - db), pv.distance_to(mid)])   # WK-226
+		M = minf(M, maxf(da, db))   # WK-226
+	var capped: Array = items.filter(func(it: Array) -> bool: return float(it[1]) <= M + Tuning.wk226_far_slack_px)   # WK-226
+	var best: Array = _wk226_min_gap(capped)   # WK-226
+	var sp_pos: Vector2 = best[0]   # WK-226
+	var sp_gap: float = float(best[2])   # WK-226
+	rec["sp_best_gap"] = snappedf(sp_gap, 0.1)   # WK-226
+	out["pos"] = sp_pos   # WK-226
+	out["d_a"] = sp_pos.distance_to(pa)   # WK-226
+	out["d_b"] = sp_pos.distance_to(pb)   # WK-226
+	var kind := "spawner"   # WK-226
+	# 4: fallback to the gap-first synthetic point (gap trigger, or the WK-189 far trigger)
+	var far_trig: bool = Tuning.showdown_drop_fairpoint and sp_d > Tuning.showdown_drop_far_px   # WK-226
+	var gap_trig: bool = sp_gap > Tuning.wk226_gap_max_px   # WK-226
+	if far_trig or gap_trig:   # WK-226
+		rec["trig"] = "far" if far_trig else "gap"   # WK-226
+		var sy: Vector2 = wk189_synth_point(pa, pb, view_r, true)   # WK-226: gap-first scoring
+		var sy_gap: float = absf(sy.distance_to(pa) - sy.distance_to(pb)) if sy != Vector2.INF else INF   # WK-226
+		if sy != Vector2.INF and sy_gap < sp_gap:   # WK-226: never less fair than the spawner pick
+			out["pos"] = sy   # WK-226
+			out["d_a"] = sy.distance_to(pa)   # WK-226
+			out["d_b"] = sy.distance_to(pb)   # WK-226
+			kind = "synth_far" if far_trig else "synth_gap"   # WK-226
+		else:   # WK-226: no valid / fairer synthetic point -> the fairest spawner
+			kind = "fallback"   # WK-226
+	rec["kind"] = kind   # WK-226
+	rec["synth"] = kind.begins_with("synth")   # WK-226
+	rec["gap"] = snappedf(absf(float(out["d_a"]) - float(out["d_b"])), 0.1)   # WK-226
+	out["fair"] = kind   # WK-226
+	return out   # WK-226
+
+## WK-226: the min-gap item of [pos, max, gap, mid distance] rows; gaps within wk226_tie_px of the minimum tie -> the smaller
+## max (0.5 px), then the nearest the midpoint.
+func _wk226_min_gap(items: Array) -> Array:   # WK-226
+	var g_min := INF   # WK-226
+	for it in items:   # WK-226
+		g_min = minf(g_min, float(it[2]))   # WK-226
+	var best: Array = []   # WK-226
+	for it in items:   # WK-226
+		if float(it[2]) > g_min + Tuning.wk226_tie_px:   # WK-226
+			continue   # WK-226
+		if best.is_empty() or float(it[1]) < float(best[1]) - 0.5 or (absf(float(it[1]) - float(best[1])) <= 0.5 and float(it[3]) < float(best[3])):   # WK-226
+			best = it   # WK-226
+	return best   # WK-226
+
 
 ## WK-189 (a): a synthetic fair point near the fighters' midpoint (Tuning showdown_drop_fair_*). Candidate columns every
 ## fair_step px within +- fair_search_r of the midpoint; in each column every bounce deck (a LAYER_SURFACES top with a bounce
@@ -601,7 +683,9 @@ func fair_point() -> Dictionary:
 ## fair_hazard_r, open air straight down to the deck, and the deck also under x +- fair_deck_half. Score = max(d_a, d_b), ties ->
 ## nearest the midpoint. Radial-gravity spots (a gravity_source well) return INF (the caller falls back to the spawner rule).
 ## Vector2.INF = no valid point.
-func wk189_synth_point(pa: Vector2, pb: Vector2, view: Rect2) -> Vector2:   # WK-189
+## WK-226: gap_first = true scores the same candidates gap-first (reach cap: the minimax max + wk226_far_slack_px, then the min
+## |d_a - d_b|, ties as _wk226_min_gap). false = the WK-189 minimax search unchanged.
+func wk189_synth_point(pa: Vector2, pb: Vector2, view: Rect2, gap_first: bool = false) -> Vector2:   # WK-189 (WK-226: gap_first)
 	var mid: Vector2 = (pa + pb) * 0.5   # WK-189
 	var gdir: Vector2 = GravityField.get_gravity_at(mid)   # WK-189
 	if gdir.length_squared() > 0.01 and gdir.normalized().y < 0.95:   # WK-189: "above a deck" is only defined for screen-down gravity
@@ -623,6 +707,7 @@ func wk189_synth_point(pa: Vector2, pb: Vector2, view: Rect2) -> Vector2:   # WK
 	var best := Vector2.INF   # WK-189
 	var best_m := INF   # WK-189
 	var best_c := INF   # WK-189
+	var all_c: Array = []   # WK-226: gap_first candidates [pos, max, gap, mid distance, deck top, column x]
 	var n: int = int(floor(R / step))   # WK-189
 	for ix in range(-n, n + 1):   # WK-189
 		var x: float = mid.x + float(ix) * step   # WK-189
@@ -648,6 +733,9 @@ func wk189_synth_point(pa: Vector2, pb: Vector2, view: Rect2) -> Vector2:   # WK
 				continue   # WK-189
 			var m: float = maxf(cand.distance_to(pa), cand.distance_to(pb))   # WK-189
 			var c: float = cand.distance_to(mid)   # WK-189
+			if gap_first:   # WK-226: collect every geometric candidate; validity is checked lazily in score order below
+				all_c.append([cand, m, absf(cand.distance_to(pa) - cand.distance_to(pb)), c, top, x])   # WK-226
+				continue   # WK-226
 			if m > best_m + 0.5 or (absf(m - best_m) <= 0.5 and c >= best_c):   # WK-189: cheap score test before the physics checks
 				continue   # WK-189
 			if not _wk189_open(space, q, circ, cand, top, x, r_clear, surf_mask, haz_mask):   # WK-189
@@ -655,7 +743,39 @@ func wk189_synth_point(pa: Vector2, pb: Vector2, view: Rect2) -> Vector2:   # WK
 			best_m = m   # WK-189
 			best_c = c   # WK-189
 			best = cand   # WK-189
+	if gap_first:   # WK-226
+		return _wk226_synth_gap_first(all_c, space, q, circ, r_clear, surf_mask, haz_mask)   # WK-226
 	return best   # WK-189
+
+## WK-226: gap-first pick over the synthetic candidates: Ms = the minimax max among the VALID ones (the WK-189 answer), keep
+## max <= Ms + wk226_far_slack_px, then the min gap among the valid ones (ties within wk226_tie_px -> smaller max, then nearest
+## the midpoint). Vector2.INF = no valid point.
+func _wk226_synth_gap_first(all_c: Array, space: PhysicsDirectSpaceState2D, q: PhysicsShapeQueryParameters2D, circ: CircleShape2D,
+		r_clear: float, surf_mask: int, haz_mask: int) -> Vector2:   # WK-226
+	var ok := func(it: Array) -> bool:   # WK-226: the WK-189 open-air / hazard / deck checks
+		return _wk189_open(space, q, circ, it[0], float(it[4]), float(it[5]), r_clear, surf_mask, haz_mask)   # WK-226
+	var by_m: Array = all_c.duplicate()   # WK-226
+	by_m.sort_custom(func(u: Array, v: Array) -> bool: return float(u[1]) < float(v[1]) or (float(u[1]) == float(v[1]) and float(u[3]) < float(v[3])))   # WK-226
+	var Ms := INF   # WK-226
+	for it in by_m:   # WK-226
+		if ok.call(it):   # WK-226
+			Ms = float(it[1])   # WK-226
+			break   # WK-226
+	if Ms == INF:   # WK-226
+		return Vector2.INF   # WK-226
+	var by_g: Array = all_c.filter(func(it: Array) -> bool: return float(it[1]) <= Ms + Tuning.wk226_far_slack_px)   # WK-226
+	by_g.sort_custom(func(u: Array, v: Array) -> bool: return float(u[2]) < float(v[2]))   # WK-226
+	var valid: Array = []   # WK-226: the valid rows within the tie band of the first valid (= min) gap
+	var g_min := INF   # WK-226
+	for it in by_g:   # WK-226
+		if float(it[2]) > g_min + Tuning.wk226_tie_px:   # WK-226
+			break   # WK-226
+		if ok.call(it):   # WK-226
+			if valid.is_empty():   # WK-226
+				g_min = float(it[2])   # WK-226
+			valid.append(it)   # WK-226
+	var best: Array = _wk226_min_gap(valid)   # WK-226
+	return best[0] if not best.is_empty() else Vector2.INF   # WK-226
 
 ## WK-189: is `cand` open air above its deck? No solid inside r_clear, no hazard inside fair_hazard_r, a clear drop to the deck
 ## top, and deck under x +- fair_deck_half at the same top (+-24 px).
@@ -692,6 +812,8 @@ func _start_telegraph(now: float) -> void:
 	if fp.has("fair"):   # WK-189 telemetry (switch ON only): spawner / synth / fallback + nearest spawner to the midpoint
 		_tel_rec["fair"] = fp["fair"]   # WK-189
 		_tel_rec["sp_mid_d"] = snappedf(float(fp["sp_mid_d"]), 0.1)   # WK-189
+	if fp.has("wk226"):   # WK-226 telemetry (switch ON only): kind, gap, positions, best spawner gap, today's pick (paired)
+		_tel_rec["wk226"] = fp["wk226"]   # WK-226
 	(_stats["drops"] as Array).append(_tel_rec)
 	if _in_sd_showdown:   # WK-191 §5.5: an SD drop (same record, also listed in the stage's `sd` record)
 		_tel_rec["phase"] = "sd"   # WK-191

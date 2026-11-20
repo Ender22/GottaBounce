@@ -1176,6 +1176,9 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	if w189 != "":  # WK-189
 		showdown_drop_fairpoint = w189 == "1" or w189 == "a"  # WK-189
 		bot_golden_near_latch = w189 == "1" or w189 == "b"  # WK-189
+	var w226: String = OS.get_environment("GB_WK226").strip_edges()  # WK-226: QA A/B override of wk226_fair_gap ("0" = HEAD 189c rule, "1" = arm A)
+	if w226 != "":  # WK-226
+		wk226_fair_gap = w226 == "1"  # WK-226
 	var w201: String = OS.get_environment("GB_WK201").strip_edges()  # WK-201: QA arm override for sports_gate_open_mode ("1" B2, "0" timed)
 	if w201 != "":  # WK-201
 		sports_gate_open_mode = 1 if w201 == "1" else 0  # WK-201
@@ -1896,6 +1899,16 @@ var bot_golden_near_latch: bool = true        # WK-189 (b) switch. false = the W
 var bot_golden_near_px: float = 250.0         # px: a bubble this close (reach rule passing) is "in reach"  # WK-189
 var bot_golden_near_p: float = 0.8            # p per decision to race an in-reach bubble (= bot_golden_lowfuel_seek_p; 0.5 = the §6.1 rule)  # WK-189
 var bot_golden_near_min_level: int = 3      # WK-189c: lowest bot level whose in-reach seek commits (L1/L2 keep the WK-169 re-roll)  # WK-189
+# --- WK-226 golden drop placement fairness (CD8-07; spec docs/specs/wk226_golden_fairness_2026-11-21.md arm A). Read by  # WK-226
+# ShowdownDirector.fair_point. ON: among the drop candidates within the reach cap (max(d_a, d_b) <= today's minimax max +  # WK-226
+# far_slack) take the one minimising |d_a - d_b| (ties within tie_px -> smaller max, then nearest the midpoint); if that gap is  # WK-226
+# still > gap_max (or the WK-189 900 px trigger fires) search the WK-189 synthetic point with the same gap-first scoring and use  # WK-226
+# it only if it is fairer. Stateless. Goats within gap_max of each other, or a fighter dead at telegraph: today's pick unchanged.  # WK-226
+# QA arm without an edit: env GB_WK226 = 0 / 1. false = the WK-189c rule byte for byte.  # WK-226
+var wk226_fair_gap: bool = true               # WK-226 switch (arm A). ON 2026-11-21: pre-registered A/B passed (decided drops 25.6 -> 10.1 %)  # WK-226
+var wk226_gap_max_px: float = 300.0           # WORLD px: a best spawner gap above this tries the synthetic point (0.375 s at 800 px/s = the "decided" margin)  # WK-226
+var wk226_far_slack_px: float = 400.0         # WORLD px: reach cap over today's minimax max (0.5 s of boost; "fair but unreachable" guard)  # WK-226
+var wk226_tie_px: float = 25.0                # WORLD px: gaps this close are a tie (0.03 s of flight) -> smaller max, then nearer the midpoint  # WK-226
 # --- WK-183 sports per-player fuel arc (WK-99 SP-14, the sports half). Read by src/ui/SportsFuelArc.gd (built per goat by  # WK-183
 # src/ui/SportsHUD.gd setup). A team-coloured arc hugs the LOWER half of each goat (screen-px widths, zoom-compensated), fills  # WK-183
 # left -> right through 6 o'clock, carries the WK-99 super-ready notch (same threshold + lit / unlit look + pop), pulses when low,  # WK-183
