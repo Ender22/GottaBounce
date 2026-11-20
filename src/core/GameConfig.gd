@@ -19,9 +19,21 @@ var match_config: MatchConfig = null
 ## current match_config intact — players keep their picks, that is the point of the button.
 var resume_setup := false
 ## WK-144 (UX4-13 / CC-4.7): QUIT TO MENU (Pause, the Brawl / Sports Victory screens, the Trials end) sets this
-## right before returning to the shell; ShellRoot._ready consumes it (one-shot) and lands on MODE SELECT with the
-## lobby cleared (a returning group skips the title + PLAY). Cold boot and every other shell entry are unchanged.
+## right before returning to the shell; ShellRoot._ready consumes it (one-shot) and lands on MODE SELECT (a returning
+## group skips the title + PLAY). WK-193: the herd (lobby + join registry) is KEPT; only the title clears it.
 var quit_to_modes := false
+## WK-203: CHANGE ARENA / CHANGE COURT on the end cards sets this; ShellRoot._ready consumes it (one-shot) and opens
+## arena / court select straight away with the lobby, the join registry and MatchConfig untouched.
+var resume_arena := false
+## WK-203: CHANGE SETUP (end card or pause) sets this through ShellRoot; HerdLobby._restore_lobby consumes it
+## (one-shot) and keeps every READY seat READY on that forward entry (the Smash CSS: you come back still locked).
+var lobby_keep_ready := false
+## WK-193: the lobby family the saved `lobby` was last written in ("brawl" / "sports" / "trials", "" = none yet).
+## A sports lobby restored from a non-sports one re-seats every goat on the balanced team default (spec §2.4).
+var lobby_family := ""
+## WK-203 (CC-5.6): true once arena / court select has committed a selection this session. Until then the MatchConfig
+## arena fields are the cold defaults (RANDOM_ALL), which must not pull focus to RANDOM ROTATION on a first visit.
+var arena_picked := false
 
 ## Herd Lobby state (audit §E.2), persisted across shell <-> match until the title screen clears it.
 ## lobby = 4 slot dicts {state "EMPTY"|"PICKING"|"READY", device "kb"/"pad:N"/"", goat int, flair String}
@@ -58,9 +70,12 @@ func reset_to_defaults() -> void:
 func clear_lobby() -> void:
 	lobby = []
 	lobby_autojoin_key = ""
+	lobby_family = ""   # WK-193
+	lobby_keep_ready = false   # WK-203
 	InputRouter.clear_joined()
 
-## CHANGE SETUP lands in the lobby with goats + devices kept but nobody READY (WK-07 / CC-4.7).
+## Legacy (WK-07): un-ready every seat. WK-203: no longer called (CHANGE SETUP keeps READY via lobby_keep_ready);
+## kept for tools / QA evals.
 func lobby_unready() -> void:
 	for s in lobby:
 		if typeof(s) == TYPE_DICTIONARY and str((s as Dictionary).get("state", "")) == "READY":

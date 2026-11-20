@@ -294,6 +294,11 @@ var lobby_entry_grace: float = 0.30        # s after the lobby appears before in
 var lobby_random_spin: float = 0.6         # s the Y/R random portrait spin runs before landing
 var lobby_empty_well_alpha: float = 0.94   # EMPTY panel dark-well opacity (review said 0.72; 0.72 and 0.86 both still ghosted the backdrop at 1080p)
 
+# --- WK-203 restored-READY lobby stale-GO guard (docs/specs/wk203_couch_stays_seated_2026-11-20.md §2.3, CC-4.4) — menu feel ---
+# A lobby that OPENS with READY TO FIGHT! already up (CHANGE SETUP, back from arena select) counts a GO (Start, A on a  # WK-203
+# READY panel, Enter) only from this long after entry; 0.30-0.80 s a GO is answered with a tick + band pop, never eaten.  # WK-203
+var lobby_restore_go_guard: float = 0.8    # s from lobby entry before a GO proceeds when the band was up from the first frame  # WK-203
+
 # --- Hold-to-confirm + end-screen input gate (WK-09 / WK-11 · CC-6.1 / CC-10.2 · audit C-14/C-18) — menu feel ---
 var hold_confirm_time: float = 0.9         # s of held A/Enter on a HoldButton (pause RESTART / CHANGE SETUP / QUIT)
 var hold_confirm_drain: float = 0.15       # s for a released (unfinished) ring to drain back to empty

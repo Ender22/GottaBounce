@@ -121,6 +121,7 @@ var _banner_tw: Tween
 var _hint_tw: Tween
 var _breathe_tw: Tween
 var _enter_msec := 0
+var _restored_go_until := 0   # WK-203: msec; a lobby that opened with the band up refuses GO until then (tick + pop)
 var _launching := false
 var _leaving := false
 var _rules_owner := ""        # device key holding the RULES panel ("" = closed). Eval-readable.
@@ -198,18 +199,42 @@ func enter() -> void:
 	_restore_lobby()
 	super.enter()
 	_enter_msec = Time.get_ticks_msec()
+	_restored_go_until = 0
+	# WK-203 (spec §2.3): a lobby restored with every seat READY shows the band from its first frame, without the
+	# all-ready sting (prime the sting signature: only a PRESS that completes a roster stings, CD7-09's stray stings).
+	if roster_state() == "valid":
+		_sting_sig = _roster_sig()
 	_refresh_all(false)
+	if banner_up:
+		# WK-203 stale-GO guard: GO counts from Tuning.lobby_restore_go_guard after entry (0.30 s of it is the entry
+		# grace that swallows crossing presses); the band rides the screen's own scale-in and breathes from +0.30 s.
+		_banner_since = _enter_msec
+		_restored_go_until = _enter_msec + int(Tuning.lobby_restore_go_guard * 1000.0)
+		if _breathe_tw != null and _breathe_tw.is_valid():
+			_breathe_tw.kill()
+		_banner_row.scale = Vector2.ONE
+		var bt := create_tween()
+		bt.tween_interval(0.30)
+		bt.tween_callback(func() -> void:
+			if banner_up:
+				_start_banner_breathe())
 	if _pending_flair != "":
 		_play_flair_celebration(_pending_flair)
 		_pending_flair = ""
 
 ## Lobby memory (GameConfig.lobby, E.2): restore who is joined, on which device, with which goat. Coming
 ## FORWARD from ModeSelect un-readies everyone (new mode, new decision); coming BACK from ArenaSelect keeps
-## READY (CC-4.7). Then CC-4.8 / WK-125: auto-join the device that confirmed the mode card if it isn't seated.
+## READY (CC-4.7), and so does CHANGE SETUP (WK-203: GameConfig.lobby_keep_ready, one-shot). WK-193: a sports
+## lobby restored from a non-sports one re-seats every goat on the balanced team default, in slot order.
+## Then CC-4.8 / WK-125: auto-join the device that confirmed the mode card if it isn't seated.
 func _restore_lobby() -> void:
 	var forward := true
 	if shell != null and "nav_forward" in shell:
 		forward = bool(shell.nav_forward)
+	var keep_ready: bool = GameConfig.lobby_keep_ready   # WK-203
+	GameConfig.lobby_keep_ready = false
+	var fam: String = GameConfig.lobby_family   # WK-193
+	var crossing: bool = _mode == "sports" and fam != "" and fam != "sports"
 	InputRouter.clear_joined()
 	var saved: Array = GameConfig.lobby
 	var any_gone := false   # WK-166
@@ -223,7 +248,7 @@ func _restore_lobby() -> void:
 			var dev := str(sd.get("device", ""))
 			if (st != S_PICKING and st != S_READY) or InputRouter.kind_of(dev) == "":
 				continue
-			if forward and st == S_READY:
+			if forward and st == S_READY and not keep_ready:   # WK-203: CHANGE SETUP keeps READY
 				st = S_PICKING
 			slots[i] = {"state": st, "device": dev, "goat": clampi(int(sd.get("goat", 0)), 0, HEROES.size() - 1),
 				"flair": str(sd.get("flair", "")), "row": 0}
@@ -238,6 +263,19 @@ func _restore_lobby() -> void:
 				any_gone = true
 				continue
 			InputRouter.join(dev, i)
+	# WK-193 (spec §2.4): Brawl / Trials -> a sports lobby: every seat lands on the balanced team default in slot order,
+	# exactly the seats a fresh join in slot order would get (P1 RED, P2 BLUE, P3 RED, P4 BLUE). Later seats are
+	# hidden from _default_goat until their turn so each one only sees the seats before it.
+	if crossing:
+		var order: Array = []
+		for i in range(MAX_SLOTS):
+			if slots[i]["state"] != S_EMPTY:
+				order.append([i, str(slots[i]["state"])])
+				slots[i]["state"] = S_EMPTY
+		for e in order:
+			var si: int = int(e[0])
+			slots[si]["state"] = str(e[1])
+			slots[si]["goat"] = _default_goat(si)
 	# WK-27: a goat this mode doesn't offer (VEX kept from a BRAWL lobby, now in ROCKETBALL) re-seats on the
 	# balanced default, un-readied (never a silently invalid READY).
 	for i in range(MAX_SLOTS):
@@ -259,7 +297,8 @@ func _restore_lobby() -> void:
 				_portrait(int(s["goat"])), not _kb_joined())
 			(_slot_views[i] as Object).call("set_disc_remaining", 1.0, ceili(Tuning.lobby_disconnect_grace))
 		else:
-			(_slot_views[i] as Object).call("show_join", str(s["device"]), _hero(int(s["goat"])), _portrait(int(s["goat"])))
+			# WK-193: restored seats arrive with the screen (no join motion, no chime: nobody pressed anything)
+			(_slot_views[i] as Object).call("show_join", str(s["device"]), _hero(int(s["goat"])), _portrait(int(s["goat"])), false)
 			(_slot_views[i] as Object).call("set_ready", s["state"] == S_READY, false)
 			_push_flair_view(i)
 			(_slot_views[i] as Object).call("set_row", 0)
@@ -270,7 +309,8 @@ func _restore_lobby() -> void:
 	if InputRouter.kind_of(auto_key) != "" and _slot_of(auto_key) < 0 and _joined_count() < MAX_SLOTS:
 		_join(auto_key, false, false)   # WK-166: the mode-card confirm takes an EMPTY seat, not a DISCONNECTED one
 	# WK-166: the gone pad's seat is not carried to the next screen / mode (that is how it followed into ROCKETBALL)
-	if any_gone:
+	# WK-193: a family crossing re-seated goats, so the saved lobby (and its family) follows now
+	if any_gone or crossing:
 		_persist()
 
 ## WK-166 (F1): a pad seat whose pad was lost and has not been heard from since (InputRouter/DeviceWatch).
@@ -289,6 +329,7 @@ func _persist() -> void:
 			continue
 		out.append({"state": s["state"], "device": s["device"], "goat": s["goat"], "flair": s["flair"]})
 	GameConfig.lobby = out
+	GameConfig.lobby_family = _mode   # WK-193: "brawl" / "sports" / "trials" (sports family crossing re-seat)
 	GameConfig.set_rules(_rules_key, _current_rules())
 
 ## WK-07 per-mode rule memory: this mode's remembered set (or defaults) -> the live config. A mode never
@@ -1081,6 +1122,11 @@ func _try_proceed() -> void:
 		_soft_tick()
 		_nudge_waiting()
 		return
+	if Time.get_ticks_msec() < _restored_go_until:
+		# WK-203 stale-GO guard (spec §2.3): the lobby opened READY; a GO this early is answered, never eaten, never acted on
+		_soft_tick()
+		_pop_banner()
+		return
 	if Time.get_ticks_msec() - _banner_since < int(Tuning.lobby_banner_guard * 1000.0):
 		# E.5 double-tap guard (banner up >= 0.35 s) — WK-81 F8: answer the press, never eat it silently
 		_soft_tick()
@@ -1569,7 +1615,7 @@ func _refresh_banner(animate: bool) -> void:
 			_banner_since = Time.get_ticks_msec()
 			_slide_band(_banner, true, animate, "_banner_tw")
 			_start_banner_breathe()
-			var sig: String = str(slots.map(func(x): return [x["state"], x["device"], x["goat"]]))   # WK-45
+			var sig: String = _roster_sig()   # WK-45
 			if sig != _sting_sig:   # WK-45: only a NEW ready roster stings (closing RULES re-shows the banner)
 				_sting_sig = sig
 				AudioManager.play_ui("ui_all_ready")   # WK-45: READY TO FIGHT! sting
@@ -1584,6 +1630,10 @@ func _refresh_banner(animate: bool) -> void:
 	for i in range(MAX_SLOTS):
 		if slots[i]["state"] == S_EMPTY:
 			(_slot_views[i] as Object).call("set_join_lift", banner_up or hint_up)
+
+## WK-45: the READY roster signature the all-ready sting keys on (WK-203 primes it on a restored-READY entry).
+func _roster_sig() -> String:
+	return str(slots.map(func(x): return [x["state"], x["device"], x["goat"]]))
 
 func _slide_band(node: Control, show: bool, animate: bool, tw_name: String) -> void:
 	var old: Variant = get(tw_name)

@@ -4,7 +4,9 @@ extends Node
 ## forward/back transition grammar. Selections write GameConfig.match_config; ArenaSelect CONFIRM
 ## fires the match-start iris and the real scene change to Arena.tscn. Returning from a match (Pause
 ## Quit-to-Menu / match-end QUIT) change_scene's back to this scene; WK-144: those set GameConfig.quit_to_modes,
-## so it lands on MODE SELECT with the lobby cleared (cold boot still lands on MainMenu).
+## so it lands on MODE SELECT (cold boot still lands on MainMenu). WK-193 reverses WK-144's "lobby cleared": the herd
+## (seats, devices, goats) survives every door except the title. WK-203: CHANGE SETUP lands in the lobby with READY
+## kept, CHANGE ARENA / COURT lands on arena select with the lobby untouched (spec wk203_couch_stays_seated §1).
 
 const DESIGN := Vector2(1920, 1080)
 const MATCH_SCENE := "res://scenes/Arena.tscn"
@@ -39,17 +41,24 @@ func _ready() -> void:
 	# never keep playing under the front-end (owner 2026-07-17).
 	AudioManager.play_menu_music()
 	# CHANGE SETUP deep-link (match_ceremony brief §3): land straight in the Herd Lobby with the
-	# match_config + lobby intact (same players, same devices, same goats — nobody READY, WK-07 / CC-4.7);
-	# back-nav stack seeded so B walks home sanely.
+	# match_config + lobby intact (same players, same devices, same goats). WK-203: READY is KEPT (the lobby consumes
+	# lobby_keep_ready on this forward entry), so only the player who changes something presses anything.
+	# Back-nav stack seeded so B walks home sanely.
 	if GameConfig.resume_setup:
 		GameConfig.resume_setup = false
-		GameConfig.lobby_unready()
+		GameConfig.lobby_keep_ready = true   # WK-203 (was GameConfig.lobby_unready())
 		_stack = ["main", "mode"]
 		_show("lobby", true)
+	elif GameConfig.resume_arena:
+		# WK-203: CHANGE ARENA / CHANGE COURT -> arena / court select with the lobby, join registry and MatchConfig
+		# untouched. B goes back to the lobby (nav_forward false), where every seat is still READY.
+		GameConfig.resume_arena = false
+		_stack = ["main", "mode", "lobby"]
+		_show("arena", true)
 	elif GameConfig.quit_to_modes:
-		# WK-144 (UX4-13): QUIT TO MENU lands on mode select, lobby cleared (CC-4.7 for a quit). B there -> title.
+		# WK-144 (UX4-13): QUIT TO MENU lands on mode select. B there -> title (which clears the herd).
+		# WK-193: the herd is KEPT here (no clear_lobby), so the next mode's lobby opens with everyone seated.
 		GameConfig.quit_to_modes = false
-		GameConfig.clear_lobby()
 		_stack = ["main"]
 		_show("mode", true)
 	else:

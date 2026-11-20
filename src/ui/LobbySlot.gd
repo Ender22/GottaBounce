@@ -168,7 +168,8 @@ func _apply_empty_visibility() -> void:
 	_start_breathe()
 
 ## EMPTY -> PICKING: the join motion (panel 0.90 -> 1.06 -> 1.00, bust drops in, badge pops).
-func show_join(device_key: String, hero: Dictionary, tex: Texture2D) -> void:
+## WK-193: `animate` false = a restored seat that arrives with the screen (no join pop / bust drop / badge pop).
+func show_join(device_key: String, hero: Dictionary, tex: Texture2D, animate := true) -> void:
 	_clear_disc()
 	_joined = true
 	_ready_on = false
@@ -191,6 +192,13 @@ func show_join(device_key: String, hero: Dictionary, tex: Texture2D) -> void:
 	_apply_hero(hero, tex)
 	_set_status_picking()
 	pivot_offset = size * 0.5
+	if not animate:   # WK-193
+		scale = Vector2.ONE
+		_bust.position = _bust_rest
+		_bust.modulate.a = 1.0
+		_badge.scale = Vector2.ONE
+		_start_idle()
+		return
 	scale = Vector2(0.90, 0.90)
 	var t := create_tween()
 	t.tween_property(self, "scale", Vector2(1.06, 1.06), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

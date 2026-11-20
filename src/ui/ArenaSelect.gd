@@ -881,6 +881,11 @@ func _step_shelf(shelf_id: int, delta: int) -> void:
 func _input(e: InputEvent) -> void:
 	if not InputRouter.may_drive_shared(e):
 		get_viewport().set_input_as_handled()
+		return
+	# WK-203 (CC-5.7): a key held through the screen change (Enter from CHANGE ARENA on the end card) reaches this
+	# screen only as OS key echoes; an echo never confirms a card. Only a fresh press after entry launches.
+	if e is InputEventKey and (e as InputEventKey).echo and (e.is_action("ui_accept") or e.is_action("menu_accept")):
+		get_viewport().set_input_as_handled()
 
 func _unhandled_input(e: InputEvent) -> void:
 	super._unhandled_input(e)
@@ -906,7 +911,43 @@ func _page_jump(delta: int) -> void:
 func first_focus() -> Control:
 	if _a_cards.is_empty():
 		return null   # WK-40: nothing focusable; B backs out
-	return _a_cards[0]   # RANDOM ROTATION (brawl) / first tier-1 court (sports)
+	var last: Button = last_played_card()   # WK-203 / CC-5.6: the arena / court just played, when it is on this screen
+	if last != null:
+		return last
+	return _a_cards[0]   # first circuit (brawl) / first tier-1 court (sports) / first trials circuit
+
+## WK-203 (spec §2.2, CC-5.6): the card matching the current MatchConfig selection, or null (cold first visit, or a
+## selection from another mode / shelf). RANDOM_ALL -> RANDOM ROTATION; CIRCUIT + circuit_id -> that brawl circuit or
+## trials set; SINGLE + single_arena_path -> the court whose court_id matches, or the single arena whose path matches.
+## Eval-readable (QA).
+func last_played_card() -> Button:
+	var cfg: MatchConfig = GameConfig.match_config
+	if cfg == null or not GameConfig.arena_picked:
+		return null   # cold first visit: the RANDOM_ALL default is not a choice anyone made (today's first-card focus)
+	var all: Array = []
+	all.append_array(_a_cards)
+	all.append_array(_b_cards)
+	var cid := str(cfg.circuit_id)
+	var p := str(cfg.single_arena_path)
+	for c in all:
+		var card: Button = c
+		var a: Dictionary = card.get_meta("arena", {})
+		var is_random: bool = bool(a.get("random", false))
+		var is_circuit: bool = bool(a.get("circuit", false))
+		var is_set: bool = bool(a.get("trials_set", false))
+		var is_court: bool = bool(a.get("court", false))
+		if cfg.arena_mode == MatchConfig.ArenaMode.RANDOM_ALL:
+			if is_random:
+				return card
+		elif cfg.arena_mode == MatchConfig.ArenaMode.CIRCUIT:
+			if cid != "" and ((is_circuit and str(a.get("circuit_id", "")) == cid) or (is_set and str(a.get("set_id", "")) == cid)):
+				return card
+		elif p != "":
+			if is_court and str(a.get("court_id", "")) == p:
+				return card
+			if not (is_court or is_random or is_circuit or is_set) and str(a.get("path", "")) == p:
+				return card
+	return null
 
 func stagger_items() -> Array:
 	# entry stagger per shelf left-to-right, Shelf A first (§3.6)
@@ -933,6 +974,7 @@ func activate(c: Control) -> void:
 		cfg.arena_mode = MatchConfig.ArenaMode.CIRCUIT
 		cfg.circuit_id = StringName(str(a["set_id"]))
 		cfg.single_arena_path = ""
+		GameConfig.arena_picked = true   # WK-203: a real selection now (last-played focus)
 		if shell != null:
 			shell.launch_match()
 		return
@@ -954,6 +996,7 @@ func activate(c: Control) -> void:
 		cfg.arena_mode = MatchConfig.ArenaMode.SINGLE
 		cfg.single_arena_path = str(a["path"])
 		cfg.circuit_id = &""
+	GameConfig.arena_picked = true   # WK-203: a real selection now (last-played focus)
 	if shell != null:
 		shell.launch_match()
 
