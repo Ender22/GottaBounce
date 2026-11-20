@@ -95,7 +95,7 @@ CD7-10, WK-214's tag dimming, CD8-11), WK-201c (second human-driven match with ~
 | 2 | **WK-222** (CD8-01) THE ASCENT: make the lethal lid visible, or keep humans from dying to it at GO | P2/S | Lv | level-designer + art-director | now (design/art outside the cap) |
 | 3 | **WK-226** (CD8-07) golden tank: pick the fairest spawner, fall back to the 189c fair point | P2/S | G + headless #3 | game-designer (bar) -> gameplay-programmer | bar now; A/B after WK-206 |
 | 4 | ~~**WK-223**~~ DONE 9fa301a, ruled SHIP (DECISIONS 2026-11-21) | P2/S | H | - | done |
-| 5 | **WK-175e** WR in sports: CD Q4 re-ask in Rocketball with the fuel arc, WK-184 ruled in the same pass, then flip | P2/S | F | creative-director -> game-designer -> gameplay-programmer | now |
+| 5 | ~~**WK-175e**~~ DONE 1917d1e: WR ON in sports (CD Q4 YES); WK-184 won't-do | P2/S | F | - | done |
 | 6 | **WK-210** (CD7-10 + CD8-11) Trials: goats are specks on tall courses; co-op goats bonk on vertical courses | P2/S | T | gameplay-programmer + game-designer | owner camera rules first |
 | 7 | **WK-201c** (+ CD8-05) Rocketball kickoff free goals: redesign, bars measured on HumanSim seats too | P2/S | S + headless #4 | gameplay-programmer | spec ready de89aa9; Phase 0 now, A/B after WK-226 + WK-164b |
 | 8 | **WK-227** (CD8-09) crusher lane: built b0d836b; art FIX 8ba82b4 (6 numeric changes) -> re-grade | P2/S | Lv / art | gameplay-programmer -> art-director | next free rendered slot |
@@ -116,7 +116,7 @@ CD7-10, WK-214's tag dimming, CD8-11), WK-201c (second human-driven match with ~
 10. WK-168, WK-177, WK-123b (unverified; may absorb WK-210's co-op bonk half), WK-129, WK-103, WK-57, WK-53c, WK-84, WK-102
 11. Parked on the owner: WK-152 stage-start zoom (OQ list).
 
-**Next cold playthrough: WK-CD9.** Watch: name tags in motion (WK-223 shipped by ruling; "jumpy" -> pull WK-223b). Trigger: WK-225, WK-222, WK-226 and WK-223 have landed, or ~6 deliverables, whichever comes first. Also watch: WK-228 notes A/B (Sky Ladder "tank low" vs sputter; dry X press with no refusal cue).
+**Next cold playthrough: WK-CD9.** Watch: name tags in motion (WK-223 shipped by ruling; "jumpy" -> pull WK-223b). Trigger: WK-225, WK-222, WK-226 and WK-223 have landed, or ~6 deliverables, whichever comes first. Also watch: WK-228 notes A/B (Sky Ladder "tank low" vs sputter; dry X press with no refusal cue). Also: WR in sports live (WK-175e) - CPU time below 10 fuel on LONG HAUL (was ~2x in one match).
 Scope is in its entry.
 
 ---
@@ -2945,7 +2945,7 @@ WK-CD8 (2026-11-21_cd8_playthrough.md, triaged re-rank #13): CD8-01 222 · CD8-0
   - **WK-175d [S] Flip WR ON in Brawl.** The creative-director re-asks §9.6 Q2 on the same probe (expected "no"). `refund_gates_on` is one
     global master today, so add a per-mode scope (sports stays OFF) in the WK-175 block. DECISIONS entry. Accept: Q2 = "learnable, not
     unfair"; a 4-bot Brawl smoke shows `refunds_blocked_rearm == refunds_blocked_rearm_wall` (no floor blocked) and Sports unchanged.
-  - **WK-175e [S] Flip WR ON in sports (CD6 FIX 2).** Its WK-183 gate is met (ux Final SHIP 93cfdb2). Q4 is repeated in Rocketball with the arc
+  - **WK-175e DONE 1917d1e** (CD Q4 YES 19f9cc5; DECISIONS 2026-11-21). Was: **WK-175e [S] Flip WR ON in sports (CD6 FIX 2).** Its WK-183 gate is met (ux Final SHIP 93cfdb2). Q4 is repeated in Rocketball with the arc
     visible (CD6: zero-fuel max 0.39 s, wall-hug pays 7 -> 1, nobody stuck, but "not learnable by sight" without a gauge). The game-designer
     rules WK-184 (goal-mouth floor camp) in the same pass. Accept: Q4 "no one starved or stuck, and the drop off a wall has a visible cause";
     the A/B's sports watch items (touches 0.919x, `hum` CPU starved 1.243x, kickoff goals 9.68 %) re-checked in one Rocketball HumanSim run.
@@ -3035,7 +3035,7 @@ WK-CD8 (2026-11-21_cd8_playthrough.md, triaged re-rank #13): CD8-01 222 · CD8-0
   (and the ball refuel, WK-135) is invisible. ui-ux-designer call: slim per-player gauge on the sports HUD, or a carried mini-gauge
   under each goat, plus the refuel ding. Ship alongside / before WK-175 WR goes ON. Lane: MatchHUD / sports HUD.
 
-### [ ] WK-184 [P3][S] Rocketball goal-mouth camp: out-of-fuel goat sits on the lower goal post top and floor-dribbles 15-35 fuel forever
+### [x] WK-184 [P3][S] (WON'T DO, DECISIONS 2026-11-21 WK-175e: a 0.2-0.6 s pit stop, not a camp) Rocketball goal-mouth camp: out-of-fuel goat sits on the lower goal post top and floor-dribbles 15-35 fuel forever
 - Source: wk175_rendered F2. The post top classes as FLOOR (always pays). Evidence for deferred WK-175b floor-dribble gate; designer to
   decide (exclude goal-post tops from FLOOR pay, or accept). OFF is worse (pinned 100), so it doesn't block WR.
 
@@ -3641,6 +3641,13 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Do: a "loose ball idle > 1.5 s -> nearest bot fetches" rule in InputBot's sports brain; check it against WK-164b's guard arm.
 - Accept: headless bot pool: kickoffs with no touch > 8 s -> 0 of >= 1,000; rally/own-goal guardrails per WK-164.
 - Status: open. On deck (after WK-164b, lane B).
+
+### [ ] WK-231 [P3][S] Rocketball goal "OPEN!" label sits in the goal mouth over the goats crowding it
+- Area: sports HUD · Owner: ui-ux-designer -> gameplay-programmer · Source: WK-175e CD pass (19f9cc5), WR recording
+  `tools/out/rec/WK-175e_rb_wr_center/` frames 151-175.
+- Do: lift the label above the crossbar (or fade it while a goat body overlaps), keeping the WK-155 gate cue readable.
+- Accept: 1080p still of a crowded mouth at the open with the label clear of goats; ux nod.
+- Status: open. On deck (lane H/U).
 
 ### [ ] WK-CD9 [P1][M] Creative-director cold playthrough #9 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #14 · Area: all

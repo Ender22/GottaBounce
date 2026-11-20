@@ -2,6 +2,12 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-175e SHIPPED: WR wall gate ON in sports (`wk175_gate_modes = ["brawl", "sports"]`, 1917d1e). CD Q4 = YES
+  (docs/audit/2026-11-21_wk175e_q4.md, 19f9cc5): 4 HumanSim5g Rocketball matches (CENTER 1v1, LONG HAUL 2v2) + WR/OFF recordings; wall-hug
+  refuels 33/111 -> 0/0, longest dry spell 2.54 -> 1.55 s (each ended on a floor bounce), nobody inside 80 px > 0.9 s; the drop off a wall
+  reads (arc drains, grey blocked ring, sputter, fall). Accepted cost: time below 10 fuel 1.29x pooled (human seat 1.46x, CPU 1.18x; CPU on
+  LONG HAUL ~2x in one match, the prior A/B's weak spot) -> CD9 watch. **WK-184 closed won't-do:** the post-top refuel is a 0.2-0.6 s pit stop
+  (28 in 315 s, almost all CPU), never the 15-35-fuel camp; excluding post tops would starve CPUs further and doesn't stop own-net parking.
 - **2026-11-21** WK-201c PHASE 0 RULINGS, BEFORE ANY A/B DATA (director; spec §9.13.0, c8ed32e). (1) Arm = **HTF (mode 3)** by the switch
   rule as written: bot first-touch p90 over Phase 0's full input pool is 3.33 s vs the 3.2 s line (the 6-court subset's 3.197 s is post-hoc and
   inside seed noise 2.87-3.57 s, so not used). (2) P1 for HTF: a free goal may follow a safety OR far-ball fallback lift (a free goal after a
