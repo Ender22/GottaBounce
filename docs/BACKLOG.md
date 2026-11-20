@@ -3610,7 +3610,7 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Status: open. Next-10 #3; A/B = headless #3.
 
 - Spec APPROVED by director 2026-11-21: docs/specs/wk226_golden_fairness_2026-11-21.md — arm A (reach-capped min-gap spawner, synthetic fallback when best gap > 300 px); bars B1a/B1b/B2/B3 with OFF + best-case computed (decided share 23.5 % -> expect 10.8 %); 'median gap < 300' demoted to report-only (already met: 220 px); holder-wins report-only (WK-188). Build step 0 re-derives the hand-tabulated numbers by script before the batch. Needs the headless slot (after WK-164/218).
-### [ ] WK-227 [P2][S] (CD8-09) The crusher lane is a flat translucent red rectangle (reads as a debug rectangle)
+### [x] WK-227 [P2][S] (CD8-09) The crusher lane is a flat translucent red rectangle (reads as a debug rectangle) — b0d836b
 - Area: art (hazards) · Owner: art-director -> gameplay-programmer · Source: WK-CD8 CD8-09
 - Evidence: `WK-CD8_11_rematch_intro.png`: between the striped crusher heads a plain dark-red rectangle (`Crusher.gd` `danger` rect,
   alpha 0.10-0.38) with a thin rail line; the countdown digit sits on it. Crushers appear in ~15 levels (the Foundry set, crusher_row,
