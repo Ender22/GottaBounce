@@ -3130,7 +3130,7 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
 - Accept: a forced unscored point (eval) -> the end card columns sum to the score.
 - Status: open. Next-10 #5 (re-rank #12).
 
-### [ ] WK-193 [P2][S] (CD6-09) QUIT TO MENU drops every joined player, so switching modes means rejoining
+### [x] WK-193 [P2][S] (CD6-09) QUIT TO MENU drops every joined player, so switching modes means rejoining — 4eac642
 - **Re-rank #12: P3 -> P2, bundled with WK-203 (CD7-03), Next-10 #3.** Re-seen at CD7: P2 and P3 had to rejoin for Dropshot
   (`tools/out/wk/WK-CD7_24_ds_lobby_entry.png`). A hold-B exit from a lobby with an unjoined pad does keep the roster (CC-4.7's intent). One
   ui-ux call rules both doors ("don't make the couch re-seat").
@@ -3269,7 +3269,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
   hint reads as a full sentence; ui-ux Ship.
 - Status: open. Next-10 #1.
 
-### [ ] WK-203 [P2][S] (CD7-03) Changing court after a match makes every player re-lock (CC-10.1)
+### [x] WK-203 [P2][S] (CD7-03) Changing court after a match makes every player re-lock (CC-10.1) — 4eac642
 - Area: menus (lobby / end cards) · Owner: ui-ux-designer (call) -> gameplay-programmer · Source: WK-CD7 CD7-03
 - Evidence: sports end card -> CHANGE SETUP lands in the lobby with every seat un-readied, all three on "LOCK IN"
   (`WK-CD7_31_change_setup.png`). SUNSET BEACH -> CORAL COVE took A + A + A + Enter from three people, Start, ->, A. CC-10.1 asks for
@@ -3415,3 +3415,8 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Evidence: Trials panel edge docks put hint text 2.6 % from the left edge; 1P top-right glyph ~3.75 % from the right; player cards share the 24 px margin.
 - Do: add CC-8.6 to COUCH_CONVENTIONS; move HUD cards + Trials panel docks together to >= 4 % (77 px at 1080p).
 - Accept: 1080p stills of brawl/sports/trials HUD with a 4 % guide overlay: nothing readable outside it; ui-ux Ship.
+
+### [ ] WK-217 [P3][S] LAST PLAYED chip on arena/court select (+ WK-193b seated strip on mode select) and end-row icons
+- Source: docs/audit/2026-11-20_wk203_ux.md follow-ups. In A5 the remembered court is also the first card, so it reads as the cold default.
+- Do: the spec's optional LAST PLAYED chip; bundle WK-193b (who's still seated, on mode select); optional leading icons on the end row's secondary buttons.
+- Accept: ui-ux Ship on 1080p stills.
