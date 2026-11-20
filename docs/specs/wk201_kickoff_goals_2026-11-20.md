@@ -535,3 +535,136 @@ The 1-s bins behind E (goals / rallies alive at the bin start), `bot` unless mar
 9. **Still owed for Accept (section 7):**
    - The WK-93 recording of 3 THE BOWL kickoffs. This batch was headless only.
    - The DECISIONS entry. Section 8's outcome line is waiting on 201b.
+
+---
+
+## §8 201b results (gameplay-programmer, 2026-11-21)
+
+This section is the 201b A/B that section 6 pre-registered. It is separate from section 8 "DECISIONS draft" above.
+
+### 8.1 What ran
+- **Code (B2 behind a switch, default OFF):** `Tuning.sports_gate_open_mode` (0 timed = WK-131, 1 = B2) and
+  `Tuning.sports_gate_touch_fallback_s` 0.75. QA override: env `GB_WK201=1` / `0`. Files: `src/core/Tuning.gd` (WK-201 hunks only),
+  `src/entities/KickoffGate.gd`, `src/modes/SportsMode.gd`.
+  - At T (3.5 s ball clock) the gate **unlocks**. The lead gate plays the double whistle, the padlock badge flips to the open glyph and
+    pops 1.0 → 1.3, the ring is gone (fully drained), and the bars stay up 10 wpx and keep the warning tremble while the badge shakes.
+    The collider stays. These are the WK-131 / WK-155 cues reused; no new HUD.
+  - The bars **lift** on the first accepted goat touch at or after T (`SportsMode._kickoff_touch` → `KickoffGate.lift_now("touch")`, on
+    the touch's own physics tick), or at T + 0.75 s (`"fallback"`). The lift runs the rule-2 event retract (0.08 s), then the badge
+    burst, the WK-155 OPEN! call and the socket thunk.
+  - After T a clonk still flexes and flashes the bar, but there is no "NOT YET!" pop (6.5). Hazards are not touches.
+  - `gates_open_in()` reports T + fallback until the lift (6.5 "Bots").
+  - `kickoff_stats()` gains `unlock_t` and `lift` (touch | fallback), in B2 only. The timed rule's dict is unchanged.
+- **Build measured:** commit object `ef5c1b1` = HEAD 69768de + only the three files above (built with a temporary index, on no branch).
+  - The scratch copy came from `git archive ef5c1b1`, not the working tree. 467 tracked files were hash-verified, with 0 mismatches.
+  - MCP autoload stripped, custom user dir, `--gb-port=0`, `--fixed-fps 120`, every other `GB_WK*` unset.
+- **Harness:** the 201a `WK201Boot` / `WK201Rec` / `HumanSim3`. The recorder also logs the two new knobs; every run's meta confirms
+  `sports_gate_open_mode` 0 (B0, B0r) or 1 (B2).
+  - Script: `wk201b_stats.py`. Metrics are 201a's: open = `gates_open_t`, which under B2 is the **lift**.
+  - Lift delay = open − unlock_t. B0's "cf" column = first touch at or after T, capped at 0.75 s: the B2 lift a B0 kickoff would have
+    had.
+- **Jobs:** 126 headless runs × 240 s, 2 lanes, 0 SCRIPT ERRORs, all complete.
+  - B0 and B2 are seed-matched: `bot` (L3 × 4) seeds 41-45 on the 6 failing courts; `hum` (3 HumanSim3 + CPU L2) seeds 41-44 on
+    CENTER, BOWL and BOX.
+  - B0r (noise floor): `bot` seeds 51-55, `hum` seeds 51-54.
+  - Seeds are fresh (201a used 21-26 and 31-33).
+- Kept, not committed: `tools/out/wk/wk201b/` (`harness/`, `summary.json`, `summary.txt`; raw runs in `raw/`).
+- **Prediction written before the A/B** (from the 201a ceiling; see 8.3 item 1): "B2 fails the lift-delay guardrail on every court,
+  median about 0.5-0.75 s, fallback about 35-60 %".
+
+### 8.2 Pre-registered vs measured
+
+| Item (6.1 / 6.2 / 6.3) | Pre-registered | Measured (B2; B0 / B0r for reference) | |
+|---|---|---|---|
+| **P2 free gate goals F**, failing court | B2 F ≤ 1 % (predicted about 0.3 %, fallback lifts only) | ≤ 1 % on **THE BOX only** (bot 0.9 %, hum 0.9 %). CENTER bot 1.3, BOWL bot 2.7, HAMMER 3.6, MINEFIELD 1.2, SCRAPHEAP 1.2, CENTER hum 2.5, BOWL hum 2.1. **All 14 B2 F goals were fallback lifts** | **FAIL** on 7 of 9 blocks |
+| F pooled | (2.3 % archival) | B0 30/792 = 3.8 %, B0r 31/793 = 3.9 %, **B2 14/803 = 1.7 %** | halved |
+| Which F goals B2 removes | carried shots | carried F: B0 21, B0r 23, **B2 0**. Loose F (last touch > 0.6 s before the lift): B0 9, B0r 8, **B2 14** | as designed for carried; loose not reduced |
+| C (contested) | rises by about the old F | B0 6.9 %, B0r 6.9 %, B2 10.2 % of goals | as predicted |
+| **Lift delay after T** | median ≤ 0.10 s predicted; guardrail **≤ 0.15 s** | per block 0.17-0.75 s. Pooled: median **0.60 s** over 834 kickoffs; touch lifts only, median 0.24 s (p90 0.63) | **FAIL** 9 of 9 blocks |
+| **Fallback lifts** | guardrail **≤ 25 %** of kickoffs | pooled 358/834 = **42.9 %** (bot 52.0 %, hum 26.6 %). Per block: bot 46-59 %, hum CENTER 41.5, BOWL 34.0, BOX 10.2 | **FAIL** 8 of 9 blocks |
+| Rally median | +0.2-0.5 s; inside 8-20 s and −1/+3 of B0 (B0 < 8: ≥ B0 − 0.5) | fails HAMMER (12.99 → 10.32) and SCRAPHEAP (12.83 → 10.33). B0r also fails SCRAPHEAP (10.54), BOX bot (7.50) and BOWL hum (7.79) | noise-level |
+| Goals/min | −10 / +15 % of B0 | fails BOWL bot −11.8 %, HAMMER +20 %, SCRAPHEAP +36 %, CENTER hum −22 %. B0r vs B0 BOWL bot is also −11.8 %. Pooled 4.71 / 4.72 / **4.78** | noise-level |
+| Restart | ≤ 2.8 s | 2.667 s everywhere (max 2.671 MINEFIELD) | pass |
+| Goals before the open / ball in a gated mouth / parked > 0.5 s | 0 / 0 / 0 | 0 / 0 / 0 on every block | pass |
+| Gate hits per kickoff | ≥ 0.5 | B2 fails CENTER bot (0.47). B0 itself is under 0.5 on BOWL (0.34), MINEFIELD (0.38) and SCRAPHEAP (0.42), and B0r on 4 of 6 bot courts | bar sits at HEAD's own level |
+| Own-goal share | ≤ B0 + 5 pts | fails HAMMER (17.4 → 22.9) and BOX hum (25.8 → 36.2). B0r vs B0 is also +10.9 BOX bot, +9.3 SCRAPHEAP, +7.0 BOX hum. Pooled 23.5 / 22.3 / **22.4 %** | noise-level |
+| Human boost share / touches per stage (`hum`) | ±5 pts / ≥ 0.9 × B0 | boost −0.9 to −2.0 pts; touches 0.94-1.21 × B0 | pass |
+| CPU motion health | ≤ 1.1 × B0 | fails CENTER hum stuck 1.26× and SCRAPHEAP underside 1.11×. B0r vs B0 is 1.17× stuck on BOX hum and 1.28× underside on SCRAPHEAP | noise-level |
+| Dropshot / Brawl untouched | code path soccer-only; 5-point Dropshot smoke | Dropshot Beach with `GB_WK201=1`: 0 gate nodes, rule 0, no B2 keys in kickoff_stats, played to 5-3 MATCH_END, 0 script errors. A B2 soccer match to 5 also ended cleanly (match point / MATCH_END) | pass |
+| (info) P1 gate excess E | not gated for B2 | B2 0.57-1.31, all p ≥ 0.27; B0 0.54-1.24; B0r 0.37-1.27 | |
+
+The per-block table (from `summary.txt`; F, own share in % of goals):
+
+| Court | Seats | Goals B0 / B0r / B2 | F B0 / B0r / **B2** | Lift med (s) | Fallback | cf B0: med / "fallback" | Rally B0 → B2 | Goals/min B0 → B2 | Own % B0 → B2 |
+|---|---|---|---|---|---|---|---|---|---|
+| CENTER PITCH | bot | 73 / 82 / 78 | 1.4 / 3.7 / **1.3** | 0.75 | 56.1 % | 0.75 / 64.1 % | 10.6 → 12.1 | 3.65 → 3.90 | 34.2 → 24.4 |
+| THE BOWL | bot | 85 / 75 / 75 | 3.5 / 2.7 / **2.7** | 0.75 | 59.0 % | 0.75 / 57.0 % | 10.0 → 11.0 | 4.25 → 3.75 | 21.2 → 17.3 |
+| THE BOX | bot | 101 / 114 / 110 | 0.0 / 1.8 / **0.9** | 0.68 | 46.0 % | 0.55 / 38.5 % | 8.4 → 8.9 | 5.05 → 5.50 | 11.9 → 15.5 |
+| HAMMER YARD | bot | 69 / 63 / 83 | 2.9 / 4.8 / **3.6** | 0.75 | 55.7 % | 0.75 / 61.6 % | 13.0 → 10.3 | 3.45 → 4.15 | 17.4 → 22.9 |
+| MINEFIELD | bot | 85 / 83 / 85 | 3.5 / 4.8 / **1.2** | 0.68 | 48.3 % | 0.75 / 51.7 % | 9.5 → 10.9 | 4.25 → 4.25 | 20.0 → 24.7 |
+| THE SCRAPHEAP | bot | 61 / 70 / 83 | 3.3 / 5.7 / **1.2** | 0.74 | 49.4 % | 0.75 / 61.5 % | 12.8 → 10.3 | 3.05 → 4.15 | 16.4 → 10.8 |
+| CENTER PITCH | hum | 101 / 94 / 79 | 5.9 / 4.3 / **2.5** | 0.53 | 41.5 % | 0.58 / 40.4 % | 7.9 → 9.6 | 6.31 → 4.94 | 34.7 → 19.0 |
+| THE BOWL | hum | 89 / 96 / 94 | 2.2 / 2.1 / **2.1** | 0.39 | 34.0 % | 0.46 / 37.0 % | 8.7 → 8.5 | 5.56 → 5.88 | 27.0 → 26.6 |
+| THE BOX | hum | 128 / 116 / 116 | 8.6 / 6.0 / **0.9** | 0.17 | 10.2 % | 0.28 / 19.4 % | 6.5 → 7.5 | 8.00 → 7.25 | 25.8 → 36.2 |
+
+### 8.3 Readings
+1. **The lift-delay guardrail could not pass by construction (lesson WK-189).**
+   - The 0.10 s prediction and the 0.15 s bar came from section 3.5: 13 *contested gate-window* stages, a sample selected for goats
+     being on the ball at the open.
+   - Over all kickoffs the first touch after T is much later. 201a HEAD (1045 kickoffs): median 0.70 s, and 48 % have no touch within
+     0.75 s. B0 here: cf median 0.28-0.75 s, with 19-64 % reaching the fallback.
+   - B2's measured lift distribution matches B0's counterfactual block by block (table above). Neither the bars nor the bots moved it.
+   - This was computable from the 201a data before the run, and the prediction in 8.1 held.
+2. **B2 does what it says to carried shots, and the fallback brings back the case the item is about.**
+   - Every carried F goal (the buzzer-beater class) is gone: B0 21, B0r 23, B2 0. They became clonks and then contested balls
+     (C 6.9 → 10.2 %).
+   - **All 14 B2 F goals are fallback lifts on an untouched, loose ball:** the bars rise at T + 0.75 s and a rebounding ball rolls in.
+     That is CD7's "we didn't do anything".
+   - Kickoffs lifted by a touch produced 0 F goals.
+   - So P2 passes only where fallbacks are rare (THE BOX: small court, hum 10 % fallback). On courts where about half the kickoffs reach
+     the fallback, about 1-4 % of goals stay free.
+3. **The other guardrail fails are inside the noise floor.**
+   - At 60-130 goals per block, B0 vs B0r alone fails 1-3 guardrails per block: goals/min, own-goal share, rally median, motion health,
+     gate hits.
+   - The B2 fails on those rows are the same size as the B0/B0r gaps. Pooled, B2 matches control on goals/min (4.78 vs 4.71 / 4.72),
+     own goals (22.4 vs 23.5 / 22.3 %) and human boost share.
+   - These are **not** evidence that B2 harms play. They also don't pass the bars as written.
+   - The lift-delay and fallback fails are not noise: 0.17-0.75 s against 0.15 s, and 34-59 % against 25 %.
+4. **The gate-hits ≥ 0.5 guardrail sits at HEAD's own level.** HEAD is 0.34-0.59 on the bot courts (201a 0.37-0.53), so B0 and B0r fail
+   it on several courts. A future spec should set it relative to B0.
+5. **Not tested here: real human couch play.** HumanSim3 is the couch replica. Real players may touch the ball sooner after the whistle;
+   the `hum` blocks already touch sooner than `bot` (fallback 27 % vs 52 %).
+
+### 8.4 Verdict (6.4, applied verbatim)
+- **Rule 2 (ship B2):**
+  - At least one court failed 5.5 on F (all six did).
+  - **B2 passes P2 only on THE BOX** and fails it on the other five courts.
+  - **It fails the lift-delay guardrail on 9 of 9 blocks and the fallback guardrail on 8 of 9.** "Every guardrail passes on every court
+    run" does not hold.
+  - **B2 does not ship.**
+- **Rule 4:** no arm passed, so **ship nothing.**
+  - `Tuning.sports_gate_open_mode` stays **0**: the timed WK-131 gates, byte-identical behaviour.
+  - The B2 code stays behind the switch (`GB_WK201=1`, commit 5a64eef; its KickoffGate.gd / SportsMode.gd are byte-identical to the
+    measured `ef5c1b1`) for the follow-up spec. Rules are not stacked.
+- **Escalation for a new spec (designer's call; nothing here is built):**
+  - The data says the residual free goal is the **fallback lift on a loose ball**. 52 % of `bot` and 27 % of `hum` kickoffs see no touch
+    within 0.75 s of the whistle.
+  - Any B2 variant must either keep the bars down longer without stalling P2, or treat the fallback lift differently.
+  - Its lift-delay bar must come from the all-kickoff first-touch distribution (the cf columns), not the contested-goal subset.
+  - The gate-hit guardrail should be relative to B0.
+
+### 8.5 WK-93 look: THE BOWL, B2 armed (`GB_WK201=1`, recorder, 45 s, seed 7, L3 × 4)
+- **Files:** `tools/out/rec/WK-201b_b2_bowl/`, with dense sheets `kick1.png` to `kick4.png` (each whistle −0.3 s to +0.9 s, every 2nd
+  frame), `kick1_badge_zoom.png` (badge across the whistle next to both glyphs) and `kick2_touchlift.png`.
+- **Four kickoffs:** whistles near f149, f555, f778 and f1115. Kickoff 2 lifted on a touch; kickoffs 1, 3 and 4 lifted on the fallback.
+  The ball was loose in midfield with nobody on it.
+- **Unlocked, waiting (kick1 f150-f170):**
+  - The ring is gone and the padlock is the open-shackle glyph at 1.3×, shaking on the still-striped bar.
+  - Before the whistle (f144-f148) it was the closed padlock inside the drain ring.
+  - **Readable up close, but subtle at play zoom.** The two glyphs differ only in the shackle, so the state reads mainly through the
+    missing ring and the bigger badge (plus the whistle, in audio). The bars themselves look the same as when locked. A follow-up that
+    keeps B2 should give the waiting bar a stronger tell.
+- **Lift on the touch (kick2):** Pogo meets the dropping ball at f572-f573. At f574, the frame the ball leaves Pogo, both bars are
+  retracting with the badge burst and OPEN! on each mouth. Until f573 both bars and badges sat on the mouths.
+- **Fallback lift (kick1 f172, kick3, kick4):** OPEN! and the retract come with nobody near the ball. On screen it reads like a delayed
+  timed open, which is the batch's 52 % `bot` fallback rate seen directly.
