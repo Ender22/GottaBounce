@@ -342,3 +342,4 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
 - 2026-11-20 (WK-203): MatchConfig's default selection is RANDOM_ALL, so any "last played" logic must ignore cold defaults (GameConfig.arena_picked
   is set only when a card is actually chosen). For timing tests against a screen's entry, an in-game `await` that fires
   `Input.parse_input_event` relative to the screen's `_enter_msec` is far more precise than gbplay round-trips.
+- 2026-11-20 (director): in this Bash tool, a Python heredoc's double backslash reaches Python as a SINGLE backslash, so a JSON \n escape becomes a real newline (invalid JSON). Build backslashes with chr(92) and always json.loads the result before committing.
