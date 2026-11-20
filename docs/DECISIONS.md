@@ -2,6 +2,12 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-20** WK-191 SHIPPED: sd_showdown = true (director re-rule of T-191h convergence, applying the 980eb41 fallback in substance).
+  Evidence: 190b R1 (921f24e; long SD duels 18.4 -> 8.2 %, p 0.033, all guardrails in); on the 189c build (49c427a) T-191h passes parking,
+  heal hand-off, >= 2 SD showdowns and 0 errors; convergence 1/3 vs the shipped NORMAL showdown 2/3 on the same build (n=3 each: not
+  distinguishable). Misses are the revived L2 pair choosing to brawl instead of racing the gold (bot brain, L2 seek deliberately sloppy per the
+  WK-189 ruling), not the SD path. A human sees the gold; the outcome evidence (shorter duels) is the purpose of the feature. Watch: CD7/next
+  cold playthrough felt verdict on SD duels; G2 self-KO +5.6 pts from 189c.
 - **2026-11-20** WK-189c B2 RE-RULED BEFORE DATA (director): the 69f17ce B2 ("drops whose stage outlived the bubble") was infeasible — OFF already
   0.90 there (lost drops are KO-cut, which that subset excludes). B2 := collected share among TARGET-SUBSET drops that went LIVE >= OFF + 10 pts
   (1ff7c87 seeds: 0.36 -> 0.58; informs the bar only — the test is the fresh-seed run 41-45). B1, B3, G1, G2 unchanged. Lesson: compute each
