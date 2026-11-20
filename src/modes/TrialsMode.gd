@@ -310,15 +310,17 @@ func camera_focus_points(runner) -> Array:
 	match _objective_type():
 		OBJ_REACH:
 			for g in runner.get_tree().get_nodes_in_group("goal_gate"):
-				pts.append((g as Node2D).global_position)
+				if not (g as Node).is_queued_for_deletion():   # WK-210: the previous course's gates linger one tick after a swap
+					pts.append((g as Node2D).global_position)
 		OBJ_PUZZLE:
 			for z in runner.get_tree().get_nodes_in_group("goal_zone"):
-				pts.append((z as Node2D).global_position)
+				if not (z as Node).is_queued_for_deletion():   # WK-210
+					pts.append((z as Node2D).global_position)
 			if is_instance_valid(_ball):
 				pts.append((_ball as Node2D).global_position)
 		OBJ_PRECISION:
 			for t in runner.get_tree().get_nodes_in_group("trials_target"):
-				if not bool(t.get("landed")):
+				if not bool(t.get("landed")) and not (t as Node).is_queued_for_deletion():   # WK-210
 					pts.append((t as Node2D).global_position)
 		_:
 			pass

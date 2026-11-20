@@ -189,6 +189,8 @@ var _pu_director                 # PowerupSpawnDirector (spec v1_powerups §4 pa
 var _stage_rect := Rect2(0, 0, 1920, 320)
 var camera_bounds := Rect2(0, 0, 1920, 1080)  # platform AABB + cam_bounds_pad (owner camera rule 1)
 var _wk210_vertical := false   # WK-210: this stage is a VERTICAL Trials REACH_GOAL course (the readability floor stays on all course)
+var _wk210c_fall: Dictionary = {}   # WK-210c: player idx -> [round_clock at the fall, clamped fall position]
+var _wk210_prev_c := Vector2(NAN, NAN)   # WK-210: last lean-window centre (NAN = none: the next frame takes the full lean)
 var _camera: CameraController
 var _juice: Juice
 var _level_root: Node2D
@@ -1323,6 +1325,8 @@ func _classify_blast_edge(victim) -> String:
 ## point after respawn_delay with the existing _spawn_protect invuln and a fresh (healed) damage level.
 func _respawn_after_death(i: int) -> void:
 	var p = players[i]
+	if is_instance_valid(p):   # WK-210c: where / when it fell (the Trials frame glides from here to the respawn point)
+		_wk210c_fall[i] = [round_clock, (p.global_position as Vector2).clamp(camera_bounds.position, camera_bounds.end)]
 	get_tree().create_timer(Tuning.respawn_delay).timeout.connect(func() -> void:
 		if not is_instance_valid(p):
 			return
@@ -1333,6 +1337,7 @@ func _respawn_after_death(i: int) -> void:
 		# mode seam (owner 2026-07-18): SPORTS respawns on the player's TEAM side; null -> default.
 		var rp: Variant = _mode.respawn_position(self, i)
 		p.respawn(rp if rp is Vector2 else _spawn_at(i))
+		_wk210c_respawn_guard(p)   # WK-210c: Trials only, and only if the goat came back outside the frame
 		_hud.set_dead(i, false))
 
 ## `deferred` = we already sat out the double-KO window since the last death; credit that wait
@@ -2070,7 +2075,8 @@ func _cluster_frame() -> Array:
 	var living: Array = []
 	for p in players:
 		if is_instance_valid(p) and not p.is_dead():
-			living.append(p)
+			living.append(p.global_position)
+	living.append_array(_wk210c_pending_spawns())   # WK-210c: Trials frames where a fallen goat is about to respawn ([] elsewhere)
 	if living.is_empty():
 		return []   # nothing to frame — hold the last frame
 
@@ -2080,8 +2086,8 @@ func _cluster_frame() -> Array:
 	# clamped position, so an in-bounds player is always inside the target frame.
 	var mn := Vector2(INF, INF)
 	var mx := Vector2(-INF, -INF)
-	for p in living:
-		var cp: Vector2 = (p.global_position as Vector2).clamp(camera_bounds.position, camera_bounds.end)
+	for lp in living:
+		var cp: Vector2 = (lp as Vector2).clamp(camera_bounds.position, camera_bounds.end)
 		mn = mn.min(cp)
 		mx = mx.max(cp)
 	var pmn := mn   # WK-210: the players-only extremes (before the mode's focus points join)
@@ -2119,6 +2125,7 @@ func _cluster_frame() -> Array:
 		if zf > z:   # WK-210
 			# how hard the floor binds (0 where the goal-inclusive frame is about to fit on its own, 1 from wk210_lean_blend_zoom on)
 			var bind: float = clampf((zf - z) / maxf(Tuning.wk210_lean_blend_zoom, 0.001), 0.0, 1.0)   # WK-210
+			var wbind: float = clampf((zf - z) / maxf(Tuning.wk210_lean_window_blend_zoom, 0.001), 0.0, 1.0)   # WK-210: the window's own fade
 			z = lerpf(z, zf, fw)   # WK-210: the release blends floor -> normal zoom across the WHOLE release, not its top third
 			var hv := Vector2(1920.0, 1080.0) / (2.0 * z)   # WK-210: >= pext because z <= zf <= z_play, so lo <= hi below
 			# lean margin: the goats stay >= wk210_lean_edge_px (screen) in from the edge the lean pushes them toward (clear of
@@ -2128,8 +2135,23 @@ func _cluster_frame() -> Array:
 			var lm: Vector2 = CAM_MARGIN.lerp(Vector2(Tuning.wk210_lean_edge_x_px, Tuning.wk210_lean_edge_y_px) / z, fw * bind)   # WK-210: world px
 			var room := hv - (pmx - pmn) * 0.5   # WK-210: >= CAM_MARGIN (see above)
 			lm = lm.clamp(CAM_MARGIN, room.max(CAM_MARGIN))   # WK-210
-			centroid.x = clampf(centroid.x, pmx.x + lm.x - hv.x, pmn.x - lm.x + hv.x)   # WK-210
-			centroid.y = clampf(centroid.y, pmx.y + lm.y - hv.y, pmn.y - lm.y + hv.y)   # WK-210
+			var lo: Vector2 = pmx + lm - hv   # WK-210: highest / leftmost centre that keeps every goat lm in from the far edge
+			var hi: Vector2 = pmn - lm + hv   # WK-210
+			# lean WINDOW (WK-210b sheet row 2): once the lean binds, the centre may also sit up to wk210_lean_window_px back from
+			# the full lean and stays where it was while it can, so a goat bouncing on the start spring (~216 px) no longer drags
+			# the frame (and the deck onto the controls bar) up and down with every bounce. Faded like lm, so it closes as the goal
+			# comes within reach. A climb still pulls the frame along (goat held lean + window from the edge).
+			# its own, wider fade (wk210_lean_window_blend_zoom): a 260 px hold closing over the lean margin's 0.05 made a
+			# super climb's last frames before the ring fits lurch (90 px/frame target catch-up on Sky Ladder)
+			var win: float = Tuning.wk210_lean_window_px / z * fw * wbind   # WK-210
+			var pmid := (pmn + pmx) * 0.5   # WK-210: the goal side = where the lean pulls (sign of goals-midpoint vs goats-midpoint)
+			centroid.x = _wk210_hold(clampf(centroid.x, lo.x, hi.x), lo.x, hi.x, _wk210_prev_c.x, win, signf(centroid.x - pmid.x))   # WK-210
+			centroid.y = _wk210_hold(clampf(centroid.y, lo.y, hi.y), lo.y, hi.y, _wk210_prev_c.y, win, signf(centroid.y - pmid.y))   # WK-210
+			_wk210_prev_c = centroid   # WK-210
+		else:   # WK-210
+			_wk210_prev_c = Vector2(NAN, NAN)   # WK-210
+	else:   # WK-210
+		_wk210_prev_c = Vector2(NAN, NAN)   # WK-210
 
 	# Outer guard: keep the visible rect inside the KILL bounds (never reveal past the blast lines).
 	# The clamped midpoint already keeps the target inside camera_bounds; this only binds when the
@@ -2146,6 +2168,54 @@ func _cluster_frame() -> Array:
 	else:
 		cy = bounds.get_center().y
 	return [Vector2(cx, cy), z]
+
+## WK-210: the lean window on one axis. `c` = the lean centre (already clamped to [lo, hi]); `side` = -1 when the goal pulls
+## toward smaller coordinates (above / left), +1 toward larger, 0 none. The previous centre is kept while it lies within `win`
+## BEHIND c (away from the goal side), else it is clamped onto that range - a range that moves with c, so the hold never lets
+## go in one frame (anchoring it to the clamp bound did: a 90 px/frame lurch when the goal midpoint entered the clamp).
+static func _wk210_hold(c: float, lo: float, hi: float, prev: float, win: float, side: float) -> float:
+	if is_nan(prev) or win <= 0.0 or side == 0.0:
+		return c
+	if side < 0.0:
+		return clampf(prev, c, maxf(minf(c + win, hi), c))
+	return clampf(prev, minf(maxf(c - win, lo), c), c)
+
+## WK-210c: world points the Trials frame must also hold for a goat that fell and is about to respawn (its respawn point,
+## for the whole respawn_delay), so the camera eases there BEFORE the goat appears instead of chasing it for 4-5 frames
+## with the goat off-screen (owner rule 2). [] outside Trials, with the switch off, or outside COMBAT / SUDDEN_DEATH.
+func _wk210c_pending_spawns() -> Array:
+	var out: Array = []
+	if not Tuning.wk210c_respawn_frame or _mode == null or _mode.id() != &"trials":
+		return out
+	if state != "COMBAT" and state != "SUDDEN_DEATH":
+		return out
+	for i in range(players.size()):
+		var p = players[i]
+		if is_instance_valid(p) and p.is_dead() and i < lives_left.size() and int(lives_left[i]) > 0:
+			var rp: Variant = _mode.respawn_position(self, i)
+			var dst: Vector2 = rp if rp is Vector2 else _spawn_at(i)
+			# glide from the fall point to the respawn point across respawn_delay (smoothstep), so the frame travels over the
+			# whole second instead of jumping its target there at once (a 117 px/frame pan on Sky Ladder -> Fuel Run)
+			var fall: Variant = _wk210c_fall.get(i)
+			if fall is Array and (fall as Array).size() == 2:
+				var u: float = (round_clock - float(fall[0])) / maxf(Tuning.respawn_delay * Tuning.wk210c_glide_share, 0.001)
+				dst = (fall[1] as Vector2).lerp(dst, smoothstep(0.0, 1.0, u))
+			out.append(dst)
+	return out
+
+## WK-210c guard: a Trials goat that respawned outside the visible frame (e.g. respawn_delay shorter than the ease) cuts the
+## camera straight to the frame - a respawn is already a cut for the goat itself. Never fires when the ease got there first.
+func _wk210c_respawn_guard(p) -> void:
+	if not Tuning.wk210c_respawn_frame or _camera == null or _mode == null or _mode.id() != &"trials":
+		return
+	var z: float = maxf(_camera.zoom.x, 0.01)
+	var half := Vector2(1920.0, 1080.0) / (2.0 * z)
+	var view := Rect2(_camera.position - half, half * 2.0)
+	if view.has_point(p.global_position):
+		return
+	var f: Array = _cluster_frame()
+	if not f.is_empty():
+		_camera.snap_to(f[0], f[1])
 
 ## WK-210: is the Trials goat-first framing live this match? (Tuning.wk210_trials_framing; TRIALS only - every other mode is
 ## byte-for-byte untouched, incl. Brawl's parked stage-start zoom WK-152.)
@@ -2173,6 +2243,7 @@ func _wk210_floor_weight() -> float:
 func _wk210_snap_stage_start() -> void:
 	if _camera == null or not _wk210_on():
 		return
+	_wk210_prev_c = Vector2(NAN, NAN)   # WK-210: a new course starts at the full lean
 	var f: Array = _cluster_frame()
 	if not f.is_empty():
 		_camera.snap_to(f[0], f[1])

@@ -575,6 +575,7 @@ func _slot_costs(mode, slots: Array) -> Array:
 	var split: Array = _focus_rects_split(mode)   # WK-158: goals hard, the ball (a mover) at its own weight
 	var goals: Array = split[0]
 	var movers: Array = split[1]
+	goals.append_array(_wk210b_marker_rects())   # WK-210b: an off-screen goal's edge marker counts like the goal itself
 	var legend := _legend_rects()
 	var plrs := _player_screen_rects()
 	var spawns := _spawn_screen_rects()   # WK-202
@@ -583,6 +584,11 @@ func _slot_costs(mode, slots: Array) -> Array:
 	for i in range(slots.size()):
 		costs.append(_slot_cost(slots[i], i, goals, legend, plrs, movers, spawns, cards))
 	return costs
+
+## WK-210b: screen rects of the off-screen goal markers (Root/GoalMarkers, scenes/ui/GoalMarkers.tscn) - [] if absent.
+func _wk210b_marker_rects() -> Array:
+	var gm: Node = _root.get_node_or_null("GoalMarkers") if _root != null else null
+	return gm.planned_rects() if gm != null and gm.has_method("planned_rects") else []
 
 ## WK-202 ux Fix 2 (WK-158 re-proof): during play (COMBAT / SUDDEN_DEATH) the dock NEVER moves. The camera re-framing
 ## as the goats climb used to promote the panel to a better-ranked slot (2P FLIGHT SCHOOL 2 + 3, ~1.3 s in) or push it

@@ -290,17 +290,34 @@ var wk210_goat_first_s: float = 0.0           # s of COMBAT the start floor stil
 var wk210_release_s: float = 0.9              # s the start floor blends to the goal-inclusive frame (smoothstep) on non-vertical courses: a reveal, not a snap; goal framed by BOUNCE! + 1 s  # WK-210
 var wk210_lean_edge_x_px: float = 300.0       # screen px (1080p) the lean keeps the goats in from the left / right edge (CAM_MARGIN alone = 189 px at 0.45)  # WK-210
 var wk210_lean_edge_y_px: float = 300.0       # screen px the lean keeps them in from the top / bottom edge (CAM_MARGIN alone = 153 px: goats sat on the legend)  # WK-210
+var wk210_lean_window_px: float = 260.0      # screen px a goat may rise past the lean line before the frame follows (start spring bounce ~216 px: the deck stays put)  # WK-210
+var wk210c_glide_share: float = 0.8           # share of respawn_delay the frame takes to glide from the fall point to the respawn point (the camera lag fills the rest)  # WK-210
+var wk210c_respawn_frame: bool = true         # WK-210c switch: Trials frames a fallen goat's respawn point during respawn_delay (+ a cut if it still respawns off-screen)  # WK-210
+var wk210_lean_window_blend_zoom: float = 0.15  # zoom: the lean window closes over the last 0.15 before the goal frame fits (~1,200 px of climb; 0.05 lurched on a super)  # WK-210
 var wk210_lean_blend_zoom: float = 0.05       # zoom: the lean margin fades in over the first 0.05 the floor binds (no step where the goal starts to fit)  # WK-210
 var wk210_vertical_aspect: float = 1.0      # camera-bounds (h / w) over the screen's 1080 / 1920 above this = VERTICAL (FS: 2.8-3.7 vs <= 0.34)  # WK-210
 var wk210_trials_coop_pass: bool = true       # WK-210 switch: Trials goats pass through each other (no smash / head-bounce / shove between players)  # WK-210
+# --- WK-210b off-screen goal markers (Trials). Read by src/ui/GoalMarkers.gd (instanced in scenes/ui/TrialsHUD.tscn). One small  # WK-210b
+# gold-rim bubble per off-screen objective, WK-36 bubble placement (EdgeIndicators.pin: tv_safe_inset + corner keep-outs), clear  # WK-210b
+# of the objective panel; it fades over fade_px as the goal nears the screen edge, so it is gone as the ring scrolls in.  # WK-210b
+var wk210b_goal_markers: bool = true          # WK-210b switch (env GB_WK210: off with "0" / "pass")  # WK-210b
+var wk210b_radius_px: float = 44.0            # marker radius at 1080p (player bubbles are 60-75: a goal is a pointer, not a portrait)  # WK-210b
+var wk210b_rim_px: float = 7.0                # gold rim width  # WK-210b
+var wk210b_fade_px: float = 140.0             # screen px from the edge over which the marker fades out as its goal arrives  # WK-210b
+var wk210b_panel_gap_px: float = 10.0         # min gap between a marker (incl. its nub) and the objective panel  # WK-210b
+var wk210b_intro_delay_s: float = 0.2         # s after a new stage before markers pop in (old goal nodes freed, camera snapped)  # WK-210b
+var wk210b_nub_pulse: float = 0.35            # pointer-nub length breathe (share of bubble_pointer_px)  # WK-210b
+var wk210b_nub_pulse_hz: float = 1.6          # WK-210b
 
-## WK-210: apply GB_WK210 ("0" both off, "1" both on, "cam" framing only, "pass" co-op pass only; "" = as authored).  # WK-210
+## WK-210: apply GB_WK210 ("0" all off, "1" all on, "cam" framing + respawn + markers, "pass" co-op pass only, "norespawn" all but WK-210c; "" = as authored).  # WK-210
 func _wk210_env(v: String) -> void:  # WK-210
 	var s: String = v.strip_edges().to_lower()  # WK-210
 	if s == "":  # WK-210
 		return  # WK-210
-	wk210_trials_framing = s == "1" or s == "cam"  # WK-210
-	wk210_trials_coop_pass = s == "1" or s == "pass"  # WK-210
+	wk210_trials_framing = s == "1" or s == "cam" or s == "norespawn"  # WK-210
+	wk210_trials_coop_pass = s == "1" or s == "pass" or s == "norespawn"  # WK-210
+	wk210c_respawn_frame = s == "1" or s == "cam"  # WK-210c ("norespawn" = WK-210 as shipped in 7c5d5a1)
+	wk210b_goal_markers = s == "1" or s == "cam" or s == "norespawn"  # WK-210b
 
 # --- WK-214 shared spawn points: when more seats than spawn points (a Trials start gate = ONE point for 1-4 goats), the  # WK-214
 # seats sharing a point spread SIDEWAYS, centred on it, P1 leftmost, kept on the deck under it (PartyMatch._spawn_at).  # WK-214

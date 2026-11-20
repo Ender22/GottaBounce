@@ -2,6 +2,32 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-210b / WK-210c TRIALS CAMERA FOLLOW-UPS (Trials only; env GB_WK210=norespawn = the 7c5d5a1 camera).
+  - (b) Off-screen goal marker (src/ui/GoalMarkers.gd + scenes/ui/GoalMarkers.tscn under the TrialsHUD).
+    - Look and placement: a gold-rim bubble with a mini goal ring and a nub that points at the goal. Placed like the WK-36 player
+      bubbles (EdgeIndicators.pin: TV safe line, corner keep-outs).
+    - What it marks: one marker per goat still flying (its nearest ring), not one per ring. Sky Ladder's 4 lane rings would
+      otherwise put 4 bubbles on the edge for one goat. Puzzle goals and pads get one each.
+    - It fades out over 140 px as its goal reaches the screen edge, so it is gone as the ring scrolls in.
+    - The objective panel's dock chooser counts the marker spot as a goal footprint, so the panel docks elsewhere and the
+      marker stays at the ring's true x.
+  - (b) Lean window. With the goal pulling the frame, the frame no longer follows the goat until it rises 260 px past the lean
+    line, so the start-spring bounces stop dragging the deck onto the controls bar. The window's range moves with the lean
+    centre and fades over the last 0.15 of zoom before the goal fits. Cost: on a long climb the goat sits mid-screen instead of
+    the lower third, and the marker covers the lost look-ahead.
+  - (c) Respawn. While a Trials goat is dead (respawn_delay 1 s), the frame glides from the fall point to its respawn point. The
+    camera arrives before the goat does. Before, after a ring-out the goat sat as an off-screen bubble for 5 frames while the
+    camera caught up, breaking owner rule 2. A guard cuts to the frame if a goat still respawns off-screen; it never fired in
+    the recording.
+  - Also: TrialsMode focus points skip goals queued for deletion. The stage-start snap used to include the previous course's
+    rings, a too-wide first frame and then a slow zoom-in (seen on ORBIT Liftoff).
+  - WK-93 evidence, tools/out/rec/WK-210c_before_skyladder vs WK-210bc_after_skyladder (Sky Ladder -> Fuel Run, climb bot,
+    ring-out at 14.4 s):
+    - in-bounds goat off-screen frames: 5 -> 0;
+    - camera step max: 117 -> 42 px/frame;
+    - jerk max: 117 -> 11 px/frame.
+  - Owner eyes pending.
+
 - **2026-11-21** WK-210 TRIALS CAMERA: GOAT FIRST, GOAL SECOND (CD7-10 / CD8-11). TRIALS only (`Tuning.wk210_trials_framing`,
   env GB_WK210=0/1/cam/pass); Brawl / Sports and Brawl's parked stage-start zoom (WK-152) are untouched. (1) A readability zoom FLOOR
   0.45 (goat ~48 px tall at 1080p) beats the goal-inclusive fit AND owner rule 6's 75 %-of-the-course zoom-in cap. Rule 6 was written for
