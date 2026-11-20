@@ -116,7 +116,7 @@ CD7-10, WK-214's tag dimming, CD8-11), WK-201c (second human-driven match with ~
 10. WK-168, WK-177, WK-123b (unverified; may absorb WK-210's co-op bonk half), WK-129, WK-103, WK-57, WK-53c, WK-84, WK-102
 11. Parked on the owner: WK-152 stage-start zoom (OQ list).
 
-**Next cold playthrough: WK-CD9.** Watch: name tags in motion (WK-223 shipped by ruling; "jumpy" -> pull WK-223b). Trigger: WK-225, WK-222, WK-226 and WK-223 have landed, or ~6 deliverables, whichever comes first. Also watch: WK-228 notes A/B (Sky Ladder "tank low" vs sputter; dry X press with no refusal cue). Also: WR in sports live (WK-175e) - CPU time below 10 fuel on LONG HAUL (was ~2x in one match). Also: crusher lane in motion at normal speed (WK-227 shimmer/core fade; Billy in a hot Foundry lane at 1x - fix line 73 heat mix if lost).
+**Next cold playthrough: WK-CD9.** Watch: name tags in motion (WK-223 shipped by ruling; "jumpy" -> pull WK-223b). Trigger: WK-225, WK-222, WK-226 and WK-223 have landed, or ~6 deliverables, whichever comes first. Also watch: WK-228 notes A/B (Sky Ladder "tank low" vs sputter; dry X press with no refusal cue). Also: WR in sports live (WK-175e) - CPU time below 10 fuel on LONG HAUL (was ~2x in one match). Also: crusher lane in motion at normal speed (WK-227 shimmer/core fade; Billy in a hot Foundry lane at 1x - fix line 73 heat mix if lost). Also: golden race feel after WK-226 (gap-first placement ON) - holder-wins and whether the far drops feel unfair (WK-226b).
 Scope is in its entry.
 
 ---
@@ -3721,6 +3721,16 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Do: lift the label above the crossbar (or fade it while a goat body overlaps), keeping the WK-155 gate cue readable.
 - Accept: 1080p still of a crowded mouth at the open with the label clear of goats; ux nod.
 - Status: open. On deck (lane H/U).
+
+### [ ] WK-226b [P3][S] Golden fallback can drop at a far spawner (~2,000-2,900 px from both goats, one goat off-screen); SHOWDOWN! banner hides a top-edge goat
+- Area: brawl (showdown) · Owner: gameplay-programmer · Source: WK-226 (9e58de1) recordings, tools/out/wk/WK-226_data/
+- Evidence: 10/228 drops (4 %) moved from a near-one-goat spawner to a far trampoline spawner (2,160 / 2,903 px); drops > 800 px from the
+  nearer goat 17.6 -> 28.5 % (collected share held 0.467 -> 0.456). Separately, at one drop's live moment a goat at the top edge sat behind
+  the SHOWDOWN! banner.
+- Do: cap the fallback pick's nearer-goat distance (keep 189c reach rule), or prefer the synth point within a camera-frame margin; banner
+  dodges an on-screen goat (or sits lower) during the race.
+- Accept: re-run WK-226's batch analysis: far-fallback drops <= 1 %, B-bars still pass; still of a top-edge goat at live with banner clear.
+- Status: open. On deck (lane G); CD9 watches the felt race first.
 
 ### [ ] WK-CD9 [P1][M] Creative-director cold playthrough #9 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #14 · Area: all
