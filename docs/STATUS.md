@@ -15,6 +15,12 @@ doubled underside, H horizon flat, G turn mult 2.0 -84 % sharp turns but failed 
 wk108b_guard_turn_mult stays 3.0 for WK-205b; BOX excess is court data -> WK-218b). WK-213 DONE ba14df4 (ScoreScreen pooled: SCOREBOARD entry frame 34-44 -> 13-16 ms). WK-229 DONE ee512d3 (Trials CIRCUIT CLEAR warmed in-circuit: clear frame 243/116 -> 29/18 ms). Ranked list: docs/BACKLOG.md.
 IN FLIGHT: soak test (port 9101 -> docs/audit/2026-11-21_soak_*.md; producer
 files its findings) · WK-224 (CD8-03) Trials crests re-generated with a Herd goat (FLIGHT SCHOOL crest is a Kirby look-alike: IP risk).
+2026-11-21 LATE: WK-226 golden fair-gap placement SHIPPED (9e58de1; decided races 25 -> 10 %); WK-210/210b/210c Trials camera floor +
+goal marker + respawn glide + co-op pass-through (7c5d5a1, 067cf41; owner-eyes list); WK-175e WR ON in sports (1917d1e; WK-184 won't-do);
+WK-227 crusher lane art SHIP (a874050); WK-228 CONTROLS copy (ux Ship); WK-213/229 stalls fixed (ba14df4, ee512d3); WK-223 ruled ship.
+Specs ready: WK-201c HIT TO OPEN (Phase 0 -> HTF, bars re-ruled pre-data b555594); WK-109b HEAVY BALL (Phase 0 go 472c75f; ball constants
+ruled loop-decidable 9e76a20). Headless queue: WK-164b -> WK-201c A/B -> WK-109b A/B. In flight: WK-CD9 (9103), WK-186+231 (9102),
+WK-211+208 (9101). Filed: WK-226b, WK-230, WK-231.
 NEXT-10 (re-rank #13): 1 WK-225 seated couch backs out of a lobby with seats kept (P2/S, ui-ux call first) · 2 WK-222 THE ASCENT lethal lid
 visible / no deaths at GO (P2/S) · 3 WK-226 DONE 9e58de1 (gap-first golden drop ON: decided drops 25.6 -> 10.1 %, CD9 judges the race; headless slot free) · 4 WK-223 DONE (ruled ship)
  · 5 WK-175e DONE 1917d1e (WR ON in sports, CD Q4 YES; WK-184 won't-do) · 6 WK-210 Trials speck goats + co-op bonk (P2/S, owner camera rules) · 7 WK-201c
