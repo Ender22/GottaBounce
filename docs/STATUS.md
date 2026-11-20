@@ -4,25 +4,27 @@
 > Durable history/rationale lives in `docs/DECISIONS.md`, `docs/specs/`, `docs/briefs/`,
 > `docs/feedback/` — this file is a lean current-state snapshot, not a session log.
 
-**>>> RESUME HERE (2026-11-20, producer re-rank #12 after WK-CD7) <<<**
-Repo: D:\Projects\GottaBounce (moved 67718ac; the owner deletes the old Dropbox copy by hand). GPU FIXED 2026-11-20: perf, frame time and
-feel timing are valid again with the screen on (2026-11-15..16 software-render numbers stay invalid).
-WK-CD7 = SHIP on every mode (f97899d, docs/audit/2026-11-20_cd7_playthrough.md): no P0/P1; first real-GPU pass, 1080p Brawl locked 120 fps.
-Done 2026-11-20: WK-195 (not a bug), WK-66d, WK-45, WK-197, WK-198 [~] -> WK-198b, WK-199/200, WK-189c, WK-191 SD showdown ON, WK-196, WK-CD7;
-WK-66 closed on CD7's re-check. CD7-01..11 filed as WK-201..211; WK-212 tooling; WK-CD8 next cold pass. Ranked list: docs/BACKLOG.md.
-IN FLIGHT: WK-90 hit-stop timing (gameplay-programmer; uncommitted Juice.gd + its Tuning.gd hunks). Its step-1 measurement needs the
-machine to itself: NO other Godot process (rendered, headless or recording) until it reports. Design/copy/art/offline work carries on.
-NEXT-10 (re-rank #12): 1 WK-202 FLIGHT SCHOOL panel over the goat + cut-off copy (P2/S) · 2 WK-201 Rocketball gate-drop goals per court
-(P2/S+S) · 3 WK-203 + WK-193 couch never re-seats (P2/S+S, one ui-ux call) · 4 WK-175e WR in sports (P2/S) · 5 WK-192 Dropshot end card
-adds up (P2/S) · 6 WK-164 sports bots round 3 (P2/S) · 7 WK-48 dry-tank sputter (P2/S) · 8 WK-204 "!" markers merge (P3/S) · 9 WK-205
-Dropshot half ruling (P3, design) · 10 WK-206 Brawl self-KO creep log (P3/S). WK-101 DONE 4de79bb (STAGE_INTRO max 86.5 -> 15.5 ms, 0 frames >33 ms over
-15+ stages; follow-up WK-213 ScoreScreen entry tick ~17 ms), WK-212 tools/out .gdignore (.godot/imported = 2.9 GB).
-Watches carried to WK-CD8: SD showdown duels felt verdict, WK-189c golden race, WK-196 kickoff pulse in motion.
+**>>> RESUME HERE (2026-11-21, producer re-rank #13 after WK-CD8) <<<**
+SESSION 2026-11-20/21: repo moved to D:\Projects\GottaBounce (67718ac; the owner deletes the old Dropbox copy by hand). GPU FIXED 2026-11-20
+(AMD RX 6700S, Vulkan): perf, frame time and feel timing are valid with the screen on (2026-11-15..16 software-render numbers stay invalid).
+Two cold passes, both SHIP on every mode with no P0/P1: WK-CD7 (f97899d, docs/audit/2026-11-20_cd7_playthrough.md; 1080p Brawl 120 fps) and
+WK-CD8 (4e931e6, docs/audit/2026-11-21_cd8_playthrough.md; every door between screens now keeps the couch seated).
+Done since re-rank #12: WK-90, 101, 212, 203/193, 192, 202, 214, 215, 48, 204, 219, 216, 205 (ruled invade -> 205b), 217, 220, 198c, 221,
+WK-CD8; WK-201 [~] (B2 built OFF -> WK-201c). WK-213 is still open. Ranked list: docs/BACKLOG.md.
+IN FLIGHT: WK-164 + WK-218 sports bots (lane B, holds the headless slot) · soak test (port 9101 -> docs/audit/2026-11-21_soak_*.md; producer
+files its findings) · WK-224 (CD8-03) Trials crests re-generated with a Herd goat (FLIGHT SCHOOL crest is a Kirby look-alike: IP risk).
+NEXT-10 (re-rank #13): 1 WK-225 seated couch backs out of a lobby with seats kept (P2/S, ui-ux call first) · 2 WK-222 THE ASCENT lethal lid
+visible / no deaths at GO (P2/S) · 3 WK-226 golden tank fairest spawner + 189c fallback (P2/S, bar first) · 4 WK-223 name-tag min dwell
+(P2/S) · 5 WK-175e WR in sports (P2/S, unblocked) · 6 WK-210 Trials speck goats + co-op bonk (P2/S, owner camera rules) · 7 WK-201c
+Rocketball kickoff free goals redesign (P2/S design) · 8 WK-227 crusher lane art (P2/S) · 9 WK-205b Dropshot "invade" copy + CPU chaser
+(P3/S, after WK-164) · 10 WK-206 self-KO + SD end-by-self + waits per circuit (P3/S, headless). Next cold pass: WK-CD9.
+CD8 watch answers: WK-196 pulse no change; WK-204 THROB_AMP stays 0.10; SD showdown (WK-191) stays ON; WK-220 tag jitter -> WK-223;
+golden race: 189c's fair point never fired (all spawner picks) -> WK-226.
 Remote: origin = github.com/Ender22/GottaBounce; agents may push (owner removed the block 2026-11-16): `git push origin weekend/polish`.
-Owner checklist: docs/feedback/owner_questions_2026-11-16.md.
+Owner checklist: docs/feedback/owner_questions_2026-11-16.md (+ owner_questions_2026-11-20_listen.md).
 WK-38: automation server is OFF unless --gb-port is passed. Don't pipe/redirect run_game.ps1. Recordings keep audio.wav.
 Frame cleanup: `python -I tools/sweep_frames.py tools/out go`. Stall check: no output > 45 min + no Godot -> TaskStop + recovery agent.
-CONCURRENCY CAP: <= 3 agents running Godot at once, <= 1 headless batch (and <= 2 processes per batch).
+CONCURRENCY CAP: <= 3 agents running Godot at once, <= 1 headless batch (and <= 2 processes per batch). Soak + WK-164 hold two now.
 
 **WEEKEND POLISH RUN (started 2026-11-14, branch `weekend/polish`, UNATTENDED — owner: "i dont want to be
 involved much, this project is about seeing what ai can do on its own"):** owner verdict after a 4-month gap:
