@@ -355,6 +355,7 @@ func _make_lane() -> Polygon2D:
 	_lane_mat.set_shader_parameter("half_w", hw)
 	_lane_mat.set_shader_parameter("shaft_alpha", Tuning.crusher_lane_shaft_alpha)
 	_lane_mat.set_shader_parameter("chevron_gain", Tuning.crusher_lane_chevron_gain)
+	_lane_mat.set_shader_parameter("glow_gain", Tuning.crusher_lane_glow_gain)
 	_lane_mat.set_shader_parameter("chevron_period", Tuning.crusher_lane_chevron_period)
 	_lane_mat.set_shader_parameter("chevron_slope", Tuning.crusher_lane_chevron_slope)
 	_lane_mat.set_shader_parameter("rail_w", Tuning.crusher_lane_rail_w)

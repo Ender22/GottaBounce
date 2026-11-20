@@ -19,7 +19,8 @@ uniform float half_w = 85.0;         // half lane width (head_w / 2)
 uniform float shaft_alpha = 0.55;
 uniform float danger_alpha = 0.0;    // 0 while idle; 0.10..0.38 over the windup (the readable ramp)
 uniform float tele = 0.0;            // 0..1 windup intensity (drives colour heat + tape blend)
-uniform float chevron_gain = 1.8;    // chevron opacity relative to danger_alpha (same timing, more punch)
+uniform float chevron_gain = 2.2;    // chevron opacity relative to danger_alpha (same timing, more punch)
+uniform float glow_gain = 1.6;       // glow opacity relative to danger_alpha (WK-227 AD fix 1; clamped 0.75)
 uniform float chevron_period = 0.9;  // chevron spacing as a fraction of half_w
 uniform float chevron_slope = 0.65;  // arm sweep-back (along px per across px)
 uniform float scroll = 0.0;          // chevron march, in periods (+ = toward the crush point)
@@ -73,7 +74,7 @@ void fragment() {
 		vec3 g = mix(glow_red, glow_hot, heat * (0.45 + 0.55 * tele));
 		// feather the glow toward the edges so the lane is a glow, not a slab
 		float feather = mix(0.55, 1.0, smoothstep(0.0, half_w * 0.45, edge_d));
-		o = over(o, g, da * feather * (0.85 + 0.3 * near));
+		o = over(o, g, clamp(da * glow_gain * feather * (0.85 + 0.3 * near), 0.0, 0.75));
 
 		// ---------------- chevrons marching into the crush point ----------------
 		float s = abs(p.x - crush_x);                              // along-distance from the crush point
@@ -84,22 +85,22 @@ void fragment() {
 		float k = sqrt(1.0 + chevron_slope * chevron_slope);       // along-px per perpendicular px
 		float oaa = aa * k;
 		float body = smoothstep(0.0, oaa, ph) * (1.0 - smoothstep(thick - oaa, thick, ph));
-		float ol = 3.0 * k;                                        // ~3 px chocolate outline
+		float ol = 6.0 * k;                                        // ~6 px chocolate outline
 		float dout = (ph > thick) ? min(ph - thick, per - ph) : 0.0;   // along-px outside the band (either side)
 		float outl = 1.0 - smoothstep(ol - oaa, ol, dout);
 		// keep chevrons inside the rails and clear of the convergence point (no mush where they meet)
 		float keep = (1.0 - smoothstep(half_w - rail_w - 6.0, half_w - rail_w, ay))
-			* smoothstep(per * 0.55 - oaa, per * 0.55 + oaa, s);   // crisp cut: whole chevrons, no mush
+			* smoothstep(per * 0.15, per * 0.55, q);   // fade each chevron as a whole shape (q, not s: no arm slivers)
 		float ca = clamp(da * chevron_gain, 0.0, 0.9) * keep;
 		// glossy toy shading: a brighter band on the leading third of each chevron
 		float gloss = 1.0 - smoothstep(thick * 0.18, thick * 0.55, ph);
 		vec3 cc = mix(chev_col, chev_hi, gloss * 0.7);
-		o = over(o, outline_col, ca * outl * 0.85);
+		o = over(o, outline_col, ca * outl * 1.0);
 		o = over(o, cc, ca * body);
 		// the IMPACT line: a hot core where the faces meet (soft falloff, brightens with the windup)
-		float core_w = per * 0.22;
+		float core_w = per * 0.12;
 		float core = exp(-(s * s) / (2.0 * core_w * core_w)) * (1.0 - smoothstep(half_w - rail_w - 4.0, half_w - rail_w, ay));
-		o = over(o, mix(glow_hot, chev_hi, 0.5 * tele), clamp(da * chevron_gain, 0.0, 0.9) * core * (0.55 + 0.45 * tele));
+		o = over(o, mix(glow_hot, chev_hi, 0.85 * tele), clamp(da * chevron_gain, 0.0, 0.9) * core * (0.55 + 0.45 * tele));
 	}
 
 	// ---------------- SHAFT: glossy guide rails on both lane edges, rivets ----------------
@@ -111,17 +112,17 @@ void fragment() {
 		vec3 steel = mix(steel_dark, steel_lite, clamp(cyl, 0.0, 1.0));
 		// hazard tape: 45-degree yellow/black bands blend in with the windup
 		float d45 = (p.x + ay) * 0.7071;
-		float sv = sin(6.2831853 * (d45 / 22.0 + scroll * 0.5));
+		float sv = sin(6.2831853 * (d45 / 32.0 + scroll * 0.5));
 		float sb = smoothstep(-0.15, 0.15, sv);
 		vec3 tape = mix(outline_col, chev_col, sb) * mix(0.8, 1.15, clamp(cyl, 0.0, 1.0));
 		vec3 rc = mix(steel, tape, clamp(tele * 1.4, 0.0, 1.0) * step(0.0001, da));
 		// rivets every 64 px along the rail
 		float rx = mod(p.x - x_min + 32.0, 64.0) - 32.0;
 		float rv = length(vec2(rx, (u - 0.5) * rail_w));
-		float rivet = 1.0 - smoothstep(rail_w * 0.26 - aa, rail_w * 0.26 + aa, rv);
+		float rivet = 1.0 - smoothstep(rail_w * 0.30 - aa, rail_w * 0.30 + aa, rv);
 		rc = mix(rc, mix(steel_lite, vec3(1.0), 0.5), rivet * 0.8);
-		// thin chocolate keyline on both rail edges
-		float key = 1.0 - smoothstep(1.8 - aa * 0.5, 1.8 + aa * 0.5, min(rd, rail_w - rd));
+		// chocolate toybox keyline on both rail edges
+		float key = 1.0 - smoothstep(4.0 - aa * 0.5, 4.0 + aa * 0.5, min(rd, rail_w - rd));
 		rc = mix(rc, outline_col, key * 0.9);
 		float ra = mix(shaft_alpha, max(shaft_alpha, min(0.95, da * chevron_gain + 0.25)), clamp(tele, 0.0, 1.0));
 		o = over(o, rc, ra * rail);
