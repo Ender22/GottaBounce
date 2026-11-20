@@ -105,7 +105,10 @@ and pad players see pad buttons. Rules 2-5 of that brief still stand.
   independently. A goat another human has taken is shown as taken (with their P-badge). There are 6 goats and at
   most 4 humans, so every player always has at least 3 choices. **No player can ever be locked out.**
 - **CC-4.3** **B un-readies, then leaves.** READY →B→ PICKING →B→ EMPTY (goat released). B on an empty lobby goes
-  back one screen. Holding B for 1.0 s (with a fill ring) goes back one screen from any state.
+  back one screen. Holding B for 1.0 s (fill ring in the holder's colour) goes back one screen with every seat kept
+  (CC-4.7). It works from a PICKING seat or an unseated device. A READY seat's B un-readies on the press and never
+  arms the ring (WK-82), so a READY player presses B, then holds. On a PICKING seat a B tap (released within
+  `Tuning.lobby_seat_tap_max`, 0.30 s) leaves the seat; releasing after the ring appears cancels. (WK-225)
 - **CC-4.4** When every joined player is READY (and the roster is valid for the mode), a full-width
   **"READY TO FIGHT!"** banner appears. **Any ready player presses Start (or A)** to proceed. A lobby that opens with
   everyone already READY shows the band from its first frame, without the all-ready sting. GO counts from
@@ -150,7 +153,8 @@ and pad players see pad buttons. Rules 2-5 of that brief still stand.
 - **CC-6.1** Restart, quit to menu and quit game need **hold-to-confirm** (0.9 s hold, radial fill in the owner's
   colour, rising tick, early release cancels) or a confirm dialog whose **default focus is the safe option**.
   Double-press "REALLY?" text swaps are banned (mashing A gets straight through them).
-- **CC-6.2** Leaving a lobby that has joined players needs hold-B (CC-4.3), never a single tap.
+- **CC-6.2** Leaving a lobby that has joined players needs hold-B (CC-4.3), never a single tap, and the exit prompt
+  names the destination: "HOLD TO CHANGE GAME" (WK-225).
 
 ## 7. Pause menu
 - **CC-7.1** Content, in order: **RESUME** (default) · **RESTART** (hold) · **CONTROLS** · **OPTIONS** ·

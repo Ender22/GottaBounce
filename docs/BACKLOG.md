@@ -897,6 +897,10 @@ Scope is in its entry.
   (Smash Ultimate behaves this way). The CD's case above is **accepted risk, not a bug**; do not add it to the Accept line.
   The fix stays scoped to presses that un-ready or leave never arming the ring.
 - Status: done 4d5d356
+- Record note (WK-225, 2026-11-21): Accept step 2 ("holds B again from PICKING -> leaves the slot only, no ring") is
+  **superseded by WK-225**: a tap from PICKING leaves (on the release), and a hold fills the ring and backs out to mode
+  select with every seat kept. Step 1 (READY hold 2 s = un-ready only, no ring), step 3 (unseated hold exits) and step 4
+  (empty-lobby tap exits) are unchanged. The director's Smash-convention decision stands.
 
 ### [x] WK-09 [P1][S] Pause finish: hold-to-confirm RESTART/QUIT, "PAUSED · P2" header with goat head, context line — 5926f10
 - Sources: C-18, R-09, C-20 (header/context; CONTROLS entry lands with WK-33), C-06 (header part), CC-6.1, CC-7.2
@@ -2044,6 +2048,8 @@ Scope is in its entry.
   nobody READY no GO! anywhere; a seated READY player holding B 2 s still only un-readies (WK-82 Accept unchanged); a taken goat shows TAKEN;
   ui-ux Ship verdict.
 - Status: **done 6e57111** (fixes 89aeb8e). Corrected at re-rank #9; superseded note: open. UI lane (lane L), with WK-83 as one lobby pass, after WK-28a (same `HerdLobby.gd`).
+- Record note (WK-225, 2026-11-21): chip copy "NOT JOINED? HOLD TO EXIT" -> "HOLD TO CHANGE GAME" (32 px with the mixed-couch
+  twin, 34 px without). The Accept line "a seated READY player holding B 2 s still only un-readies" is unchanged.
 
 ### [x] WK-139 [P2][S] End screens share one button kit + an A/B glyph footer; Trials end hides the HUD (UX4-06 + UX4-07) — 7cb2f9f
 - Area: menus · Owner: ui-ux-designer · Source: ui-ux-designer UX4 2026-11-15 (UX4-06, UX4-07; UX4-21 rides along)

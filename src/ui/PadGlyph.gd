@@ -58,6 +58,13 @@ const KEYS_PLAY := {"A": "key:SPACE", "B": "key:L", "X": "key:K", "Y": "key:J", 
 	set(v):
 		ring = clampf(v, 0.0, 1.0)
 		queue_redraw()
+## WK-225: the hold ring's FILL colour (the track stays chocolate). The lobby sets it per frame to the leading holder's
+## identity colour; RING_COLOR (gold) for an unseated holder and everywhere else.
+@export var ring_color := RING_COLOR:
+	set(v):
+		if v != ring_color:
+			ring_color = v
+			queue_redraw()
 
 var _glyph := "A"      # "A"/"B"/"X"/"Y" | "stick" | "START" | "LB"/"RB"/"VIEW" | "key:TXT" | "pad" | "kb"
 var _label: Label = null
@@ -282,7 +289,7 @@ func _draw() -> void:
 	if ring > 0.0:
 		var rr: float = maxf(w, SIZE) * 0.5 + 7.0
 		draw_arc(c, rr, 0.0, TAU, 48, Color(CHOCO.r, CHOCO.g, CHOCO.b, 0.55), 10.0, true)
-		draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * ring, 48, RING_COLOR, 7.0, true)
+		draw_arc(c, rr, -PI * 0.5, -PI * 0.5 + TAU * ring, 48, ring_color, 7.0, true)   # WK-225: holder's colour
 
 ## Controller silhouette: chocolate-rimmed cream body with two grips, a D-pad cross and four face dots.
 func _draw_pad_icon(c: Vector2) -> void:

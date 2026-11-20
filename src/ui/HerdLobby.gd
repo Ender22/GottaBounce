@@ -111,7 +111,14 @@ var _hint_default := ""       # the amber hint's authored text (BRAWL "need a CP
 var _holds := {}              # "<key>|h" / "<key>|v" -> {dir, src, t}  (repeat timers, msec)
 var _stick := {}              # "<key>|h" / "<key>|v" -> -1/0/1 (hysteresis latch)
 var _hold_b := {}             # key -> press msec (hold-B exit)
+var _seat_b := {}             # WK-225: key -> slot index of a PICKING seat whose B is down (tap = leave on release, hold = back-out)
+var _seat_b_pinged := {}      # WK-225: keys whose seated ring already appeared (one panel ping per hold)
 var _hold_ticks := 0
+var _ring_shown := 0.0        # WK-225: the ring value on screen (drains to 0 over Tuning.hold_confirm_drain, HoldButton grammar)
+var _ring_drain_from := 0.0   # WK-225: the value a drain started from ...
+var _ring_drain_t0 := 0       # ... and when (msec)
+var _chip_up := false         # WK-225: the chip is scaled up (a ring shows)
+var _chip_tw: Tween
 var _lock_queue: Array = []   # slot indices that pressed lock THIS frame (tie-break: lower slot wins)
 var _spinning: Array = [false, false, false, false]
 var _spin_tw: Array = [null, null, null, null]
@@ -576,6 +583,11 @@ func _digital_dir(e: InputEvent, pressed: bool) -> Vector2i:
 func _on_press(key: String, e: InputEvent) -> void:
 	var dir: Vector2i = _digital_dir(e, true)
 	var verb := "" if dir != Vector2i.ZERO else _verb(e)
+	# WK-225 (spec §2): any other non-direction press (A, Start, Y, LB / RB, View, a meaningless button) from a device
+	# whose PICKING seat has B down cancels that pending B silently (no leave, the ring drains), then acts normally.
+	# Directions never cancel (stick drift must not break a hold; the goat still cycles).
+	if dir == Vector2i.ZERO and verb != "back" and _seat_b.has(key):
+		_drop_seat_b(key)
 	var si := _slot_of(key)
 	# RULES panel (WK-07): only its owner drives it; other devices keep playing their own panels underneath
 	if _rules_owner != "":
@@ -638,7 +650,23 @@ func _ping(si: int) -> void:
 
 func _on_release(key: String, e: InputEvent) -> void:
 	if e.is_action_released("menu_back"):
+		# WK-225 (spec §2): a PICKING seat's B acts on the RELEASE. Released inside Tuning.lobby_seat_tap_max = leave the
+		# seat (today's leave + its 0.85 back); released after the ring appeared but before it filled = cancel (soft
+		# tick, the ring drains, the seat stays). Unseated holds just end (the ring drains).
+		if _seat_b.has(key) and _hold_b.has(key):
+			var si: int = int(_seat_b[key])
+			if _slot_of(key) == si and slots[si]["state"] == S_PICKING:
+				var held: int = Time.get_ticks_msec() - int(_hold_b[key])
+				if held < int(Tuning.lobby_seat_tap_max * 1000.0):
+					_hold_b.erase(key)
+					_seat_b.erase(key)
+					_seat_b_pinged.erase(key)
+					_leave(si)
+				elif held < int(Tuning.lobby_hold_exit * 1000.0):
+					_soft_tick()   # cancel
 		_hold_b.erase(key)
+		_seat_b.erase(key)
+		_seat_b_pinged.erase(key)
 	var d: Vector2i = _digital_dir(e, false)
 	if d != Vector2i.ZERO:
 		_release_dir(key, "h" if d.x != 0 else "v", "dig")
@@ -786,6 +814,7 @@ func _disconnect(si: int) -> void:
 	InputRouter.leave(dev)
 	_clear_device_input(dev)
 	_hold_b.erase(dev)
+	_drop_seat_b(dev)   # WK-225: a pad lost mid-hold drains the ring; no exit
 	(_slot_views[si] as Object).call("show_disconnected", not _kb_joined())
 	(_slot_views[si] as Object).call("set_disc_remaining", 1.0, ceili(Tuning.lobby_disconnect_grace))
 	_deny_sound()
@@ -868,12 +897,19 @@ func _resolve_locks() -> void:
 		AudioManager.play_ui("ui_ready", {"skin": str((HEROES[g] as Dictionary)["skin"])})   # WK-45: stamp + that goat's bleat (CC-9.1)
 	_after_change()
 
-## B: READY -> PICKING -> EMPTY (CC-4.3). Only a B press that changed NOTHING (a device with no slot)
-## arms the hold-to-exit ring (WK-82): holding B to un-ready or leave must never eject the whole lobby.
-## A tap with nobody joined backs straight out; with people joined, leaving needs the hold (CC-6.2).
+## B ladder (CC-4.3, WK-225 spec §0): READY -B-> PICKING -B-> EMPTY, plus the back-out rung at the PICKING step.
+##  - READY: un-ready on the PRESS, `ui_back`; never arms the ring, even if held (WK-82's L8 guard: a READY player
+##    holding B to change goat must not eject the lobby).
+##  - PICKING: nothing on the press (no state change, no sound). The B is pending: released inside
+##    Tuning.lobby_seat_tap_max it leaves the seat (_on_release); still down then, the ring shows in the holder's colour
+##    and at Tuning.lobby_hold_exit the lobby goes back to mode select with EVERY seat kept (CC-4.7, _tick_hold_b).
+##  - Not seated: arms the ring (the director's Smash convention); with nobody joined a tap backs straight out.
+## The RULES owner's B is UNDO and never reaches here (_on_press).
 func _on_back_press(key: String, si: int) -> void:
 	_hold_b.erase(key)
-	_hold_ticks = 0
+	_drop_seat_b(key)
+	if _hold_b.is_empty():
+		_hold_ticks = 0   # WK-225: a second holder joining mid-hold must not replay the leader's ticks
 	if si < 0:
 		_hold_b[key] = Time.get_ticks_msec()
 	if si >= 0:
@@ -884,24 +920,100 @@ func _on_back_press(key: String, si: int) -> void:
 			AudioManager.play_ui("ui_back")   # WK-45: un-READY
 			_after_change()
 		else:
-			_leave(si)
+			_hold_b[key] = Time.get_ticks_msec()   # WK-225: PICKING arms; the release or the ring answers
+			_seat_b[key] = si
 	elif _joined_count() == 0:
 		_exit()
 
+## WK-225: forget `key`'s pending seated B (cancel / device lost / re-press). Silent; the ring drains on its own.
+func _drop_seat_b(key: String) -> void:
+	if _seat_b.has(key):
+		_hold_b.erase(key)
+	_seat_b.erase(key)
+	_seat_b_pinged.erase(key)
+
+## The hold ring (WK-82 / WK-225 spec §2-3). Each holder's ring appears at Tuning.lobby_seat_tap_max (seated) or
+## Tuning.lobby_hold_ring_show (unseated); fill = elapsed / lobby_hold_exit from the press, so a seated ring first shows
+## 30 % full. The furthest-along shown holder drives the ring and its colour (seat identity colour, gold if unseated).
+## No holder: the ring drains over Tuning.hold_confirm_drain. At 1.0: RULES close keeping values, spins stop, _exit().
 func _tick_hold_b(now: int) -> void:
 	var best := 0.0
+	var lead := ""
 	for k in _hold_b.keys():
-		best = maxf(best, float(now - int(_hold_b[k])) / (Tuning.lobby_hold_exit * 1000.0))
-	var shown: float = best if best * Tuning.lobby_hold_exit >= Tuning.lobby_hold_ring_show else 0.0
-	_back_glyph.set("ring", shown)
-	if shown > 0.0:
+		var el: float = float(now - int(_hold_b[k])) / 1000.0
+		var seated: bool = _seat_b.has(k)
+		if seated:
+			var ssi: int = int(_seat_b[k])
+			if _slot_of(str(k)) != ssi or slots[ssi]["state"] != S_PICKING:
+				_drop_seat_b(str(k))   # the seat changed under the hold (defensive): no ring, no exit
+				continue
+		var show_at: float = Tuning.lobby_seat_tap_max if seated else Tuning.lobby_hold_ring_show
+		if el < show_at:
+			continue
+		var f: float = el / Tuning.lobby_hold_exit
+		if seated and not _seat_b_pinged.has(k):
+			_seat_b_pinged[k] = true
+			(_slot_views[int(_seat_b[k])] as Object).call("ping")   # visual only: the tick carries the sound
+		if f > best:
+			best = f
+			lead = str(k)
+	if best > 0.0:
+		_ring_shown = minf(best, 1.0)
+		_ring_drain_from = 0.0
+		var col: Color = PadGlyph.RING_COLOR
+		if _seat_b.has(lead):
+			col = _hero(int(slots[int(_seat_b[lead])]["goat"]))["color"]
+		_back_glyph.set("ring_color", col)
 		var ticks: int = int(best / 0.2)
 		if ticks > _hold_ticks:
 			_hold_ticks = ticks
 			AudioManager.play_ui("ui_hold_tick", {"pitch": 0.9 + 0.12 * ticks})   # WK-45: rising hold ticks
+	elif _ring_shown > 0.0:
+		# drain (HoldButton grammar): linear to 0 over hold_confirm_drain from wherever the hold stopped
+		if _ring_drain_from <= 0.0:
+			_ring_drain_from = _ring_shown
+			_ring_drain_t0 = now
+		var k_d: float = float(now - _ring_drain_t0) / (Tuning.hold_confirm_drain * 1000.0)
+		_ring_shown = maxf(0.0, _ring_drain_from * (1.0 - k_d))
+		if _ring_shown <= 0.0:
+			_ring_drain_from = 0.0
+	if _hold_b.is_empty():
+		_hold_ticks = 0
+	_back_glyph.set("ring", _ring_shown)
+	_set_chip_up(best > 0.0)
 	if best >= 1.0:
 		_hold_b.clear()
+		_seat_b.clear()
+		_seat_b_pinged.clear()
+		if _rules_owner != "":
+			_close_rules(false)   # spec §1: an open RULES panel closes KEEPING its values (device-lost precedent)
+		for i in range(MAX_SLOTS):
+			_stop_spin(i)   # a RANDOM spin settles on the goat showing; _exit persists it
+		_pop_chip()
 		_exit()
+
+## WK-225 chip body: 1.06 while a ring shows (0.10 s, TRANS_BACK), back to 1.0 with the drain (0.12 s).
+func _set_chip_up(up: bool) -> void:
+	if up == _chip_up:
+		return
+	_chip_up = up
+	if _chip_tw != null and _chip_tw.is_valid():
+		_chip_tw.kill()
+	_back_btn.pivot_offset = _back_btn.size * 0.5
+	_chip_tw = _back_btn.create_tween()
+	if up:
+		_chip_tw.tween_property(_back_btn, "scale", Vector2(1.06, 1.06), 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		_chip_tw.tween_property(_back_btn, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+## WK-225: the hold completed: the chip pops to 1.12 (0.06 s) as the shell's back transition takes the screen.
+func _pop_chip() -> void:
+	if _chip_tw != null and _chip_tw.is_valid():
+		_chip_tw.kill()
+	_chip_up = true
+	_back_btn.pivot_offset = _back_btn.size * 0.5
+	_chip_tw = _back_btn.create_tween()
+	_chip_tw.tween_property(_back_btn, "scale", Vector2(1.12, 1.12), 0.06).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 ## WK-46: `rep` = an auto-repeat of a held direction (from _process). A repeat never wraps a list (the RULES rows, the
 ## goat carousel, the flair row) and stays quiet where a fresh press would ping / deny-shake.
@@ -1725,7 +1837,7 @@ func _refresh_glyphs() -> void:
 	(_rb_glyph as Object).call("setup", "key:E" if kb else "RB")
 	(_view_glyph as Object).call("setup", "key:TAB" if kb else "VIEW")
 	# WK-166 (G1, CC-1.6): the four chrome chips get the same "/" twin as the footer on a mixed couch:
-	# [B] / [ESC] NOT JOINED? HOLD TO EXIT · [LB] / [Q] ... [RB] / [E] · [VIEW] / [TAB] RULES.
+	# [B] / [ESC] HOLD TO CHANGE GAME (WK-225) · [LB] / [Q] ... [RB] / [E] · [VIEW] / [TAB] RULES.
 	var sports_tray: bool = _mode == "sports"   # SPORTS has no LB / RB (seat count comes from FORMAT)
 	for pair in [["Header/BackBtn/Row/BackSlash", "Header/BackBtn/Row/BackGlyph2", true],
 			["CpuRow/CpuTray/Row/LBSlash", "CpuRow/CpuTray/Row/LBGlyph2", not sports_tray],
@@ -1767,15 +1879,16 @@ func _refresh_glyphs() -> void:
 	(_hint_glyph as Object).call("setup", "key:E" if hint_kb else "RB")
 
 ## WK-138 (UX4-05 / UX4-03, CC-1.7): the top-left chip is the lobby's ONE exit prompt and must be true for whoever
-## reads it. Nobody joined: a tap backs out ("BACK"). Anyone joined: only a device that is NOT seated arms the
-## hold-to-exit (WK-82 — a seated B un-readies / backs out instead), so the chip says exactly that.
+## reads it. Nobody joined: a tap backs out ("BACK"). Anyone joined: WK-225 — a hold from any PICKING seat or any
+## unseated device goes back to mode select with the seats kept (a READY seat presses B first), so the chip names the
+## destination: "HOLD TO CHANGE GAME" (CC-6.2; mode select's header is "CHOOSE YOUR GAME").
 func _refresh_back_chip() -> void:
 	var anyone: bool = _joined_count() > 0   # DISCONNECTED seats count as joined (their grace window holds the lobby)
-	_back_label.text = "NOT JOINED? HOLD TO EXIT" if anyone else "BACK"
-	# WK-166: the mixed-couch "B / ESC" twin widens the chip toward the title; 28 px (CC-8.1 floor) + tighter gaps keep
-	# a clear margin before "CHOOSE YOUR GOAT"
+	_back_label.text = "HOLD TO CHANGE GAME" if anyone else "BACK"
+	# WK-166: the mixed-couch "B / ESC" twin widens the chip toward the title. WK-225: the new copy is 5 characters
+	# shorter than WK-138's, so it gets 32 px with the twin / 34 px without (>= 48 px clear of "CHOOSE YOUR GOAT")
 	var twin: bool = (get_node("Header/BackBtn/Row/BackGlyph2") as Control).visible
-	_back_label.add_theme_font_size_override("font_size", (28 if twin else 30) if anyone else 36)
+	_back_label.add_theme_font_size_override("font_size", (32 if twin else 34) if anyone else 36)
 	_back_row.add_theme_constant_override("separation", 8 if twin else 12)
 	_fit_back_chip()
 	call_deferred("_fit_back_chip")   # WK-166: re-fit after the row's min size settles (twin glyph shown / hidden)

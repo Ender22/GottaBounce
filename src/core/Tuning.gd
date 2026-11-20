@@ -312,6 +312,9 @@ var lobby_empty_well_alpha: float = 0.94   # EMPTY panel dark-well opacity (revi
 # READY panel, Enter) only from this long after entry; 0.30-0.80 s a GO is answered with a tick + band pop, never eaten.  # WK-203
 var lobby_restore_go_guard: float = 0.8    # s from lobby entry before a GO proceeds when the band was up from the first frame  # WK-203
 
+# --- WK-225 a seated couch backs out of the lobby (docs/specs/wk225_lobby_backout_2026-11-21.md §2, CC-4.3) — menu feel ---  # WK-225
+var lobby_seat_tap_max: float = 0.30   # s: a PICKING seat's B released before this = leave the seat; still down at this = the back-out ring  # WK-225
+
 # --- Hold-to-confirm + end-screen input gate (WK-09 / WK-11 · CC-6.1 / CC-10.2 · audit C-14/C-18) — menu feel ---
 var hold_confirm_time: float = 0.9         # s of held A/Enter on a HoldButton (pause RESTART / CHANGE SETUP / QUIT)
 var hold_confirm_drain: float = 0.15       # s for a released (unfinished) ring to drain back to empty
