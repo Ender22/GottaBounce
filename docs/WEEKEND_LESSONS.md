@@ -375,3 +375,14 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   hold / dwell / cooldown timer built on rdelta lapses in one frame at every hit: cap the per-frame step (PlayerPips uses 0.05 s).
 - 2026-11-21 (WK-223): same-seed WK-93 recordings are NOT identical across arms after ~5-10 s (wall-clock-dependent sim), and a single
   run's tag-over-goat count swings 2x on identical code. Judge presentation A/Bs on >= 3 seeds per fixture, pooled.
+- 2026-11-21 (WK-164 r3): Rocketball CPUs spend 32-46 % of frames in InputBot's brawl danger-recovery reflex (SportsMode.wk108_enclosed is
+  OFF, so the 0.6 s out-of-arena look-ahead fires near every court wall). It looks like a bug, but removing it (arm C) DOUBLED underside
+  contacts on every court and did not cut own goals: the reflex is a de facto ceiling brake. Don't "fix" it without a replacement brake.
+- WK-164 r3: CPU own goals are 670-1880 px/s contacts that the K3 guard is ALREADY steering on (14/17), with a median 0.27 s of warning.
+  More horizon (0.45) only added guard frames. The lever is speed into the ball, not detection.
+- WK-164 r3: a non-inferiority bar anchored on ONE control arm with a near-zero rate (A0 `hum` CPU own goals 0/138) is a coin flip: the
+  A0r noise arm failed it too. Anchor rare-event bars on the pooled OFF data with a CI (Wilson upper bound), never on a single arm's point.
+- WK-164 r3: Dropshot goal_zone nodes are style "hidden". A harness that filters zones by style (the 201 recorder's _zones()) finds none
+  in Dropshot. Read the group directly when you need the net line.
+- WK-164 r3: MatchRecorder now logs sports rows (frames[].sb ball, p[].ro role / p[].pa brain path, events touch / goal / under / stuck).
+  rec_an.py in tools/out/wk/wk164/harness lists them per frame: the fastest way to find which bot routine scored an own goal.

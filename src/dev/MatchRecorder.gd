@@ -8,6 +8,9 @@ extends Node
 ##    events:[{f,t,type,...}], hazards:[{name,kind,contact_mode,contacts,fast_contacts,smashes,shoves,immune,log}]}
 ## f = Engine.get_frames_drawn() at sample time == the Movie Maker frame index (frame%08d.png) — the
 ## stamp label prints the same number into the image so alignment can be checked by eye.
+## WK-164 (sports): frames[].sb = ball {x,y,sx,sy}; p[].ro / p[].pa = the bot's last objective role (SportsMode.wk108b_role) and
+## brain path (InputBot._wk161_path: plan / recover / refuel / aim / hunt); events touch / goal / under (CPU underside contact) /
+## stuck (rising edge of the bot's motion-health stuck flag).
 ## sx/sy are WINDOW pixel coordinates (what the PNG shows), a = aim angle in degrees (super-aim arrow while
 ## aiming, else the last stick aim), sa = super-aiming.
 
@@ -36,6 +39,8 @@ var _shot_t := 0.0             # WK-159
 var _ball_track: Array = []    # WK-159: [{f, t, st, x, y, in, scored}] while the fixture is on
 var _scrum_stage := -1         # WK-204 QA fixture: stage index the `aim_scrum` last ran in
 var _scrum_t := 0.0            # WK-204
+var _sp_ball: Node2D = null    # WK-164: the sports ball whose `touched` we listen to
+var _sp_stuck := {}            # WK-164: player idx -> last seen InputBot._mh_in_stuck
 
 @onready var _stamp: Label = $Stamp/Label
 
@@ -81,6 +86,10 @@ func _hook(cs: Node) -> void:
 		EventBus.wall_refund_cue.connect(_on_wall_refund_cue)   # WK-175c: ding / tok cue rate per recording
 	if not EventBus.jet_sputtered.is_connected(_on_jet_sputtered):   # WK-48
 		EventBus.jet_sputtered.connect(_on_jet_sputtered)   # WK-48: every cough + whether AudioManager played it
+	if not EventBus.goal_scored.is_connected(_on_goal_scored):   # WK-164
+		EventBus.goal_scored.connect(_on_goal_scored)   # WK-164: own goals + who touched last (role / path)
+	if not EventBus.surface_bounced.is_connected(_on_surface_bounced):   # WK-164
+		EventBus.surface_bounced.connect(_on_surface_bounced)   # WK-164: CPU underside contacts
 	_collect_hazards(cs)
 
 func _collect_hazards(n: Node) -> void:
@@ -260,8 +269,76 @@ func _sample(players: Array, st: String) -> void:
 		for t in pp.tag_qa():
 			tg.append({"i": t["i"], "s": 1 if bool(t["s"]) else 0, "c": t["c"], "px": t["px"], "mv": 1 if bool(t["mv"]) else 0,
 				"a": t["a"]})
-	_frames.append({"f": Engine.get_frames_drawn(), "t": snappedf(_game_t, 0.001), "st": st, "p": rows, "hz": hz,
-		"gh": gh, "cl": cl, "tb": tb, "tg": tg})
+	var fr := {"f": Engine.get_frames_drawn(), "t": snappedf(_game_t, 0.001), "st": st, "p": rows, "hz": hz,
+		"gh": gh, "cl": cl, "tb": tb, "tg": tg}
+	_sample_sports(players, rows, fr, fin)   # WK-164
+	_frames.append(fr)
+
+## WK-164: sports rows (no-op outside SportsMode): ball per frame, each bot's role + brain path, stuck rising edges, and
+## the ball's `touched` hook (re-bound when a new ball spawns each stage).
+func _sample_sports(players: Array, rows: Array, fr: Dictionary, fin: Transform2D) -> void:
+	var md = _scene.get("_mode") if _scene != null and is_instance_valid(_scene) else null
+	if md == null or not ("_ball" in md) or not ("wk108b_role" in md):
+		return
+	var b = md.get("_ball")
+	if b != null and is_instance_valid(b):
+		var bs: Vector2 = fin * (b as Node2D).get_global_transform_with_canvas().origin
+		fr["sb"] = {"x": snappedf((b as Node2D).global_position.x, 0.1), "y": snappedf((b as Node2D).global_position.y, 0.1),
+			"sx": snappedf(bs.x, 0.1), "sy": snappedf(bs.y, 0.1)}
+		if b != _sp_ball and b.has_signal("touched"):
+			_sp_ball = b
+			b.touched.connect(_on_ball_touched)
+	for r in rows:
+		var i: int = int(r["i"])
+		var prov = players[i].provider if i < players.size() and is_instance_valid(players[i]) else null
+		if prov == null or not ("_wk161_path" in prov):
+			continue
+		r["ro"] = str(md.wk108b_role.get(i, ""))
+		r["pa"] = str(prov.get("_wk161_path"))
+		var stk: bool = bool(prov.get("_mh_in_stuck"))
+		if stk and not bool(_sp_stuck.get(i, false)):
+			_ev("stuck", {"who": i, "ro": r["ro"], "pa": r["pa"], "x": r["x"], "y": r["y"]})
+		_sp_stuck[i] = stk
+
+func _sp_role(i: int) -> Array:
+	var md = _scene.get("_mode") if _scene != null and is_instance_valid(_scene) else null
+	var players: Array = _scene.get("players") if _scene != null and is_instance_valid(_scene) else []
+	var prov = players[i].provider if i >= 0 and i < players.size() and is_instance_valid(players[i]) else null
+	var ro: String = str(md.wk108b_role.get(i, "")) if md != null and "wk108b_role" in md else ""
+	var pa: String = str(prov.get("_wk161_path")) if prov != null and "_wk161_path" in prov else ""
+	return [ro, pa]
+
+func _on_ball_touched(player, is_power) -> void:   # WK-164
+	var i: int = _idx(player)
+	if i < 0 or _sp_ball == null or not is_instance_valid(_sp_ball):
+		return
+	var tl: Array = _sp_ball.touch_log()
+	var e: Dictionary = tl[tl.size() - 1] if tl.size() > 0 else {}
+	var vin: Vector2 = e.get("vin", Vector2.ZERO)
+	var vout: Vector2 = e.get("vout", Vector2.ZERO)
+	var rp := _sp_role(i)
+	_ev("touch", {"who": i, "ro": rp[0], "pa": rp[1], "power": bool(is_power), "spd": snappedf((player.velocity as Vector2).length(), 1.0),
+		"boost": player.is_boosting(), "bx": snappedf(_sp_ball.global_position.x, 0.1), "by": snappedf(_sp_ball.global_position.y, 0.1),
+		"vin": [snappedf(vin.x, 0.1), snappedf(vin.y, 0.1)], "vout": [snappedf(vout.x, 0.1), snappedf(vout.y, 0.1)],
+		"bt": snappedf(float(_sp_ball.ball_clock()), 0.001)})
+
+func _on_goal_scored(team, scorer, own_goal) -> void:   # WK-164
+	var md = _scene.get("_mode") if _scene != null and is_instance_valid(_scene) else null
+	var lg: Dictionary = md.last_goal() if md != null and md.has_method("last_goal") else {}
+	var si: int = int(lg.get("scorer_idx", -1))
+	var rp := _sp_role(si)
+	_ev("goal", {"team": int(team), "scorer": si, "own_goal": bool(own_goal), "ball_t": snappedf(float(lg.get("ball_t", -1.0)), 0.001),
+		"ro": rp[0], "pa": rp[1]})
+
+func _on_surface_bounced(_surface, player, normal, contact) -> void:   # WK-164: CPU contacts from below (underside)
+	var i: int = _idx(player)
+	if i < 0 or player.provider == null or not ("_wk161_path" in player.provider) or not (normal is Vector2) or (normal as Vector2).y <= 0.5:
+		return
+	if _sp_ball == null:   # sports only (the ball hook binds on the first sports frame)
+		return
+	var rp := _sp_role(i)
+	_ev("under", {"who": i, "ro": rp[0], "pa": rp[1], "x": snappedf((contact as Vector2).x, 0.1), "y": snappedf((contact as Vector2).y, 0.1),
+		"boost": player.is_boosting()})
 
 ## QA fixture (WK-96): when a pendulum is ~0.12 s from passing the low part of its arc at speed, drop a
 ## living, un-stunned player exactly where the ball will be, velocity zeroed. The ball should SMASH them.

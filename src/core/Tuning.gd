@@ -1086,6 +1086,13 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w164: String = OS.get_environment("GB_WK164")  # WK-164: QA arm override for wk164_guard_hold_s
 	if w164 != "":  # WK-164
 		wk164_guard_hold_s = wk164_guard_hold_on if w164 == "1" else 0.0  # WK-164
+	var w164r3: String = OS.get_environment("GB_WK164R3").strip_edges().to_lower()  # WK-164 r3: QA arms (see the WK-164 round 3 block)
+	if w164r3 != "":  # WK-164
+		wk164_court_no_lookahead = w164r3 == "c"  # WK-164
+		if w164r3 == "g":  # WK-164
+			wk108b_guard_turn_mult = wk164r3_turn_mult_on  # WK-164
+		if w164r3 == "h":  # WK-164
+			wk108b_guard_horizon_s = wk164r3_horizon_on  # WK-164
 	var w204: String = OS.get_environment("GB_WK204_SCALE").strip_edges()  # WK-204: QA A/B override of super_aim_bang_scale (art-grade size gate)
 	if w204 != "":  # WK-204
 		super_aim_bang_scale = clampf(float(w204), 0.3, 1.5)  # WK-204
@@ -1510,6 +1517,18 @@ var wk167_recover_boost_floor: float = 0.0    # fuel a recovering bot keeps boos
 # QA arm without a Tuning edit: env GB_WK164=1/0 (1 = wk164_guard_hold_on, 0 = 0.0).  # WK-164
 var wk164_guard_hold_s: float = 0.2           # s the K3 swerve SIDE is held once picked (ON 0.2: flips -13 %). 0.0 = OFF  # WK-164
 var wk164_guard_hold_on: float = 0.2          # s the GB_WK164=1 arm sets (brief: 0.15-0.25; L3 turns ~0.2 s / 90 deg)  # WK-164
+# --- WK-164 round 3 (docs/specs/wk164_sports_bots_r3_2026-11-21.md): own-goal / court-motion A/B arms. ARM C is the only new  # WK-164
+# behaviour: in a ROCKETBALL court InputBot skips the brawl out-of-arena look-ahead (0.6 s future point outside bounds - 80), which put  # WK-164
+# CPUs in the danger-recovery reflex 35-46 % of the time and dove track-backs through the ball at their own goal. Read ONLY by  # WK-164
+# src/core/InputBot.gd (_wk164_court). Dropshot never reads it. Arms G / H are the WK-108b K3 knobs above set to these values.  # WK-164
+# QA arm without a Tuning edit: env GB_WK164R3 = "c" (court look-ahead off) | "g" (guard turn mult) | "h" (guard horizon) | "0".  # WK-164
+# (GB_WK164 stays the round-2 swerve-hold arm.)  # WK-164
+# A/B 2026-11-21 (spec section 6): NOTHING SHIPS. C: own goals +2.7 pts, underside 6.0 -> 12.7/min (the reflex was a ceiling brake).  # WK-164
+# H: own goals flat, guard frames +46 %. G: sharp turns -84 %, bot own goals flat, failed the couch CPU own-goal bar (7/143 vs 0/138;  # WK-164
+# A0r 4/163) -> re-rule in WK-164b. wk108b_guard_turn_mult stays 3.0 (the settled value for WK-205b).  # WK-164
+var wk164_court_no_lookahead: bool = false    # arm C. false = today (the look-ahead also runs in Rocketball courts)  # WK-164
+var wk164r3_turn_mult_on: float = 2.0         # arm G: wk108b_guard_turn_mult (3.0 today; one probe: sharp turns -18 %)  # WK-164
+var wk164r3_horizon_on: float = 0.45          # arm H: wk108b_guard_horizon_s (0.30 today; own-goal approaches tripped a median 0.27 s out)  # WK-164
 # --- WK-161b bot chase routing round obstacles inside a radial gravity well (docs/audit/2026-11-16_wk161_ab.md spec: 84 % of  # WK-161b
 # Singularity pins = a bot thrusting at a target THROUGH a pylon / the core / a corner block). Read ONLY by src/core/InputBot.gd.  # WK-161b
 # ON: when the bot is inside a GravitySource radius and the ray to its chase target (hunt / finisher / plan land point) hits a  # WK-161b

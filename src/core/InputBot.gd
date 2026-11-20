@@ -210,6 +210,7 @@ var _obj_replan_t := 0.0         # WK-108b K2: s until the next fast objective r
 var wk108b_replans := 0          # WK-108b: telemetry - fast re-plans run
 var wk108b_guards := 0           # WK-108b: telemetry - frames the strike guard / net brake replaced the aim
 var _wk108b_has_guard := -1      # WK-108b: -1 unknown, 1 the mode has bot_strike_guard (sports), 0 not
+var wk164_lookahead_skips := 0   # WK-164 r3 QA: frames the Rocketball court skipped the out-of-arena look-ahead (never reset)
 # --- WK-94 (owner 2026-11-14: bot super-aim "spins like nuts"). A bot's aim is a HUMAN STICK: the emitted
 # super-aim direction sweeps toward the solution at <= Tuning.bot_aim_turn_rate[level] rad/s (never a
 # per-frame snap), and every error term is a SLOW DRIFT toward a target re-rolled on a timer — never
@@ -494,6 +495,16 @@ func _enclosed() -> bool:
 	if not wk95_brain_enabled or arena == null or not ("_mode" in arena) or arena._mode == null:
 		return false
 	return arena._mode.has_method("bot_enclosed_court") and bool(arena._mode.bot_enclosed_court())
+
+## WK-164 r3 (arm C, Tuning.wk164_court_no_lookahead): true in a ROCKETBALL court, where the brawl out-of-arena look-ahead
+## (0.6 s future point outside bounds - 80) has nothing to save the goat from: walls / ceiling / goal backs stop it first. It used
+## to put CPUs in the danger-recovery reflex 35-46 % of the time (THE BOWL / THE BOX), diving at a floor landing point through the
+## ball (a track-back flying at its own goal trips it 0.6 s before the end wall). Dropshot keeps it (its floor holes are real void;
+## the void checks in _in_danger are untouched either way).
+func _wk164_court() -> bool:
+	if not Tuning.wk164_court_no_lookahead or arena == null or not ("_mode" in arena) or arena._mode == null:
+		return false
+	return arena._mode.has_method("bot_strike_guard") and arena._mode.has_method("id") and arena._mode.id() == &"rocketball"
 
 ## WK-108: in an enclosed court, never keep thrusting UP into a ceiling that is about to arrive (the out-of-arena
 ## look-ahead used to turn bots away from it; without it they would ram it): within the stopping look-ahead,
@@ -824,6 +835,9 @@ func _in_danger() -> bool:
 	# WK-108: in an ENCLOSED court (sports) walls and ceiling stop you before the bounds do, so flying fast at a
 	# wall is not "about to leave the arena" (that U-turned sports bots at every wall). Void (Dropshot holes) stays.
 	var outside_soon := not _enclosed() and not _bounds().grow(-80.0).has_point(future)
+	if outside_soon and _wk164_court():   # WK-164 r3 (arm C): a Rocketball court has no blast line to look ahead for
+		wk164_lookahead_skips += 1   # WK-164
+		outside_soon = false   # WK-164
 	if outside_soon:
 		return true
 	# Radial frame: the well's round body IS the stage — a bot on ANY face of it is on safe ground.
@@ -1775,7 +1789,7 @@ func _flight_recovers(pos: Vector2, land: Vector2) -> int:
 ## Otherwise -> `to_land`.
 func _recover_heading(p: Vector2, v: Vector2, to_land: Vector2) -> Vector2:
 	var sp: float = v.length()
-	if sp > 1.0 and not _enclosed() and not _bounds().grow(-80.0).has_point(p + v * 0.6):
+	if sp > 1.0 and not _enclosed() and not _wk164_court() and not _bounds().grow(-80.0).has_point(p + v * 0.6):   # WK-164 r3
 		if _surface_along(p, v / sp, sp * 0.6 + 120.0).is_empty():
 			return -v / sp
 	return to_land
