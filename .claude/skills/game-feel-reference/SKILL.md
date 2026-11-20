@@ -276,9 +276,9 @@ launch speed.
 lerped freeze (0.12 → 0.04 for strength 0→1) for a strength-lerped duration (0.03 → 0.10 s),
 then eases back to 1.0 over `Tuning.hitstop_recover = 0.12` s in 3 real-time steps. Smash
 strength scales with impulse/2800; kills get full strength. Two facts worth knowing:
-1. `Tuning.hitstop_timescale` (0.05) and `Tuning.hitstop_duration` (0.07) are **declared but
-   unwired** as of 2026-07-03 — `Juice.gd` uses its own lerp constants and only reads
-   `hitstop_recover`. Don't expect editing those two to change anything.
+1. Since WK-90 (2026-11-20, fc42639) the depth/length are `Tuning.hitstop_timescale_light/_heavy` (0.12/0.04) and
+   `hitstop_duration_light/_heavy` (0.03/0.10 s), lerped by strength, run from `Juice._process` on the unscaled clock with
+   sub-frame averaging, so the freeze is identical at 30/60/120 fps (was frame-quantised before; the '4.7 timer quirk' was not real).
 2. Because hitstop is GLOBAL `Engine.time_scale`, an interrupted recover leaves the whole game
    in slow-mo (a known trap — see skill `gottabounce-debugging-playbook`); `PartyMatch.gd:159`
    deliberately divides real-time UI beats by `Engine.time_scale` to stay honest during freezes.
@@ -392,7 +392,7 @@ game — see skill `gottabounce-run-and-playtest`):
 | Contact/hitstun block | `grep -n "smash_\|hitstun_\|soft_bump" "src/core/Tuning.gd"` |
 | Live value at runtime | `python tools/gbplay.py eval "return Tuning.gravity"` |
 | Dry-reflect fix committed yet? | `git log --oneline -2 -- src/entities/Player.gd` and read `_on_bounced` for the `_stun_timer <= 0.0` branch |
-| Hitstop constants still unwired? | `grep -rn "hitstop_timescale\|hitstop_duration" src/` (only Tuning.gd hits = still unwired) |
+| Hitstop constants wired? | yes since WK-90: `grep -n "hitstop_" src/systems/Juice.gd` |
 | Camera zoom range | `grep -n "CAM_MIN_ZOOM\|CAM_MAX_ZOOM" src/modes/PartyMatch.gd` |
 | Bot dials | read `src/core/BotProfile.gd` `for_level()` |
 | Super still un-charged (closed decision) | `grep -n "2026-07-02.*SUPER BOOST" docs/DECISIONS.md` |

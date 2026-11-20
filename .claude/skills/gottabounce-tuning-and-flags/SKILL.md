@@ -183,14 +183,14 @@ emits the signal or reads these three constants as of 2026-07-03 (bombs not yet 
 
 | Constant | Value | Unit | Meaning | Status |
 |---|---|---|---|---|
-| `hitstop_timescale` | 0.05 | multiplier | Intended freeze depth — **bypassed**: `Juice.gd:234` hardcodes `lerpf(0.12, 0.04, strength)` instead | UNWIRED |
-| `hitstop_duration` | 0.07 | s | Intended freeze length — **bypassed**: `Juice.gd:235` hardcodes `lerpf(0.03, 0.10, strength)` | UNWIRED |
+| `hitstop_timescale_light` / `_heavy` | 0.12 / 0.04 | multiplier | Freeze depth lerped by hit strength (WK-90, fc42639; replaced unwired `hitstop_timescale`) | PROD |
+| `hitstop_duration_light` / `_heavy` | 0.03 / 0.10 | s real-time | Freeze length lerped by strength; FPS-independent since WK-90 (unscaled-clock `_process`, sub-frame averaged) | PROD |
 | `hitstop_recover` | 0.12 | s | Ease-back-to-full-speed time (`Juice.gd:243`) | PROD |
 | `shake_max_offset` | 22.0 | px | Camera shake cap (trauma model) | PROD |
 | `trauma_decay` | 1.4 | 1/s | Shake trauma decay | PROD |
 
-The two bypassed hitstop constants are an INV-6 (all-feel-constants-in-Tuning) violation inside
-`src/systems/Juice.gd:229-245`. Flag it, don't silently fix — wiring them changes felt hitstop
+RESOLVED 2026-11-20 (WK-90, fc42639): the hitstop numbers now live in Tuning (`hitstop_*_light/_heavy`) and are wired; values unchanged.
+(Historical: the two old constants were an INV-6 violation inside `src/systems/Juice.gd`. Wiring them would have changed felt hitstop
 strength and needs a rendered playtest (routing → skill `gottabounce-change-control`).
 
 ### Input (FEEL §6)
@@ -341,7 +341,7 @@ Use these IN ORDER; do not invent alternative knobs for these symptoms:
 ## Known wiring gaps and comment drift (as of 2026-07-03)
 
 - `boost_rampup`, `stick_deadzone`, `explosion_radius`, `explosion_impulse_center`,
-  `chain_detonate_delay`, `hitstop_timescale`, `hitstop_duration`: declared, zero effect
+  `chain_detonate_delay`: declared, zero effect (hitstop_* wired by WK-90)
   (see per-group notes). Editing them and expecting a change is a known time sink.
 - Real input deadzone = 0.2 per action in `project.godot`, not `stick_deadzone` 0.22.
 - `Tuning.gd:38` fuel_per_bumper "FLAGGED FOR DESIGNER REVIEW" comment is stale — ruled
