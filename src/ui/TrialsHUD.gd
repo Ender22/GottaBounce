@@ -98,6 +98,16 @@ var _match_pulse: Tween
 var _match_row: HBoxContainer = null
 var _end_hidden := false          # WK-139: the combat HUD is hidden behind the match-end panel
 var _victory = null              # WK-142 (untyped: TrialsVictory members are dynamic): the TrialsVictory celebration (lazy)
+# WK-229: the celebration used to cold-load on the SOLVED -> CIRCUIT CLEAR frame (scene ~100 ms, crest ~45 ms, rays ~23 ms,
+# +7.4 MB; a 115-363 ms frame). It is now warmed DURING the circuit: background-thread loads a moment after the HUD comes
+# up, then one hidden instance. present() then only fills it.
+const VICTORY_SCENE := "res://scenes/ui/TrialsVictory.tscn"
+const VICTORY_RAYS := "res://assets/ui/victory_rays.png"   # = TrialsVictory.RAYS_PATH
+const VICTORY_WARM_DELAY := 1.0   # s after the HUD is up (clear of the scene-load frames) before the background loads start
+var _warm_t := 0.0
+var _warm_state := 0              # 0 waiting · 1 threaded loads in flight · 2 instance built (done)
+var _warm_paths: Array[String] = []
+var _warm_keep: Array = []        # the warmed scene / crest / rays / match-end audio, held for the scene's life
 
 var _pips: Array = []   # [{root: Panel, fill: Panel}]
 var _cards: Array = []  # per-player PlayerCard corner cards (fuel gauges)
@@ -176,6 +186,8 @@ func animate_scores(_new_scores: Array) -> void:
 
 # ------------------------------------------------------------------ live readouts
 func _process(delta: float) -> void:
+	if _warm_state < 2:
+		_warm_victory(delta)   # WK-229
 	if _runner == null:
 		return
 	var mode = _runner._mode
@@ -952,13 +964,10 @@ func _activate_match(i: int) -> void:
 
 ## Build the celebration's data from the runner + TrialsMode and present it. False if it could not load.
 func _present_victory() -> bool:
-	if _victory == null:
-		var ps: PackedScene = load("res://scenes/ui/TrialsVictory.tscn") as PackedScene
-		if ps == null:
-			return false
-		_victory = ps.instantiate()
-		add_child(_victory)
-		_victory.choice.connect(_on_victory_choice)
+	_finish_warm()   # WK-229: normally a no-op (warmed long ago); a very short circuit finishes the loads here
+	_warm_state = 2
+	if not _ensure_victory():
+		return false
 	var mode = _runner._mode if _runner != null else null
 	var sid: String = str(mode.set_id) if mode != null and "set_id" in mode else "campaign"
 	var circ: Dictionary = TrialsMode.circuit_info(sid)
@@ -983,6 +992,55 @@ func _present_victory() -> bool:
 	_victory.present({"circuit": circ, "next": TrialsMode.circuit_info(nid) if nid != "" else {}, "goats": goats})
 	_hide_world_goats(true)   # WK-158
 	return true
+
+## The (hidden) celebration instance, built once per scene. False if the scene could not load.
+func _ensure_victory() -> bool:
+	if _victory != null:
+		return true
+	var ps: PackedScene = load(VICTORY_SCENE) as PackedScene
+	if ps == null:
+		return false
+	_victory = ps.instantiate()
+	add_child(_victory)
+	_victory.choice.connect(_on_victory_choice)
+	return true
+
+## WK-229: warm the celebration during the circuit (the WK-101 keepalive idea): the scene, this circuit's crest and the
+## rays load on a background thread, then the hidden instance is built on one quiet frame.
+func _warm_victory(delta: float) -> void:
+	if _warm_state == 0:
+		_warm_t += delta
+		if _warm_t < VICTORY_WARM_DELAY or _runner == null or _runner.get("_mode") == null:
+			return
+		var mode = _runner._mode
+		var sid: String = str(mode.set_id) if "set_id" in mode else "campaign"
+		var crest: String = str(TrialsMode.circuit_info(sid).get("crest", ""))
+		# + the match-end audio PartyMatch fires on the same frame (EventBus.match_won: the win sting + the scoreboard loop);
+		# AudioManager keeps them for the session once played, so this only matters for a session's first match end.
+		var warm: Array = [VICTORY_SCENE, crest, VICTORY_RAYS, AudioManager.MUSIC_SCOREBOARD]
+		warm.append_array(AudioManager.SFX.get("match_win", []))
+		for path: String in warm:
+			if path == "" or not ResourceLoader.exists(path):
+				continue
+			if ResourceLoader.load_threaded_request(path) == OK:
+				_warm_paths.append(path)
+		_warm_state = 1
+		return
+	if _warm_state == 1:
+		for path in _warm_paths:
+			if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				return
+		_finish_warm()
+		_ensure_victory()
+		_warm_state = 2
+
+## Collect every threaded load (blocks only if one is still in flight) and keep the results alive.
+func _finish_warm() -> void:
+	for path in _warm_paths:
+		var r: Resource = ResourceLoader.load_threaded_get(path)
+		if r != null:
+			_warm_keep.append(r)
+	_warm_paths.clear()
 
 ## WK-158 (CD4-07e): the frozen in-world goat sat right behind the celebration goat (the punch-zoom frames it at screen
 ## centre, where the Herd hops), reading as a double through the 0.8 scrim. The world goats hide while the celebration is
