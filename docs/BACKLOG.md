@@ -3553,6 +3553,7 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
   keyboard + 2 pads; ui-ux Ship.
 - Status: open. Next-10 #1.
 
+- Spec APPROVED by director 2026-11-21: docs/specs/wk225_lobby_backout_2026-11-21.md (78f53b7) — hold B on a PICKING seat (>= 0.30 s, ring to 1.0 s) = back to mode select keeping seats; READY B only un-readies (WK-82 guard kept); apply the spec's §7 CC-4.3/CC-6.2 + WK-82/WK-138 record edits with the build. Build next free Godot slot.
 ### [ ] WK-226 [P2][S] (CD8-07) The golden tank decides showdowns, and the authored spawner is usually much nearer one fighter
 - Area: brawl (showdown) · Owner: game-designer (bar) -> gameplay-programmer · Source: WK-CD8 CD8-07 + watch 2. Dedupe: follow-up of WK-189
   (done 49c427a), not a reopen: 189c only synthesises a fair point when no spawner is within 900 px, and in CD8 every drop was a spawner pick.
