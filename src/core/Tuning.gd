@@ -1907,7 +1907,7 @@ var wk183_ding_st_max: float = 5.0            # semitones the ding rises across 
 # the master is ON, so WR is live in brawl only. (The brawl flip was the one line refund_gates_on = true; the  # WK-175c
 # sports flip later is adding "sports" here.) QA arms: env GB_WK175=wr (or GB_WK135_GATES=1) widens the list to every mode unless  # WK-175c
 # env GB_WK175_MODES=brawl,sports,... names it.  # WK-175c
-var wk175_gate_modes: Array[String] = ["brawl"]   # mode families the WK-175 master applies in (brawl / trials / sports). 2026-11-16 WK-175e: master ON -> WR live in BRAWL only  # WK-175c
+var wk175_gate_modes: Array[String] = ["brawl", "sports"]   # mode families the WK-175 master applies in (brawl / trials / sports). 2026-11-16 WK-175d: BRAWL; 2026-11-21 WK-175e: + SPORTS (CD Q4 YES, docs/audit/2026-11-21_wk175e_q4.md)  # WK-175c
 const WK175C_ALL_MODES: Array[String] = ["brawl", "trials", "sports"]   # what an env-armed QA run covers  # WK-175c
 var wk175c_cues_on: bool = true               # false = no wall ding / tok / flare / puff (WR stays silent, as pre-WK-175c)  # WK-175c
 var wk175c_ding_db: float = -14.5             # volume_db of a HUMAN goat's paying-wall ding (2 dB over the sports arc tick: brawl's bounce bed is 4 dB louder)  # WK-175c
