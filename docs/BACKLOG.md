@@ -3422,3 +3422,9 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Source: docs/audit/2026-11-20_wk203_ux.md follow-ups. In A5 the remembered court is also the first card, so it reads as the cold default.
 - Do: the spec's optional LAST PLAYED chip; bundle WK-193b (who's still seated, on mode select); optional leading icons on the end row's secondary buttons.
 - Accept: ui-ux Ship on 1080p stills.
+
+### [ ] WK-218 [P2][S] THE BOX: CPU bots get stuck ~2x as often as on other Rocketball courts (stuck ~16/CPU-min, underside bounces 20-23 vs ~7-8 / 2-9)
+- Area: sports bots · Owner: gameplay-programmer (lane B, InputBot.gd) · Source: WK-201a fresh batch (docs/specs/wk201_kickoff_goals_2026-11-20.md §7, 74df735)
+- Evidence: tools/out/wk/wk201a/summary.json (motion-health per court). BOX couch rally median 6.2 s (below the 8-20 s band). Not a gate issue.
+- Do: WK-93 recording of a BOX bot match, find the stuck geometry (ceiling? goal mouth?), fix route/court data; fold into WK-164 if it is the same brain issue.
+- Accept: BOX stuck + underside-bounce rates within 1.5x of the other courts' median on the same rig; recording viewed.
