@@ -13,6 +13,9 @@ the T-191h recording (Tuning.gd is free again: WK-189 left nothing uncommitted).
 WK-189 [~] ATTEMPTED (2026-11-20): pre-registered bar missed (pooled median far 875 px vs <= 800/691; collected 44 % vs >= 70 %), but the
 bar was miscalibrated vs the spec (900 px trigger touches ~27 % of drops); on those drops far 1684 -> 765 px, collected 29 -> 46 %. Files restored;
 work in docs/wip/WK-189_wip_2026-11-20.patch (applies to HEAD) awaiting a re-ruled bar (producer/game-designer). See BACKLOG WK-189.
+WK-191 [~] T-191h FAILED, sd_showdown stays OFF (2026-11-20): SD entry/heal-bar handoff/no-parking all pass, but "both converge on the
+telegraph within 2.0 s" held in 1/3 SD showdowns (L3 pair 0/3, COMBAT control 0/2): the shipped bot gold seek, not the SD path. Director:
+re-rule T-191h (SD motion = COMBAT motion) or gate the flip on WK-189c. Evidence tools/out/rec/wk191h_*; forcesd rec rig tools/out/wk/wk191h/.
 Remote: origin = github.com/Ender22/GottaBounce; agents may push (owner removed the block 2026-11-16): `git push origin weekend/polish`.
 Owner checklist: docs/feedback/owner_questions_2026-11-16.md. Tree was CLEAN at d80fb10.
 Shipped since 03:40: WK-169 SHOWDOWN ON; WK-169c polish (83d92d9); WK-183 sports fuel arc + refuel ding (UX SHIP); WK-187 + WK-194

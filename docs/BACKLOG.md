@@ -3146,7 +3146,7 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
   share, self-KO and ghost-credited zeros inside their guardrails.
 - Status: open. Next-10 #8 (190a).
 
-### [ ] WK-191 [P3][S] (CD6-04) Sudden-death duels sit outside the SHOWDOWN — prep built f88027c (OFF); A/B 190b on RIG=all in flight
+### [~] WK-191 [P3][S] (CD6-04) Sudden-death duels sit outside the SHOWDOWN — prep built f88027c (OFF); A/B 190b on RIG=all in flight — attempted: T-191h FAILED on convergence (2026-11-20, switch left OFF): forced-SD recordings on MEADOW MILE, bots 2/2/3/3 (wk191h_sd) -> 3 SD showdowns, entry at unlock+7.0 s 3/3, heal bars empty at gold-live for every un-hit goat, no parking, but both fighters within reach of the telegraph by +2.0 s in only 1/3 (Long Meadow f1282); Hay Bales f699 and Stepping Bloom f2717 the pair brawled away / fuel-dry. L3 pair 0/3 by +2.0 s (2 late collects), COMBAT control 0/2: same shipped bot seek (1.25 ratio gate, p 0.5, reach/fuel guard), NOT an SD-path bug -> needs WK-189c or a re-ruled T-191h (SD motion = COMBAT motion). Evidence tools/out/rec/wk191h_*, rig patch tools/out/wk/wk191h/
 - Area: brawl · Owner: game-designer (ruled in WK-190a's pass) -> gameplay-programmer · Source: WK-CD6 CD6-04
 - Evidence: m2 Long Meadow: after a 4-way chain (WK-181, correct), the SD duel ran 12.6 s with two ghosts and no showdown pressure (spec §5.3
   clears the showdown on SD by design); Stepping Bloom SD 6.2 s (`CD6_data/m2.json`). 2 SD stages in 38.
