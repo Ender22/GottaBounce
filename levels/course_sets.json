@@ -68,6 +68,7 @@
       "display_name": "ORBIT",
       "tagline": "Gravity is a suggestion.",
       "color": "#7a9cff",
+      "card_focus_y": 0.6,
       "courses": [
         "res://levels/courses/g6_moonwalk.json",
         "res://levels/courses/g6_orbit_ring.json",
