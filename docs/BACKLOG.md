@@ -3260,10 +3260,15 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
 - Area: audio / lobby · Owner: sound-designer · Source: WK-45 report (71ad7fe)
 - Accept: the ping sets a distinct `last_sfx`; the pinged seat's pitch matches its join pitch.
 
-### [ ] WK-198b [P3][S] Dropshot net as a hanging CURTAIN, not a framed column (WK-198 follow-up)
+### [x] WK-198b [P3][S] Dropshot net as a hanging CURTAIN, not a framed column (WK-198 follow-up) — b5d7356
 - Area: art / sports · Owner: art pipeline + art-director · Source: WK-198 attempt (brief docs/briefs/WK-198_dropshot_net.md "as built"; stills
   tools/out/wk/WK-198_*.png; WIP docs/wip/WK-198_wip_2026-11-20.patch has the chunky rope mesh + v2 frame + SportsNetArt slicing)
 - Why: the 30x490 collider forces a tall column; two full-height posts + diagonal mesh read as a truss/lattice tower (blind read on old AND v2).
 - Do: drop the full-height posts; fat stitched top band + knobs, soft rope-mesh curtain hanging to a weighted bottom hem; pure-white cords on
   every court (brightness, not just outline); keep the collider; DOME gap glow kept. Reuse the WIP mesh tile if it helps.
 - Accept: fresh-agent blind read of 480 px thumbnails says "net" / "volleyball net" on all 3 courts; art-director Ship.
+
+### [ ] WK-198c [P3][S] Net polish from the WK-198b grade + move CURTAIN_* to Tuning
+- Source: docs/audit/2026-11-20_wk198b_art_grade.md (optional polish). Hem: light body ~14 wpx, round end weights ~1.5x hem height, overlap
+  hem 3-4 wpx over the curtain; Dropshot-only cord mid-tones toward L >= 230. Move `CURTAIN_*` display constants from SportsNetArt.gd into
+  Tuning.gd. Gameplay note: band draws 140 wpx vs 30 wpx collider (goats "on a knob end" slide off) -> game-designer call.
