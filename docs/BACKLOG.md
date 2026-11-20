@@ -112,7 +112,7 @@ court or circuit is in the 10.
 
 **On deck (11+, in order; lane in brackets):**
 1. WK-101 stage-load spike + CD7's 64 ms hitch (P3/M) [perf; the exclusive window right after WK-90]
-2. WK-212 `tools/out/.gdignore` + prune `.godot/imported` (P3/S) [tooling; any gap with no Godot running]
+2. ~~WK-212~~ done 6cb97c7 — `tools/out/.gdignore` + prune `.godot/imported` (P3/S) [tooling; any gap with no Godot running]
 3. WK-208 (CD7-08) per-track music share on gameplay_3 (P3/S) [A; analysis is offline]
 4. WK-186 sports tags avoid arcs and the ball (P3/S) [H]
 5. WK-211 (CD7-11) B on the title (P3/S) [A + ui-ux]
@@ -3352,7 +3352,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Accept: eval `last_sfx` after B on the title = the chosen id (or none); keyboard + 2 pads.
 - Status: open. On deck #5.
 
-### [ ] WK-212 [P3][S] Tooling: `tools/out/` has no `.gdignore`, so Godot imports every screenshot (16,104 files / 2.9 GB in `.godot/imported`)
+### [x] WK-212 [P3][S] Tooling: `tools/out/` has no `.gdignore`, so Godot imports every screenshot (16,104 files / 2.9 GB in `.godot/imported`) — 6cb97c7
 - Area: tooling · Owner: director / any agent between items · Source: producer, re-rank #12 (found while filing CD7 evidence)
 - Evidence: 3,247 `*.png.import` files under `tools/out/` (3,246 dated 2026-11-20, i.e. since the repo move); only `tools/out/rec/` has a
   `.gdignore`; `.godot/imported` = 16,104 entries, 2.9 GB. `tools/out/` is gitignored, so a local `.gdignore` was lost in the move.
