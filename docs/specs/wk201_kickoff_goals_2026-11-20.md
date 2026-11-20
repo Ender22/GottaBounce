@@ -340,3 +340,198 @@ The 1-s bins behind E (goals / rallies alive at the bin start):
 > - Outcome: [no rule change | B1 per-court offset on X | B2 whistle-then-first-touch].
 > - Own goals at the gate (22 % of gate goals, at or under the overall rate) → WK-164. THE BOX rally median (< 8 s) → its own pacing item if
 >   201a confirms. WK-175e must guard G1/E (the WR arm read 17.5 % vs OFF 9.2 %, p ≈ 0.035, one seed).
+
+
+---
+
+## §7 201a fresh results (qa-playtester, 2026-11-20)
+
+This section is the 201a batch that section 5 pre-registered (it is separate from section 7 "Success criteria" above).
+
+### 7.1 What ran
+- **Build measured:** HEAD `10767778224449940a23f09793107a8462c3697b` (1076777, `weekend/polish`).
+  - Scratch copy built from `git archive HEAD`, not from the working tree, so other lanes' uncommitted edits (SportsMode.gd,
+    SportsVictory.*, TrialsHUD.gd, Tuning.gd, course JSONs) did not leak in. All 467 tracked files under src/, scenes/, levels/
+    and project.godot hash-verified against HEAD (0 mismatches).
+  - MCP autoload stripped, custom user dir, `--gb-port=0`, `--fixed-fps 120`, every `GB_WK*` env arm unset.
+  - Effective settings logged per run: kickoff rule 1, T 3.5 s, pressure nets ON, WK-175 gate modes `["brawl"]` (so the WR wall
+    gate is OFF in sports), goal cap 999.
+- **Harness:** WK-175 `P3Boot` (as `WK201Boot`) plus a new recorder `WK201Rec`.
+  - It is P3Rec's seat swap, score-skip and dump, with WK-109's per-touch log (`[stage, bc, idx, |v_in|, |v_out|, team, power, ball pos]`)
+    and WK-131's `snaps.open` (ball pos/vel and each goat's pos, `d_ball`, `d_own_mouth` at the open).
+  - Each goal is captured at `EventBus.goal_scored`, after `last_goal` is set, together with that stage's touches and the open snap.
+  - Kept, not committed: `tools/out/wk/wk201a/` (`harness/`, `raw/` (59 runs), `summary.json`, `summary.txt`).
+- **Jobs:** 59 headless runs × 240 s of combat. Max 2 Godot processes, about 110 s wall per run. 0 SCRIPT ERRORs in 59 logs.
+  - `bot` (L3 × 4, 2v2): seeds 21-25 on all 8 soccer courts. LONG HAUL had 56 goals after 5 seeds, so it got seed 26 as 5.1 says.
+  - `hum` (3 HumanSim3 + CPU L2): seeds 21-24 on CENTER, BOWL and BOX.
+  - Repeat block `rep` (bot): seeds 31-33 on CENTER and BOX.
+- **Script:** `tools/out/wk/wk201a/harness/wk201_stats.py` (adapted from `wk131_stats.py`).
+  - Goals are deduped on `last_goal.count`.
+  - Bins and h_ref follow section 2, with goals-only "alive" denominators as in section 3.1.
+  - E's p is a one-sided Poisson test against h_ref × alive(open).
+  - F is a G1 goal with no accepted touch in [open − ½ tick, ball_t]. A touch logged in the same 120 Hz tick as the lift counts as
+    "at the open". This moved 1 goal (bot BOX) from F to C.
+
+### 7.2 The 201a table (5.3)
+
+| Court | Seats | Runs | Goals | G1 (95 % Wilson) | h_ref | **E** (p) | **F** (share of all goals) | C | OG share: gate window / all goals | Rally median | Goals/min | **5.5** |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| CENTER PITCH | bot | 5 | 77 | 3 = 3.9 % [1.3, 10.8] | 11.6 % | 0.34 (0.99) | 2 = **2.6 %** | 1 | 0/3 / 15.6 % | 10.3 s | 3.85 | pass |
+| CENTER PITCH | hum | 4 | 73 | 7 = 9.6 % [4.7, 18.5] | 9.8 % | 0.98 (0.57) | 7 = **9.6 %** | 0 | 1/7 / 27.4 % | 10.6 s | 4.56 | **FAIL F** |
+| THE BOWL | bot | 5 | 76 | 3 = 3.9 % [1.4, 11.0] | 7.4 % | 0.54 (0.92) | 1 = **1.3 %** | 2 | 1/3 / 17.1 % | 11.8 s | 3.80 | pass |
+| THE BOWL | hum | 4 | 91 | 13 = 14.3 % [8.5, 22.9] | 14.3 % | 1.00 (0.54) | 3 = **3.3 %** | 10 | 6/13 (46 %) / 24.2 % | 8.4 s | 5.69 | **FAIL F** |
+| THE BOX | bot | 5 | 110 | 17 = 15.5 % [9.9, 23.4] | 12.0 % | 1.28 (0.18) | 5 = **4.5 %** | 12 | 2/17 / 20.0 % | 8.5 s | 5.50 | **FAIL F** |
+| THE BOX | hum | 4 | 122 | 20 = 16.4 % [10.9, 24.0] | 26.2 % | 0.63 (0.99) | 5 = **4.1 %** | 15 | 6/20 / 24.6 % | **6.2 s** | 7.62 | **FAIL F** |
+| LONG HAUL | bot | 6 | 66 | 5 = 7.6 % [3.3, 16.5] | 4.5 % | **1.68 (0.18)** | 1 = **1.5 %** | 4 | 1/5 / 21.2 % | 14.6 s | 2.75 | pass (E > 1.5 but p ≥ 0.05) |
+| HAMMER YARD | bot | 5 | 67 | 3 = 4.5 % [1.5, 12.4] | 8.1 % | 0.55 (0.91) | 3 = **4.5 %** | 0 | 1/3 / 20.9 % | 12.5 s | 3.35 | **FAIL F** |
+| MINEFIELD | bot | 5 | 74 | 6 = 8.1 % [3.8, 16.6] | 7.4 % | 1.09 (0.47) | 3 = **4.1 %** | 3 | 3/6 / 18.9 % | 10.0 s | 3.70 | **FAIL F** |
+| THE CRUSHER | bot | 5 | 66 | 2 = 3.0 % [0.8, 10.4] | 9.1 % | 0.33 (0.98) | 1 = **1.5 %** | 1 | 0/2 / 12.1 % | 13.0 s | 3.30 | pass |
+| THE SCRAPHEAP | bot | 5 | 78 | 3 = 3.8 % [1.3, 10.7] | 7.1 % | 0.54 (0.91) | 3 = **3.8 %** | 0 | 0/3 / 16.7 % | 13.3 s | 3.90 | **FAIL F** |
+| *Repeat* CENTER | bot 31-33 | 3 | 44 | 2 = 4.5 % [1.3, 15.1] | 11.0 % | 0.41 (0.95) | 0 = 0.0 % | 2 | 1/2 / 22.7 % | 10.0 s | 3.67 | (noise floor) |
+| *Repeat* BOX | bot 31-33 | 3 | 65 | 12 = 18.5 % [10.9, 29.6] | 15.1 % | 1.12 (0.39) | 9 = **13.8 %** | 3 | 2/12 / 18.5 % | 7.5 s | 5.42 | (noise floor) |
+| **Pooled bot, 8 courts** | | 41 | 614 | 42 = 6.8 % | 8.6 % | 0.80 (0.94) | 19 = 3.1 % | 23 | 8/42 = 19 % / 17.9 % | | | |
+| **Pooled hum, 3 courts** | | 12 | 286 | 40 = 14.0 % | 17.5 % | 0.80 (0.94) | 15 = 5.2 % | 25 | 13/40 = 33 % / 25.2 % | | | |
+
+The 1-s bins behind E (goals / rallies alive at the bin start), `bot` unless marked:
+
+| Court | [open, +1) | [+1, +2) | [+2, +3) | [+3, +4) |
+|---|---|---|---|---|
+| CENTER | 3/77 | 7/74 | 9/67 | 7/58 |
+| BOWL | 3/76 | 6/73 | 3/67 | 6/64 |
+| BOX | 17/110 | 9/93 | 12/84 | 9/72 |
+| HAUL | 5/66 | 3/61 | 0/58 | 5/58 |
+| HAMMER | 3/67 | 2/64 | 3/62 | 10/59 |
+| MINEFIELD | 6/74 | 7/68 | 2/61 | 5/59 |
+| CRUSHER | 2/66 | 4/64 | 9/60 | 3/51 |
+| SCRAPHEAP | 3/78 | 4/75 | 6/71 | 5/65 |
+| CENTER hum | 7/73 | 10/66 | 4/56 | 3/52 |
+| BOWL hum | 13/91 | 15/78 | 8/63 | 5/55 |
+| BOX hum | 20/122 | 31/102 | 15/71 | 14/56 |
+
+### 7.3 Detail per block (F split, scorers, ball at the open)
+- **F split:**
+  - *Carried* means the last touch came ≤ 0.6 s before the open (the WK-131 §4.3 buzzer-beater class).
+  - *Loose* means the last touch came > 0.6 s before the open: the ball was rebounding untouched when the bars lifted.
+  - "Gate hit" means the kickoff had ≥ 1 closed-gate clonk.
+
+  | Block | F | Carried / loose | Gate hit | Lags (open − last touch, s) |
+  |---|---|---|---|---|
+  | bot CENTER | 2 | 1/1 | 0 | 0.56, 1.27 |
+  | bot BOWL | 1 | 0/1 | 1 | 0.60 |
+  | bot BOX | 5 | 4/1 | 3 | 0.03, 0.04, 0.09, 0.23, 0.71 |
+  | bot HAUL | 1 | 1/0 | 0 | 0.34 |
+  | bot HAMMER | 3 (1 own goal) | 2/1 | 1 | 0.01, 0.04, 0.78 |
+  | bot MINEFIELD | 3 (1 own goal) | 1/2 | 2 | 0.48, 1.13, 2.66 |
+  | bot CRUSHER | 1 | 1/0 | 1 | 0.39 |
+  | bot SCRAPHEAP | 3 | 2/1 | 1 | 0.07, 0.27, 2.02 |
+  | hum CENTER | 7 (1 own goal) | 5/2 | 6 | 0.14, 0.20, 0.32, 0.43, 0.43, 0.63, 1.58 |
+  | hum BOWL | 3 | 2/1 | 2 | 0.09, 0.18, 0.62 |
+  | hum BOX | 5 | 4/1 | 3 | 0.12, 0.19, 0.23, 0.29, 0.81 |
+  | rep BOX | 9 (1 own goal) | 7/2 | 5 | 0.08 to 1.37 |
+  | **All 1009 goals** | **43 = 4.3 %** | **30/13** | **25** | |
+
+- **Scorers of gate-window goals:**
+  - `hum`: CENTER 6 human / 1 CPU, BOWL 13 / 0, BOX 15 / 5.
+  - All goals on `hum`: CENTER 60 / 13, BOWL 72 / 19, BOX 98 / 24.
+  - `bot` is all-CPU, plus team goals (scorer −1): SCRAPHEAP 2 of its 3 G1, MINEFIELD 1 of its 6.
+- **Ball at the open** (median speed px/s; open snaps under 400 px/s; ball within 200 px of a mouth plane, and of those, within ±100 px of the
+  mouth span):
+
+  | Block | Median speed | Under 400 px/s | Within 200 px | Of those, in span |
+  |---|---|---|---|---|
+  | CENTER | 1096 | 12/80 | 14/80 | 3 |
+  | BOWL | 1066 | 13/79 | 9/79 | 7 |
+  | BOX | 1390 | 6/113 | 22/113 | 13 |
+  | HAUL | 949 | 8/72 | 9/72 | 5 |
+  | HAMMER | 1054 | 16/70 | 10/70 | 4 |
+  | MINEFIELD | 1334 | 2/77 | 9/77 | 6 |
+  | CRUSHER | 1258 | 7/70 | 14/70 | 6 |
+  | SCRAPHEAP | 1159 | 12/82 | 7/82 | 5 |
+  | hum CENTER | 1687 | 2/75 | 14/75 | 4 |
+  | hum BOWL | 1479 | 3/95 | 20/95 | 10 |
+  | hum BOX | 1562 | 2/124 | 36/124 | 21 |
+
+- **Health (5.2 / 7 item 4):**
+  - Goals before the open: **0** on every court.
+  - Ball inside a gated mouth (leak ticks): 0.
+  - Ball parked > 0.5 s in the gated window: 0.
+  - Goal → GO restart: **2.667 s** everywhere (max 2.671 MINEFIELD), ≤ 2.8 s.
+  - Gate hits per kickoff: CENTER 0.37, BOWL 0.43, BOX 1.23, HAUL 0.39, HAMMER 0.39, MINEFIELD 0.42, CRUSHER 0.46, SCRAPHEAP 0.53.
+    `hum` CENTER 0.61, BOWL 0.82, BOX 1.44.
+  - The spit fired on these G1 goals: `bot` BOX 4/17, MINEFIELD 2/6, HAUL 1/5; `hum` BOX 1/20; repeat CENTER 1/2. Every other block: 0.
+  - Touch-log completeness: 11 of about 1070 stages logged one touch fewer than `_stage_touches`. Each missing touch sat at ball clock
+    0.000, before the recorder hooked the new ball. They are all pre-open, so they can't affect F.
+- **CPU motion health** (per CPU-minute: stuck episodes / underside bounces):
+
+  | Court | `bot` stuck | `bot` underside |
+  |---|---|---|
+  | CENTER | 7.8 | 6.0 |
+  | BOWL | 8.5 | 8.3 |
+  | **BOX** | **16.1** | **19.9** |
+  | HAUL | 7.5 | 7.2 |
+  | HAMMER | 7.1 | 1.8 |
+  | MINEFIELD | 7.5 | 2.0 |
+  | CRUSHER | 7.2 | 1.9 |
+  | SCRAPHEAP | 7.7 | 1.8 |
+  | CENTER hum (CPU L2) | 8.6 | 9.3 |
+  | BOWL hum (CPU L2) | 10.0 | 9.6 |
+  | **BOX hum (CPU L2)** | **15.9** | **22.6** |
+  | rep CENTER | 8.0 | 6.7 |
+  | rep BOX | 15.2 | 21.4 |
+
+  Blocked-ascent time is at most 7.7 s per `bot` court block (about 80 CPU-minutes each).
+
+### 7.4 5.5 decision (applied verbatim)
+- **Rule 1 does not hold.** No court fails on E. Every block has E ≤ 1.5 or p ≥ 0.05; the only E above 1.5 is LONG HAUL `bot`, at 1.68 with
+  p 0.18.
+- **Six courts fail F ≤ 3 %:**
+  - THE BOX: bot 4.5 % and hum 4.1 %.
+  - HAMMER YARD: bot 4.5 %.
+  - MINEFIELD: bot 4.1 %.
+  - THE SCRAPHEAP: bot 3.8 %.
+  - CENTER PITCH: hum 9.6 %. Its bot block passes at 2.6 %, but under rule 3 it still counts.
+  - THE BOWL: hum 3.3 %. Its bot block passes at 1.3 %, but under rule 3 it still counts.
+- **Rule 3 split:** CENTER PITCH and THE BOWL fail **only on `hum` seats**. THE BOX fails on both seat types. HAMMER YARD, MINEFIELD and
+  THE SCRAPHEAP fail on `bot`; they have no `hum` block, per 5.1.
+- LONG HAUL (F 1.5 %) and THE CRUSHER (F 1.5 %) pass.
+
+> **RESULT: 201b runs on courts CENTER PITCH, THE BOWL, THE BOX, HAMMER YARD, MINEFIELD, THE SCRAPHEAP. Every failure is on F, so the
+> arm is B2 (whistle, then first touch). No court failed on E, so B1 does not run.**
+
+### 7.5 Readings for 201b (these do not change the verdict above)
+1. **Still no gate-drop spike.**
+   - Pooled E is 0.80 on `bot` (8 courts) and 0.80 on `hum`.
+   - 12 of 13 blocks have E ≤ 1.28 (the 13th is LONG HAUL `bot`, 1.68, p 0.18).
+   - Section 4.1 is confirmed on fresh data and on all 8 courts.
+2. **F is above the archival 2.3 %.** Pooled it is 3.1 % `bot`, 5.2 % `hum`, 8.3 % repeat, and 4.3 % over all 1009 goals.
+   - **30 of the 43 are carried shots.** Their last touch came ≤ 0.6 s before the lift, which is the WK-131 §4.3 buzzer-beater class.
+   - **13 of the 43 are loose balls.** Their last touch came 0.6-2.7 s before the lift: the ball was bouncing untouched when the bars
+     went up. **That is the CD7 "we didn't do anything" case.** Section 3.5 saw none of it (n = 19), so it is
+     new evidence.
+   - 25 of the 43 F kickoffs had ≥ 1 gate clonk.
+3. **Per court, F sits at the noise floor.** Read the per-court list above with that in mind.
+   - One goal is 1.3-1.5 points of F.
+   - BOX `bot` is 4.5 % on seeds 21-25 but **13.8 %** on seeds 31-33.
+   - CENTER is 2.6 % on seeds 21-25 vs 0.0 % on 31-33.
+   - BOWL `hum` fails by one goal (3/91).
+   - So 201b's B0 vs B0r pair, as pre-registered, is what makes any B2 delta readable.
+   - The pooled F (4.3 %) is the robust number. It is above 3 % no matter how the courts are cut.
+4. **The 4.5 prediction for the unmeasured courts is refuted on G1** (pre-registered: G1 9-15 %, E 0.8-1.4).
+   - G1 came in lower than predicted: HAMMER 4.5 %, MINEFIELD 8.1 %, CRUSHER 3.0 %, SCRAPHEAP 3.8 %.
+   - E: MINEFIELD 1.09 is in band. HAMMER 0.55, CRUSHER 0.33 and SCRAPHEAP 0.54 are below it.
+   - MINEFIELD's off-height spawn does not stand out on E. 2 of its 3 F goals are loose (lags 1.13 s and 2.66 s), which fits the
+     loose-ball mechanism in reading 2.
+5. **Pooled `bot` G1 is 6.8 %**, against 9.2 % for the WK-175 OFF arm.
+   - THE BOX is still the high-G1 court: bot 15.5 %, hum 16.4 %, rep 18.5 %.
+   - Its h_ref is high too (12-26 %), so E stays ≤ 1.28. Section 4.5 still holds.
+6. **Own goals at the gate:**
+   - `bot`: 19 % of gate goals vs 17.9 % overall.
+   - `hum`: 33 % vs 25.2 %.
+   - The one elevated cell is THE BOWL `hum`, 6/13 = 46 % vs 24 % overall (n 13). That cell goes to WK-164 with the CD7 match as context.
+7. **THE BOX rally median:** bot 8.5 s (inside the band), repeat 7.5 s, `hum` **6.2 s**. The court-pacing item from 5.5 rule 1 would be
+   filed on the `hum` number. Rule 1 didn't trigger, so it is reported here for the producer.
+8. **Motion-health flag (not a gate item):** THE BOX runs about 2× the stuck rate and 2-11× the underside-bounce rate of every other
+   court, on both L3 and L2 CPUs. That is a locomotion pathology on the small court. It should be filed as its own bot item.
+9. **Still owed for Accept (section 7):**
+   - The WK-93 recording of 3 THE BOWL kickoffs. This batch was headless only.
+   - The DECISIONS entry. Section 8's outcome line is waiting on 201b.
