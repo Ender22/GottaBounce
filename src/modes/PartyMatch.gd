@@ -188,6 +188,7 @@ var _pu_points: Array = []       # powerup_spawner positions from the level JSON
 var _pu_director                 # PowerupSpawnDirector (spec v1_powerups §4 pacing)
 var _stage_rect := Rect2(0, 0, 1920, 320)
 var camera_bounds := Rect2(0, 0, 1920, 1080)  # platform AABB + cam_bounds_pad (owner camera rule 1)
+var _wk210_vertical := false   # WK-210: this stage is a VERTICAL Trials REACH_GOAL course (the readability floor stays on all course)
 var _camera: CameraController
 var _juice: Juice
 var _level_root: Node2D
@@ -528,6 +529,12 @@ func _load_stage(path: String, pre: Dictionary = {}) -> void:
 		for br in _body_rects:
 			surf = surf.merge(br as Rect2)
 	camera_bounds = surf.grow(Tuning.cam_bounds_pad)
+	# WK-210: a course is VERTICAL when its camera bounds are relatively taller than the 16:9 screen by wk210_vertical_aspect
+	# (FLIGHT SCHOOL: Super Shot / Sky Ladder / The Climb 2.8-3.7, every horizontal course <= 0.34). Geometry only; the switch
+	# is read live in _wk210_floor_weight so a hot toggle works.
+	var asp: float = (camera_bounds.size.y / maxf(camera_bounds.size.x, 1.0)) / (1080.0 / 1920.0)   # WK-210
+	_wk210_vertical = _mode != null and _mode.id() == &"trials" and _mode.has_method("objective_type") \
+			and str(_mode.objective_type()) == "REACH_GOAL" and asp > Tuning.wk210_vertical_aspect   # WK-210
 	level_index = maxi(0, LEVEL_POOL.find(path))
 	level_name = str(data.get("name", path.get_file().get_basename()))
 	_kill_shape = str(data.get("kill_shape", "central_pit"))   # v2a §4b#1: QA target class
@@ -798,6 +805,7 @@ func _begin_stage() -> void:
 	_mode.on_stage_ready(self)
 	var _us3 := Time.get_ticks_usec()
 	state = "STAGE_INTRO"
+	_wk210_snap_stage_start()   # WK-210: Trials only - goats placed, props spawned, state set: the first drawn frame is the goat-first frame
 	if _tiebreaker_next:
 		_tiebreaker_next = false
 		_hud.show_center("TIEBREAKER!", GOLD, 1.0)
@@ -2044,6 +2052,14 @@ func _update_camera() -> void:
 		var fr: Rect2 = framing
 		_camera.set_frame(fr.get_center(), _fixed_framing_zoom(fr))   # WK-148b: same fit, now shared with the stage-start snap
 		return
+	var f: Array = _cluster_frame()   # WK-210: the owner-rules frame, shared with the Trials stage-start snap
+	if f.is_empty():
+		return   # nothing to frame — hold the last frame
+	_camera.set_frame(f[0], f[1])
+
+## The owner-rules cluster frame [centre: Vector2, zoom: float], or [] when no fighter is alive. WK-210 split this out of
+## _update_camera unchanged so the Trials stage-start snap can use the same frame; only the marked WK-210 block is new.
+func _cluster_frame() -> Array:
 	# --- OWNER RULES framing (docs/feedback/owner_2026-07-10_camera_rules.md) ---
 	# The action-cluster/weights/velocity-lead machinery is GONE: the frame targets the midpoint of
 	# the extreme players' bounds-clamped positions and the zoom fits every clamped position. A
@@ -2056,7 +2072,7 @@ func _update_camera() -> void:
 		if is_instance_valid(p) and not p.is_dead():
 			living.append(p)
 	if living.is_empty():
-		return   # nothing to frame — hold the last frame
+		return []   # nothing to frame — hold the last frame
 
 	# RULE 3: each player contributes their position CLAMPED to camera_bounds — a player beyond the
 	# bounds pulls the frame only as far as the bound edge (off-screen-kill space stays off-screen,
@@ -2068,6 +2084,8 @@ func _update_camera() -> void:
 		var cp: Vector2 = (p.global_position as Vector2).clamp(camera_bounds.position, camera_bounds.end)
 		mn = mn.min(cp)
 		mx = mx.max(cp)
+	var pmn := mn   # WK-210: the players-only extremes (before the mode's focus points join)
+	var pmx := mx   # WK-210
 	# Mode focus points (owner 2026-07-19): a mode may add world points the frame must also contain —
 	# TRIALS returns the objective (goal gate / goal zone + ball / un-landed pads) so the player can
 	# always see the target. Clamped like player positions; [] leaves the framing byte-for-byte.
@@ -2088,6 +2106,31 @@ func _update_camera() -> void:
 	var z_cap := minf(minf(1920.0 / close_w, 1080.0 / close_h), CAM_MAX_ZOOM)
 	z = minf(z, z_cap)
 
+	# WK-210 TRIALS READABILITY FLOOR — goat first, goal second. On a tall / long Trials course the goal-inclusive fit (and
+	# rule 6's 75 %-of-the-course cap) shrinks the goat to 20-40 px. While the floor is on, the zoom never drops below it
+	# EXCEPT to keep every player in frame (rule 2 still binds: the floor yields to the players-only fit). The goal is then
+	# "second": the frame leans toward the players+goal midpoint as far as keeps every player inside the lean margin.
+	# Continuous in every input (max / min / clamp), so the floor easing off never steps the target.
+	var fw: float = _wk210_floor_weight()   # WK-210: 0 = off (every non-Trials mode, or the switch off); 1 = full floor
+	if fw > 0.0:   # WK-210
+		var pext := (pmx - pmn) * 0.5 + CAM_MARGIN   # WK-210
+		var z_play := minf(minf(1920.0 / maxf(2.0 * pext.x, 1.0), 1080.0 / maxf(2.0 * pext.y, 1.0)), CAM_MAX_ZOOM)   # WK-210
+		var zf := minf(Tuning.wk210_zoom_floor, z_play)   # WK-210
+		if zf > z:   # WK-210
+			# how hard the floor binds (0 where the goal-inclusive frame is about to fit on its own, 1 from wk210_lean_blend_zoom on)
+			var bind: float = clampf((zf - z) / maxf(Tuning.wk210_lean_blend_zoom, 0.001), 0.0, 1.0)   # WK-210
+			z = lerpf(z, zf, fw)   # WK-210: the release blends floor -> normal zoom across the WHOLE release, not its top third
+			var hv := Vector2(1920.0, 1080.0) / (2.0 * z)   # WK-210: >= pext because z <= zf <= z_play, so lo <= hi below
+			# lean margin: the goats stay >= wk210_lean_edge_px (screen) in from the edge the lean pushes them toward (clear of
+			# the stage-1 controls legend), shrunk back to CAM_MARGIN when the goats' spread needs the room. Faded by fw * bind: at
+			# either -> 0 the margin is CAM_MARGIN, which the normal frame already satisfies, so the clamp lets go continuously (an
+			# unfaded 300 px margin let go in one frame: a 52 px camera jump at the end of the release)
+			var lm: Vector2 = CAM_MARGIN.lerp(Vector2(Tuning.wk210_lean_edge_x_px, Tuning.wk210_lean_edge_y_px) / z, fw * bind)   # WK-210: world px
+			var room := hv - (pmx - pmn) * 0.5   # WK-210: >= CAM_MARGIN (see above)
+			lm = lm.clamp(CAM_MARGIN, room.max(CAM_MARGIN))   # WK-210
+			centroid.x = clampf(centroid.x, pmx.x + lm.x - hv.x, pmn.x - lm.x + hv.x)   # WK-210
+			centroid.y = clampf(centroid.y, pmx.y + lm.y - hv.y, pmn.y - lm.y + hv.y)   # WK-210
+
 	# Outer guard: keep the visible rect inside the KILL bounds (never reveal past the blast lines).
 	# The clamped midpoint already keeps the target inside camera_bounds; this only binds when the
 	# viewport at this zoom is wider than the kill box itself.
@@ -2102,7 +2145,37 @@ func _update_camera() -> void:
 		cy = clampf(cy, bounds.position.y + half.y, bounds.end.y - half.y)
 	else:
 		cy = bounds.get_center().y
-	_camera.set_frame(Vector2(cx, cy), z)
+	return [Vector2(cx, cy), z]
+
+## WK-210: is the Trials goat-first framing live this match? (Tuning.wk210_trials_framing; TRIALS only - every other mode is
+## byte-for-byte untouched, incl. Brawl's parked stage-start zoom WK-152.)
+func _wk210_on() -> bool:
+	return Tuning.wk210_trials_framing and _mode != null and _mode.id() == &"trials"
+
+## WK-210: how much of the readability floor applies this frame (0 = none, 1 = full). A VERTICAL REACH_GOAL course keeps it
+## all course; every other Trials course holds it through the intro + countdown + the first wk210_goat_first_s of play (goat
+## first), then blends to the normal frame over wk210_release_s (smoothstep) so the goal returns without a step (goal second).
+func _wk210_floor_weight() -> float:
+	if not _wk210_on():
+		return 0.0
+	if _wk210_vertical:
+		return 1.0
+	if state == "STAGE_INTRO" or state == "COUNTDOWN":
+		return 1.0
+	if state == "COMBAT" or state == "SUDDEN_DEATH":
+		var u: float = (round_clock - Tuning.wk210_goat_first_s) / maxf(Tuning.wk210_release_s, 0.001)
+		return 1.0 - smoothstep(0.0, 1.0, u)
+	return 0.0
+
+## WK-210: Trials stage-start snap to the goat-first frame, called AFTER the goats are placed at their start gates (the
+## WK-148b snap above runs before the respawn, so on its own it framed the stage centre at CAM_MAX_ZOOM and eased out:
+## the FUEL LINE start showed the goat as an off-screen edge bubble while the camera travelled).
+func _wk210_snap_stage_start() -> void:
+	if _camera == null or not _wk210_on():
+		return
+	var f: Array = _cluster_frame()
+	if not f.is_empty():
+		_camera.snap_to(f[0], f[1])
 
 ## WK-148b: the stage-start camera snap (_ready + every _begin_stage: match start, each sports goal's STAGE_INTRO,
 ## Pause->RESTART's reload, REMATCH). A mode with FIXED framing (SPORTS -> the court) snaps straight to the zoom/centre

@@ -41,6 +41,7 @@ var _scrum_stage := -1         # WK-204 QA fixture: stage index the `aim_scrum` 
 var _scrum_t := 0.0            # WK-204
 var _sp_ball: Node2D = null    # WK-164: the sports ball whose `touched` we listen to
 var _sp_stuck := {}            # WK-164: player idx -> last seen InputBot._mh_in_stuck
+var _course_jumped := false    # WK-210: the `course=` fixture ran
 
 @onready var _stamp: Label = $Stamp/Label
 
@@ -64,7 +65,9 @@ func _hook(cs: Node) -> void:
 	for i in range(players.size()):
 		var p = players[i]
 		var lvl: int = int(levels[i]) if i < levels.size() else 3
-		if (cfg.get("lock_press", []) as Array).has(i):   # WK-20e QA fixture: super presses during the spawn blink
+		if bool(cfg.get("climb", false)) and i == 0:   # WK-210 QA fixture: seat 0 flies at the Trials goal
+			p.set_provider(ClimbBot.new(p, cs, lvl))
+		elif (cfg.get("lock_press", []) as Array).has(i):   # WK-20e QA fixture: super presses during the spawn blink
 			p.set_provider(LockPressBot.new(p, cs, lvl))
 		elif int(cfg.get("aim_scrum", 0)) > 0 and i > 0:   # WK-204 QA fixture: 3 aimers on seat 0
 			var sb := ScrumBot.new(p, cs, lvl)
@@ -91,6 +94,14 @@ func _hook(cs: Node) -> void:
 	if not EventBus.surface_bounced.is_connected(_on_surface_bounced):   # WK-164
 		EventBus.surface_bounced.connect(_on_surface_bounced)   # WK-164: CPU underside contacts
 	_collect_hazards(cs)
+	# WK-210 QA fixture `course=<k>`: a Trials recording starts on course index k of the circuit (restarts the stage flow once).
+	var ck: int = int(cfg.get("course", -1))   # WK-210
+	if ck >= 0 and not _course_jumped and cs.get("_mode") != null and cs._mode.id() == &"trials":   # WK-210
+		_course_jumped = true   # WK-210
+		cs._mode._course_idx = ck   # WK-210
+		cs._prebuilt = {}   # WK-210
+		cs._begin_stage()   # WK-210
+		_ev("course_jump", {"course": ck, "level": str(cs.get("level_name"))})   # WK-210
 
 func _collect_hazards(n: Node) -> void:
 	for c in n.get_children():
@@ -271,6 +282,9 @@ func _sample(players: Array, st: String) -> void:
 				"a": t["a"]})
 	var fr := {"f": Engine.get_frames_drawn(), "t": snappedf(_game_t, 0.001), "st": st, "p": rows, "hz": hz,
 		"gh": gh, "cl": cl, "tb": tb, "tg": tg}
+	var cam := vp.get_camera_2d()   # WK-210: camera centre + zoom per frame (motion checks: step / zoom-rate / pumping)
+	if cam != null:   # WK-210
+		fr["cam"] = [snappedf(cam.position.x, 0.1), snappedf(cam.position.y, 0.1), snappedf(cam.zoom.x, 0.0001)]   # WK-210
 	_sample_sports(players, rows, fr, fin)   # WK-164
 	_frames.append(fr)
 
@@ -503,6 +517,45 @@ class LockPressBot extends InputBot:
 				var age: float = Player.SPAWN_PROTECT_TIME - left
 				if (age > 0.15 and age < 0.55) or (age > 0.80 and age < 0.86):
 					it.super_hold = true
+		return it
+
+## WK-210 QA fixture bot (`climb=1`, seat 0): flies at the nearest Trials goal gate the way FLIGHT SCHOOL teaches (hold fly
+## toward it until the tank is down to 30 %, then hold the super 0.3 s and release), so a recording shows the camera following a
+## real climb. Not a brawl bot: it never fights (Trials has no opponents).
+class ClimbBot extends InputBot:
+	var _sup_ticks := -1
+	var _armed := true   # one super per tank: re-armed once a bounce refills past 60
+	func poll() -> InputIntent:
+		var it := InputIntent.new()
+		if me == null or not is_instance_valid(me) or me.is_dead():
+			return it
+		var goal := Vector2.INF
+		for g in me.get_tree().get_nodes_in_group("goal_gate"):
+			var gp: Vector2 = (g as Node2D).global_position
+			if goal == Vector2.INF or absf(gp.x - me.global_position.x) < absf(goal.x - me.global_position.x):
+				goal = gp
+		if goal == Vector2.INF:
+			return it
+		var to: Vector2 = goal - me.global_position
+		var aim: Vector2 = to.normalized()
+		if to.y < -300.0:
+			aim = Vector2(clampf(to.x / 600.0, -0.4, 0.4), -1.0).normalized()   # climbing: mostly up, drift into the lane
+		it.aim = aim
+		if _sup_ticks >= 0:
+			_sup_ticks += 1
+			it.super_hold = _sup_ticks < int(0.3 * Engine.physics_ticks_per_second)
+			if not it.super_hold:
+				_sup_ticks = -1
+			return it
+		var f: float = float(me.fuel)
+		if f > 60.0:
+			_armed = true
+		if _armed and f <= 30.0 and f >= Tuning.super_boost_min_fuel and to.length() > 400.0:
+			_sup_ticks = 0
+			_armed = false
+			it.super_hold = true
+		elif f > 30.0:
+			it.boost = true
 		return it
 
 func _ev(type: String, d: Dictionary) -> void:

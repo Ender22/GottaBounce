@@ -277,6 +277,30 @@ var cam_close_fraction: float = 0.75
 # WK-215: round planetoid bodies (gravity_source body_r > 0) join the platform AABB for camera bounds (rule 1): a moon is a  # WK-215
 # surface. false = platforms only (pre-WK-215: ORBIT Liftoff/Moonwalk clamped the goat on its moon off the bottom of the frame).  # WK-215
 var cam_bounds_include_bodies: bool = true  # WK-215
+# --- WK-210 TRIALS goat first, goal second (CD7-10 / CD8-11). Read by PartyMatch._cluster_frame / _wk210_floor_weight (TRIALS only;  # WK-210
+# Brawl / Sports untouched). A readability zoom FLOOR beats the goal-inclusive fit AND rule 6's 75 %-of-the-course cap, but  # WK-210
+# never rule 2: it yields to the players-only fit, so every in-bounds goat stays on screen. With the floor binding, the frame  # WK-210
+# leans toward the goal as far as keeps every goat wk210_lean_edge_*_px in from the edge. Every Trials course: floor through intro + countdown +  # WK-210
+# goat_first_s of play, then a smoothstep blend to the goal-inclusive frame over release_s. VERTICAL REACH_GOAL courses keep  # WK-210
+# it all course (a goal 4,700 px above the goat cannot share a readable frame). Stage start (Trials) snaps to this frame after  # WK-210
+# the goats are placed. QA arm without an edit: env GB_WK210 = 0 (all off) / 1 (all on) / cam / pass. false = pre-WK-210.  # WK-210
+var wk210_trials_framing: bool = true         # WK-210 switch: the floor + the Trials stage-start snap  # WK-210
+var wk210_zoom_floor: float = 0.45            # zoom: visible goat body ~106 world px -> ~48 px tall at 1080p (pre: 21-43 px on 8 of 9 FS courses)  # WK-210
+var wk210_goat_first_s: float = 0.0           # s of COMBAT the start floor still holds after BOUNCE! (0: intro + countdown, ~1.3 s, ARE the CD's "first second of a course")  # WK-210
+var wk210_release_s: float = 0.9              # s the start floor blends to the goal-inclusive frame (smoothstep) on non-vertical courses: a reveal, not a snap; goal framed by BOUNCE! + 1 s  # WK-210
+var wk210_lean_edge_x_px: float = 300.0       # screen px (1080p) the lean keeps the goats in from the left / right edge (CAM_MARGIN alone = 189 px at 0.45)  # WK-210
+var wk210_lean_edge_y_px: float = 300.0       # screen px the lean keeps them in from the top / bottom edge (CAM_MARGIN alone = 153 px: goats sat on the legend)  # WK-210
+var wk210_lean_blend_zoom: float = 0.05       # zoom: the lean margin fades in over the first 0.05 the floor binds (no step where the goal starts to fit)  # WK-210
+var wk210_vertical_aspect: float = 1.0      # camera-bounds (h / w) over the screen's 1080 / 1920 above this = VERTICAL (FS: 2.8-3.7 vs <= 0.34)  # WK-210
+var wk210_trials_coop_pass: bool = true       # WK-210 switch: Trials goats pass through each other (no smash / head-bounce / shove between players)  # WK-210
+
+## WK-210: apply GB_WK210 ("0" both off, "1" both on, "cam" framing only, "pass" co-op pass only; "" = as authored).  # WK-210
+func _wk210_env(v: String) -> void:  # WK-210
+	var s: String = v.strip_edges().to_lower()  # WK-210
+	if s == "":  # WK-210
+		return  # WK-210
+	wk210_trials_framing = s == "1" or s == "cam"  # WK-210
+	wk210_trials_coop_pass = s == "1" or s == "pass"  # WK-210
 
 # --- WK-214 shared spawn points: when more seats than spawn points (a Trials start gate = ONE point for 1-4 goats), the  # WK-214
 # seats sharing a point spread SIDEWAYS, centred on it, P1 leftmost, kept on the deck under it (PartyMatch._spawn_at).  # WK-214
@@ -1084,6 +1108,7 @@ var sports_touch_fuel: float = 20.0           # S1 fuel per accepted live touch 
 var sports_touch_fuel_cd: float = 1.0         # S1 s per player between paying touches (caps the source at 20/s < drain 28.6). Inv. #17  # WK-135
 
 func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON, "0" OFF, unset = the values above)
+	_wk210_env(OS.get_environment("GB_WK210"))  # WK-210: Trials framing / co-op pass QA arms (see the WK-210 block)
 	var g: String = OS.get_environment("GB_WK135_GATES")  # WK-135
 	if g != "":  # WK-135
 		refund_gates_on = g == "1"  # WK-135

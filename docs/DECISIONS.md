@@ -2,6 +2,25 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-210 TRIALS CAMERA: GOAT FIRST, GOAL SECOND (CD7-10 / CD8-11). TRIALS only (`Tuning.wk210_trials_framing`,
+  env GB_WK210=0/1/cam/pass); Brawl / Sports and Brawl's parked stage-start zoom (WK-152) are untouched. (1) A readability zoom FLOOR
+  0.45 (goat ~48 px tall at 1080p) beats the goal-inclusive fit AND owner rule 6's 75 %-of-the-course zoom-in cap. Rule 6 was written for
+  versus arenas; on a 5,000 px Trials climb it made the goat a 21-25 px speck. The floor NEVER beats rule 2: it yields to the
+  players-only fit, so every in-bounds goat stays on screen. When the floor binds, the frame leans toward the goal while keeping the goats
+  300 px in from the edge (goal second). (2) Every Trials course holds the floor through the intro + countdown, then blends to the normal
+  goal-inclusive frame over 0.9 s after BOUNCE!. VERTICAL REACH_GOAL courses (camera-bounds aspect over 16:9 > 1: Super Shot, Sky Ladder,
+  The Climb) keep it for the whole course. (3) Trials stage start snaps to that frame after the goats are placed. The old snap framed the
+  stage centre at 0.92 and eased out, so 8 of 9 FLIGHT SCHOOL starts showed the goat OFF-SCREEN in the first frames. Cost, accepted: on
+  vertical courses the goal is NOT framed until the goats climb within ~2,400 px. No readable frame can hold a goat and a ring 4,700 px
+  above it. The owner's 07-19 "see the goal" ask still holds on every horizontal course by BOUNCE!+1 s. An off-screen goal marker is filed
+  as WK-210b. Evidence: tools/out/wk/WK-210/WK-210_start_stills_before_after.png and the WK-93 recordings
+  tools/out/rec/WK-210_{before,after}_{skyladder,fuelline}:
+  - Sky Ladder: goat min 21 -> 44 px; zoom range in COMBAT 0.20-0.52 -> 0.42-0.52; zoom reversals 2 -> 2.
+  - Fuel Line: goat off-screen frames 11 -> 0. The reveal adds camera travel (step max 5 -> 35 px/frame), but jerk stays <= 3.6 px/frame.
+  Co-op half: Trials goats pass through each other (`wk210_trials_coop_pass`, Player._handle_smashes skips player-vs-player in Trials;
+  props still collide). On SKY LADDER, P2 climbing under P1 took 3 head-bounce contacts and never got past -> 0 contacts, P2 straight
+  through. Owner eyes still pending (camera is his area).
+
 - **2026-11-21** WK-175e SHIPPED: WR wall gate ON in sports (`wk175_gate_modes = ["brawl", "sports"]`, 1917d1e). CD Q4 = YES
   (docs/audit/2026-11-21_wk175e_q4.md, 19f9cc5): 4 HumanSim5g Rocketball matches (CENTER 1v1, LONG HAUL 2v2) + WR/OFF recordings; wall-hug
   refuels 33/111 -> 0/0, longest dry spell 2.54 -> 1.55 s (each ended on a floor bounce), nobody inside 80 px > 0.9 s; the drop off a wall

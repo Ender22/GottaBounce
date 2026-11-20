@@ -1655,6 +1655,11 @@ func _handle_smashes() -> void:
 		var is_player: bool = b is Player
 		if is_player and b.is_dead():
 			continue
+		# WK-210 (CD8-11): Trials is co-op - goats pass through each other (head-bounce / smash / shove are versus mechanics; on
+		# SKY LADDER a partner climbing underneath was bounced back down again and again). Props (ball, crates) still collide.
+		if is_player and Tuning.wk210_trials_coop_pass and _wk175c_mode() == &"trials":   # WK-210
+			continue   # WK-210
+
 		# Counter Shield (spec 3.4): ANY body contact during the live window counter-launches
 		# the toucher — including Star holders (the timed parry is the one answer to Star).
 		if counter_active and is_player and _smash_cd <= 0.0 and b._spawn_protect <= 0.0:
