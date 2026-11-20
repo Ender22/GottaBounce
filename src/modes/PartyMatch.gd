@@ -1582,6 +1582,8 @@ func _enter_match_end(widx: int) -> void:
 	_state_t = 0.0
 	_match_winner = widx
 	_prompt_shown = false
+	if _intro_card != null:
+		_intro_card.hide_now()   # WK-219: a stage card still up must not peek out behind the WINNER! banner
 	_record_progression(widx)   # v6 §4: unlock-progression trigger (BRAWL circuit matches only)
 	_record_sports_progression(widx)   # v8 §4.3: Sports court unlock trigger (SPORTS matches only)
 	_record_kill_bank()   # v11 §5.1: bank raw credited human KOs (ALL finished BRAWL matches)

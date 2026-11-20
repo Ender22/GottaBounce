@@ -91,6 +91,15 @@ func exit() -> void:
 		visible = false
 		_card.scale = Vector2.ONE)
 
+## WK-219: instant hide (no pop-out tween) for when the match ends while the card is still up — the
+## Victory ceremony must never show a "STAGE N" ribbon / arena name peeking behind WINNER!. Also stops
+## a present() that is still waiting on its layout frames (it bails when visible is false).
+func hide_now() -> void:
+	_kill_tweens()
+	visible = false
+	_card.scale = Vector2.ONE
+	_card.modulate.a = 0.0
+
 ## True while the card is actually on screen (QA overlay audit + WK-41 sequencing: PartyMatch holds the
 ## MATCH POINT top banner until this goes false, so the two never share the top of the screen).
 func is_showing() -> bool:
