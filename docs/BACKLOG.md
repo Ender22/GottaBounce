@@ -3502,7 +3502,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design scale), HumanSim5g unchanged. Evidence paths are under
 `tools/out/wk/` unless stated. CD8-05 / 06 / 08 / 11 and CD8-10's lobby half are folded into existing items (WK-201c, WK-206, WK-210, WK-225).
 
-### [ ] WK-222 [P2][S] (CD8-01) THE ASCENT kills newcomers who fly up at GO: a lethal lid 480 px above the spawn deck, with nothing to show it
+### [x] WK-222 [P2][S] (CD8-01) THE ASCENT kills newcomers who fly up at GO: a lethal lid 480 px above the spawn deck, with nothing to show it — b3d397f
 - Area: brawl (level) · Owner: level-designer + art-director · Source: WK-CD8 CD8-01
 - Evidence: `CD8_data/m1.json` stage THE ASCENT: P2 died at 1.09 s and P1 at 1.29 s, both `blast_edge: top`, uncredited (the match's only two
   opening self-KOs). `levels/the_ascent.json`: `bounds.top` -700, 480 px above the deck top (-220); 2 of 5 `player_spawn`s are on that deck
@@ -3514,7 +3514,17 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
   because it teaches the arena; (b)/(c) can ride with it. Data in JSON; any new constant in `Tuning.gd`.
 - Accept: 0 human top ring-outs in the first 2 s over a HumanSim batch on THE ASCENT (>= 20 stage starts, A0 control); a 1080p play-zoom still
   where the lid reads as a hazard (art-director Ship); the ASCENT still plays as a dual-blast arena (credited top KOs still happen later).
-- Status: open. Next-10 #2.
+- Status: done b3d397f via (b), level data only (no code, no camera change). THE ASCENT: lid kept at -700; seats 0/1 -> T2 (940/1140, 780),
+  2/3 -> T3 (460/660, 240), all under the deck, so held A bonks its underside. Rendered hold-A-from-GO probe (port 9102): before seats 0/1
+  0.59 s (1P + 4P); after 4P all alive at 4 s (x2), 1P/2P lid deaths only after a CPU shoves the goat out from under the deck: 2.27-3.37 s
+  (12 runs, 0 under 2 s). Sweep of every level with player spawns (rendered hold-A, 4P + 1P) flagged 5 gravity arenas whose near top was
+  incidental, now raised ~1700 px over the highest seat: singularity -800->-1900, twin_moons -900->-1750, moon_pit -700->-1650,
+  black_hole_brawl -750->-1850 (+ side seats 700/3700 -> 600/3800, else an island corner flings held A out the LEFT at 1.91 s),
+  gravity_gauntlet -750->-1700: 0.83-2.11 s -> 2.21-3.29 s. the_summit (lid -1180) already safe. Evidence `tools/out/wk/WK-222_before_*`,
+  `WK-222_after_*` (1080p), WK-93 `tools/out/rec/WK-222_ascent_bots` (climb from GO, deck reached ~2 s, 5 KOs: 4 void, 1 top self at 15.6 s).
+  NOT done: (a) the drawn lid (owner 2026-07-18 kept kill lines off-screen; the camera's kill-bounds guard pins the view top AT -700, so a band
+  would only show when someone is already at the lid) and the HumanSim >= 20-start batch (headless slot held by lane B) -> WK-CD9 re-checks the
+  opening; WK-206's batch should confirm THE ASCENT still lands credited top KOs with nobody spawning on the deck.
 
 ### [ ] WK-223 [P2][S] (CD8-02) Name tags flicker above and below their goat: minimum dwell after any side change (WK-220 follow-up)
 - Area: HUD (tags) · Owner: gameplay-programmer · Source: WK-CD8 CD8-02 (WK-220 residual 3, judged jumpy in motion)
