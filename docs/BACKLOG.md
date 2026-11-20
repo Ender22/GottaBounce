@@ -3365,6 +3365,8 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Accept: start stills of all 9 FLIGHT SCHOOL courses + FUEL LINE: goat on screen and >= ~45 px at 1080p; goal still framed after 1 s; WK-93
   recording of one vertical course.
 - Status: open. On deck #6. If the off-screen start reproduces, raise to P2 (camera loses a player).
+  2026-11-20: the ORBIT off-screen start (WK-215) was camera bounds ignoring planet bodies - fixed 597f74b. The zoom half stays
+  open and also costs WK-214: at zoom <= 0.2 (Cannon School, Double Barrel) 3-4P name tags dim per WK-150 (no room on screen).
 
 ### [ ] WK-211 [P3][S] (CD7-11) B on the title plays the "back" boop and does nothing
 - Area: menus / audio · Owner: ui-ux-designer -> sound-designer · Source: WK-CD7 CD7-11
@@ -3399,13 +3401,13 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Accept: findings doc in `docs/audit/`, every finding mapped to a WK id, then producer re-rank #13.
 - Status: open (trigger above).
 
-### [ ] WK-214 [P2][S] Trials 2P: P1 and P2 spawn stacked on one start gate (FLIGHT SCHOOL courses 1, 4, 5-9 — course 1 is a 2P couch's first frame) — P2's tag sits on P1's goat
+### [x] WK-214 [P2][S] Trials 2P: P1 and P2 spawn stacked on one start gate (FLIGHT SCHOOL courses 1, 4, 5-9 — course 1 is a 2P couch's first frame) — P2's tag sits on P1's goat — 15661f3
 - Area: Trials · Owner: level-designer -> gameplay-programmer · Source: WK-202 builder (5f3f2c3), pre-existing
 - Evidence: tools/out/wk/WK-202_fs{1,4,5..9}_2p_pad.png (ux re-grade docs/audit/2026-11-20_wk202_ux.md raised it to P2).
 - Do: offset co-op spawns (per-seat spawn points or a lateral spread) so goats and tags don't overlap; check tag avoidance (WK-150).
 - Accept: 2P/3P/4P spawn-frame stills on courses 5-9: goats and tags separate.
 
-### [ ] WK-215 [P2][S] ORBIT g6_liftoff: goat spawns below the screen during the countdown (off-screen bubble only) — confirm in a normal run
+### [x] WK-215 [P2][S] ORBIT g6_liftoff: goat spawns below the screen during the countdown (off-screen bubble only) — confirm in a normal run — 597f74b
 - Area: Trials / camera · Owner: qa-playtester (repro) -> gameplay-programmer · Source: WK-202 builder; may be an artefact of jumping straight to the course
 - Evidence: tools/out/wk/WK-202_other_g6_liftoff_1p.png. Related: CD7 "goat once started off-screen" (WK-210, owner camera rules).
 - Do: repro by playing ORBIT normally from course 1; if real, fold into WK-210 and raise to P2.
