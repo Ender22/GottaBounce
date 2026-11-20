@@ -2,6 +2,12 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-205 DROPSHOT IS AN "INVADE" GAME (docs/specs/wk205_dropshot_halves_2026-11-20.md): free movement; the net blocks the
+  ball and straight-line flight, not players. No side rule. Evidence: CD7's "human" invaders were HumanSim ball-chasers; anything without K5
+  (WK-108b bot net brake) crosses ~40 % (HumanSim DOME 29/45/51 %, bots K5-off BEACH 39.8 %), K5 bots ~1 %; K5 never changed pace (18.6 s/point
+  both ways) — it only made CPUs play a different game. The owner's "maybe more fun than brawl" (11-14) predates K5. Halves would remove
+  super-smashing rivals and add waiting. WK-205b (S, after WK-164): invade-teaching copy + K5 lifted for the ball-nearest CPU behind
+  Tuning.wk205_chaser_crosses, A/B per the spec's pre-registered bars. Reopen only on real-player "net doesn't matter" or rally median < 8 s.
 - **2026-11-20** WK-215 CAMERA RULE 1 DATA FIX: a round planetoid body (gravity_source `body_r` > 0) now counts as a surface
   for the per-level camera bounds (platform AABB + planet bodies + cam_bounds_pad; `Tuning.cam_bounds_include_bodies`, false = old).
   Rule 1 says bounds follow the extreme platforms; a moon you bounce on is one, but play_rect only read `platforms`, so on ORBIT

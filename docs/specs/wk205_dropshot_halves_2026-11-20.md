@@ -1,0 +1,278 @@
+# WK-205: Dropshot halves ruling. "Over the net" or "invade"? (205a ruling + 205b pre-registration) (2026-11-20)
+
+**Owner:** game-designer (ruling + bars) · **Builds 205b:** gameplay-programmer (bots, probe) + ui-ux-designer (copy) ·
+**Verifies:** qa-playtester (headless A/B), creative-director (CD8 felt verdict)
+**Backlog:** WK-205 [P3][S design, M build] (CD7-05). **Ruling: INVADE. No new rule. 205b re-sized M -> S.**
+**Inputs read:** VISION pillars, GAME_ESSENCE, GAME_DESIGN §Pillars/§4, FEEL_REFERENCE §3, owner feedback 2026-07-02 (mode seeds,
+volleyball relay course) and 2026-11-14 (ask 6, "sports maybe more fun than brawl"), STATUS 2026-07-18/19 (Dropshot build, net lowered
+740 -> 490, THE DOME moving net), WK-98 deep-dive (`docs/audit/2026-11-14_sports_deepdive.md` §2 + PROTECT), WK-108b A/B
+(`docs/audit/2026-11-15_wk108b_ab.md` Dropshot table), BACKLOG WK-205 / WK-164 K5 / WK-108b (WK-120 note), CD7 audit CD7-05 and its data
+(`tools/out/wk/CD7_data/SideProbe.gd.txt`, `ds1.json`, `ds1_watch.log`), `src/modes/SportsMode.gd` (sport variant, serve, K5
+`_wk108b_dropshot_target` / `_wk108b_net_brake`, legend copy l.1201), `src/ui/ModeSelect.gd` l.24, `src/entities/DropTile.gd`,
+`Tuning.gd` K5 block, the three `levels/sports/dropshot_*.json`. Skills: scope-check, gottabounce-research-methodology.
+
+---
+
+## 0. What this document is, and what it is not
+
+- **No game was run.** Godot belongs to other agents this session; the design agent also had no shell, so **no git either** (the
+  director commits this file). Every number below is from existing data, cited, with the arithmetic shown.
+- The "humans" in CD7 are **HumanSim5g** drivers (ball-chasers with no idea of a side), not real hands. That matters and is used in §1.
+
+---
+
+## 1. The finding, and the one mechanism that explains all of it
+
+| Observation | Value | Source |
+|---|---|---|
+| Enemy-half time per seat, THE DOME, ~20 s combat | HumanSim P1 29 %, P2 45 %, P3 51 % (mean **41.7 %**); CPU ZIGGY **0 %** | CD7 SideProbe (net x = bounds centre; checked: 1250 / 1400 / 1550 = the net centre on all three courts) |
+| SUNSET BEACH match, BLUE 6-4 | BLUE's HumanSim P2 scored 4 of 6 mostly by flying over and spiking into RED's floor | CD7-05 |
+| Super fires by position, SUNSET BEACH (19 fires logged in `ds1.json` round_stats, net x 1400) | RED HumanSims 5/8 fired on the enemy half; BLUE HumanSim 0/6; CPU **0/5** | my extract of `ds1.json` (`pos`, `who`) |
+| All-CPU Dropshot recording, CORAL COVE | CPUs never crossed; first point after 25.7 s | CD7 `CD7_dropshot_reef/tail.png` |
+| **K5 OFF** (all-bot, SUNSET BEACH, 1 run) | 148 s across in 93 s x 4 seats = **39.8 %** enemy-half time; 5 points = **18.6 s of match per point** | WK-108b A/B Dropshot table |
+| **K5 ON** (shipping), all-bot | 8.1 s / (186 s x 4) = **1.1 %** (ON arm 11.5 / 672 = 1.7 %); 10 points in 186 s = **18.6 s per point** | same |
+| K5 ON, human-style CPU | 0.4 s and 2.4 s across over 10 points (≤ 3 % on any plausible seat-time) | same |
+| K5's residual crossings | 14, all over the net top: 7 stunned/super, 5 recovery/refuel at fuel 0-19, 2 objective-path at fuel 0 | WK-108b, BACKLOG WK-164 K5 |
+| How K5 came about | WK-120 rendered run saw CPUs cross; WK-108b asked "confirm whether Dropshot bots respect their side" and shipped K5 as a bot fix ("crossings 34 -> 0"). **No design ruling ever said Dropshot has halves.** | BACKLOG l.1508, Tuning K5 comment |
+| Owner's "sports maybe more fun than brawl" | 2026-11-14. K5 shipped 2026-11-15. **The mode that was reported fun was the invade build** (CPUs crossing ~40 %) | owner_2026-11-14_checkin.md; WK-108b |
+| Court authoring | Every Dropshot JSON: "crossing to attack still favours boost (Verb: FLY)". THE DOME (owner, 2026-07-19): the net breathes and "at max-rise a 110 px slot opens under the net (players ~88 px can sneak through, the 168 px ball cannot)" | `dropshot_*.json` design_intent; STATUS owner batch 2026-07-19 |
+
+**Mechanism (one, explains every row including the negatives):** Dropshot was built and authored as a free-movement court (the net is a
+490 px ball wall with a 650 px fly-over gap, and THE DOME even cuts a player-only door under it). A *bot-only* side discipline (K5) was
+later added without a design ruling. Anything without K5 (HumanSim, K5-OFF bots) spends ~40 % of its time across; anything with K5 spends
+~0-2 %. The 14 K5 crossings are exactly the cases where K5 has no authority (stun, super, fuel 0). K5 did not change pace (18.6 s per
+point both ways), which is why nobody noticed a gameplay cost: the only cost is that **CPU teammates play a different game from the
+people next to them.**
+
+So the question is not "how do we stop an exploit". It is "which of two coherent games is Dropshot", and then remove whichever side of the
+split is wrong.
+
+---
+
+## 2. Player fantasy
+
+*"The ball's on their side. I don't wait for it. I rocket over the net, get above it, and hammer it through their floor, then a goat
+headbutts me out of the sky and I'm scrambling home because our tile is cracked."*
+
+The fun in WK-98 §2 is one shared object, flight that is load-bearing, legible scoring, couch team play and physical comedy, explicitly
+including "getting super-smashed into a Dropshot hole". Whatever we rule must keep all five.
+
+---
+
+## 3. Fantasy-fit check, per option (GAME_ESSENCE)
+
+| Check | **H: halves matter** (any rule that keeps goats home) | **I: invade** (free movement, net = obstacle) |
+|---|---|---|
+| BOUNCE | unchanged | unchanged |
+| FLY: distances require flight? | Yes, within a half (960-1260 px > 527 px spring drift). The cross-court flight is gone | Yes, and more: crossing needs boost (net 490 px > 270 px trampoline apex), plus the full-court chase |
+| SUPER-SMASH: flying head-first into a rival | **Mostly dead.** Rivals meet only at the net top. The super becomes a ball tool. GAME_DESIGN Pillar 1's 5-second pitch is "bounce around and boost into people" | Alive on both halves: smash the invader off your floor, body-check a defender off the ball, the WK-98 "super-smashed into a hole" gag |
+| RECOVER | unchanged | Recovery home after an invasion is a real decision (stay and press, or go home) |
+| Constant motion (Pillar 2) | **Adds waiting.** With a 0.35-gravity floaty ball, a team whose ball is on the other side for 2-5 s hovers with nothing to do. That is the spectator lull WK-190 had to rule on in Brawl | Everybody always has a target: the ball or the goat near it |
+| Looks like the references in motion | Like Slime / Pikachu Volleyball: clean but polite | Like Rocket League Dropshot and Duck Game: scrums, steals, comedy |
+| First-time human, one more round? | Only if the rule is a wall. A fault rule punishes the most natural novice move (chase the ball) | Yes: the natural move is legal and it is the winning one. Nothing to unlearn |
+| Readability (Pillar 5) | Best: two teams, two halves | Good enough: fixed full-court camera, 4 goats + 1 ball. CD7 found it readable. Risk: "which floor is mine?" (see §8) |
+| Mode identity vs Rocketball | Strong | Still distinct: the ball must go *over* the net (it can never pass under or through, not even through THE DOME's slot), the target is a whole floor that cracks then breaks, floaty ball, serve rule. Rocketball = elevated mouths, heavy ball, kickoff gates |
+
+**Result:** I keeps every core verb and both owner-sourced court features; H costs SUPER-SMASH between rivals and adds wait time. On
+the essence check alone, I wins.
+
+---
+
+## 4. What the genre does
+
+| Game | Net | Can players cross? | How the half matters |
+|---|---|---|---|
+| **Rocket League, Dropshot** (our mode's namesake) | none | **Yes, freely** | The ball takes the colour of the last team to touch it and only damages the *other* team's tiles; you score by putting it through their floor before they touch it. Invasion is the core play ("possession" and interception decide points) |
+| **Brawlhalla, Volleybrawl** (the closest Smash-like) | a border in the middle | **No: "each team can only stay on their side"** | Ball damages a team only when it touches their ground in the other team's colour; 3 touches per side |
+| Slime Volleyball, Pikachu Volleyball, Windjammers, Mario Tennis | wall / court line | No, enforced by geometry | Pure volleyball/tennis: halves are physical |
+| Brawl Stars, Volley Brawl (owner's 2026-07-02 reference) | sources don't confirm a net | not confirmed | Land the ball on the enemy side; a landing marker shows where it drops |
+
+Two lessons:
+1. **Nobody enforces halves with a fault rule or a push field.** Games that want halves build a wall (Brawlhalla, Slime). Games that
+   don't, let you roam (Rocket League). A soft rule is the one design nobody ships.
+2. **The free-roam game (RL) has one rule that keeps defending viable:** a defender's own touch can't crack their own floor. We don't
+   have it (`DropTile` counts any rebounding ball hit). We don't need it yet (§6), but it is the first lever if defence collapses.
+
+---
+
+## 5. RULING
+
+**Dropshot is an INVADE game.** The net is an obstacle for the ball and for straight-line flight, not a boundary. Players may go
+anywhere. **No side rule is added.** 205b makes the rest of the game agree with that:
+
+1. **Copy names the real target.** In-match tip (`SportsMode.gd` l.1201): `SPIKE IT OVER THE NET · DON'T LET IT DROP · FIRST TO %d`
+   -> **`SMASH IT INTO THEIR FLOOR · DON'T LET IT DROP · FIRST TO %d`**. Mode card tag (`ModeSelect.gd` l.24): "Spike it over. Don't let
+   it drop." -> **"Smash it into their floor. Don't let it drop."** If the legend's width budget (WK-197) can't take +4 characters,
+   ui-ux's fallback is `BREAK THEIR FLOOR · GUARD YOURS · FIRST TO %d`. Final wording is ui-ux's; "THEIR FLOOR" must survive.
+2. **CPUs invade the way a human does.** K5 (`wk108b_dropshot_side`) is **retired for the ball-chaser** and **kept for supporters**:
+   - the team's rank-0 goat (`_ball_chase_rank == 0`, the one nearest the ball, humans counted) follows the ball across: no target clamp
+     at the net, no net brake;
+   - rank >= 1 goats keep today's K5 behaviour: stay home, front/back-court cover, brake before the net. That is the home guard;
+   - new switch `Tuning.wk205_chaser_crosses: bool` (false = K5 exactly as shipped). Ship value decided by §10.
+3. **Side share becomes a permanent number.** Move the CD7 SideProbe into `round_stats` for Dropshot (GAME_ESSENCE: build a gate, not a
+   warning): per seat, alive COMBAT frames on the enemy half / alive COMBAT frames, with the net line taken from the two goal strips
+   (`_wk108b_net_x`), not the bounds centre. Plus the §10 conditionals.
+
+Everything on the WK-98 PROTECT list is untouched (serve rule, crack-then-break, ball float, spawns, restart, framing).
+
+---
+
+## 6. Options rejected, with reasons
+
+| Option | Why not |
+|---|---|
+| **Side fault** (touching the ball on the enemy half = point to them) | A whistle rule that punishes the most natural novice move. Needs a text explanation. Calls would be ambiguous exactly where play is densest (the net top, where a goat and an 84 px-radius ball straddle the line). No game in the genre does it |
+| **Soft push-back** field over the enemy half | The game fighting your stick. The owner's thesis is that movement feel *is* the product (owner 2026-07-02). Invisible, so unreadable |
+| **No refuel bounces on the enemy floor** | Invisible (the tile looks and bounces the same, the fuel just doesn't come). Punishes the low-fuel *recovery* bounce, not invasion. Breaks the "every bounce pays" contract that Pillar 2 rests on |
+| **Taller curtain with an upper window** | The owner lowered the net 740 -> 490 because the ball couldn't get over, and ruled "never make the net taller than beach" (2026-07-18). A window shrinks the ball's gap too. Kills THE DOME's breathing net |
+| **Hard player-only wall up to the ceiling** (Brawlhalla / Slime model) | The only *honest* halves design, so it is the reopen option (§12). Rejected now for fun: it deletes rival super-smash from the mode, adds wait time, and deletes the owner's own under-net slot on THE DOME |
+| **Rocket League team-colour floor rule** (own touch can't crack own floor) | A real rule with a readability cost (the beach ball would have to change colour). No evidence defence is broken: rallies sit in band (CD7 median 13.6 s) and pace didn't move with K5 on or off. **Recorded as a candidate with a trigger** (§12) |
+
+---
+
+## 7. Edge cases (205b)
+
+- **Every point starts at home.** Stage-per-point reload puts both teams on their own spawns and the serve goes to the last scorer's half,
+  so each rally opens as volleyball and invasion emerges. Nothing to change.
+- **Hole falls are free.** An invader who drops through a hole respawns on their own side (99 lives). Invading costs position, never a
+  life. Intended.
+- **Credit.** Unchanged: a point goes to the scoring team's last toucher (an invader's spike credits the invader); a defender's save that
+  cracks its own tile is OPPONENT ERRORS (WK-192).
+- **Hanging over the enemy floor.** An invader bouncing on the enemy tiles waiting for the ball is *moving*, refuels like anyone, and is a
+  super-smash target. It is not camping under Pillar 2. If CD8 sees one goat parked over an enemy floor for > 5 s while the ball is
+  elsewhere, file it with frames; don't pre-empt it.
+- **1v1.** The lone CPU is always rank 0, so it crosses and leaves home empty, exactly like a human in 1v1. That's the 1v1 game.
+- **Human + CPU team.** Rank counts the human. A human who chases makes the CPU the home guard. That is good couch team play and is why
+  §10 measures CPU behaviour *conditioned on being the chaser*.
+- **THE DOME slot.** Stays the owner's player-only shortcut. Bots are not required to use it.
+- **Net collisions when crossing low.** The net is a bumper wall. A chaser that crosses must go over, not head-bang it. G1 in §10.
+- **WK-164 interaction.** K5's net brake steers with `wk108b_guard_turn_mult`, which WK-164 is A/B-ing (3.0 -> 2.0). Run this A/B on a
+  build where that value is settled, never in the same arm.
+
+---
+
+## 8. Readability: how a couch learns it without a text wall
+
+1. **The bots demonstrate it.** In solo and mixed couches, a CPU crossing the net and spiking into a floor in the first rally *is* the
+   tutorial. Today the CPUs model the wrong game. (Measured as B5.)
+2. **The tip names the target.** "THEIR FLOOR" is true wherever you are. "OVER THE NET" was read as "stay on your side".
+3. **The geometry already says it.** The net is a curtain with an open top (WK-198b blind read "net" 3/3); a goat flying over it reads as
+   a move, not a foul.
+4. **Watch, don't build:** "which floor is mine?" once goats mix. Both halves use the same sand tile. If CD8 reports confusion, the cheap
+   fix is a team-colour lip on each half's tiles folded into **WK-207b** (per-court tile skins, already planned). No new item now.
+
+---
+
+## 9. Bot implications
+
+- Behaviour: rank-0 chaser free across; supporters home (K5 for them unchanged); rank swaps as the ball moves (existing hysteresis).
+- Expected CPU all-bot enemy-half share: chaser ~half the time x ball on the enemy half ~half the time x follow ~0.85, plus overshoot ->
+  **~22-28 %**, below K5 OFF's 39.8 % because supporters no longer cross.
+- Difficulty ladder: same rule at every level (L1-L2 sloppiness comes from aim/plan rates already).
+- Risks: net head-bangs on the way over (G1); a home left empty when the chaser crosses and the supporter is mid-swap (B4).
+
+---
+
+## 10. Pre-registered A/B (205b)
+
+**Arms:** OFF = HEAD (`wk205_chaser_crosses = false`, K5 as shipped) · ON = `true` · REF = `wk108b_dropshot_side = false` (K5 fully off;
+1 seed per court; it measures the best case, it is not a ship candidate).
+**Courts:** SUNSET BEACH, CORAL COVE, THE DOME. **Seeds:** 2 per arm per setup. **Length:** a match to 6.
+**Setups:** `bot` = 2v2 all CPU (L3, L3 vs L3, L3); `hum` = the CD7 layout (RED = 2 HumanSim; BLUE = HumanSim + CPU L2).
+Headless, WK-108b harness + the §5.3 probe. Points are on the ball clock.
+
+**Metrics:**
+- **S_seat** = alive COMBAT frames on the enemy half / alive COMBAT frames, per seat per match.
+- **F_follow** = among frames where the seat is its team's rank 0 *and* the ball is on the enemy half, the share with the seat on the
+  enemy half. ("When it's my ball to chase, do I follow it over?")
+- **H_empty** = among frames with the ball on a team's own half, the share with no living goat of that team on that half (CPU-only
+  teams).
+- Rally median, CPU motion health (`stuck_episodes`/min, `underside_bounces`/min), points per team.
+
+**Bars, each with its OFF value and best case from existing data:**
+
+| Bar | Metric | OFF (existing) | Best case (existing) | **Bar (ON, every court)** | **My prediction** |
+|---|---|---|---|---|---|
+| **B1** CPUs invade | mean CPU S_seat, `bot` setup | 1.1-1.7 % (WK-108b), 0 % (CD7) | 39.8 % (K5 OFF) | **15-45 %** | 22-28 % |
+| **B2** CPUs play the humans' game | CPU F_follow ≥ HumanSim F_follow − 15 pts, `hum` setup | ≈ 0 % (K5 clamps the target; ≤ 3 % unconditional) | ≈ HumanSim (K5 OFF bots and HumanSim both ~40 % unconditional) | **gap ≤ 15 pts** | gap 5-12 pts |
+| **B3** Rallies stay in band | rally median per court and setup | 13.6 s (CD7 BEACH `hum`); 18.6 s of match per point all-bot (both K5 states) | unchanged by K5 (18.6 = 18.6) | **8-20 s, and ON ≥ OFF − 4 s** | −0 to −3 s |
+| **B4** Home is guarded | H_empty, `bot` setup | ≈ 0 by construction (measure in OFF) | n/a (measure in REF) | **≤ 15 %** | 3-8 % |
+| **B5** Bots teach it | `hum` matches whose first unforced CPU crossing (not stunned, not in a super, fuel > 0) comes in points 1-2 | 0 / 6 (CPUs never cross unforced) | 6 / 6 | **≥ 4 / 6** | 5-6 / 6 |
+| **G1** No dumb motion | CPU stuck/min and underside/min | measure in OFF | — | **ON ≤ OFF x 1.25** | within +10 % |
+| **G3** CPU team not worse | BLUE point share, `hum` setup | measure in OFF | — | **ON ≥ OFF − 10 pts** | up 0-10 pts |
+
+**Report-only (no bar):** HumanSim S_seat (sanity, should stay 25-55 %); **invasion points** = points whose scoring team's last touch was
+on the conceding half (prediction: CPU teams 0 % -> 25-50 %); rival-contact smashes per minute (prediction: +20 % or more, the
+SUPER-SMASH verb coming back).
+
+**Decision rule:** ship ON (`wk205_chaser_crosses = true`) only if B1-B5, G1 and G3 pass on all three courts. Any fail: no ship, and the
+designer re-rules **before** any re-run with a DECISIONS entry (no post-hoc pass). A G1 fail is a routing fix, not a reversal of the
+ruling. The copy change and the probe ship regardless (they are true under the ruling and cost nothing).
+
+**QA rendered follow-up after a ship:** one WK-93 recording per court in the `hum` setup (CPU chaser seen going over the net top, not into
+it), and CD8 judges the felt version with the new tip on screen.
+
+---
+
+## 11. Scope check
+
+```
+Scope check: WK-205b -> DO
+Deepen/widen: deepens an existing mode, adds no rule, removes a contradiction | Verb: FLY (cross-court chase) + SUPER-SMASH (rivals meet
+on both halves) | Notice: yes, every Dropshot session with a CPU teammate; the tip is the first thing on screen | Cost: S (one Tuning
+switch + a rank-0 exemption at the two K5 call sites + two strings + a round_stats probe) + one headless A/B batch (WK-108b size x 3
+courts) + 3 WK-93 recordings; no art | Delays: no open P0/P1; shares the headless lane with WK-164, so run it after WK-164 settles
+wk108b_guard_turn_mult
+Action: build 205b as S. Copy + probe can land first; the bot switch ships only on §10.
+```
+
+---
+
+## 12. The strongest case against this ruling, and the tripwires
+
+I tried to break it:
+- **"The owner said volleyball."** He said "Brawl Stars-style volleyball/dropshot" as a seed (2026-07-02) and "bumping it up and over a
+  net" for a training course. Then he built Dropshot with a fly-over net, capped its height for the *ball*, cut a player door under THE
+  DOME's net, and reported sports fun on the build where CPUs crossed ~40 % of the time. His actions point at invade. Still an owner
+  question at the next check-in, phrased as a yes/no (below).
+- **"Dropshot becomes Rocketball with a net."** The ball still has to go over (it can't fit the slot), and the target is a floor that
+  cracks then breaks. If CD8 or real hands say "it plays like Rocketball", that is the reopen trigger.
+- **"Invaders make defence hopeless."** No data says so: rallies are in band and K5 didn't change pace. Tripwire below.
+- **"Halves read better."** True. Fixed camera + 4 goats is still readable (CD7). The floor-ownership watch is in §8.
+
+**Reopen halves** (only as a player-only full-height barrier, never a fault or push rule) if: real-hands play (owner or a CD pass with
+real pads) reports the net doesn't matter / Dropshot plays like Rocketball, **or** §10 B3 fails low on two courts.
+**Open the RL team-colour floor rule** (candidate, no work now) if: invasion points > 70 % of all points on any court, **or** the rally
+median falls under 8 s, in the ON arm or in a CD pass.
+
+**Owner question for the next check-in (one line):** "Dropshot: should players be allowed to fly over to the other side (like Rocket
+League's Dropshot), or should each team be walled into its own half (like volleyball)? We've ruled 'fly over' because that's how you built
+it and how it was played when you heard it was fun."
+
+---
+
+## 13. DECISIONS-ready paragraph
+
+- **2026-11-21** WK-205 DROPSHOT IS AN INVADE GAME (game-designer ruling, `docs/specs/wk205_dropshot_halves_2026-11-20.md`): the net is an
+  obstacle for the ball and for straight flight, not a boundary; no side rule is added. Evidence: CD7 SideProbe THE DOME enemy-half time
+  HumanSim 29 / 45 / 51 % (mean 41.7) vs CPU 0 %; WK-108b SUNSET BEACH K5 OFF all-bot 39.8 % (148 s / 372 seat-s) vs K5 ON 1.1-1.7 %, with
+  18.6 s of match per point in both, so K5 never changed pace, only split CPUs from humans; CD7 BLUE P2 scored 4 of 6 by invading; super
+  fires on the enemy half RED HumanSims 5/8, CPU 0/5. K5 was a bot fix (WK-108b, 2026-11-15) with no design ruling; the owner's "sports
+  maybe more fun than brawl" (2026-11-14) was played on the invade build; the owner authored THE DOME's player-only under-net slot
+  (2026-07-19) and capped net height (2026-07-18). Halves would remove rival super-smash from the mode and add waiting (Pillars 1-2).
+  Rejected: side fault, push-back field, no enemy-floor refuel, taller curtain. 205b: tip/card copy name the target ("THEIR FLOOR"); K5
+  retired for the ball-chaser (rank 0) behind `wk205_chaser_crosses`, kept for supporters; side-share probe in round_stats; ship the
+  switch only on spec §10 (B1 CPU share 15-45 %, B2 follow gap ≤ 15 pts, B3 rally 8-20 s and ≥ OFF − 4 s, B4 home empty ≤ 15 %, B5 ≥ 4/6,
+  G1 motion ≤ 1.25x, G3 ≥ OFF − 10 pts). Supersedes K5's "crossings stay 0" goal. Reopen halves only as a full-height player-only barrier,
+  and only on real-hands "the net doesn't matter" or B3 failing low on two courts. RL team-colour floor rule = candidate, triggered by
+  invasion points > 70 % or rally median < 8 s.
+
+---
+
+## Sources (genre section)
+- Rocket League Dropshot rules: [Epic Games help, "What is Dropshot in Rocket League?"](https://www.epicgames.com/help/en-US/c-202300000001622/c-202300000001682/a202300000017643)
+  (fetch blocked; rules as summarised by search), [player.one](https://player.one/rocket-league-new-game-mode-dropshot-volleyball-meets-floor-lava-588696),
+  [thegamer, Dropshot tips](https://www.thegamer.com/rocket-league-dropshop-tips/), [gamesbeat](https://gamesbeat.com/?p=136529)
+- Brawlhalla Volleybrawl: [brawlhalla.wiki.gg](https://brawlhalla.wiki.gg/wiki/Volleybrawl)
+- Brawl Stars Volley Brawl: [gamingonphone guide](https://gamingonphone.com/guides/brawl-stars-volley-brawl-guide/),
+  [metaforge](https://metaforge.app/brawlstars/modes/volley-brawl) (whether the net is a wall is not confirmed by these sources)

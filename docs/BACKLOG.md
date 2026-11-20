@@ -3439,3 +3439,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Area: UI / LivingCues · Owner: gameplay-programmer · Source: docs/audit/2026-11-20_wk204_art_grade.md re-grade (WK-204_fix_Q03..Q06)
 - Do: extend WK-150 tag placement with a goat-body cost (same body rects + 10 px pad the WK-204 "!" placement uses); keep tags stable (hysteresis).
 - Accept: marker_qa-style per-frame check on the -AimScrum 1 fixture + a natural brawl: tag-over-goat frames near 0; recording viewed.
+
+### [ ] WK-205b [P3][S] Dropshot teaches + plays "invade": copy, CPU chaser crosses (K5 lifted for the ball-nearest CPU), enemy-half share in round_stats
+- Source: docs/specs/wk205_dropshot_halves_2026-11-20.md (ruling, DECISIONS 2026-11-21). Deps: after WK-164 settles wk108b_guard_turn_mult.
+- Accept: the spec's pre-registered A/B (B1-B5, G1, G3) on all 3 courts; copy on the mode card + in-match tip; recording viewed.

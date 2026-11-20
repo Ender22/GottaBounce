@@ -22,3 +22,7 @@ The studio decided everything it could on its own (see `docs/DECISIONS.md`). The
   per owner rule 1's intent. Effect: ORBIT courses keep the goat on screen during the countdown (Moonwalk off-screen 46 % -> 0 % of frames),
   and brawl arena TWIN MOONS now follows the goats over the moons (zoom 0.58-0.92 instead of fixed 0.92). Recordings:
   tools/out/rec/WK-215_{before,after}_{moonwalk,twin_moons}/. Revert switch: Tuning.cam_bounds_include_bodies = false.
+
+- **2026-11-21 WK-205 Dropshot halves — one yes/no:** we ruled Dropshot is an "invade" game (anyone can fly to the other side; the net only
+  blocks the ball and straight flight), because that's the version you played and liked on 11-14. CPUs will learn to cross too. Do you
+  want strict volleyball halves instead? [Default if no answer: invade.]
