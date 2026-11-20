@@ -3153,6 +3153,10 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
 - Do: let SD inherit SHOWDOWN after `showdown_delay` (the revived pair is already pre-damaged Lv2), or accept with a DECISIONS line.
 - Files: `PartyMatch.gd` (lane D). Accept: forced-SD eval: SHOWDOWN enters after the delay, golden drop fires, no double banner; or Won't do.
 - Status: open (on deck #5).
+- 190b result (2026-11-20, QA, HEAD 38c9828, RIG=all): **R1 SHIP after the pre-registered R5 resize.** Base n R5 (SP2 E_sd 0.545);
+  +6 seeds/arm pooled: PRIMARY 6/73 vs 27/147 (ratio 0.45, Fisher p 0.033), E_sd 0.53, SK -1.9 pp, NS +1.0 pp, EN 73/73, BX=K6=CI=0, C 1.00,
+  HW 87 %. Caveat: the 11-16 batch on the pre-WR build (3593539) saw no effect (ratio 1.00). Director rules the flip; T-191h recording owed
+  (rig measures no SD-fighter motion health). `docs/audit/2026-11-20_wk190b_ab.md`
 
 ### [ ] WK-66d [P2][M] (CD6-06) Dropshot courts look like their cards: SUNSET BEACH, CORAL COVE and THE DOME get their own painting
 - Area: art / sports · Owner: art pipeline + art-director (grade) -> level-designer (wire) · Source: WK-CD6 CD6-06; recurring: CD1 / R-15,
