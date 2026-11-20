@@ -3222,3 +3222,9 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
 - Source: docs/audit/2026-11-16_wk187_ux.md Re-grade, tools/out/wk/WK-187b_brawl_rematch_goats_back.png. Check whether damage / the
   HURT! sticker state resets on REMATCH before combat; if it carries over it's a fairness bug. qa repro first (eval damage on all seats
   at REMATCH), then gameplay-programmer.
+- Status 2026-11-20 (qa): NOT REPRODUCED -> recommend close as not-a-bug, no programmer work. 4 rendered REMATCHes on 9102 (forced KO,
+  natural KO, damaged winner, pad-A press) with seats at Lv1/Lv2 at MATCH_END (incl. P3 HURT! twice): a per-frame monitor shows every
+  seat damage_level 0 + every card sticker hidden on the FIRST rendered STAGE_INTRO frame and through COUNTDOWN (0 bad frames of ~2000).
+  Reset path: rematch -> _start_match -> _begin_stage -> Player.respawn (Player.gd:2037) + MatchHUD poll -> set_danger(0). The WK-187b
+  frame is mid-COMBAT (PUFF's tank drained, no intro card), so that HURT! was a real in-match hit on an idle seat.
+  Evidence: docs/audit/2026-11-20_wk195_repro.md, tools/out/wk/WK-195_*.png + *_framelog.json.
