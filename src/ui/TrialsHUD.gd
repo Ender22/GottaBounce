@@ -196,9 +196,13 @@ func _process(delta: float) -> void:
 		return
 	if _end_hidden:
 		return   # WK-139: nothing re-shows the objective panel behind TRIALS COMPLETE!
+	if Tuning.trials_panel_stage_pop and _stage_boundary_tick(mode, delta):   # WK-202 ux Fix 1
+		_update_fuel()
+		return
 	var otype := "REACH_GOAL"
 	if mode.has_method("objective_type"):
 		otype = str(mode.objective_type())
+	_shown_otype = otype   # WK-202
 	var n := _update_home(mode, otype)
 	_update_sub(mode, otype)
 	_update_fuel()
@@ -210,7 +214,164 @@ func _process(delta: float) -> void:
 		var lg = _runner.get("_legend")
 		if lg != null and is_instance_valid(lg) and lg.has_method("retire_goal"):
 			lg.retire_goal()   # the panel carries the instruction -> the legend's gold chip steps aside
+	if _stage_fx != "":
+		return   # WK-202: the stage-change pop / pulse owns the dock until it ends
 	_place_home_panel(mode, delta)
+
+# ------------------------------------------------------------------ WK-202 ux Fix 1: stage-change pop
+# docs/audit/2026-11-20_wk202_ux.md Fix 1. The HUD lives across stages, so the panel used to stay up from STAGE_END
+# through SCOREBOARD (where the WK-101 prebuild already swaps in the NEXT course's hint) and then dwell + slide ~1000 px
+# to the new course's dock during the intro. Now: STAGE_END / SCOREBOARD freeze the dock and the text (the HOME pips
+# still fill in place). On the new stage the panel holds for Tuning.trials_panel_stage_settle_s (the old level's goal
+# nodes are queue_free'd, so the camera target is only right a tick later), then places once against the new camera
+# target: dock changed -> pop out at the old dock (old text) and pop in at the new dock (new text); same dock -> the
+# text swaps under a small pulse. The dwell + slide stays the in-play path only (WK-158).
+var _shown_stage := -1             # runner.stage_index the panel's text + dock belong to
+var _shown_otype := "REACH_GOAL"   # objective type of that stage (the frozen pips read it)
+var _shown_hint := ""              # hint string last applied to the panel ("" = none)
+var _stage_fx := ""                # "" | "settle" | "out" | "in" | "pulse"
+var _stage_fx_t := 0.0
+var _stage_tw: Tween = null
+var _pending_slot := -1
+var pops := 0                      # QA: stage-change pops / pulses run (gbplay eval)
+var _play_dimmed := false          # WK-202 ux Fix 2: the dock is blocked in play -> the panel is dimmed, not moved
+
+## True when the boundary logic owns this frame (caller skips the normal content + placement pass).
+func _stage_boundary_tick(mode, delta: float) -> bool:
+	var st: String = str(_runner.get("state"))
+	var sidx: int = int(_runner.get("stage_index"))
+	if st == "STAGE_END" or st == "SCOREBOARD":
+		if _home_panel.visible and _stage_fx == "":
+			_update_home(mode, _shown_otype)   # the tracker fills its gold pips in place; nothing else moves
+		return true
+	if _shown_stage < 0:
+		_shown_stage = sidx
+	elif sidx != _shown_stage and _stage_fx == "":
+		_shown_stage = sidx
+		_stage_fx = "settle"
+		_stage_fx_t = 0.0
+	if _stage_fx == "settle":
+		_stage_fx_t += delta
+		if _stage_fx_t >= Tuning.trials_panel_stage_settle_s:
+			_stage_boundary(mode)
+		return true
+	return _stage_fx == "out"
+
+func _participants(mode) -> int:
+	return int(mode.participant_count(_runner)) if mode.has_method("participant_count") else 0
+
+func _content_snapshot() -> Dictionary:
+	return {"sub": _sub_label.text, "hint": _shown_hint, "hint_vis": _hint_row.visible}
+
+func _restore_content(s: Dictionary) -> void:
+	_sub_label.text = str(s["sub"])
+	_sub_label.visible = _sub_label.text != ""
+	_shown_hint = str(s["hint"])
+	if bool(s["hint_vis"]):
+		_hint_key = ""
+		_glyph_hint(_shown_hint)
+	else:
+		_hint_row.visible = false
+
+## Apply the new stage's text, measure, pick the dock once (no hysteresis), and run the pop / pulse.
+func _stage_boundary(mode) -> void:
+	var was_vis: bool = _home_panel.visible
+	var snap := _content_snapshot()
+	var old_slot := _slot
+	var otype := str(mode.objective_type()) if mode.has_method("objective_type") else "REACH_GOAL"
+	_shown_otype = otype
+	_update_sub(mode, otype)
+	var new_vis: bool = _participants(mode) > 1 or _sub_label.text != "" or _hint_row.visible
+	if was_vis or new_vis:
+		pops += 1
+	if not new_vis:
+		if was_vis:
+			_restore_content(snap)
+			_pop_out(func() -> void:
+				_home_panel.visible = false
+				_reset_panel_fx()
+				_panel_was_visible = false)
+		else:
+			_stage_fx = ""
+		return
+	var sz: Vector2 = _home_panel.get_combined_minimum_size()
+	var best: int = _best_slot(mode, sz)
+	if not was_vis:
+		_show_at_slot(mode, best)
+		_pop_in()
+	elif best == old_slot:
+		_show_at_slot(mode, best)
+		_pulse()
+	else:
+		_restore_content(snap)
+		_pending_slot = best
+		_pop_out(func() -> void:
+			_show_at_slot(mode, _pending_slot)
+			_pop_in())
+
+## Fill the panel with the CURRENT stage's text and put it at slot `idx` (no slide).
+func _show_at_slot(mode, idx: int) -> void:
+	var otype: String = _shown_otype
+	_update_home(mode, otype)
+	_update_sub(mode, otype)
+	_sub_label.visible = _sub_label.text != ""
+	_home_panel.visible = true
+	var sz: Vector2 = _home_panel.get_combined_minimum_size()
+	_home_panel.size = sz
+	var slots := _slot_rects(sz)
+	idx = clampi(idx, 0, slots.size() - 1)
+	_slot = idx
+	_slot_want = -1
+	_home_panel.position = (slots[idx] as Rect2).position
+	_panel_was_visible = true
+
+func _kill_stage_tw() -> void:
+	if _stage_tw != null and _stage_tw.is_valid():
+		_stage_tw.kill()
+	_stage_tw = null
+
+func _reset_panel_fx() -> void:
+	_kill_stage_tw()
+	_play_dimmed = false
+	_stage_fx = ""
+	_home_panel.scale = Vector2.ONE
+	_home_panel.modulate.a = 1.0
+
+func _pop_out(done: Callable) -> void:
+	_kill_stage_tw()
+	_stage_fx = "out"
+	_home_panel.pivot_offset = _home_panel.size * 0.5
+	var t: float = Tuning.trials_panel_pop_out_s
+	_stage_tw = create_tween()
+	_stage_tw.tween_property(_home_panel, "scale", Vector2.ONE * Tuning.trials_panel_pop_out_scale, t) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_stage_tw.parallel().tween_property(_home_panel, "modulate:a", 0.0, t).set_ease(Tween.EASE_IN)
+	_stage_tw.tween_callback(done)
+
+func _pop_in() -> void:
+	_kill_stage_tw()
+	_stage_fx = "in"
+	_home_panel.pivot_offset = _home_panel.size * 0.5
+	_home_panel.scale = Vector2.ONE * Tuning.trials_panel_pop_in_scale
+	_home_panel.modulate.a = 0.0
+	var t: float = Tuning.trials_panel_pop_in_s
+	var peak: float = Tuning.trials_panel_pop_in_peak
+	_stage_tw = create_tween()
+	_stage_tw.tween_property(_home_panel, "scale", Vector2.ONE * peak, t * 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_stage_tw.parallel().tween_property(_home_panel, "modulate:a", 1.0, t * 0.65)
+	_stage_tw.tween_property(_home_panel, "scale", Vector2.ONE, t * 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_stage_tw.tween_callback(_reset_panel_fx)
+
+func _pulse() -> void:
+	_kill_stage_tw()
+	_stage_fx = "pulse"
+	_home_panel.pivot_offset = _home_panel.size * 0.5
+	_home_panel.modulate.a = 1.0
+	var h: float = Tuning.trials_panel_pulse_s * 0.5
+	_stage_tw = create_tween()
+	_stage_tw.tween_property(_home_panel, "scale", Vector2.ONE * Tuning.trials_panel_pulse_scale, h).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_stage_tw.tween_property(_home_panel, "scale", Vector2.ONE, h).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_stage_tw.tween_callback(_reset_panel_fx)
 
 # ------------------------------------------------------------------ WK-87 objective-panel placement
 ## Candidate slot rects for a panel of size `sz` in the HUD's screen space. Order = preference rank.
@@ -276,7 +437,7 @@ func _place_xf() -> Transform2D:
 ## World rect around PartyMatch._spawn_at(i) (the point the runner spawns / respawns player i at), sized by the
 ## Tuning.trials_panel_spawn_* block, plus a screen-px band above for the tag and a clearance on every side; and the
 ## whole start deck under that spawn (_deck_world_rect), so a wide floor's unused end is not covered either.
-func _spawn_screen_rects() -> Array:
+func _spawn_screen_rects(only_hot: bool = false) -> Array:
 	var out: Array = []
 	if not Tuning.trials_panel_spawn_avoid or _runner == null or not _runner.has_method("_spawn_at"):
 		return out
@@ -286,6 +447,10 @@ func _spawn_screen_rects() -> Array:
 	var players: Array = _runner.players
 	var dcl: float = Tuning.trials_panel_deck_clear
 	for i in range(players.size()):
+		if only_hot:   # WK-202 ux Fix 2: only a goat that is dead (respawn pending) or spawn-protected
+			var p = players[i]
+			if not is_instance_valid(p) or not (p.is_dead() or float(p.get("_spawn_protect")) > 0.0):
+				continue
 		var sp: Vector2 = _runner._spawn_at(i)
 		var a: Vector2 = xf * (sp + Vector2(-hw, -Tuning.trials_panel_spawn_up))
 		var b: Vector2 = xf * (sp + Vector2(hw, Tuning.trials_panel_spawn_down))
@@ -334,7 +499,7 @@ func goal_screen_rects(mode = null) -> Array:
 ## is a GOAL; one without (the PHYSICS_PUZZLE ball) is a MOVER. The ball used to cost like a goal, so a ball flight
 ## under the top-centre panel threw it to the top-left mid-course and back. Movers now cost Tuning.trials_panel_mover_cost
 ## per px^2 (0 = ignored); goals keep COST_GOAL.
-func _focus_rects_split(mode = null) -> Array:
+func _focus_rects_split(mode = null, clear: float = GOAL_CLEAR) -> Array:
 	if mode == null and _runner != null:
 		mode = _runner._mode
 	var out: Array = []
@@ -360,7 +525,7 @@ func _focus_rects_split(mode = null) -> Array:
 				half = half.max(Vector2(float(g.w), float(g.h)) * 0.5)
 				on_goal = true
 		var c: Vector2 = xf * wp
-		var hs: Vector2 = half * zoom + Vector2(GOAL_CLEAR, GOAL_CLEAR)
+		var hs: Vector2 = half * zoom + Vector2(clear, clear)
 		if on_goal or not Tuning.trials_panel_split_movers:
 			out.append(Rect2(c - hs, hs * 2.0))
 		else:
@@ -405,13 +570,8 @@ func _slot_cost(r: Rect2, rank: int, goals: Array, legend: Array, plrs: Array, m
 		+ Tuning.trials_panel_spawn_cost * _overlap(r, spawns) \
 		+ Tuning.trials_panel_card_cost * _overlap(r, cards)   # WK-158 movers, WK-202 spawns + cards
 
-func _place_home_panel(mode, delta: float) -> void:
-	if not _home_panel.visible:
-		_panel_was_visible = false
-		return
-	var sz: Vector2 = _home_panel.get_combined_minimum_size()
-	_home_panel.size = sz
-	var slots := _slot_rects(sz)
+## Cost of every slot in `slots` (same order) for the current frame.
+func _slot_costs(mode, slots: Array) -> Array:
 	var split: Array = _focus_rects_split(mode)   # WK-158: goals hard, the ball (a mover) at its own weight
 	var goals: Array = split[0]
 	var movers: Array = split[1]
@@ -419,22 +579,70 @@ func _place_home_panel(mode, delta: float) -> void:
 	var plrs := _player_screen_rects()
 	var spawns := _spawn_screen_rects()   # WK-202
 	var cards := _card_rects()            # WK-202
-	if _slot >= slots.size():
-		_slot = -1   # WK-202: the slot list shrank (trials_panel_more_slots flipped live) -> re-snap
-	var best := 0
-	var best_cost := INF
 	var costs: Array = []
 	for i in range(slots.size()):
-		var c := _slot_cost(slots[i], i, goals, legend, plrs, movers, spawns, cards)
-		costs.append(c)
-		if c < best_cost:
-			best_cost = c
+		costs.append(_slot_cost(slots[i], i, goals, legend, plrs, movers, spawns, cards))
+	return costs
+
+## WK-202 ux Fix 2 (WK-158 re-proof): during play (COMBAT / SUDDEN_DEATH) the dock NEVER moves. The camera re-framing
+## as the goats climb used to promote the panel to a better-ranked slot (2P FLIGHT SCHOOL 2 + 3, ~1.3 s in) or push it
+## off the goal when the camera centres on the arriving goats (2P FLIGHT SCHOOL 1: the ring slides under top-centre).
+## With Tuning.trials_panel_play_sticky the dock holds and, while it is BLOCKED - the bare goal (no GOAL_CLEAR pad)
+## or the spawn of a goat that is dead or spawn-protected (a respawn) is under it - the panel dims to
+## trials_panel_play_dim_alpha (the WK-156 legend-chip grammar) so the goal / goat reads through. Cards never move
+## during play, so they are not part of the test. Intro / countdown keep the full cost + hysteresis path.
+func _play_sticky() -> bool:
+	if not Tuning.trials_panel_play_sticky or _runner == null:
+		return false
+	var st: String = str(_runner.get("state"))
+	return st == "COMBAT" or st == "SUDDEN_DEATH"
+
+## `held` = the panel is already dimmed: it stays dimmed until the overlap is fully gone (no flicker on the edge).
+func _slot_blocked(mode, r: Rect2, held: bool = false) -> bool:
+	var lim: float = 0.0 if held else Tuning.trials_panel_play_block_px2
+	var raw: Array = _focus_rects_split(mode, 0.0)[0]
+	if _overlap(r, raw) > lim:
+		return true
+	return _overlap(r, _respawn_screen_rects()) > lim
+
+## Spawn footprints (goat + tag + deck, as _spawn_screen_rects) of the players who are dead (a respawn is pending) or
+## spawn-protected (just respawned) - the only spawns that matter mid-course.
+func _respawn_screen_rects() -> Array:
+	return _spawn_screen_rects(true)
+
+## WK-202: the cheapest slot for a panel of size `sz`, no hysteresis (the stage-change pick).
+func _best_slot(mode, sz: Vector2) -> int:
+	var costs: Array = _slot_costs(mode, _slot_rects(sz))
+	var best := 0
+	for i in range(costs.size()):
+		if float(costs[i]) < float(costs[best]):
+			best = i
+	return best
+
+func _place_home_panel(mode, delta: float) -> void:
+	if not _home_panel.visible:
+		_panel_was_visible = false
+		return
+	var sz: Vector2 = _home_panel.get_combined_minimum_size()
+	_home_panel.size = sz
+	var slots := _slot_rects(sz)
+	if _slot >= slots.size():
+		_slot = -1   # WK-202: the slot list shrank (trials_panel_more_slots flipped live) -> re-snap
+	var costs: Array = _slot_costs(mode, slots)
+	var best := 0
+	var best_cost := INF
+	for i in range(costs.size()):
+		if float(costs[i]) < best_cost:
+			best_cost = float(costs[i])
 			best = i
 	var snap := not _panel_was_visible or _slot < 0
 	_panel_was_visible = true
 	if snap:
 		_slot = best
 		_slot_want = -1
+	elif _play_sticky():
+		_slot_want = -1   # WK-202 ux Fix 2: in play the dock never moves; a blocked dock dims instead (below)
+		_play_dimmed = _slot_blocked(mode, slots[_slot], _play_dimmed)
 	elif best != _slot and best_cost < float(costs[_slot]) - SLOT_SWITCH_MARGIN:
 		if _slot_want != best:
 			_slot_want = best
@@ -445,6 +653,11 @@ func _place_home_panel(mode, delta: float) -> void:
 			_slot_want = -1
 	else:
 		_slot_want = -1
+	if not _play_sticky():
+		_play_dimmed = false
+	var want_a: float = Tuning.trials_panel_play_dim_alpha if _play_dimmed else 1.0   # WK-202 ux Fix 2
+	_home_panel.modulate.a = move_toward(_home_panel.modulate.a, want_a,
+		delta * (1.0 - Tuning.trials_panel_play_dim_alpha) / maxf(Tuning.trials_panel_play_dim_fade_s, 0.01))
 	var target: Vector2 = (slots[_slot] as Rect2).position
 	if snap:
 		_home_panel.position = target
@@ -454,7 +667,7 @@ func _place_home_panel(mode, delta: float) -> void:
 ## QA read surface (gbplay eval / scratch tests): panel rect, chosen slot, goal footprints.
 func objective_panel_debug() -> Dictionary:
 	return {"panel": _home_panel.get_global_rect(), "visible": _home_panel.is_visible_in_tree(),
-		"slot": _slot, "goals": goal_screen_rects(), "spawns": _spawn_screen_rects(), "cards": _card_rects()}   # WK-202
+		"slot": _slot, "goals": goal_screen_rects(), "spawns": _spawn_screen_rects(), "cards": _card_rects(), "fx": _stage_fx, "dimmed": _play_dimmed, "alpha": _home_panel.modulate.a}   # WK-202
 
 ## The HOME tracker: "n of N HOME" + one skin-colored pip per participant, filled by player_done
 ## (or SURVIVE progress) — MULTIPLAYER ONLY (owner 2026-07-17: solo showed a permanent "GO", which
@@ -546,12 +759,14 @@ func _glyph_hint(h: String) -> bool:
 func _update_sub(mode, otype: String) -> void:
 	if mode.has_method("hint") and str(mode.hint()) != "":
 		var h := str(mode.hint())
+		_shown_hint = h   # WK-202
 		if _glyph_hint(h):
 			_sub_label.text = ""
 		else:
 			_hint_row.visible = false
 			_sub_label.text = h
 		return
+	_shown_hint = ""   # WK-202
 	_hint_row.visible = false
 	match otype:
 		"SURVIVE":
@@ -631,6 +846,8 @@ func _set_end_hidden(on: bool) -> void:
 		if is_instance_valid(c):
 			(c as Control).visible = not on
 	if on:
+		_reset_panel_fx()      # WK-202: no pop survives into the end screen
+		_shown_stage = -1      # WK-202: PLAY AGAIN's first stage places fresh (snap), not as a stage change
 		_home_panel.visible = false
 		_top_label.visible = false
 		_panel_was_visible = false

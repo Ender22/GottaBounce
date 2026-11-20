@@ -1304,6 +1304,24 @@ var trials_panel_spawn_clear: float = 16.0    # SCREEN px clearance on every sid
 var trials_panel_deck_probe: float = 400.0    # world px a ray looks straight down from each spawn for its start deck (the WHOLE deck it hits is avoided; 0 = off)  # WK-202
 var trials_panel_deck_clear: float = 8.0      # SCREEN px clearance around that deck  # WK-202
 var trials_panel_cam_target: bool = true      # place against the camera's TARGET frame (one move at the stage intro, no sweep through 3-2-1); false = the live frame  # WK-202
+# WK-202 ux Fix 1 (docs/audit/2026-11-20_wk202_ux.md): the panel never slides between stages.  # WK-202
+var trials_panel_stage_pop: bool = true       # freeze dock + text through STAGE_END / SCOREBOARD, then pop (dock changed) or pulse (same dock) on the new stage; false = the in-play dwell + slide runs across stages  # WK-202
+var trials_panel_stage_settle_s: float = 0.05 # s the old panel holds at the new stage start before placing (the old level's goal nodes free a frame late, so the camera target is only right after it)  # WK-202
+var trials_panel_pop_out_s: float = 0.10      # s pop-out at the old dock (scale -> pop_out_scale, alpha -> 0, ease-in)  # WK-202
+var trials_panel_pop_out_scale: float = 0.9   # scale the panel shrinks to as it pops out  # WK-202
+var trials_panel_pop_in_s: float = 0.18       # s pop-in at the new dock (pop_in_scale -> pop_in_peak -> 1.0, alpha 0 -> 1)  # WK-202
+var trials_panel_pop_in_scale: float = 0.85   # scale the panel grows in from  # WK-202
+var trials_panel_pop_in_peak: float = 1.06    # overshoot peak of the pop-in  # WK-202
+var trials_panel_pulse_s: float = 0.15        # s same-dock text swap pulse (1.0 -> pulse_scale -> 1.0)  # WK-202
+var trials_panel_pulse_scale: float = 1.05    # peak of that pulse  # WK-202
+# WK-202 ux Fix 2 (WK-158 re-proof): in COMBAT the dock never moves. Without this the camera re-framing mid-climb  # WK-202
+# promoted the panel to a better-ranked dock (2P FLIGHT SCHOOL 2 + 3: bottom-left -> top-centre ~1.3 s in) and the  # WK-202
+# arrival framing slid FS 1's ring under top-centre (2P). A dock the bare goal or a respawning goat's spawn slides  # WK-202
+# under DIMS instead (the WK-156 legend-chip grammar), so the goal / goat reads through.  # WK-202
+var trials_panel_play_sticky: bool = true     # false = the in-play dwell + slide re-picks on any cheaper slot (pre-fix)  # WK-202
+var trials_panel_play_block_px2: float = 400.0 # px^2 of bare goal / respawn overlap that dims the panel (a 20x20 px corner touch does not; once dimmed it holds until the overlap is 0)  # WK-202
+var trials_panel_play_dim_alpha: float = 0.2  # panel alpha while its dock is blocked in play  # WK-202
+var trials_panel_play_dim_fade_s: float = 0.12 # s the dim in / out takes  # WK-202
 var trials_panel_more_slots: bool = true      # extra docks: top-right corner when there is no P2 card, bottom corners (or beside P3/P4 cards), mid-left / mid-right; false = the 4 WK-87 slots  # WK-202
 var trials_panel_card_cost: float = 20.0      # per px^2 of overlap with a corner PlayerCard (a slot never covers a card)  # WK-202
 # --- WK-159 Trials net catches the ball on SOLVED! (CD4-08). Read by src/entities/GoalZone.gd (style "trials" zones only).  # WK-159
