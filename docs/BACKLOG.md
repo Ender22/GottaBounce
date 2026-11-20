@@ -116,7 +116,7 @@ CD7-10, WK-214's tag dimming, CD8-11), WK-201c (second human-driven match with ~
 10. WK-168, WK-177, WK-123b (unverified; may absorb WK-210's co-op bonk half), WK-129, WK-103, WK-57, WK-53c, WK-84, WK-102
 11. Parked on the owner: WK-152 stage-start zoom (OQ list).
 
-**Next cold playthrough: WK-CD9.** Watch: name tags in motion (WK-223 shipped by ruling; "jumpy" -> pull WK-223b). Trigger: WK-225, WK-222, WK-226 and WK-223 have landed, or ~6 deliverables, whichever comes first.
+**Next cold playthrough: WK-CD9.** Watch: name tags in motion (WK-223 shipped by ruling; "jumpy" -> pull WK-223b). Trigger: WK-225, WK-222, WK-226 and WK-223 have landed, or ~6 deliverables, whichever comes first. Also watch: WK-228 notes A/B (Sky Ladder "tank low" vs sputter; dry X press with no refusal cue).
 Scope is in its entry.
 
 ---
@@ -3628,6 +3628,8 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Accept: 1080p CONTROLS still with keyboard and pad glyphs; ui-ux nod. The lobby-chip half of CD8-10 is in WK-225.
 - Status: open. On deck #1.
 
+- ux Final: **Ship** (6a5aade, docs/audit/2026-11-21_wk228_ux.md). Notes A (Sky Ladder hint vs "SPUTTERING? NO SUPER") and B (dry X press
+  without flying gets no refusal cue) are CD9 watch items, filed only if seen.
 ### [ ] WK-CD9 [P1][M] Creative-director cold playthrough #9 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #14 · Area: all
 - When: after WK-225 + WK-222 + WK-226 + WK-223 land, or ~6 deliverables, whichever comes first.
