@@ -3253,7 +3253,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
   <= 2.8 s, a WK-93 recording of 3 BOWL kickoffs looked at.
 - Status: open. Next-10 #2; 201a = headless #1 after WK-90 step 1.
 
-### [ ] WK-202 [P2][S] (CD7-02) FLIGHT SCHOOL course 3: the objective panel hides the goat at spawn and its sentence is cut off
+### [x] WK-202 [P2][S] (CD7-02) FLIGHT SCHOOL course 3: the objective panel hides the goat at spawn and its sentence is cut off — ce6b094
 - Area: trials (UI) · Owner: ui-ux-designer -> gameplay-programmer · Source: WK-CD7 CD7-02
 - Evidence: `WK-CD7_55_c3_start.png` (looked at by the producer too): the panel "FLY TILL YOUR TANK IS LOW, THEN [X]" sits bottom-centre
   over the start deck; only the P1 pip pokes out above it. Course 2 has the panel brushing the goat (`WK-CD7_51_fs_fly_36.png`). The copy
