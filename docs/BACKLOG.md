@@ -3523,7 +3523,7 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
   tag-over-goat frames no worse than WK-220's after numbers; recording viewed.
 - Status: open. Next-10 #4.
 
-### [ ] WK-224 [P2][S] (CD8-03) The FLIGHT SCHOOL crest is a Kirby look-alike; ORBIT's crest is a hornless blob, not one of the Herd
+### [x] WK-224 [P2][S] (CD8-03) The FLIGHT SCHOOL crest is a Kirby look-alike; ORBIT's crest is a hornless blob, not one of the Herd — 38ea607
 - Area: art (menus) · Owner: art-director -> art pipeline · Source: WK-CD8 CD8-03
 - Evidence: `WK-CD8_41_trials_select.png` (looked at by the producer: a round pink hornless creature with stubby arms, rosy cheeks and an open
   smile flying through a gold ring, on both the hero panel and the circuit card); `WK-CD8_54_trials_orbit_card.png` (hornless blue blob).
