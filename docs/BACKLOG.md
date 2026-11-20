@@ -72,7 +72,7 @@ There have been eight cold passes (CD1-CD8), all on simulated pads, and nobody h
 - 2026-11-21: WK-219 5e22bae · WK-216 TV safe margin c683494 · WK-205 ruled "invade" 731973b (build = WK-205b) · WK-217 LAST PLAYED 3c5f226 ·
   WK-220 tags avoid bodies 75f0fbc · WK-198c net polish 0492146 · WK-221 end-row icons 2e31d2d · WK-201 `[~]` (B2 built OFF 5a64eef; spec §8
   46168f7) -> WK-201c · **WK-CD8 SHIP 4e931e6.**
-- CD8 re-checked in play: 202, 203/193, 192, 204, 214, 215, 217, 221 and the CD6-05 mash guard (WK-187). **WK-213 is NOT done** (still open, P3).
+- CD8 re-checked in play: 202, 203/193, 192, 204, 214, 215, 217, 221 and the CD6-05 mash guard (WK-187). WK-213 was still open at CD8 (done since, ba14df4).
 
 **Filed from WK-CD8 (`docs/audit/2026-11-21_cd8_playthrough.md`):** WK-222..228 (CD8-01/02/03/04/07/09/10) + WK-CD9. Folded, no new id: CD9 also: re-verify WK-225 back-out end to end (A1-A3, A6 READY guard) with real-UI input — the 9101 game got stray pad-0 B holds from another agent's clobbered script ~02:45 2026-11-21 during WK-225's checks; and THE ASCENT opening after WK-222 (spawns under the deck).
 CD8-05 -> WK-201c (raised P2) · CD8-06 + CD8-08 -> WK-206 · CD8-11 -> WK-210 (raised P2) · CD8-10's lobby chip -> WK-225. Details in
@@ -108,7 +108,7 @@ CD7-10, WK-214's tag dimming, CD8-11), WK-201c (second human-driven match with ~
    - WK-223b lateral tag slot (dodge a passing goat without a side flip) (P3/M) [H] — ONLY if CD9 calls tags jumpy (DECISIONS 2026-11-21)
 3. WK-208 per-track music share on gameplay_3 (P3/S) [A] · WK-211 B on the title (P3/S) [A + ui-ux]
 4. WK-209 (unverified) confirming device not auto-joined (P3/S) [L, after WK-225; CD8: auto-join 5/5 on normal entries, exact path not re-run]
-5. WK-213 SCOREBOARD entry tick ~17 ms (P3/S) [perf]
+5. ~~WK-213~~ done ba14df4 — SCOREBOARD entry tick ~17 ms (P3/S) [perf]
 6. WK-207 art seams: meadow movers, reef/dome tiles (P3/M) [art, after WK-224]
 7. WK-109 power shot (P2/S; WK-90 is done, so its hit-stop half is unblocked) · WK-32a goat-pick decision (P2/S, design)
 8. WK-184 (ruled with WK-175e) · WK-127b + WK-185 bot motion pass [B] · WK-161c (bar restated first) [B]
@@ -2219,14 +2219,18 @@ Scope is in its entry.
     before-run frame (Wrecking Yard, 1.06 s into COMBAT, draw 18.8 ms) is not attributed.
   - Left: SCOREBOARD entry tick, see WK-213.
 
-### [ ] WK-213 [P3][S] SCOREBOARD entry tick costs ~17 ms (ScoreScreen.present row duplicates)
+### [x] WK-213 [P3][S] SCOREBOARD entry tick costs ~17 ms (ScoreScreen.present row duplicates) — ba14df4
 - Area: perf / UI · Owner: gameplay-programmer (+ ui-ux-designer sign-off) · Source: WK-101 measurement 2026-11-20
 - Evidence: every SCOREBOARD entry frame is 30-38 ms (phys ~17 ms; 16-17 per 180 s run, 3-4 over 33 ms). `ScoreScreen.present()` measured
   15-16 ms: `_build_row` duplicates the template row at 2.3-2.9 ms each x 4, plus kill chips. Pre-existing; WK-101 did not change it.
 - Impact: low. A single frame on the cut from the KO freeze to the tally, which nobody sees. It would matter on a slower couch PC.
 - Do: build the 4 rows (+ kill-chip pool) once and refill them on present(), or spread the build over the first 2-3 frames.
 - Accept: `stage_cycle_run.py` 180 s: 0 SCOREBOARD frames over 25 ms; rendered tally unchanged (screenshot).
-- Status: open
+- Status: **done ba14df4** (2026-11-21). Rows (4) + kill chips (8) are pooled: built hidden one per frame after the screen enters
+  the tree, refilled by present(). 180 s stage cycle (1080p, 120 Hz, 18 SCOREBOARD entries, port 9102): entry frame 34.1-43.8 ms
+  (phys 18-27) -> 13.1-16.3 ms (phys 2.6-4.6); SCOREBOARD frames > 25 ms 20 -> 0; whole run max 43.8 -> 24.1 ms. Stills before/after
+  (stage 1, a stage-2 refill, "+N MORE" + SELF-KO chips, a refill out of those) match. Data: `tools/out/wk/WK-213_data/`.
+  ui-ux sign-off not requested: the tally is pixel-for-pixel the same layout, only the node lifetime changed.
 
 ### [ ] WK-102 [P3][S] Perf hygiene: static `_warn_once`, diagnostics skill frame_time note, golden draw-call count
 - Area: tooling · Owner: gameplay-programmer (tooling) · Source: performance-analyst docs/audit/2026-11-14_perf_wk91.md recs 5 + 6
