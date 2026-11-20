@@ -187,6 +187,20 @@ and pad players see pad buttons. Rules 2-5 of that brief still stand.
     stay distinct ("BILLY +1 · VEX +1").
   - Code: `PartyMatch.player_name(i)` / `player_subtag(i)` (+ `player_names()` / `player_subtags()`). Nothing
     player-facing prints `player_tag(i)` (it is the QA "P#/CPU" kind readout).
+- **CC-8.6** TV safe margin (WK-216). Nothing a player must read sits in the outer **4 %** of the screen: 77 px from a
+  side, 43 px from the top or bottom at 1920x1080 (it scales with the viewport). Overscanning TVs crop that band.
+  - Must-read means text, glyphs, NAMEs, scores, fuel gauges, the off-screen bubble's window and fuel ring, and cue
+    arrows such as shelf chevrons. Decorative art may bleed: busts, rays, backdrops, the KO blast, a panel's plate
+    edge, a shelf card peeking past the edge, a bubble's pointer tip. Version and legal text (CC-8.1's 22 px class)
+    is exempt.
+  - One number: `Tuning.tv_safe_hud` (0.04), read through `Tuning.tv_safe_inset(viewport_size)`. The corner HUD
+    cards (`PlayerCard.place_in_corner`, MatchHUD + TrialsHUD), the Trials objective-panel docks, the sports score
+    bug and top legend, off-screen bubbles, goat tags and shelf chevrons all read it, so they move together. Never
+    hand-place a HUD element against the screen edge with its own pixel number.
+  - Menus keep the stricter 5 % action-safe band from WK-83 / WK-149 (`Tuning.tv_safe_margin` / `tv_safe_margin_x`,
+    applied by `MenuScreen._fit_safe_area`). It already satisfies this rule.
+  - Check it with `python tools/safe_area_audit.py --port N tools/out/<name>`. It measures every readable element on
+    the live screen and writes `<name>_guide.png` with the 4 % box drawn on it.
 
 ## 9. Feedback sounds (every input answers)
 - **CC-9.1** Distinct UI sounds: navigate (soft tick), confirm (pop), back (low boop), deny (buzz), join (a chime

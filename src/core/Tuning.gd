@@ -357,10 +357,10 @@ var bubble_far_world_px: float = 1600.0       # WORLD px past the viewport where
                                               #   already shows ~850 of that, so a LIVING goat tops out near ~1800 past:
                                               #   the full size range plays out over a recovery arc. Sides/bottom kill
                                               #   lines sit ~500 past, so side bubbles stay near max (just off = big).
-var bubble_edge_gap_px: float = 28.0          # rim -> screen edge clearance (room for the pointer tip)
+var bubble_edge_gap_px: float = 28.0          # rim -> screen edge clearance (room for the pointer tip); WK-216: never less than the CC-8.6 safe inset (tv_safe_inset)  # WK-216
 var bubble_pointer_px: float = 22.0           # pointer (the old chevron) tip length beyond the rim
-var bubble_corner_keepout_x_px: float = 276.0 # top/bottom bubbles stay clear of the HUD corner cards (x 24..264)
-var bubble_corner_keepout_y_px: float = 136.0 # left/right bubbles stay clear of the HUD corner cards (y 24..124)
+var bubble_corner_keepout_x_px: float = 252.0 # px PAST the safe line (tv_safe_inset.x): top/bottom bubbles clear the 240 px corner cards (x 77..317 at 1080p) + 12  # WK-216
+var bubble_corner_keepout_y_px: float = 112.0 # px PAST the safe line (tv_safe_inset.y): left/right bubbles clear the 100 px corner cards (y 43..143 at 1080p) + 12  # WK-216
 var bubble_separation_px: float = 10.0        # min gap between two bubbles on the same stretch of edge
 var bubble_outline_px: float = 4.0            # chocolate outer outline
 var bubble_rim_px: float = 8.0                # goat-colour identity rim
@@ -871,7 +871,7 @@ var unlock_card_in: float = 0.35              # s drop-in from above the screen 
 var unlock_card_hold: float = 3.2             # s fully shown (was a ~1.4 s outline-text toast)  # WK-52
 var unlock_card_out: float = 0.3              # s slide back up  # WK-52
 # --- WK-113 sports controls legend docked top-centre (SP-11). Read by src/ui/ControlsLegend.gd (_dock_top).  # WK-113
-var sports_legend_top: float = 128.0          # px from the screen top to the gold rule chip (just under the score bug)  # WK-113
+var sports_legend_top: float = 112.0          # px from the SAFE LINE (tv_safe_inset.y, where the score bug starts) to the gold rule chip (just under the bug: y 155 at 1080p)  # WK-113 WK-216
 var sports_legend_goal_h: float = 62.0        # px gold rule row height  # WK-113
 var sports_legend_gap: float = 12.0           # px between the rule row and the chip strip  # WK-113
 var sports_legend_strip_h: float = 64.0       # px chip strip height  # WK-113
@@ -885,7 +885,7 @@ var themed_fill_contrast: float = 1.0        # WK-85
 
 # --- WK-29 device-aware glyphs (CC-1.6). Read by src/ui/ControlsLegend.gd (_fit_rows).  # WK-29
 var legend_edge_margin: float = 80.0          # px kept clear at each screen edge; a wider chip strip moves SUPER to a second row  # WK-29
-var legend_bottom_edge_margin: float = 290.0  # px each side for the BOTTOM-docked strip: clear of the 240 px corner HUD cards  # WK-29
+var legend_bottom_edge_margin: float = 266.0  # px each side PAST the safe line (tv_safe_inset.x) for the BOTTOM-docked strip: clear of the 240 px corner HUD cards + 26  # WK-29 WK-216
 
 # --- WK-37f ghosts never rest hidden inside terrain (CD3-08). Read by src/systems/GhostDirector.gd + src/core/GhostBot.gd.  # WK-37f
 var ghost_terrain_clear: bool = true           # master switch (false = pre-WK-37f: ghosts may park inside platforms)  # WK-37f
@@ -915,6 +915,16 @@ var unlock_icon_goat_px: float = 66.0         # px the tiny goat wearing the fla
 
 # --- WK-149 horizontal TV safe area for header corner chips. Read by src/ui/MenuScreen.gd (_fit_safe_area).  # WK-149
 var tv_safe_margin_x: float = 0.05            # share of screen WIDTH kept clear left + right: corner chips x >= 96, <= 1824 at 1920  # WK-149
+
+# --- WK-216 TV safe margin (CC-8.6): nothing a player must READ sits in the outer tv_safe_hud of the screen (overscanning TVs  # WK-216
+# crop it). ONE number for every in-match HUD: corner PlayerCards (MatchHUD + TrialsHUD), Trials objective-panel docks, the  # WK-216
+# sports score bug + top legend, off-screen bubbles, goat tags, shelf chevrons. Decorative art (busts, rays, plates, the KO  # WK-216
+# blast) may bleed. Menus keep the stricter 5 % above (tv_safe_margin / tv_safe_margin_x, WK-83 / WK-149).  # WK-216
+var tv_safe_hud: float = 0.04                 # share of EACH screen dimension per side: 77 px x / 43 px y at 1920x1080 (scales with the viewport)  # WK-216
+
+## WK-216: the CC-8.6 safe inset in px for a viewport of size `vs` (x from the width, y from the height; rounded).  # WK-216
+func tv_safe_inset(vs: Vector2) -> Vector2:  # WK-216
+	return (vs * tv_safe_hud).round()  # WK-216
 
 # --- WK-141 controls legend: first frame + sports legend out of the ball's band (UX4-10/11). Read by src/ui/ControlsLegend.gd.  # WK-141
 var sports_legend_touch_alpha: float = 0.6    # sports legend chip BACKING alpha (the chip plates; text + rule banner stay opaque) after the first live ball touch (removed at the first goal)  # WK-141 WK-197

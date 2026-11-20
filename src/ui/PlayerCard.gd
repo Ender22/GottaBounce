@@ -316,6 +316,23 @@ func set_corner(top: bool, left: bool) -> void:
 	_corner_left = left
 	_layout_tabs()
 
+## WK-216 (CC-8.6 TV safe margin): anchor this card to corner 0 TL / 1 TR / 2 BL / 3 BR with its outer edges ON the safe
+## line (Tuning.tv_safe_inset: 77 x 43 px at 1080p). MatchHUD and TrialsHUD both place their cards through this, and the
+## Trials objective-panel docks read the same inset, so the panel and the cards stay aligned when the margin changes.
+func place_in_corner(corner: int) -> void:
+	var m: Vector2 = Tuning.tv_safe_inset(get_viewport_rect().size)
+	var sz: Vector2 = custom_minimum_size
+	var right: bool = corner == 1 or corner == 3
+	var bottom: bool = corner == 2 or corner == 3
+	anchor_left = 1.0 if right else 0.0
+	anchor_right = anchor_left
+	anchor_top = 1.0 if bottom else 0.0
+	anchor_bottom = anchor_top
+	offset_left = (-m.x - sz.x) if right else m.x
+	offset_right = offset_left + sz.x
+	offset_top = (-m.y - sz.y) if bottom else m.y
+	offset_bottom = offset_top + sz.y
+
 ## Danger = the goat's transient damage_level (0 healthy / 1 / 2, Player.gd v3 §12) and heal_frac = heal time left /
 ## dmg_heal_time (1 = just hit, 0 = about to heal back to 0). Polled every frame by MatchHUD; cheap when nothing changes.
 func set_danger(level: int, heal_frac: float) -> void:
@@ -412,6 +429,9 @@ func wk173_credit_target(chip_px: Vector2) -> Vector2:  # WK-173
 		text_w = maxf(text_w, _sub_label.get_minimum_size().x)  # WK-173
 	var name_r: float = _name_label.get_global_rect().position.x + text_w  # WK-173
 	var x: float = maxf(name_r + Tuning.wk173_chip_name_gap + chip_px.x * 0.5, cr.get_center().x)  # WK-173
+	var vs: Vector2 = get_viewport_rect().size  # WK-216
+	if x + chip_px.x * 0.5 > vs.x - Tuning.tv_safe_inset(vs).x:  # WK-216 (CC-8.6): no room right of the NAME inside the safe line
+		x = cr.position.x - Tuning.wk173_chip_name_gap - chip_px.x * 0.5  # WK-216: land beside the card's centre-facing edge instead
 	var row: Control = $Margin/VBox/IdentityRow  # WK-173
 	return Vector2(x, row.get_global_rect().get_center().y)  # WK-173
 

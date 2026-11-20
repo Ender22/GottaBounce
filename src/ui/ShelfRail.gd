@@ -25,6 +25,14 @@ var _rail_rest_x := RAIL_INSET   # rail X the scroll tween is heading to (rest b
 var _placed := false             # WK-60b: has scroll_to placed the rail once yet
 
 func _ready() -> void:
+	# WK-216 (CC-8.6): the edge chevrons are a cue the player reads ("more cards this way"): their chips sit just inside the
+	# TV safe line (Tuning.tv_safe_inset.x, 77 px at 1080p; were 24 px from the edge). The shelf spans the full screen width.
+	var sx: float = Tuning.tv_safe_inset(get_viewport_rect().size).x
+	var cw: float = _chev_l.custom_minimum_size.x
+	_chev_l.offset_left = sx
+	_chev_l.offset_right = sx + cw
+	_chev_r.offset_left = -sx - cw
+	_chev_r.offset_right = -sx
 	_idle_bob(_chev_l)
 	_idle_bob(_chev_r)
 	_update_chevrons.call_deferred()

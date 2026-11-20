@@ -45,6 +45,7 @@ func setup(players: Array, colors: Array, skins: Array) -> void:
 			var skin: String = str(skins[i]) if i < skins.size() else "pink"
 			_cards[i].setup(i, col, skin)
 			_cards[i].set_corner(i < 2, i % 2 == 0)   # WK-31: tabs hang off the centre-facing edge
+			_cards[i].place_in_corner(i)   # WK-216: outer edges on the CC-8.6 TV safe line (card i sits in corner i)
 	# WK-169c §2.3: the gold card frame listens to the showdown (presentation only; the signals never fire with the showdown OFF)
 	if not EventBus.showdown_entered.is_connected(_on_showdown_entered):  # WK-169c
 		EventBus.showdown_entered.connect(_on_showdown_entered)  # WK-169c

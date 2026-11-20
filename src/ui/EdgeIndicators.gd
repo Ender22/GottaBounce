@@ -182,18 +182,23 @@ static func pick_edge(sp: Vector2, vp: Vector2) -> String:
 
 ## Bubble centre for a goat at screen point `sp` on `edge`: rim `bubble_edge_gap_px` inside that edge, the
 ## along-edge coordinate follows the goat but stays clear of the HUD corner cards (corner keep-outs).
+## WK-216 (CC-8.6): the rim never sits outside the TV safe line (Tuning.tv_safe_inset: 77 px from a side, 43 px from the
+## top / bottom at 1080p; only the pointer tip may reach into the band), and the corner keep-outs are measured from that
+## line, where the corner cards now sit.
 static func pin(sp: Vector2, vp: Vector2, edge: String, r: float, k: float) -> Vector2:
-	var d: float = r + Tuning.bubble_edge_gap_px * k
-	var kx: float = Tuning.bubble_corner_keepout_x_px * k + r
-	var ky: float = Tuning.bubble_corner_keepout_y_px * k + r
+	var safe: Vector2 = Tuning.tv_safe_inset(vp)   # WK-216
+	var dx: float = r + maxf(Tuning.bubble_edge_gap_px * k, safe.x)   # WK-216: left / right edges
+	var dy: float = r + maxf(Tuning.bubble_edge_gap_px * k, safe.y)   # WK-216: top / bottom edges
+	var kx: float = safe.x + Tuning.bubble_corner_keepout_x_px * k + r   # WK-216
+	var ky: float = safe.y + Tuning.bubble_corner_keepout_y_px * k + r   # WK-216
 	match edge:
 		"top":
-			return Vector2(_span_clamp(sp.x, kx, vp.x - kx), d)
+			return Vector2(_span_clamp(sp.x, kx, vp.x - kx), dy)
 		"bottom":
-			return Vector2(_span_clamp(sp.x, kx, vp.x - kx), vp.y - d)
+			return Vector2(_span_clamp(sp.x, kx, vp.x - kx), vp.y - dy)
 		"left":
-			return Vector2(d, _span_clamp(sp.y, ky, vp.y - ky))
-	return Vector2(vp.x - d, _span_clamp(sp.y, ky, vp.y - ky))
+			return Vector2(dx, _span_clamp(sp.y, ky, vp.y - ky))
+	return Vector2(vp.x - dx, _span_clamp(sp.y, ky, vp.y - ky))
 
 static func _span_clamp(v: float, lo: float, hi: float) -> float:
 	if lo > hi:

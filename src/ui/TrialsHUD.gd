@@ -35,7 +35,6 @@ const MAX_PIPS := 4
 const PLAYER_CARD := preload("res://scenes/ui/PlayerCard.tscn")
 const CARD_W := 240.0
 const CARD_H := 100.0
-const CARD_MARGIN := 24.0
 const PIP_DONE := Color(1.0, 0.86, 0.3, 1.0)   # gold lock when a pip is complete (over the skin fill)
 const MATCH_BTN_MIN := Vector2(380, 90)   # WK-14/WK-42: fits the focused (primary, 46 px) label, so a focus move never resizes the row
 # WK-87 (CD1-03): the objective panel must NEVER sit over the camera-framed goal. TrialsMode's
@@ -44,8 +43,9 @@ const MATCH_BTN_MIN := Vector2(380, 90)   # WK-14/WK-42: fits the focused (prima
 # cheapest of four slots (top-centre, top band beside the P1 card, top band beside the P2 card,
 # bottom-centre) scored by overlap with the goals' on-screen footprints (hard), the live controls
 # legend / goal chip (hard while shown), the players (soft) and a small preference order.
-const SLOT_MARGIN := 24.0            # screen edge inset (matches CARD_MARGIN)
 const SLOT_CARD_GAP := 24.0          # gap between a corner PlayerCard and a top-band slot
+# WK-216 (CC-8.6): the screen-edge inset of every slot is the shared TV safe line, Tuning.tv_safe_inset (77 x 43 px at 1080p),
+# the same line the corner cards sit on (PlayerCard.place_in_corner), so the panel docks and the cards move together.
 const GOAL_FOOT_MIN := 150.0         # world half-extent around a focus point (GoalGate ring r~148)
 const GOAL_CLEAR := 28.0             # extra screen-px clearance around a goal footprint
 const PLAYER_FOOT := 80.0            # world half-extent of a player (soft cost: don't cover them either)
@@ -152,7 +152,7 @@ func setup(players: Array, colors: Array, skins: Array) -> void:
 	for i in range(mini(players.size(), 4)):
 		var card: Control = PLAYER_CARD.instantiate()
 		_root.add_child(card)
-		_place_corner(card, i)
+		card.place_in_corner(i)   # WK-216: corner i, outer edges on the CC-8.6 safe line (shared with MatchHUD)
 		var col: Color = colors[i] if i < colors.size() else Color.WHITE
 		var skin: String = str(skins[i]) if i < skins.size() else "pink"
 		card.setup(i, col, skin)
@@ -164,19 +164,6 @@ func set_labels(labels: Array, subs: Array = []) -> void:
 	for i in range(mini(labels.size(), _cards.size())):
 		if is_instance_valid(_cards[i]) and _cards[i].has_method("set_label"):
 			_cards[i].set_label(str(labels[i]), str(subs[i]) if i < subs.size() else "")
-
-## Anchor a card to corner 0=top-left / 1=top-right / 2=bottom-left / 3=bottom-right (matches MatchHUD).
-func _place_corner(card: Control, corner: int) -> void:
-	var right: bool = corner == 1 or corner == 3
-	var bottom: bool = corner == 2 or corner == 3
-	card.anchor_left = 1.0 if right else 0.0
-	card.anchor_right = card.anchor_left
-	card.anchor_top = 1.0 if bottom else 0.0
-	card.anchor_bottom = card.anchor_top
-	card.offset_left = (-CARD_MARGIN - CARD_W) if right else CARD_MARGIN
-	card.offset_right = card.offset_left + CARD_W
-	card.offset_top = (-CARD_MARGIN - CARD_H) if bottom else CARD_MARGIN
-	card.offset_bottom = card.offset_top + CARD_H
 
 func reset_scores() -> void:
 	pass   # no score pips in TRIALS
@@ -381,26 +368,27 @@ func _pulse() -> void:
 ## docks follow: bottom-left / bottom-right (the corner, or beside a P3 / P4 card) and mid-left / mid-right.
 func _slot_rects(sz: Vector2) -> Array:
 	var vs: Vector2 = _root.size
-	var inner_l := SLOT_MARGIN + CARD_W + SLOT_CARD_GAP
-	var inner_r := vs.x - SLOT_MARGIN - CARD_W - SLOT_CARD_GAP - sz.x
-	var edge_r := vs.x - SLOT_MARGIN - sz.x
+	var m: Vector2 = Tuning.tv_safe_inset(vs)   # WK-216: slot edge inset = the cards' safe line (was 24 px on both axes)
+	var inner_l: float = m.x + CARD_W + SLOT_CARD_GAP
+	var inner_r: float = vs.x - m.x - CARD_W - SLOT_CARD_GAP - sz.x
+	var edge_r: float = vs.x - m.x - sz.x
 	var more: bool = Tuning.trials_panel_more_slots
 	var top_r: float = edge_r if more and not _card_at(1) else inner_r   # WK-202
 	var out: Array = [
-		Rect2(Vector2((vs.x - sz.x) * 0.5, SLOT_MARGIN), sz),                # 0 top-centre (classic)
-		Rect2(Vector2(inner_l, SLOT_MARGIN), sz),                            # 1 top band, beside the P1 card
-		Rect2(Vector2(maxf(top_r, inner_l), SLOT_MARGIN), sz),               # 2 top band, beside the P2 card (or its empty corner)
-		Rect2(Vector2((vs.x - sz.x) * 0.5, vs.y - SLOT_MARGIN - sz.y), sz),  # 3 bottom-centre
+		Rect2(Vector2((vs.x - sz.x) * 0.5, m.y), sz),                        # 0 top-centre (classic)
+		Rect2(Vector2(inner_l, m.y), sz),                                    # 1 top band, beside the P1 card
+		Rect2(Vector2(maxf(top_r, inner_l), m.y), sz),                       # 2 top band, beside the P2 card (or its empty corner)
+		Rect2(Vector2((vs.x - sz.x) * 0.5, vs.y - m.y - sz.y), sz),          # 3 bottom-centre
 	]
 	if more:   # WK-202
-		var bot_y := vs.y - SLOT_MARGIN - sz.y
+		var bot_y: float = vs.y - m.y - sz.y   # WK-216
 		var mid_y := (vs.y - sz.y) * 0.5
-		var bl: float = inner_l if _card_at(2) else SLOT_MARGIN
+		var bl: float = inner_l if _card_at(2) else m.x   # WK-216
 		var br: float = inner_r if _card_at(3) else edge_r
 		out.append(Rect2(Vector2(bl, bot_y), sz))                 # 4 bottom-left (corner, or beside the P3 card)
 		out.append(Rect2(Vector2(maxf(br, bl), bot_y), sz))       # 5 bottom-right (corner, or beside the P4 card)
-		out.append(Rect2(Vector2(SLOT_MARGIN, mid_y), sz))        # 6 mid-left edge
-		out.append(Rect2(Vector2(maxf(edge_r, SLOT_MARGIN), mid_y), sz))   # 7 mid-right edge
+		out.append(Rect2(Vector2(m.x, mid_y), sz))                # 6 mid-left edge (WK-216: on the safe line)
+		out.append(Rect2(Vector2(maxf(edge_r, m.x), mid_y), sz))  # 7 mid-right edge (WK-216)
 	return out
 
 ## WK-202: is a PlayerCard shown in corner `c` (0 TL / 1 TR / 2 BL / 3 BR; card i sits in corner i)?

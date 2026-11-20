@@ -349,3 +349,8 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   COUNTDOWN `_state_t >= 0.72` and `get_tree().paused = true` before the screenshot (harness: tools/out/wk/WK-214_data/).
 - WK-214: name tags are a FIXED screen size (~55 px). At a far Trials zoom (<= 0.2: Cannon School, Double Barrel, 10,000 px courses)
   150 px world spacing is ~30 px on screen, so WK-150 flips/dims tags. Spawn layout cannot fix that; the zoom (WK-210) can.
+- WK-216: `python tools/safe_area_audit.py --port N tools/out/wk/<name>` measures every readable Control on the LIVE screen
+  (Label ink, not the box) + off-screen bubbles against Tuning.tv_safe_hud (CC-8.6, 4 %) and writes `<name>_guide.png`.
+  Bubble stills: teleporting a goat past the frame in most arenas kills it (side kill lines ~500 px out, orbit / black-hole
+  levels); use `arena_mode = 1, single_arena_path = res://levels/clover_steps.json`, set `Engine.time_scale = 0.02` FIRST,
+  then move the goat ~140 world px past the top edge. Reset `single_arena_path = ''` before a sports run or the court is swapped.

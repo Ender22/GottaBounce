@@ -25,7 +25,9 @@ extends Control
 const PIP_SCENE := preload("res://scenes/ui/PlayerPip.tscn")
 const SPORTS_FUEL_ARC := preload("res://src/ui/SportsFuelArc.gd")   # WK-183: the sports fuel arc a below-flipped tag clears
 const SHOW_STATES := ["STAGE_INTRO", "COUNTDOWN", "COMBAT", "SUDDEN_DEATH", "STAGE_END", "MATCH_END"]
-const TOP_MARGIN := 6.0         # flip below the goat when the pip would cross this many px from the top
+# WK-216 (CC-8.6): a tag flips below the goat when it would cross the TV safe line at the top (and only flips below when it
+# stays above the bottom safe line); goats hugging a side edge keep their tag inside the side safe line. Was 6 px / the edge.
+var _safe := Vector2(77.0, 43.0)   # Tuning.tv_safe_inset(viewport), refreshed every frame in _process  # WK-216
 
 var _match                      # PartyMatch (read-only)
 var _owners: Array = []         # Player per pip (roster snapshot; rebuilt if the roster changes)
@@ -136,6 +138,7 @@ func _process(delta: float) -> void:
 	elif _hud_end_screen_up():
 		active = false   # WK-157 (CD4-07d): same rule for the mode HUDs' end screens (SportsVictory / TrialsVictory)
 	var vp: Vector2 = get_viewport_rect().size
+	_safe = Tuning.tv_safe_inset(vp)   # WK-216
 	# ONE cue at a time: the same frame EdgeIndicators uses. Goat centre inside it -> pip; outside -> chevron.
 	var inset: float = PartyMatch.CAM_OFFSCREEN_INSET
 	var frame := Rect2(Vector2(inset, inset), vp - Vector2(inset * 2.0, inset * 2.0))
@@ -203,13 +206,13 @@ func _process(delta: float) -> void:
 		if wk183_arc != null:   # WK-183: a tag flipped below clears the fuel arc outer edge (visible or not: no jump on fade)
 			dn.y = maxf(dn.y, centre.y + float(wk183_arc.outer_radius_screen(z)) + Tuning.wk183_tag_clear_px)   # WK-183
 		var half_w: float = pip.tab_width() * 0.5 + 4.0
-		sp.x = clampf(sp.x, half_w, vp.x - half_w)   # a goat hugging a side edge keeps its whole pip on screen
+		sp.x = clampf(sp.x, _safe.x + half_w, vp.x - _safe.x - half_w)   # a goat hugging a side edge keeps its whole pip inside the safe line (WK-216)
 		dn.x = sp.x
 		var ph0: float = pip.pip_height()
-		var flip: bool = sp.y - ph0 < TOP_MARGIN
+		var flip: bool = sp.y - ph0 < _safe.y   # WK-216
 		# WK-146 / WK-147: above the head under a HUD card or an off-screen bubble -> hang below the goat when that side
 		# is clear (kept while the top side stays blocked, so it never flickers on the boundary)
-		if not flip and dn.y + ph0 <= vp.y - TOP_MARGIN:
+		if not flip and dn.y + ph0 <= vp.y - _safe.y:   # WK-216
 			var up_r := Rect2(Vector2(sp.x, sp.y) + _tag_rel(pip, false, 1.0).position, _tag_rel(pip, false, 1.0).size)
 			var dn_r := Rect2(Vector2(dn.x, dn.y) + _tag_rel(pip, true, 1.0).position, _tag_rel(pip, true, 1.0).size)
 			var grow: float = Tuning.pip_avoid_hysteresis_px if bool(_avoid_flip[i]) else 0.0
@@ -232,7 +235,7 @@ func _process(delta: float) -> void:
 			var rel_a: Rect2 = _tag_rel(pip, not flip, 1.0)
 			var r_b := Rect2(pos_b + rel_b.position, rel_b.size)
 			var r_a := Rect2(pos_a + rel_a.position, rel_a.size)
-			var alt_fits: bool = (sp.y - ph0 >= TOP_MARGIN) if flip else (dn.y + ph0 <= vp.y - TOP_MARGIN)
+			var alt_fits: bool = (sp.y - ph0 >= _safe.y) if flip else (dn.y + ph0 <= vp.y - _safe.y)   # WK-216
 			var raw_a: Vector2 = sp if flip else dn
 			var alt_ok: bool = alt_fits and not _blocked(Rect2(raw_a + rel_a.position, rel_a.size)) and not _blocked(r_a)
 			var g: float = Tuning.pip_tag_gap
@@ -375,13 +378,13 @@ func _place_ghost_pip(i: int, pip, g, cam_center: Vector2, z: float, vp: Vector2
 	var h: float = pip.pip_height() * k
 	var above: Vector2 = (g.global_position + Vector2(0.0, -lift) - cam_center) * z + vp * 0.5 - Vector2(0.0, Tuning.pip_screen_gap)
 	var below: Vector2 = (g.global_position + Vector2(0.0, lift) - cam_center) * z + vp * 0.5 + Vector2(0.0, Tuning.pip_screen_gap)
-	above.x = clampf(above.x, w * 0.5 + 4.0, vp.x - w * 0.5 - 4.0)
+	above.x = clampf(above.x, _safe.x + w * 0.5, vp.x - _safe.x - w * 0.5)   # WK-216: inside the side safe line
 	below.x = above.x
 	var r_up := Rect2(above.x - w * 0.5, above.y - h, w, h)
 	var r_dn := Rect2(below.x - w * 0.5, below.y, w, h)
 	var rects: Array = _living_rects(cam_center, z, vp) + _ghost_tag_rects + _cards_now   # WK-37e FIX 3 + WK-146 cards
-	var o_up: float = _overlap_area(r_up, rects) if above.y - h >= TOP_MARGIN else INF
-	var o_dn: float = _overlap_area(r_dn, rects) if below.y + h <= vp.y - TOP_MARGIN else INF
+	var o_up: float = _overlap_area(r_up, rects) if above.y - h >= _safe.y else INF   # WK-216
+	var o_dn: float = _overlap_area(r_dn, rects) if below.y + h <= vp.y - _safe.y else INF   # WK-216
 	# hysteresis: keep the current side while it is clear; otherwise take the clear side; otherwise the lesser overlap,
 	# faded to ghost_pip_near_alpha (it never covers a living goat at a readable alpha)
 	var flip: bool = bool(_ghost_flip[i])

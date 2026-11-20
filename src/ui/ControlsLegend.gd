@@ -162,7 +162,7 @@ func _is_sports() -> bool:
 	return cfg != null and SportsMode.is_sports_mode(cfg.mode_id)
 
 func _dock_top() -> void:
-	var y: float = Tuning.sports_legend_top
+	var y: float = Tuning.tv_safe_inset(_strip.get_viewport_rect().size).y + Tuning.sports_legend_top   # WK-216: under the score bug, which starts on the safe line
 	if _goal_row.visible:
 		_place_top(_goal_row, y, Tuning.sports_legend_goal_h)
 		y += Tuning.sports_legend_goal_h + Tuning.sports_legend_gap
@@ -181,7 +181,7 @@ func _fit_rows(sports: bool) -> void:
 		return
 	var vw: float = _strip.get_viewport_rect().size.x
 	# bottom dock shares its band with the bottom HUD corner cards, so it keeps a wider margin than the top dock
-	var margin: float = Tuning.legend_edge_margin if sports else Tuning.legend_bottom_edge_margin
+	var margin: float = Tuning.legend_edge_margin if sports else Tuning.tv_safe_inset(Vector2(vw, 0.0)).x + Tuning.legend_bottom_edge_margin   # WK-216: the cards sit on the safe line
 	if _strip.get_combined_minimum_size().x <= vw - 2.0 * margin:
 		return
 	_strip.remove_child(_super_chip)

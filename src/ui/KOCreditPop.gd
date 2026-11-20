@@ -60,7 +60,8 @@ func pop(kind: String, card: Control, text: String, color: Color, loc: Dictionar
 		var wk173_land: Vector2 = sz * Tuning.ko_pop_fly_scale   # WK-173: the chip's size on arrival
 		to = card.call("wk173_credit_target", wk173_land)   # WK-173
 		var wk173_half: Vector2 = wk173_land * 0.5 + Vector2(6.0, 6.0) * k   # WK-173: keep the landed chip on screen
-		to = Vector2(clampf(to.x, wk173_half.x, vp.x - wk173_half.x), clampf(to.y, wk173_half.y, vp.y - wk173_half.y))   # WK-173
+		var wk216_lo: Vector2 = Tuning.tv_safe_inset(vp) + wk173_half - Vector2(6.0, 6.0) * k   # WK-216 (CC-8.6): the landed chip stays inside the TV safe line
+		to = Vector2(clampf(to.x, wk216_lo.x, vp.x - wk216_lo.x), clampf(to.y, wk216_lo.y, vp.y - wk216_lo.y))   # WK-173 WK-216
 	# border-hugging control point: travel ALONG the KO edge first, then along the card's side
 	var ctrl: Vector2 = from.lerp(to, 0.5)
 	if edge == "left" or edge == "right":

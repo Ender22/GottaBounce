@@ -84,6 +84,7 @@ func _ready() -> void:
 	add_child(_gate)
 	_gate.verb.connect(_on_match_verb)
 	_flash.visible = false
+	_chip.offset_top = Tuning.tv_safe_inset(_chip.get_viewport_rect().size).y   # WK-216: the score bug starts ON the CC-8.6 safe line (y 43 at 1080p; was 16)
 	ToyKit.fill_panel(_red_half, RED)     # WK-35: team colour is the half's fill; digits stay white
 	ToyKit.fill_panel(_blue_half, BLUE)
 	# WK-106: THE goal event (one per goal, same-team repeats included) drives the flash + score pop.
