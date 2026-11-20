@@ -103,7 +103,7 @@ CD7-10, WK-214's tag dimming, CD8-11), WK-201c (second human-driven match with ~
 | 10 | **WK-206** (CD7-06 + CD8-06 + CD8-08) Brawl self-KO, SD end-by-self per bot level, human waits per circuit | P3/S | headless #2 | qa-playtester -> game-designer | when WK-164's batch frees the slot |
 
 **On deck (11+, in order; lane in brackets):**
-1. WK-228 (CD8-10) CONTROLS copy no longer true after WR / WK-48 (P3/S) [U]
+1. ~~WK-228~~ done 7b6a25f — (CD8-10) CONTROLS copy no longer true after WR / WK-48 (P3/S) [U]
 2. WK-186 sports tags avoid fuel arcs (P3/S) [H, after WK-223; re-measure jitter after both]
    - WK-223b lateral tag slot (dodge a passing goat without a side flip) (P3/M) [H] — ONLY if CD9 calls tags jumpy (DECISIONS 2026-11-21)
 3. WK-208 per-track music share on gameplay_3 (P3/S) [A] · WK-211 B on the title (P3/S) [A + ui-ux]
@@ -3620,7 +3620,7 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Accept: 1080p play-zoom stills on 2 crusher arenas, idle and about-to-slam; the danger ramp still readable; art-director Ship.
 - Status: open. Next-10 #8.
 
-### [ ] WK-228 [P3][S] (CD8-10a) CONTROLS copy is no longer true: "EVERY BOUNCE REFUELS" after WR, and nothing about the super minimum
+### [x] WK-228 [P3][S] (CD8-10a) CONTROLS copy is no longer true: "EVERY BOUNCE REFUELS" after WR, and nothing about the super minimum — 7b6a25f
 - Area: menus (copy) · Owner: ui-ux-designer + game-designer (copy) -> gameplay-programmer · Source: WK-CD8 CD8-10
 - Evidence: `WK-CD8_15_controls.png`: "HOLD A TO FLY · EVERY BOUNCE REFUELS". With WR a wall pays once (Brawl only, `wk175_gate_modes`), and
   nothing explains the WK-48 sputter / super minimum.
