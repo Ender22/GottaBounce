@@ -339,3 +339,6 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   around, read the per-part timing (PartyMatch `stage_load_log`, or a node_added probe on >6 ms physics ticks) and check
   `ResourceLoader.has_cached(path)`. The fix is a session keepalive (ArenaRenderer prewarm / PowerupSystem `_icon_keep`), not more ticks.
   `stage_cycle_run.py` (diagnostics skill) gives the 180 s, 15-stage frame table in one command; the game must be on Arena.tscn at 1080p.
+- 2026-11-20 (WK-203): MatchConfig's default selection is RANDOM_ALL, so any "last played" logic must ignore cold defaults (GameConfig.arena_picked
+  is set only when a card is actually chosen). For timing tests against a screen's entry, an in-game `await` that fires
+  `Input.parse_input_event` relative to the screen's `_enter_msec` is far more precise than gbplay round-trips.
