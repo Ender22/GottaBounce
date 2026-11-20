@@ -25,6 +25,8 @@ extends Node
 ##                         0.80 s of the blink), so the Brawl spawn-truce padlock + dry click show in the recording
 ##   ball_shot=x,y,vx,vy   WK-159 QA fixture: 1.0 s into each stage's COMBAT, freeze the goats and fire the ball (Trials puzzle
 ##                         ball / sports ball) from world (x, y) at (vx, vy); data.json gets a per-frame "ball_track"
+##   aim_scrum=1           WK-204 QA fixture: 2.5 s into each stage's COMBAT the other goats ring seat 0 and hold super aimed
+##                         at it (staggered), so the recording shows 3 aimers on one target (the merged "!" + pips)
 
 const MATCH_SCENE := "res://scenes/Arena.tscn"
 const RECORDER_SCENE := "res://scenes/dev/MatchRecorder.tscn"
@@ -84,6 +86,7 @@ func _ready() -> void:
 		"lock_press": Array(str(args.get("lock_press", "")).split(",", false)).map(func(x): return int(x)),   # WK-20e
 		"circuit": str(args.get("circuit", "")),   # WK-20e
 		"ball_shot": Array(str(args.get("ball_shot", "")).split(",", false)).map(func(x): return float(x)),   # WK-159
+		"aim_scrum": int(args.get("aim_scrum", "0")),   # WK-204
 	})
 	get_tree().root.add_child.call_deferred(rec)
 	get_tree().change_scene_to_file.call_deferred(MATCH_SCENE)

@@ -34,6 +34,8 @@ var _elim_t := 0.0
 var _shot_stage := -1          # WK-159 QA fixture: stage index the `ball_shot` last fired in
 var _shot_t := 0.0             # WK-159
 var _ball_track: Array = []    # WK-159: [{f, t, st, x, y, in, scored}] while the fixture is on
+var _scrum_stage := -1         # WK-204 QA fixture: stage index the `aim_scrum` last ran in
+var _scrum_t := 0.0            # WK-204
 
 @onready var _stamp: Label = $Stamp/Label
 
@@ -59,6 +61,10 @@ func _hook(cs: Node) -> void:
 		var lvl: int = int(levels[i]) if i < levels.size() else 3
 		if (cfg.get("lock_press", []) as Array).has(i):   # WK-20e QA fixture: super presses during the spawn blink
 			p.set_provider(LockPressBot.new(p, cs, lvl))
+		elif int(cfg.get("aim_scrum", 0)) > 0 and i > 0:   # WK-204 QA fixture: 3 aimers on seat 0
+			var sb := ScrumBot.new(p, cs, lvl)
+			sb.rec = self
+			p.set_provider(sb)
 		else:
 			p.set_provider(InputBot.new(p, cs, lvl))
 		if p.is_in_group("human"):
@@ -128,6 +134,7 @@ func _process(delta: float) -> void:
 		_tick_pendulum_test(players)
 		_tick_eliminate(st)
 		_tick_ball_shot(st)   # WK-159
+		_tick_aim_scrum(st)   # WK-204
 		if _combat_acc >= float(cfg.get("seconds", 20.0)):
 			_finish()
 
@@ -235,8 +242,16 @@ func _sample(players: Array, st: String) -> void:
 				var cs: Vector2 = fin * c.get_global_transform_with_canvas().origin
 				cl.append({"o": int(c.owner_idx), "ph": str(c.phase), "sx": snappedf(cs.x, 0.1), "sy": snappedf(cs.y, 0.1),
 					"t": snappedf(float(c.t), 0.001)})
+	# WK-204: every super-aim "!" drawn this frame: target, aimers, canvas rect, body cover share (0..1), px^2 over tags
+	var tb: Array = []
+	var lc = _scene.get_node_or_null("LivingCues") if _scene != null and is_instance_valid(_scene) else null
+	if lc != null and lc.has_method("marker_qa"):
+		for m in lc.marker_qa():
+			var r: Rect2 = m["rect"]
+			tb.append({"t": m["t"], "a": m["a"], "slot": m["slot"], "body": m["body"], "tag": m["tag"],
+				"r": [snappedf(r.position.x, 0.1), snappedf(r.position.y, 0.1), snappedf(r.size.x, 0.1), snappedf(r.size.y, 0.1)]})
 	_frames.append({"f": Engine.get_frames_drawn(), "t": snappedf(_game_t, 0.001), "st": st, "p": rows, "hz": hz,
-		"gh": gh, "cl": cl})
+		"gh": gh, "cl": cl, "tb": tb})
 
 ## QA fixture (WK-96): when a pendulum is ~0.12 s from passing the low part of its arc at speed, drop a
 ## living, un-stunned player exactly where the ball will be, velocity zeroed. The ball should SMASH them.
@@ -328,6 +343,61 @@ func _tick_ball_shot(st: String) -> void:
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_TRANSFORM, Transform2D(0.0, Vector2(float(shot[0]), float(shot[1]))))
 	PhysicsServer2D.body_set_state(rid, PhysicsServer2D.BODY_STATE_LINEAR_VELOCITY, Vector2(float(shot[2]), float(shot[3])))
 	_ev("ball_shot_fixture", {"shot": shot, "stage": si})
+
+## WK-204 QA fixture (`aim_scrum=1`): 2.5 s into every stage's COMBAT (spawn truce over),
+## pull every other living goat into a tight ring around seat 0 and make each one HOLD super aimed at it (staggered
+## 0 / 0.15 / 0.3 s, 1.6 s each, then release = fire; fuel topped up so a dry bot can arm), so the recording shows 3 aimers on one target in a scrum.
+const SCRUM_RING := [Vector2(-170.0, -30.0), Vector2(170.0, -50.0), Vector2(50.0, -190.0)]
+func _tick_aim_scrum(st: String) -> void:
+	if int(cfg.get("aim_scrum", 0)) <= 0 or st != "COMBAT":
+		_scrum_t = 0.0
+		return
+	var si: int = int(_scene.get("stage_index"))
+	if si == _scrum_stage:
+		return
+	_scrum_t += get_process_delta_time()
+	if _scrum_t < 2.5:
+		return
+	var players: Array = _scene.get("players")
+	if players.is_empty() or not is_instance_valid(players[0]) or players[0].is_dead():
+		return
+	_scrum_stage = si
+	var tgt = players[0]
+	var k := 0
+	var seats: Array = []
+	for i in range(1, players.size()):
+		var p = players[i]
+		if not is_instance_valid(p) or p.is_dead() or k >= SCRUM_RING.size():
+			continue
+		p.global_position = tgt.global_position + SCRUM_RING[k]
+		p.velocity = Vector2.ZERO
+		p.fuel = maxf(float(p.fuel), 60.0)   # a dry bot cannot arm a super (super_boost_min_fuel)
+		if p.provider is ScrumBot:
+			(p.provider as ScrumBot).arm(tgt, _game_t + 0.15 * k, _game_t + 0.15 * k + 1.6)
+		seats.append(i)
+		k += 1
+	_ev("aim_scrum_fixture", {"stage": si, "target": 0, "aimers": seats})
+
+## WK-204 QA fixture bot (`aim_scrum=1` seats 1..3): the normal InputBot, plus a super HOLD aimed straight at the scrum
+## target between hold_from and hold_to (recorder game time). Outside that window it is exactly the InputBot.
+class ScrumBot extends InputBot:
+	var rec = null
+	var target = null
+	var hold_from := INF
+	var hold_to := -INF
+	func arm(t, from_t: float, to_t: float) -> void:
+		target = t
+		hold_from = from_t
+		hold_to = to_t
+	func poll() -> InputIntent:
+		var it: InputIntent = super.poll()
+		var now: float = float(rec.get("_game_t")) if rec != null else 0.0
+		if now >= hold_from and now < hold_to and target != null and is_instance_valid(target) and not target.is_dead() \
+				and me != null and is_instance_valid(me) and not me.is_dead():
+			it.super_hold = true
+			it.boost = false
+			it.aim = (target.global_position - me.global_position).normalized()
+		return it
 
 ## WK-20e: a super press dropped by the spawn truce (the padlock + dry click fire on this event).
 func _on_super_lock_pressed(player) -> void:

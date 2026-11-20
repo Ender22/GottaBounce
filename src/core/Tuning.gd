@@ -799,6 +799,16 @@ var living_word_alpha: float = 1.0            # the living "BAAA!" puff draws at
 var super_aim_target_corridor: float = 140.0  # wpx: a goat whose centre is this close to the aim ray is "targeted"  # WK-26
 var super_aim_target_range: float = 1400.0    # wpx: ... and at most this far ahead of the aimer along it  # WK-26
 var super_aim_target_keep: float = 1.25       # the marked goat keeps its "!" out to this x corridor / range (no strobing)  # WK-26
+# WK-204 (CD7-04): ONE "!" per targeted goat (was one per aimer: three ~89 px bubbles hid a scrum). The bubble wears the colour  # WK-204
+# of the aimer whose fuse is furthest along; 2+ aimers add a row of aimer-colour pips on its rim. It sits above the head (above  # WK-204
+# the goat's tag), else beside / below it, never over a goat body or a tag. Read by src/ui/LivingCues.gd + src/ui/TargetBang.gd.  # WK-204
+var super_aim_bang_scale: float = 0.7         # x the WK-26 bubble (89 x 75 px -> ~62 x 52 px at 1080p; a goat is ~70-90 px)  # WK-204
+var super_aim_bang_gap: float = 4.0           # px between the bubble and the head / tag / goat body it clears  # WK-204
+var super_aim_bang_body_pad: float = 10.0     # px keep-out added around every goat body (radius x zoom x 1.1) when placing (horns + jetpack stick out)  # WK-204
+var super_aim_bang_pip_px: float = 18.0       # px diameter of one aimer pip (chocolate rim + aimer colour)  # WK-204
+var super_aim_bang_pip_min: int = 2           # pips show from this many aimers (one aimer: the bubble colour already says who)  # WK-204
+var super_aim_bang_rejoin_pop: float = 0.45   # an aimer joining a shown "!" restarts its pop from this progress (re-reads, no blink)  # WK-204
+var super_aim_bang_slot_hz: float = 18.0      # 1/s: slot changes glide (exp. smoothing of the offset from the goat; 0 = snap)  # WK-204
 
 # --- WK-66b TRIALS ball goals (docs/briefs/trials_goal_2026-11-15.md sections 3, 5, 6). Display only: the trigger  # WK-66b
 # rect, scoring and colliders are untouched. The gold cage reuses the WK-66a goal kit (SportsNetArt.setup_trials_goal).  # WK-66b

@@ -14,6 +14,8 @@ extends CanvasLayer
 ##    the AIMER's colour beside its head (on the side facing the aimer). Re-evaluated every rendered frame from
 ##    get_super_aim_dir(), so it follows the aim the moment the ray crosses a goat. Teammates (sports) never get one.
 ##    Off-screen targets get none (the edge chevron is the cue); a bubble that would touch the centre banner hides.
+##    WK-204 (CD7-04): ONE "!" per TARGETED goat, not per aimer: 2+ aimers on one goat share it (aimer-colour pips on its
+##    rim), it is ~0.7 x the WK-26 size and sits above the head / tag (else beside, else below), never on a goat or a tag.
 ##  * WK-20e TRUCE PADLOCK. EventBus.super_lock_pressed(player) (Player: a fresh super press dropped by the Brawl spawn truce /
 ##    R4 re-arm gate) -> a SuperLockBadge (gate padlock) beside that goat's head, re-popped on every dropped press. It stays
 ##    while the button is held (+ Tuning.super_lock_badge_hold after a tap) and disappears the frame the lock ends.
@@ -28,7 +30,9 @@ const LIVE_STATES := ["COMBAT", "SUDDEN_DEATH"]
 
 var _match                    # PartyMatch (read-only)
 var _taunt_hist := {}         # player idx -> [ms of recent SHOWN taunts]
-var _bangs := {}              # aimer player idx -> TargetBang node
+var _bangs := {}              # WK-204: TARGET player idx -> its TargetBang node (one "!" per marked goat)
+var _aim_tgt := {}            # WK-204: aimer player idx -> the target idx it marks (hysteresis + target_log)
+var _marker_qa: Array = []    # WK-204: this frame's "!" rows (marker_qa())
 var _locks := {}              # WK-20e: player idx -> SuperLockBadge node
 var _lock_hold := {}          # WK-20e: player idx -> s the badge may still stay after its last dropped press (tap hold; real-delta clock)
 var _lock_timed := {}         # WK-154: player idx -> true while its badge shows a timed (spawn-truce) lock until the unlock
@@ -194,7 +198,7 @@ func _log_lock(idx: int, ev: String) -> void:
 	if lock_log.size() > 32:
 		lock_log.pop_front()
 
-# ------------------------------------------------------------------ WK-26 target "!"
+# ------------------------------------------------------------------ WK-26 target "!" (WK-204: one per target goat)
 
 ## The goat `aimer`'s super is aimed at right now (first opponent along the ray inside the corridor), or null.
 ## The goat already marked keeps its "!" out to Tuning.super_aim_target_keep x the corridor / range (hysteresis: a goat
@@ -209,8 +213,7 @@ func aim_target(aimer):
 	var players: Array = _match.players
 	var ai: int = players.find(aimer)
 	var o: Vector2 = aimer.global_position
-	var cur_b = _bangs.get(ai)
-	var cur: int = int(cur_b.target_idx) if cur_b != null and is_instance_valid(cur_b) and cur_b.visible else -1
+	var cur: int = int(_aim_tgt.get(ai, -1))   # WK-204: the goat this aimer marks (its "!" may be shared)
 	var best = null
 	var best_t := INF
 	for qi in range(players.size()):
@@ -241,14 +244,20 @@ func _same_team(a: int, b: int) -> bool:
 	var ta: Array = teams
 	return a >= 0 and b >= 0 and a < ta.size() and b < ta.size() and int(ta[a]) == int(ta[b])
 
-## QA: {aimer idx: target idx} for every "!" on screen right now.
+## QA: {aimer idx: target idx} for every aimer whose target shows a "!" right now (WK-204: aimers share one per target).
 func bang_state() -> Dictionary:
 	var out := {}
-	for ai in _bangs:
-		var b = _bangs[ai]
+	for ti in _bangs:
+		var b = _bangs[ti]
 		if is_instance_valid(b) and b.visible:
-			out[ai] = b.target_idx
+			for ai in b.aimers:
+				out[ai] = b.target_idx
 	return out
+
+## QA (WK-204): one row per "!" drawn this frame: {t: target, a: [aimers, fuse furthest first], slot, rect (canvas px),
+## body: the largest share 0..1 of any goat's body square (radius x zoom) the bubble covers, tag: px^2 over identity tags}.
+func marker_qa() -> Array:
+	return _marker_qa
 
 func _process(delta: float) -> void:
 	if _match == null or not is_instance_valid(_match):
@@ -258,97 +267,192 @@ func _process(delta: float) -> void:
 	var live: bool = LIVE_STATES.has(str(_match.state)) and cam != null and is_instance_valid(cam)
 	var players: Array = _match.players
 	var vp: Vector2 = get_viewport().get_visible_rect().size
-	var inset: float = PartyMatch.CAM_OFFSCREEN_INSET
-	var frame := Rect2(Vector2(inset, inset), vp - Vector2(inset * 2.0, inset * 2.0))
-	var banners: Array = _banner_rects() if live else []
-	var placed: Array = []   # "!" rects already placed this frame (a later bubble keeps clear of them)
-	var bodies := {}         # player idx -> screen rect of each living goat (the bubble keeps clear of goats)
-	if live:
-		var zz: float = maxf(cam.zoom.x, 0.01)
-		for pi in range(players.size()):
-			var pp = players[pi]
-			if is_instance_valid(pp) and not pp.is_dead() and pp.is_visible_in_tree():
-				var hh: float = _radius_of(pp) * zz * 1.1 + 6.0
-				bodies[pi] = Rect2(_to_screen(pp.global_position, cam) - Vector2(hh, hh), Vector2(hh, hh) * 2.0)
 	_update_locks(live, cam, players, vp, rdelta)   # WK-20e
+	_update_bangs(live, cam, players, vp, rdelta)   # WK-26 / WK-204
+
+## WK-204 slots: where the bubble sits relative to its goat. ABOVE_* hang over the head (over the goat's tag when it shows
+## above), SIDE_* beside the head clear of the body, BELOW_* under the goat (tail up). _R = the bubble is right of the goat.
+enum { ABOVE_R, ABOVE_L, SIDE_R, SIDE_L, BELOW_R, BELOW_L }
+
+## Per frame: group the aimers by the goat they mark, then ONE "!" per marked goat (WK-204). Placement takes the first
+## slot (preference: above, leaning to the lead aimer's side; beside; below) that touches no goat body, no identity tag,
+## no other "!", no HUD card and stays on screen; the current slot is kept while it stays clear (no hopping) and slot
+## changes glide. A slot on the centre banner never wins; if every slot does, the "!" hides that frame.
+func _update_bangs(live: bool, cam, players: Array, vp: Vector2, rdelta: float) -> void:
+	_marker_qa = []
+	var groups := {}   # target idx -> [[fuse, aimer idx], ...]
 	for ai in range(players.size()):
 		var aimer = players[ai]
 		var tgt = aim_target(aimer) if live else null
 		var ti: int = players.find(tgt) if tgt != null else -1
-		var b = _bangs.get(ai)
+		if ti != int(_aim_tgt.get(ai, -1)):
+			_log_target(ai, ti)
 		if ti < 0:
-			if b != null and is_instance_valid(b) and b.visible:
-				b.visible = false
-				_log_target(ai, -1)
+			_aim_tgt.erase(ai)
 			continue
+		_aim_tgt[ai] = ti
+		var at: Variant = aimer.get("_sb_aim_t")
+		var fuse: float = clampf((float(at) if at != null else 0.0) / maxf(Tuning.super_aim_max, 0.01), 0.0, 1.0)
+		if not groups.has(ti):
+			groups[ti] = []
+		(groups[ti] as Array).append([fuse, ai])
+	for ai in _aim_tgt.keys():   # goats that left the roster
+		if int(ai) >= players.size():
+			_aim_tgt.erase(ai)
+	for ti in _bangs.keys():
+		var ob = _bangs[ti]
+		if ob == null or not is_instance_valid(ob):
+			_bangs.erase(ti)
+		elif ob.visible and (not groups.has(ti) or int(ti) >= players.size()):
+			ob.visible = false
+	if groups.is_empty():
+		return
+	var z: float = maxf(cam.zoom.x, 0.01)
+	var inset: float = PartyMatch.CAM_OFFSCREEN_INSET
+	var frame := Rect2(Vector2(inset, inset), vp - Vector2(inset * 2.0, inset * 2.0))
+	var banners: Array = _banner_rects()
+	var bodies := {}   # player idx -> keep-out rect of each living goat (radius x zoom x 1.1 + pad)
+	var cores := {}    # player idx -> the tight body square (QA cover share)
+	for pi in range(players.size()):
+		var pp = players[pi]
+		if is_instance_valid(pp) and not pp.is_dead() and pp.is_visible_in_tree():
+			var pc: Vector2 = _to_screen(pp.global_position, cam)
+			var pr: float = _radius_of(pp) * z
+			var hh: float = pr * 1.1 + Tuning.super_aim_bang_body_pad
+			bodies[pi] = Rect2(pc - Vector2(hh, hh), Vector2(hh, hh) * 2.0)
+			cores[pi] = Rect2(pc - Vector2(pr, pr), Vector2(pr, pr) * 2.0)
+	var tags := {}     # player idx -> its identity tag rect this frame (living or ghost; WK-150 spaces them, the "!" keeps off)
+	var cards: Array = []
+	var pips = _match.get("_pips")
+	if pips != null and is_instance_valid(pips) and "_pips" in pips:
+		var arr: Array = pips._pips
+		for k in range(arr.size()):
+			var pip = arr[k]
+			if is_instance_valid(pip) and pip.visible and pip.modulate.a > 0.05 and pip.has_method("local_rect"):
+				var lr: Rect2 = pip.local_rect()
+				tags[k] = Rect2(pip.position + lr.position, lr.size)
+		if pips.has_method("_card_rects"):
+			cards = pips._card_rects()
+	var placed: Array = []   # "!" rects already placed this frame
+	var keys: Array = groups.keys()
+	keys.sort()
+	for ti in keys:
+		var tgt = players[ti]
+		var g: Array = groups[ti]
+		g.sort_custom(func(a, b) -> bool: return float(a[0]) > float(b[0]) or (float(a[0]) == float(b[0]) and int(a[1]) < int(b[1])))
+		var ids: Array = []
+		var cols: Array = []
+		for e in g:
+			ids.append(int(e[1]))
+			cols.append(_match.player_color(int(e[1])))
+		var b = _bangs.get(ti)
 		if b == null or not is_instance_valid(b):
 			b = BANG_SCENE.instantiate()
+			b.visible = false
 			add_child(b)
-			b.setup(_match.player_color(ai), ai)
-			_bangs[ai] = b
-		if not b.visible or b.target_idx != ti:
-			_log_target(ai, ti)
-		b.retarget(ti)
-		var z: float = maxf(cam.zoom.x, 0.01)
+			b.setup(ti)
+			_bangs[ti] = b
 		var centre: Vector2 = _to_screen(tgt.global_position, cam)
 		if not frame.has_point(centre):
 			b.visible = false   # off-screen: the edge chevron is the cue
 			continue
-		var r: float = _radius_of(tgt) * z
+		var was_shown: bool = b.visible
+		if not was_shown:
+			b.appear()
+		b.set_aimers(ids, cols, 0)
+		var lead = players[int(ids[0])]
+		var right: bool = lead.global_position.x >= tgt.global_position.x   # lean toward the lead aimer
+		var slots: Dictionary = _bang_slots(b, ti, centre, _radius_of(tgt) * z, tags)
+		var order: Array = [ABOVE_R, ABOVE_L, SIDE_R, SIDE_L, BELOW_R, BELOW_L] if right \
+			else [ABOVE_L, ABOVE_R, SIDE_L, SIDE_R, BELOW_L, BELOW_R]
 		var half: Vector2 = b.half_size()
-		# Slots around the target's head, in preference order: the side facing the aimer, the other side, above the
-		# identity pip. WK-26 rec fix: pick the first slot that touches no other goat (the AIMER above all — a "!" on
-		# the aimer reads as the wrong goat) and no other "!" this frame; keep the current slot while it stays clear
-		# (no side-hopping). A slot on the centre banner never wins; if every slot does, the "!" hides that frame.
-		var face_left: bool = aimer.global_position.x < tgt.global_position.x
-		var fs: float = -1.0 if face_left else 1.0
-		var slots: Array = [
-			centre + Vector2(fs * (r * 0.85 + 56.0), -(r * 0.85 + 30.0)),
-			centre + Vector2(-fs * (r * 0.85 + 56.0), -(r * 0.85 + 30.0)),
-			centre + Vector2(0.0, -(r * Tuning.pip_head_clearance + 70.0 + half.y)),
-		]
-		var lefts: Array = [face_left, not face_left, false]
-		var scores: Array = []
-		for k in range(slots.size()):
-			var c: Vector2 = slots[k]
+		var scores := {}
+		for k in order:
+			var c: Vector2 = slots[k]["c"]
 			var me := Rect2(c - half, half * 2.0)
 			var sc := 0.0
 			for pi in bodies:
-				if int(pi) != ti:
-					sc += me.intersection(bodies[pi] as Rect2).get_area()
-			for pr in placed:
-				sc += me.intersection(pr as Rect2).get_area()
-			if c.x - half.x < 8.0 or c.x + half.x > vp.x - 8.0 or c.y - half.y < 8.0:
+				sc += me.intersection(bodies[pi] as Rect2).get_area()
+			for k2 in tags:
+				sc += me.intersection(tags[k2] as Rect2).get_area()
+			for pr2 in placed:
+				sc += me.intersection(pr2 as Rect2).get_area()
+			for cr in cards:
+				sc += me.intersection(cr as Rect2).get_area()
+			if c.x - half.x < 8.0 or c.x + half.x > vp.x - 8.0 or c.y - half.y < 8.0 or c.y + half.y > vp.y - 8.0:
 				sc += 1.0e5   # would leave the screen
 			for br in banners:
 				if me.intersects(br as Rect2):
 					sc += 1.0e7   # never on the centre banner
-			scores.append(sc)
+			scores[k] = sc
 		var slot: int = -1
-		if b.target_idx == ti and b.slot >= 0 and b.slot < slots.size() and float(scores[b.slot]) <= 0.0:
-			slot = b.slot
-		else:
-			var best_sc := INF
-			for k in range(slots.size()):
-				if float(scores[k]) < best_sc - 0.5:
-					best_sc = float(scores[k])
-					slot = k
+		var best_sc := INF
+		for k in order:
+			if float(scores[k]) < best_sc - 0.5:
+				best_sc = float(scores[k])
+				slot = k
+		if was_shown and scores.has(b.slot):
+			var cur_sc: float = float(scores[b.slot])
+			if cur_sc <= 0.0 or (best_sc > 0.0 and cur_sc <= best_sc + 120.0):   # keep the slot while clear / no clear one wins
+				slot = b.slot
 		if float(scores[slot]) >= 1.0e7:
 			b.visible = false   # one overlay at a time: every slot touches the centre banner
 			continue
 		b.slot = slot
-		var pos: Vector2 = slots[slot]
-		var left: bool = lefts[slot]
+		var want: Vector2 = (slots[slot]["c"] as Vector2) - centre
+		if not was_shown or Tuning.super_aim_bang_slot_hz <= 0.0:
+			b.offset = want
+		else:
+			var glide: Vector2 = (b.offset as Vector2).lerp(want, 1.0 - exp(-Tuning.super_aim_bang_slot_hz * rdelta))
+			var gr := Rect2(centre + glide - half, half * 2.0)
+			var crosses := false
+			for pi in bodies:
+				if gr.intersects(bodies[pi] as Rect2):
+					crosses = true
+					break
+			# a glide that would drag the bubble across a goat (e.g. above -> below) snaps instead
+			b.offset = want if crosses and float(scores[slot]) <= 0.0 else glide
+		var pos: Vector2 = centre + b.offset
 		pos.y = maxf(pos.y, half.y + 8.0)
-		placed.append(Rect2(pos - half, half * 2.0))
-		var at: Variant = aimer.get("_sb_aim_t")
-		var fuse: float = clampf((float(at) if at != null else 0.0) / maxf(Tuning.super_aim_max, 0.01), 0.0, 1.0)
-		b.place(pos, left, fuse, rdelta)
+		var me_fin := Rect2(pos - half, half * 2.0)
+		placed.append(me_fin)
+		b.place(pos, bool(slots[slot]["fh"]), bool(slots[slot]["fv"]), float((g[0] as Array)[0]), rdelta)
 		b.visible = true
-	# goats that left the roster
-	for ai in _bangs.keys():
-		if int(ai) >= players.size() and is_instance_valid(_bangs[ai]):
-			_bangs[ai].visible = false
+		var cover := 0.0
+		for pi in cores:
+			var core: Rect2 = cores[pi]
+			cover = maxf(cover, me_fin.intersection(core).get_area() / maxf(core.get_area(), 1.0))
+		var tag_px := 0.0
+		for k3 in tags:
+			tag_px += me_fin.intersection(tags[k3] as Rect2).get_area()
+		_marker_qa.append({"t": int(ti), "a": ids, "slot": slot, "rect": me_fin, "body": snappedf(cover, 0.001),
+			"tag": snappedf(tag_px, 1.0)})
+
+## WK-204: the candidate bubble centres (+ tail flips) around goat `ti` (screen centre `c`, body radius `rr` px).
+func _bang_slots(b, ti: int, c: Vector2, rr: float, tags: Dictionary) -> Dictionary:
+	var half: Vector2 = b.half_size()
+	var gap: float = Tuning.super_aim_bang_gap
+	var bh: float = rr * 1.1 + Tuning.super_aim_bang_body_pad
+	var top: float = c.y - bh
+	var bottom: float = c.y + bh
+	if tags.has(ti):   # stack over (or under) the goat's own identity tag, never on it
+		var tr: Rect2 = tags[ti]
+		if tr.get_center().y < c.y:
+			top = minf(top, tr.position.y)
+		else:
+			bottom = maxf(bottom, tr.end.y)
+	var tip_dn: Vector2 = b.tail_tip(false, false)   # unflipped tail: down-left of the centre
+	var lean: float = absf(tip_dn.x)                  # shift so the tail points at the head
+	var side_x: float = bh + gap + half.x
+	var side_y: float = c.y - rr * 0.6
+	return {
+		ABOVE_R: {"c": Vector2(c.x + lean, top - gap - half.y), "fh": false, "fv": false},
+		ABOVE_L: {"c": Vector2(c.x - lean, top - gap - half.y), "fh": true, "fv": false},
+		SIDE_R: {"c": Vector2(c.x + side_x, side_y), "fh": false, "fv": false},
+		SIDE_L: {"c": Vector2(c.x - side_x, side_y), "fh": true, "fv": false},
+		BELOW_R: {"c": Vector2(c.x + lean, bottom + gap + half.y), "fh": false, "fv": true},
+		BELOW_L: {"c": Vector2(c.x - lean, bottom + gap + half.y), "fh": true, "fv": true},
+	}
 
 func _log_target(aimer: int, target: int) -> void:
 	target_log.append({"ms": Time.get_ticks_msec(), "frame": Engine.get_process_frames(), "aimer": aimer,
