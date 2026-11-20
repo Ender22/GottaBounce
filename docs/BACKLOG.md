@@ -3123,6 +3123,7 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
   picks cleared; QUIT TO TITLE clears; a pad unplugged meanwhile returns as DISCONNECTED.
 - Status: open. Next-10 #3 with WK-203 (re-rank #12).
 
+- Spec APPROVED by director 2026-11-20: docs/specs/wk203_couch_stays_seated_2026-11-20.md (df7612e) — build part 1 (shell+lobby) then part 2 (end cards); QA = the spec's 20-check list.
 ### [x] WK-194 [P3][S] (CD6-10) The world shows through behind the WINNER! title — 2ad8b75, bd82551
 - Area: menus (end screens) · Owner: ui-ux-designer · Source: WK-CD6 CD6-10
 - Evidence: a pink deck strip cuts through "WINNER!" (`WK-CD6_07_m1_end.png`); a flying goat sits behind the score panel
@@ -3262,6 +3263,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
   the READY state never lets a stale device start a match; ui-ux Ship.
 - Status: open. Next-10 #3, bundled with WK-193.
 
+- Spec APPROVED by director 2026-11-20: docs/specs/wk203_couch_stays_seated_2026-11-20.md (df7612e) — build part 1 (shell+lobby) then part 2 (end cards); QA = the spec's 20-check list.
 ### [ ] WK-204 [P3][S] (CD7-04) Super-aim "!" markers pile up on the goats they warn about
 - Area: brawl (readability) · Owner: art-director (call) -> gameplay-programmer · Source: WK-CD7 CD7-04 (Pillar 5, readable chaos)
 - Evidence: `tools/out/rec/CD7_brawl_wrecking/` frames 140 and 146 (`sheet.png` cell f146, t 4.77 s): three attacker-coloured "!" (pink,
