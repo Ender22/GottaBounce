@@ -54,6 +54,10 @@ func _ready() -> void:
 	levels.resize(mini(levels.size(), MatchConfig.MAX_FIGHTERS))
 	if args.has("seed"):
 		seed(int(args["seed"]))
+	if args.has("music"):   # WK-208 QA: music=1..4 forces gameplay_N (the track draw still consumes the global RNG, so the RNG sequence matches an unforced run)
+		AudioManager.music_track_override = clampi(int(args["music"]), 1, 4) - 1
+	if str(args.get("music_trim", "1")) == "0":   # WK-208 QA: music_trim=0 = the pre-WK-208 0 dB on every track (A/B baseline)
+		Tuning.wk208_music_track_db = [0.0, 0.0, 0.0, 0.0]
 	InputBot.aim_sweep_enabled = str(args.get("aim_legacy", "0")) != "1"
 	MovingHazard.legacy_motion = str(args.get("hazard_legacy", "0")) == "1"
 

@@ -6,3 +6,10 @@ Five minutes with headphones is enough; any "too loud / too quiet / annoying" no
 2. **Jetpack sputter (WK-48):** "pt-pt-pfff" when you thrust below the super minimum or hold boost on an empty tank. Human -18 dB,
    CPUs -24 dB. If you can't hear it in a brawl, Tuning.wk48_sfx_db -> -16.
 3. **Sports end card / court art changes are visual only** — nothing to hear there.
+4. **B on the title (WK-211, 2026-11-21):** pressing B / Esc on the bare title now gives the low "deny" buzz (ui_deny) and stays put,
+   instead of the "back" boop that went nowhere. B inside the QUIT dialog still closes it with the back boop. Knob: MainMenu.back_sfx().
+5. **Gameplay music levels (WK-208, 2026-11-21):** the four gameplay tracks now play at matched loudness. gameplay_2 is -1 dB,
+   gameplay_3 -3 dB and gameplay_4 -2.5 dB (gameplay_1 unchanged), because gameplay_3/4 files are ~2.5 LU louder and gameplay_3 crowded
+   the KO / super stings. Listen for: does any track now feel too quiet under the action, and do the GO and the KO still read? (Measured
+   only: the GO now jumps ~+8 LU out of the quiet between-stage bed on every track, a bigger jump than a KO's +5..+8 out of a busy
+   brawl, though the KO is ~6 LU louder in absolute terms.) Knob: Tuning.wk208_music_track_db.

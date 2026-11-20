@@ -4,7 +4,7 @@
 # Usage (from repo root):
 #   powershell -File tools/record_match.ps1 -Name brawl20 [-Mode brawl] [-Arena pendulum_heights]
 #       [-Levels 3,3,3,3] [-Seconds 20] [-Fps 30] [-Seed 7] [-AimLegacy] [-HazardLegacy]
-#       [-PendulumTest 5] [-Every 10] [-Format avi|png] [-KeepPng] [-NoStamp] [-Force]
+#       [-PendulumTest 5] [-Every 10] [-Format avi|png] [-KeepPng] [-NoStamp] [-Force] [-Music 1..4] [-NoMusicTrim]
 #
 # -Format avi (default): Movie Maker writes MJPEG movie.avi (fast: JPEG per frame), rec_sheet.py splits it
 #   into frameNNNNNNNN.jpg. -Format png: lossless frameNNNNNNNN.png (slow, ~1 s/frame at 1080p; huge).
@@ -39,7 +39,9 @@ param(
     [int]$AimScrum = 0,
     [switch]$KeepHuman,
     [switch]$Climb,
-    [int]$Course = -1
+    [int]$Course = -1,
+    [int]$Music = 0,
+    [switch]$NoMusicTrim
 )
 $ErrorActionPreference = "Stop"
 $godot = "C:\Godot_v4.7-stable_win64.exe\Godot_v4.7-stable_win64_console.exe"
@@ -105,6 +107,8 @@ if ($AimScrum -gt 0) { $user += "aim_scrum=$AimScrum" }   # WK-204 QA fixture: 3
 if ($KeepHuman) { $user += "keep_human=1" }   # WK-220 QA: seat 0 keeps its persistent P1 tag (bot-driven)
 if ($Climb) { $user += "climb=1" }   # WK-210 QA fixture: seat 0 flies at the Trials goal (fly to 30 % tank, then super)
 if ($Course -ge 0) { $user += "course=$Course" }   # WK-210 QA fixture: start the Trials circuit on course index k
+if ($Music -gt 0) { $user += "music=$Music" }   # WK-208 QA: force gameplay_<Music> (1..4)
+if ($NoMusicTrim) { $user += "music_trim=0" }   # WK-208 QA: pre-WK-208 0 dB music on every track (A/B baseline)
 $user += "--gb-port=0"   # WK-130: no automation server in recordings (never steals/binds a port)
 
 $argList = @("--path", "`"$proj`"", "--resolution", "1280x720", "--position", "50,50",

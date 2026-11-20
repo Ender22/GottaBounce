@@ -1698,6 +1698,10 @@ var wk178_hold_while_revivable: bool = true   # a due ghost waits while its goat
 # CIRCUIT UNLOCKED) plays its own fanfare via EventBus.unlock_celebrated and never touches the music (it used match_won, which  # WK-179
 # swapped the front-end loop to scoreboard.mp3 until the next match). Read ONLY by src/systems/AudioManager.gd.  # WK-179
 var wk179_unlock_sting_db: float = -3.0        # dB of the unlock fanfare (the match_win sample) on the Stingers bus; the match win plays it at -1  # WK-179
+# --- WK-208 (CD7-08) per-gameplay-track music trim: volume_db of the music voice for AudioManager.MUSIC_GAMEPLAY[i], matching each  # WK-208
+# file to gameplay_1 (the CD6 reference mix). File loudness: g1 -15.5 LUFS (momentary median -15.9), g2 -14.6 (-14.3), g3 -12.9  # WK-208
+# (-12.7), g4 -13.0 (-12.9). In-mix, g3 held a 3-4 dB higher music share on the same arena. Read ONLY by AudioManager.gd.  # WK-208
+var wk208_music_track_db: Array = [0.0, -1.0, -3.0, -2.5]   # WK-208
 # --- WK-46 menu auto-repeat on a held D-pad / left stick / arrow-or-WASD key (CC-5.3), for every focus-driven menu (title, mode  # WK-46
 # select, arena select, Options, pause, disconnect overlay). src/core/InputRouter.gd sends the repeats as synthetic copies of  # WK-46
 # the held press (same device, tagged); the Herd Lobby keeps its own per-device repeat (lobby_repeat_*). Auto-repeat never wraps  # WK-46

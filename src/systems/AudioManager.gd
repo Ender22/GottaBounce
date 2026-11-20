@@ -150,6 +150,8 @@ const MUSIC_GAMEPLAY := [
 	"res://assets/music/gameplay_1.mp3", "res://assets/music/gameplay_2.mp3",
 	"res://assets/music/gameplay_3.mp3", "res://assets/music/gameplay_4.mp3",
 ]
+var music_track_override := -1   # WK-208 QA: >= 0 forces MUSIC_GAMEPLAY[i] (RecordBoot music=N); -1 = random
+var music_track := -1            # WK-208 QA: index of the gameplay track last started
 const MUSIC_SCOREBOARD := "res://assets/music/scoreboard.mp3"
 const MUSIC_MENU := "res://assets/music/title.wav"
 const THRUST_STREAM := "res://assets/sfx/coke_blast.mp3"   # owner pick 2026-07-18 (was fireLoop); looped jetpack voice
@@ -709,7 +711,12 @@ func _on_match_started() -> void:
 	if _hush_on:   # WK-169c: a fresh match never inherits a showdown hush
 		_hush_releasing = true   # WK-169c
 		_hush_to(0.0, HUSH_OPEN_HZ, 0.0)   # WK-169c
-	play_music(MUSIC_GAMEPLAY[randi() % MUSIC_GAMEPLAY.size()], true, 0.0)
+	var ti: int = randi() % MUSIC_GAMEPLAY.size()   # WK-208: always drawn, so a forced track never shifts the global RNG
+	if music_track_override >= 0:   # WK-208 QA (RecordBoot music=N)
+		ti = clampi(music_track_override, 0, MUSIC_GAMEPLAY.size() - 1)
+	var trims: Array = Tuning.wk208_music_track_db   # WK-208: per-track level match
+	music_track = ti   # WK-208
+	play_music(MUSIC_GAMEPLAY[ti], true, float(trims[ti]) if ti < trims.size() else 0.0)   # WK-208 (was 0.0 for every track)
 
 func _on_match_won(_widx) -> void:
 	play_sfx("match_win", {"volume_db": MATCH_WIN_DB, "bus": _stinger_bus})   # WK-163 (was 0 on SFX)
