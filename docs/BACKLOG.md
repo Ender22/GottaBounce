@@ -3158,7 +3158,7 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
   HW 87 %. Caveat: the 11-16 batch on the pre-WR build (3593539) saw no effect (ratio 1.00). Director rules the flip; T-191h recording owed
   (rig measures no SD-fighter motion health). `docs/audit/2026-11-20_wk190b_ab.md`
 
-### [ ] WK-66d [P2][M] (CD6-06) Dropshot courts look like their cards: SUNSET BEACH, CORAL COVE and THE DOME get their own painting
+### [x] WK-66d [P2][M] (CD6-06) Dropshot courts look like their cards: SUNSET BEACH, CORAL COVE and THE DOME get their own painting — 82a7f7d
 - Area: art / sports · Owner: art pipeline + art-director (grade) -> level-designer (wire) · Source: WK-CD6 CD6-06; recurring: CD1 / R-15,
   WK-98 SP-12, CD2 gap #4 (merged here, split out of WK-66)
 - Evidence: SUNSET BEACH card = palms, sea, sunset (`WK-CD6_16_ds_court.png`); in game = the dark night stadium (`WK-CD6_17_ds_start_sheet.png`,
@@ -3232,3 +3232,21 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
   Reset path: rematch -> _start_match -> _begin_stage -> Player.respawn (Player.gd:2037) + MatchHUD poll -> set_danger(0). The WK-187b
   frame is mid-COMBAT (PUFF's tank drained, no intro card), so that HURT! was a real in-match hit on an idle seat.
   Evidence: docs/audit/2026-11-20_wk195_repro.md, tools/out/wk/WK-195_*.png + *_framelog.json.
+
+### [ ] WK-196 [P2][S] Sports kickoff: faded goats nearly vanish on light court paintings
+- Area: sports / VFX · Owner: gameplay-programmer · Source: docs/audit/2026-11-20_wk66d_art_grade.md (out-of-scope note)
+- Evidence: `tools/out/wk/WK-66d_reef_kickoff.png`: Billy brown on khaki rock, P1 pink into salmon coral while the kickoff freeze fades goats.
+- Do: keep the outline at full opacity during the kickoff fade, or floor the fade alpha at >= 0.75 (constant in Tuning.gd).
+- Accept: rendered kickoff stills on all 3 Dropshot courts + one soccer court: every goat trackable; art-director or ui-ux nod.
+
+### [ ] WK-197 [P3][S] "SPIKE IT OVER THE NET" tip banner low-contrast on the SUNSET BEACH sky
+- Area: UI · Owner: ui-ux-designer -> gameplay-programmer · Source: docs/audit/2026-11-20_wk66d_art_grade.md
+- Evidence: `tools/out/wk/WK-66d_beach_kickoff.png` (khaki banner over the peach sky).
+- Do: give the tip banner the cream panel-kit backing/outline (WK-34/35 look) so it reads on any painting.
+- Accept: rendered on beach/reef/dome kickoff; ui-ux Ship.
+
+### [ ] WK-198 [P3][S] Dropshot net reads as a thin chain-link post, not the chunky white volleyball net on the court cards
+- Area: art / sports · Owner: art pipeline + art-director · Source: docs/audit/2026-11-20_wk66d_art_grade.md (belongs to WK-66a's net art)
+- Evidence: every `tools/out/wk/WK-66d_*` still vs the WK-65 Dropshot court cards.
+- Do: re-art the net body to the card's chunky white tape + mesh, same collider.
+- Accept: 1080p stills on all 3 courts; blind read "volleyball net"; art-director Ship.
