@@ -327,6 +327,9 @@ func _ready() -> void:
 		_victory.rematch_pressed.connect(func() -> void:
 			_victory.dismiss()
 			_start_match())
+		_victory.arena_pressed.connect(func() -> void:   # WK-203: CHANGE ARENA -> arena select, lobby untouched
+			GameConfig.resume_arena = true
+			get_tree().change_scene_to_file(SHELL_SCENE))
 		_victory.setup_pressed.connect(func() -> void:
 			GameConfig.resume_setup = true
 			get_tree().change_scene_to_file(SHELL_SCENE))
@@ -1689,11 +1692,12 @@ func _match_end_specs() -> Array:
 	var first := {"text": "REMATCH", "id": &"rematch"}
 	if _config != null and _config.mode_id == &"trials":
 		first = {"text": "PLAY AGAIN", "id": &"rematch"}
-	return [
-		first,
-		{"text": "CHANGE SETUP", "id": &"setup"},
-		{"text": "QUIT TO MENU", "id": &"menu"},
-	]
+	var specs: Array = [first]
+	if _config != null and SportsMode.is_sports_mode(_config.mode_id):
+		specs.append({"text": "CHANGE COURT", "id": &"arena"})   # WK-203: sports only (Trials row unchanged, spec §9)
+	specs.append({"text": "CHANGE SETUP", "id": &"setup"})
+	specs.append({"text": "QUIT TO MENU", "id": &"menu"})
+	return specs
 
 ## Row-button activation (Sports/Trials). Reuses the exact handlers behind the old key hints:
 ## rematch = _start_match; setup = resume-setup + shell; menu = shell (v1_frontend_shell §9 C9).
@@ -1703,6 +1707,9 @@ func _on_match_button(id: StringName) -> void:
 	match id:
 		&"rematch":
 			_start_match()
+		&"arena":   # WK-203: CHANGE COURT -> court select, lobby untouched
+			GameConfig.resume_arena = true
+			get_tree().change_scene_to_file(SHELL_SCENE)
 		&"setup":
 			GameConfig.resume_setup = true
 			get_tree().change_scene_to_file(SHELL_SCENE)

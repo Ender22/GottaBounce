@@ -273,19 +273,27 @@ alignment = 1
 [node name="Prompts" type="HBoxContainer" parent="Root/PromptArea"]
 custom_minimum_size = Vector2(0, 90)
 layout_mode = 2
-theme_override_constants/separation = 34
+theme_override_constants/separation = 28
 alignment = 1
 
 [node name="BtnRematch" type="Button" parent="Root/PromptArea/Prompts"]
-custom_minimum_size = Vector2(380, 90)
+custom_minimum_size = Vector2(360, 90)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
 theme_type_variation = &"ShellBtn"
 text = "REMATCH"
 
+[node name="BtnArena" type="Button" parent="Root/PromptArea/Prompts"]
+custom_minimum_size = Vector2(360, 90)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"ShellBtn"
+text = "CHANGE ARENA"
+
 [node name="BtnSetup" type="Button" parent="Root/PromptArea/Prompts"]
-custom_minimum_size = Vector2(380, 90)
+custom_minimum_size = Vector2(360, 90)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
@@ -293,7 +301,7 @@ theme_type_variation = &"ShellBtn"
 text = "CHANGE SETUP"
 
 [node name="BtnMenu" type="Button" parent="Root/PromptArea/Prompts"]
-custom_minimum_size = Vector2(380, 90)
+custom_minimum_size = Vector2(360, 90)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0

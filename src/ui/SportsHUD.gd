@@ -362,7 +362,7 @@ func show_match_end(text: String, color: Color, subline: String) -> void:
 
 ## WK-111 (SP-09): frame the winning team in the world (SportsMode.present_match_end replaces the runner's 1.1
 ## punch-zoom target and pops every winner), then after VICTORY_DELAY present the SportsVictory end screen with
-## SportsMode.match_stats. Its three signals map onto the runner's existing match_button_pressed ids.
+## SportsMode.match_stats. Its four signals map onto the runner's existing match_button_pressed ids.
 func _show_victory(mode) -> void:
 	_victory_on = true
 	_clear_match_buttons()
@@ -374,6 +374,7 @@ func _show_victory(mode) -> void:
 		_victory.rematch_pressed.connect(func() -> void:
 			_dismiss_victory()
 			match_button_pressed.emit(&"rematch"))
+		_victory.arena_pressed.connect(func() -> void: match_button_pressed.emit(&"arena"))   # WK-203: CHANGE COURT
 		_victory.setup_pressed.connect(func() -> void: match_button_pressed.emit(&"setup"))
 		_victory.menu_pressed.connect(func() -> void: match_button_pressed.emit(&"menu"))
 	var tw := create_tween()

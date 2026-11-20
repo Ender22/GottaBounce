@@ -2,7 +2,7 @@ extends CanvasLayer
 ## WK-111 (WK-98 SP-09) SPORTS END SCREEN — the Rocketball / Dropshot sibling of the Brawl VictoryScreen, built
 ## from the same parts so both modes read as one game: the scrim, the gold victory rays (team-tinted here), the
 ## goat bust slam + chocolate name ribbon, the MatchEndPanel tray with the row recipe, confetti (team palette),
-## and the same REMATCH / CHANGE SETUP / QUIT TO MENU focus row behind a MenuInputGate (WK-11 / CC-10.2: fresh
+## and the same REMATCH / CHANGE COURT / CHANGE SETUP / QUIT TO MENU focus row (WK-203: CHANGE COURT) behind a MenuInputGate (WK-11 / CC-10.2: fresh
 ## presses only, arm >= Tuning.end_screen_arm; an early accept fast-forwards the choreography and never arms).
 ## No hold-to-confirm: Pause is the only screen that holds (CC-7.1); here first B focuses QUIT, second B takes it.
 ##
@@ -28,6 +28,7 @@ extends CanvasLayer
 ## as it arms (the visible "ready" beat).
 
 signal rematch_pressed
+signal arena_pressed   # WK-203: CHANGE COURT (straight to court select, lobby + READY untouched)
 signal setup_pressed
 signal menu_pressed
 
@@ -75,8 +76,8 @@ const SLOT_LAYOUT := {
 @onready var _wingoal_p: PanelContainer = $Root/TrayArea/TrayCenter/Tray/Box/Facts/WinGoalP
 @onready var _wingoal_l: Label = $Root/TrayArea/TrayCenter/Tray/Box/Facts/WinGoalP/WinGoalL
 @onready var _prompts: VBoxContainer = $Root/PromptArea   # WK-139: the button row + its glyph footer fade as one
-@onready var _btns: Array = [$Root/PromptArea/Prompts/BtnRematch, $Root/PromptArea/Prompts/BtnSetup,
-	$Root/PromptArea/Prompts/BtnQuit]
+@onready var _btns: Array = [$Root/PromptArea/Prompts/BtnRematch, $Root/PromptArea/Prompts/BtnArena,   # WK-203
+	$Root/PromptArea/Prompts/BtnSetup, $Root/PromptArea/Prompts/BtnQuit]
 
 var _live := false
 var _armed := false
@@ -597,9 +598,10 @@ func _activate(i: int) -> void:
 	AudioManager.play_ui("ui_confirm")   # WK-45
 	match i:
 		0: rematch_pressed.emit()
-		1: setup_pressed.emit()
-		2:
-			GameConfig.quit_to_modes = true   # WK-144: QUIT TO MENU lands on mode select, lobby cleared
+		1: arena_pressed.emit()   # WK-203
+		2: setup_pressed.emit()
+		3:
+			GameConfig.quit_to_modes = true   # WK-144: QUIT TO MENU lands on mode select (WK-193: herd kept)
 			menu_pressed.emit()
 
 ## Accept during the choreography: land every element instantly (never a black cut). WK-11: it does NOT arm the

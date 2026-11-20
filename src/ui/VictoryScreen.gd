@@ -1,11 +1,11 @@
 extends CanvasLayer
 ## VICTORY CEREMONY (match_ceremony brief §3). Brawl-only match-end screen replacing the old
 ## text panel: winner's charge-pose bust slams in over gold rays + confetti, "WINNER!" in gold,
-## final standings in the ScoreScreen race-bar language, then a focused REMATCH / CHANGE SETUP /
-## QUIT TO MENU prompt row. Interactive at the WK-187 read time; a deliberate accept before that FAST-FORWARDS every tween to its
+## final standings in the ScoreScreen race-bar language, then a focused REMATCH / CHANGE ARENA / CHANGE SETUP /
+## QUIT TO MENU prompt row (WK-203: CHANGE ARENA goes straight to arena select with the lobby untouched). Interactive at the WK-187 read time; a deliberate accept before that FAST-FORWARDS every tween to its
 ## end state (never a black cut). PartyMatch presents it ~0.9s after the winning kill so the
 ## in-world punch-zoom breathes first; the screen owns all input while live and reports the
-## player's choice through the three signals below. Data-driven (present(...)) so Sports can
+## player's choice through the four signals below. Data-driven (present(...)) so Sports can
 ## adopt it in a later slice. Terminal screen — the ≤3.4s between-stage pacing does not bind.
 ##
 ## WK-35 Toybox panel kit B: the FINAL SCORE tray is the ScoreScreen's cream ToyPanel (gold ToyRibbon header, ToyRow
@@ -25,6 +25,7 @@ extends CanvasLayer
 ## CD6-10: the WINNER! title sits on a cream ToyPanel plate (Root/WinnerL/Plate) so the arena never cuts through it.
 
 signal rematch_pressed
+signal arena_pressed   # WK-203: CHANGE ARENA (straight to arena select, lobby + READY untouched)
 signal setup_pressed
 signal menu_pressed
 
@@ -61,8 +62,8 @@ const CONFETTI_COLORS: Array[Color] = [
 @onready var _rows_box: VBoxContainer = $Root/TrayArea/TrayCenter/Tray/Box/Rows
 @onready var _template: PanelContainer = $Root/TrayArea/TrayCenter/Tray/Box/Rows/RowTemplate
 @onready var _prompts: VBoxContainer = $Root/PromptArea   # WK-139: the button row + its glyph footer fade as one
-@onready var _btns: Array = [$Root/PromptArea/Prompts/BtnRematch, $Root/PromptArea/Prompts/BtnSetup,
-	$Root/PromptArea/Prompts/BtnMenu]
+@onready var _btns: Array = [$Root/PromptArea/Prompts/BtnRematch, $Root/PromptArea/Prompts/BtnArena,   # WK-203
+	$Root/PromptArea/Prompts/BtnSetup, $Root/PromptArea/Prompts/BtnMenu]
 
 var _live := false
 var _armed := false
@@ -351,11 +352,13 @@ func _on_verb(v: String, _key: String) -> void:
 		"accept":
 			_activate(_focus)
 		"back":
-			# first back = focus the safe MENU option; second back = take it (brief §3 input map)
-			if _focus == 2:
-				_activate(2)
+			# first back = focus the safe MENU option (the LAST button); second back = take it (brief §3 input map,
+			# CC-10.1). WK-203: was a hardcoded 2, which pointed at CHANGE SETUP once CHANGE ARENA joined the row.
+			var qi: int = _btns.size() - 1
+			if _focus == qi:
+				_activate(qi)
 			else:
-				_set_focus(2)
+				_set_focus(qi)
 
 func _arm() -> void:
 	_armed = true
@@ -372,9 +375,10 @@ func _activate(i: int) -> void:
 	AudioManager.play_ui("ui_confirm")   # WK-45
 	match i:
 		0: rematch_pressed.emit()
-		1: setup_pressed.emit()
-		2:
-			GameConfig.quit_to_modes = true   # WK-144: QUIT TO MENU lands on mode select, lobby cleared
+		1: arena_pressed.emit()   # WK-203
+		2: setup_pressed.emit()
+		3:
+			GameConfig.quit_to_modes = true   # WK-144: QUIT TO MENU lands on mode select (WK-193: herd kept)
 			menu_pressed.emit()
 
 ## Accept during the choreography: land every element instantly (never a black cut). WK-11: it does NOT

@@ -107,14 +107,21 @@ and pad players see pad buttons. Rules 2-5 of that brief still stand.
 - **CC-4.3** **B un-readies, then leaves.** READY →B→ PICKING →B→ EMPTY (goat released). B on an empty lobby goes
   back one screen. Holding B for 1.0 s (with a fill ring) goes back one screen from any state.
 - **CC-4.4** When every joined player is READY (and the roster is valid for the mode), a full-width
-  **"READY TO FIGHT!"** banner appears. **Any ready player presses Start (or A)** to proceed.
+  **"READY TO FIGHT!"** banner appears. **Any ready player presses Start (or A)** to proceed. A lobby that opens with
+  everyone already READY shows the band from its first frame, without the all-ready sting. GO counts from
+  `Tuning.lobby_restore_go_guard` (0.8 s) after entry; an earlier GO is answered with a tick and a band pop (WK-203).
 - **CC-4.5** **Bots are added explicitly** (LB/RB = CPUs −/+ in Brawl, or the RULES panel), shown as CPU chips,
   and never take a human's goat. A lone human with 0 CPUs in a versus mode sees a prompt ("RB ADD A CPU, or a
   friend presses A"), not a dead end.
 - **CC-4.6** Match rules (KOs, lives, CPU skill, teams) live in a RULES panel (View/Tab) or a separate screen.
   Rules never share one focus graph with the goat picks.
-- **CC-4.7** The lobby survives the round trip. Back from arena select, CHANGE SETUP and REMATCH all keep who is
-  joined, on which device, with which goat. QUIT TO TITLE clears it.
+- **CC-4.7** **The couch stays seated.** Joined devices, seats (P#) and goats survive every door except the title:
+  REMATCH, CHANGE ARENA, CHANGE SETUP, back from arena select, QUIT TO MENU and hold-B out of the lobby. READY
+  survives every door that keeps the mode (CHANGE ARENA, CHANGE SETUP, back from arena select). Entering a lobby
+  forward from mode select un-readies everyone, because a new mode is a new decision. A sports lobby entered from a
+  non-sports one re-seats goats on the balanced teams. The title (or a cold boot) clears the herd. CC-3.5 disconnect
+  rules apply on every restore. Full table: `docs/specs/wk203_couch_stays_seated_2026-11-20.md` §1 (WK-203 / WK-193;
+  supersedes WK-144's "lobby cleared" on QUIT TO MENU, whose destination, mode select, stands).
 - **CC-4.8** The device that confirmed the mode card is auto-joined as P1 (Smash does this). Solo players never
   have to "join" a second time.
 
@@ -132,7 +139,8 @@ and pad players see pad buttons. Rules 2-5 of that brief still stand.
 - **CC-5.5** "Back" is a glyph chip (B Back), clickable for mouse users, **not** a focusable button in the pad
   focus chain.
 - **CC-5.6** Default focus on screen entry is the most likely next action. Coming back to a screen restores the
-  focus the player left from.
+  focus the player left from. Arena and court select focus the arena or court just played (the current MatchConfig
+  selection) when it is on the screen (WK-203).
 - **CC-5.7** Input that crosses a screen boundary is swallowed. The press that changes a screen (or resumes a
   match) must not act again on the next screen. In particular, gameplay actions are ignored until the button has
   been **released** once after a menu → gameplay transition (no boost, no powerup on RESUME).
@@ -186,8 +194,9 @@ and pad players see pad buttons. Rules 2-5 of that brief still stand.
 - **CC-9.2** Sound starts within one frame of the input. A deny always comes with a visual shake.
 
 ## 10. Quick rematch flow
-- **CC-10.1** Match end → **REMATCH** is default-focused and takes one press. CHANGE ARENA is ≤ 2 presses. CHANGE
-  GOATS/SETUP is ≤ 3 presses. QUIT TO MENU is last, and it is the target of B (first B focuses it, second takes it).
+- **CC-10.1** Match end → one row: **REMATCH** (default, 1 press) · **CHANGE ARENA** (CHANGE COURT in sports;
+  2 presses, straight to arena select with the lobby untouched) · **CHANGE SETUP** (3 presses, lobby with READY kept) ·
+  **QUIT TO MENU** (last; first B focuses it, second B takes it). (WK-203; the Trials end row is unchanged for now.)
 - **CC-10.2** End-screen buttons arm ≥ 1.0 s after they appear **and** only accept a press that started after the
   screen appeared. Someone still mashing A (boost) as the last KO lands must not trigger REMATCH or skip the score
   tally.
