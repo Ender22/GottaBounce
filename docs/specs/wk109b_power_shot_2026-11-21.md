@@ -15,6 +15,9 @@ skills `gottabounce-change-control`, `gottabounce-tuning-and-flags` · WEEKEND_L
 **Nothing was run for this spec.** No Godot, no code edit, no Python. Every "best case" below is worked out on paper from the published
 WK-109 aggregates and is labelled as an estimate. Phase 0 (§8) recomputes them per touch from the raw logs on disk before any build is
 measured, and the bars freeze after that.
+**Update 2026-11-21: Phase 0 has run (§15.1). Rule 1 applies, so the batch runs HB.** The per-touch replay for HB gives M1 7.7 %,
+M2 1435, M3 1.95, M5 37.6 % and M6 Q4 / Q1 1.62. All pass pooled, and §9.1 now carries these frozen values. The paper figures in §0
+are historical.
 
 ---
 
@@ -335,14 +338,14 @@ WK-222).
 
 ### 9.1 Primary bars (all must pass to ship)
 
-| # | Bar | OFF | Paper best case (HB) and how it was derived | Pass |
+| # | Bar | OFF | Phase 0 best case (HB): replay [static / homogeneous], frozen 2026-11-21 (§15.1; paper estimate in brackets after "paper") | Pass |
 |---|---|---|---|---|
-| **M1** | Normal touches exiting ≥ 2300 px/s, pooled | **45.2 %** (H 40.0 / B 51.8) | **4.8-8.0 %.** ≥ 2300 after knee 1400 ⟺ raw ≥ 2872. The HB raw distribution is A2 raw × 0.67 (homogeneous) to × 0.75 (gravity keeps v_in up). An exponential tail fitted to A2 p75 2820 / p90 3635 (survival halves every 617 px/s) gives P(raw_A2 ≥ 4287) = 4.8 % and P(≥ 3829) = 8.0 % | **< 10 %** |
-| **M2** | Median normal exit, pooled | **2177** (H 2074 / B 2346) | **1353-1562.** Homogeneous 2019 × 0.67 = 1353. Static median composition (v_in 1371, dv 1373, c −0.35) gives 1564 raw → 1562 after the knee. Per seat type (reported): H 1262-1460, B 1434-1658 | **1300-1600** |
-| **M3** | POWER exit at 2800 ±5 · POWER / median normal | super touches at 2400 ±5: 91 % · **1.10** (A2: 100 % · 1.40) | **100 % · 1.79-2.07** (2800 / 1562 to 2800 / 1353) | **≥ 95 % · ≥ 1.75** |
-| **M4** | Ticks with the trail on while ball speed < 2450 or no power window | n/a (A1 / A2: 0 of ~2900) | **0** (code unchanged) | **0** |
-| **M5** | Soft touches: normal exits < 1200, pooled | **16.6 %** (A2 20.9 %) | **32-40 %.** From the A2 exit histogram (identity below 1600): A2 raw below 1548-1791 (effective scale 0.775-0.67) = 32.1-39.9 % | **≥ 25 %** |
-| **M6** | "Fly faster, hit harder" (protect): median normal exit by striker-speed quartile, pooled | **Expected FAIL (flat top):** CPU-seat median 2400, near-cap striker median 1227 vs all 971, so Q3 and Q4 both sit at ~2400. Phase 0.3 computes it exactly | Strictly increasing, **Q4 / Q1 ≈ 1.5.** From-rest dv at quartile midpoints: 1085 / 1301 / 1535 / 2030 raw (Q4 ~1960 after the knee; ×1.8 from rest), damped by the shared v_in mix to ~1.4-1.7 | **Q1 < Q2 < Q3 < Q4 and Q4 / Q1 ≥ 1.25** |
+| **M1** | Normal touches exiting ≥ 2300 px/s, pooled | **45.2 %** (H 40.0 / B 51.8); 201b B0 / B0r 42.6 / 43.5 % | **7.67 %** [10.89 / 5.48]. H 6.74 / B 8.79. The 179 saturated A2 rows (3.5 %) count as ≥ 2300 in every scenario (c := +1). Static misses the line (pessimistic bound, not gated). Paper: 4.8-8.0 % | **< 10 %** |
+| **M2** | Median normal exit, pooled | **2177** (H 2074 / B 2346); 201b B0 / B0r 2084 / 2103 | **1435** [1498 / 1363]. H 1353 [1417 / 1274], B 1557 [1613 / 1498] (reported). Paper: 1353-1562 | **1300-1600** |
+| **M3** | POWER exit at 2800 ±5 · POWER / median normal | super touches at 2400 ±5: 91 % · **1.10** (A2: 100 % · 1.40) | **100 % · 1.951** [1.869 / 2.054]. POWER path unchanged (A2 129 / 129 at 2800). H 2.07 / B 1.80. Paper: 1.79-2.07 | **≥ 95 % · ≥ 1.75** |
+| **M4** | Ticks with the trail on while ball speed < 2450 or no power window | n/a (A1 / A2: 0 of ~2900) | **0** (code unchanged; can't be computed from touch rows) | **0** |
+| **M5** | Soft touches: normal exits < 1200, pooled | **16.6 %** (A2 20.9 %); 201b B0 / B0r 20.4 / 20.2 % | **37.58 %** [36.09 / 40.13]. H 41.4 / B 32.9. Paper: 32-40 % | **≥ 25 %** |
+| **M6** | "Fly faster, hit harder" (protect): median normal exit by striker-speed quartile, pooled | **Corrected by Phase 0.3: pooled PASSES** (1639 / 1975 / 2246 / 2400, Q4 / Q1 1.46). The flat top is per seat type only: B Q3 = Q4 = 2400; H Q2 / Q3 1982 / 1988 | **1188 / 1318 / 1443 / 1926, Q4 / Q1 1.62** [1.50 / 1.81]. Strictly increasing in every scenario and seat type. Paper: ≈ 1.5 (1.4-1.7) | **Q1 < Q2 < Q3 < Q4 and Q4 / Q1 ≥ 1.25** |
 
 **Why these bars and not the old ones:**
 - M1-M4 are carried over unchanged, so the result is comparable with WK-109.
@@ -554,8 +557,92 @@ p3: the first sports run of a session is an outlier).
 >   - power conversion > 40 %;
 >   - Rocketball `hum` rally median > 14 s.
 
-**15.1 Phase 0 results:** (qa-playtester appends here before the batch; the §9 best-case columns are then replaced, and the pass lines
-are not touched.)
+**15.1 Phase 0 results (2026-11-21, qa-playtester; Python only, no Godot, no game code).** The §9.1 best-case column is replaced with
+these numbers below. No pass line was touched.
+
+**Decision (§8 0.4): rule 1, RUN HB.** HB's replay passes M1, M2, M3, M5 and M6 pooled. Static M2 is 1498 (≤ 1600 ✓) and homogeneous
+M2 is 1363 (≥ 1250 ✓). Rule 2 (HB-K) is not triggered. The bars are now **frozen** (0.5).
+
+**Method.** It follows §8 exactly, except for the notes below.
+- **Input:** `raw_7005cf1/A2_{C,X}_{H,B}.*.json`, stage `rec.tl`, sorted by `bc`. The Dropshot run `A2_D_H` and the smoke runs are
+  excluded (they are not the soccer ball).
+- **Population:** 5059 normal touches and 129 POWER touches.
+- **Script location:** the script lives in the session scratchpad and was not committed (lane instruction). `tools/out/wk/wk109b/`
+  does not exist yet.
+- **Replay chain:** propagates through every consecutive touch in a stage. POWER touches stay in the chain, so their 2800 output gives a
+  delta of 0. A variant that propagates only across gaps < 3 s moves every pooled bar by ≤ 0.2 pt / ≤ 2 px/s.
+
+**Sanity checks.**
+- **From rest:** 12 rows, median error +4.2 px/s, |max| 38.7. This matches the audit.
+- **Self-check:** running A2's own rule (350 / 0.6 / knee 1600) through the recovered geometry reproduces every non-saturated,
+  non-clamped A2 exit to 0.000 px/s.
+- **Saturated rows: 179, not 64.** The spec's rule (invert only when out < 2399.5) catches 115 more rows than the audit's
+  `y ≥ 0.999999` cut. Those 115 rows have out between 2399.5 and 2400, where 0.01 px/s logging can't resolve raw. Rerunning with the
+  64-row cut moves every number by ≤ 0.3 px/s and doesn't change the decision.
+- **Clamped c:** 20 rows.
+- **Alignment c:** median −0.48 (p25 −0.89, p75 +0.25). The paper heuristic used −0.35.
+- **Replay fit:** vin_{k+1} = **0.667**·out_k + 225, R² 0.546, n = 4801 pairs. Fitting on normal→normal pairs only gives 0.664 / 227,
+  which moves no bar by more than 0.4 px/s.
+
+**Phase 0 bars, pooled.** Each cell is replay [static / homogeneous]. The homogeneous v_in scale converged at 0.680 (HB), 0.679 (HB-K) and
+0.792 (HB-L).
+
+| Bar (pass) | OFF A0 7005cf1 · 201b B0 / B0r | HB (1.0 / 1400) | HB-K (1.0 / 1200) | HB-L (0.85 / 1200) |
+|---|---|---|---|---|
+| M1 ≥ 2300 (< 10 %) | 45.2 % · 42.6 / 43.5 % | **7.67** [10.89 / 5.48] ✓ | 5.85 [7.95 / 4.03] ✓ | 9.33 [11.46 / 8.12] ✓ |
+| M2 median (1300-1600) | 2177 · 2084 / 2103 | **1435** [1498 / 1363] ✓ | 1430 [1492 / 1362] ✓ | 1621 [1646 / 1588] ✗ |
+| M3 2800 / median (≥ 1.75) | 1.10 (super at 2400) | **1.951** [1.869 / 2.054] ✓ | 1.959 ✓ | 1.727 ✗ |
+| M3 POWER at 2800 ±5 (≥ 95 %) | n/a | **100 %** (A2: 129 / 129; the path is unchanged) ✓ | 100 % | 100 % |
+| M5 < 1200 (≥ 25 %) | 16.6 % · 20.4 / 20.2 % | **37.58** [36.09 / 40.13] ✓ | 37.70 ✓ | 30.05 ✓ |
+| M6 Q1 / Q2 / Q3 / Q4 (strict, Q4 / Q1 ≥ 1.25) | 1639 / 1975 / 2246 / 2400 · 1.46 (strict) | **1188 / 1318 / 1443 / 1926 · 1.62** [1.50 / 1.81] ✓ | 1183 / 1318 / 1437 / 1889 · 1.60 ✓ | 1301 / 1509 / 1650 / 2073 · 1.59 ✓ |
+
+- Striker-speed quartile cuts for M6: A2 807 / 1004 / 1413; A0 803 / 971 / 1367.
+- M4 can't be computed from touch rows. The code path is unchanged and A2 measured 0, so the expected value is 0.
+
+**Per seat type (reported, not gated), HB, replay [static / homogeneous]:**
+
+| Seat | M1 | M2 | M3 | M5 | M6 Q4 / Q1 |
+|---|---|---|---|---|---|
+| H | 6.74 % | 1353 [1417 / 1274] | 2.07 | 41.4 % | 1.60 |
+| B | 8.79 % | 1557 [1613 / 1498] | 1.80 | 32.9 % | 1.60 |
+
+**0.3 OFF on the newer build (WK-201b, ef5c1b1).**
+- Normal touches are those with `power` false. In OFF that flag means super-active or hitstun, which is slightly stricter than the
+  `elig` definition.
+
+| Arm | n | M1 | M2 | M5 |
+|---|---|---|---|---|
+| b0 `hum` | 7072 | 37.5 % | 1963 | 23.2 % |
+| b0 `bot` | 8146 | 47.0 % | 2211 | 17.9 % |
+| b0r `hum` | 7022 | 38.6 % | 1959 | 23.1 % |
+| b0r `bot` | 8012 | 47.8 % | 2226 | 17.7 % |
+
+**Bars that miss, or lean past their pass line (stated explicitly; no bar changed):**
+1. **No pooled bar misses on the replay (the go/no-go estimate).**
+2. **Pooled M1, static bound: 10.89 % misses < 10 %.** Static holds v_in at the observed (faster) values, so it is the stated pessimistic
+   bound. M1 has the thinnest margin: replay 7.67 against a line of 10. About 3.5 points of that is a fixed floor: the 179 saturated rows
+   use c := +1 and count as ≥ 2300 in every scenario. Under §12 rule 3 an M1 fail keeps OFF with no continuation.
+   **Observation for game-designer, not a re-rule:** HB-K has a much wider M1 margin (replay 5.85, static 7.95, both passing) with
+   M2 / M3 / M5 / M6 almost identical to HB. The fixed rule picks HB because HB passes, and this pass does not change that. If the designer
+   wants HB-K instead, that is a new pre-data ruling to log *before* the batch runs.
+3. **Per seat type (reported only):**
+   - B's static M2 of 1613 exceeds 1600, and its static ratio of 1.736 is below 1.75. B's replay is 1557 / 1.80, a 43 px/s margin.
+   - H's homogeneous M2 of 1274 is below 1300. H's replay is 1353, a 53 px/s margin.
+   - The pooled bars sit between the two seat types, so the measured split may straddle the M2 band edges. They are reported, not gated.
+4. **M6's OFF value was wrong in §9.1.** The spec expected the pooled A0 to FAIL with a flat top. It doesn't: pooled A0 is strictly
+   increasing (1639 / 1975 / 2246 / 2400, Q4 / Q1 1.46).
+   - The flat top shows up only per seat type. B has Q3 = Q4 = 2400. H's Q2 and Q3 sit within 6 px/s (1982 vs 1988).
+   - M6 is a *protect* bar, so OFF passing it is fine, and the pass line stands.
+   - But pooled M6 doesn't separate OFF from HB. The flat-top repair is visible only in the per-seat M6 (§9.3, reported).
+   - **No re-rule is proposed.** If game-designer wants M6 to prove the repair rather than just protect FLY, per-seat M6 would have to
+     become binding. That is a pre-batch ruling, not a Phase 0 edit.
+
+**P1 hit / miss:**
+- Hits: M1 7.67 (4-9 ✓), M2 1435 (1350-1560 ✓), ratio 1.95 (1.8-2.1 ✓), M5 37.6 (30-40 ✓), M6 strictly increasing with Q4 / Q1 1.62
+  (1.4-1.7 ✓).
+- **Miss:** the replay slope a = 0.667, against the predicted 0.35-0.65. It is slightly above the band, so the ball keeps a little more of
+  its exit speed into the next touch than assumed.
+- **P2 (A0, M6 part) is already in doubt on the 7005cf1 data:** pooled Q3 and Q4 sit 154 px/s apart, not ≤ 30.
 
 **Routing:**
 1. Director confirms the §4.4 reclassification (one DECISIONS line; strike the WK-109 line from BACKLOG "Needs a human" #5).
