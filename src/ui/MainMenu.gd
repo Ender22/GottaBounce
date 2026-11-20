@@ -59,6 +59,13 @@ func on_back() -> void:
 		_close_dialog()
 	# else: MainMenu back is a no-op (spec §2.1)
 
+## WK-211 (CD7-11, CC-1.4): B on the bare title stays on the title (never opens the quit dialog) and answers with the deny buzz,
+## not the back boop; B inside the quit dialog closes it, so it keeps the back boop.
+func back_sfx() -> String:
+	if _dialog_open:
+		return "ui_back"
+	return "ui_deny" if AudioManager.UI_SFX.has("ui_deny") else ""
+
 func activate(c: Control) -> void:
 	if c == _play:
 		shell.go_forward("mode")

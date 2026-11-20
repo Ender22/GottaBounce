@@ -48,6 +48,11 @@ func on_back() -> void:
 	if shell != null:
 		shell.go_back()
 
+## WK-211: the UI sound for menu_back on this screen, played before on_back(). "" = silent. Screens where B goes nowhere
+## override it (the title: a back boop with no screen change reads as a missed input).
+func back_sfx() -> String:
+	return "ui_back"
+
 # ------------------------------------------------------------------ focus registration
 func register(c: Control, focus_scale := 1.08) -> void:
 	if c == null:
@@ -314,5 +319,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e.is_action_pressed("menu_back"):
 		accept_event()
-		AudioManager.play_ui("ui_back")   # WK-45
+		var sfx: String = back_sfx()   # WK-211
+		if sfx != "":   # WK-211
+			AudioManager.play_ui(sfx)   # WK-45
 		on_back()
