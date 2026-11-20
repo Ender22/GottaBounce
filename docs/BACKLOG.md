@@ -80,7 +80,7 @@ cannot check them. The owner does not playtest (CLAUDE.md), so they stay open as
   CD7 also re-confirmed WK-66d, WK-194 and the CD6-07 rally drift (median 13.6 s), and saw nothing against WK-187.
 
 **Filed from WK-CD7 (`docs/audit/2026-11-20_cd7_playthrough.md`):** WK-201..211 (CD7-01..11), plus WK-212 (tooling, producer-found)
-and WK-CD8. Details in "Re-rank #12 filings" at the bottom.
+and WK-CD8. Details in "Re-rank #12 filings" at the bottom. CD8 also: watch one 3-on-1 aim scrum at normal speed (is the WK-204 '!' throb visible at 0.8? THROB_AMP 0.10->0.12 if static) and one frame with a ghost BAAA! + '!' together.
 
 **Merged / re-ranked:**
 - CD5-03's gate-drop watch (parked in WK-164's batch since re-rank #10) is now **WK-201**: THE BOWL had 4 of 11 goals within 0.6 s of the
@@ -3284,7 +3284,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Status: open. Next-10 #3, bundled with WK-193.
 
 - Spec APPROVED by director 2026-11-20: docs/specs/wk203_couch_stays_seated_2026-11-20.md (df7612e) — build part 1 (shell+lobby) then part 2 (end cards); QA = the spec's 20-check list.
-### [ ] WK-204 [P3][S] (CD7-04) Super-aim "!" markers pile up on the goats they warn about
+### [x] WK-204 [P3][S] (CD7-04) Super-aim "!" markers pile up on the goats they warn about — 39194f5
 - Area: brawl (readability) · Owner: art-director (call) -> gameplay-programmer · Source: WK-CD7 CD7-04 (Pillar 5, readable chaos)
 - Evidence: `tools/out/rec/CD7_brawl_wrecking/` frames 140 and 146 (`sheet.png` cell f146, t 4.77 s): three attacker-coloured "!" (pink,
   green, yellow), ~80 px each at 1080p against ~70 px goats, on and around the two targets; Pogo half under two of them. Related: a ghost's
@@ -3433,3 +3433,8 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Area: UI / end screen · Owner: gameplay-programmer -> ui-ux · Source: docs/audit/2026-11-20_wk216_ux.md (pre-existing; visible in WK-216_before_victory and after)
 - Do: hide (or move clear of) the stage-intro chip/name layer while the Victory card is up; no other change.
 - Accept: 1080p + 720p Brawl victory stills with nothing peeking behind WINNER!; ui-ux nod.
+
+### [ ] WK-220 [P3][S] Name tags should avoid other goats' bodies (a "P1" tag sat on Butch's face)
+- Area: UI / LivingCues · Owner: gameplay-programmer · Source: docs/audit/2026-11-20_wk204_art_grade.md re-grade (WK-204_fix_Q03..Q06)
+- Do: extend WK-150 tag placement with a goat-body cost (same body rects + 10 px pad the WK-204 "!" placement uses); keep tags stable (hysteresis).
+- Accept: marker_qa-style per-frame check on the -AimScrum 1 fixture + a natural brawl: tag-over-goat frames near 0; recording viewed.
