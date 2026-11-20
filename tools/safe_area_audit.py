@@ -2,7 +2,8 @@
 """safe_area_audit - WK-216 / CC-8.6 TV safe-margin audit of the RUNNING game (rendered, via the gbplay server).
 
 Walks every visible, non-transparent readable Control in the live tree (Label / RichTextLabel / Button with text,
-PadGlyph, PlayerCard, small TextureRects) plus the WK-36 off-screen bubbles, measures each one's on-screen rect
+PadGlyph, PlayerCard, the WK-37 ghost puff ring (its drawn circle), small TextureRects; the ghost "SHH" stamp is a Label)
+plus the WK-36 off-screen bubbles, measures each one's on-screen rect
 (Labels: the text ink, not the box), and flags anything that reaches into the outer `--frac` (default
 Tuning.tv_safe_hud = 4 %) of the screen. Saves the screenshot, a copy with the safe box + flagged rects drawn
 (<name>_guide.png), and prints a table of offenders with their px intrusion (design px, 1920x1080 space).
@@ -56,6 +57,8 @@ while stack.size() > 0:
 	elif c is Button:
 		kind = "Button"
 		txt = (c as Button).text
+	elif sf == "GhostRing.gd":
+		kind = "GhostRing"
 	elif sf in ["PadGlyph.gd", "PlayerCard.gd", "PlayerPip.gd", "KOCreditChip.gd", "LegendChip.gd", "CountdownRing.gd", "FuelIcon.gd", "DrainRing.gd"]:
 		kind = sf.get_basename()
 	elif c is TextureRect and (c as TextureRect).texture != null and c.size.x <= 400.0 and c.size.y <= 400.0:
@@ -76,6 +79,9 @@ while stack.size() > 0:
 	if a < 0.05 or hidden_layer:
 		continue
 	var r := Rect2(Vector2.ZERO, c.size)
+	if kind == "GhostRing":
+		var gr: float = maxf(c.size.x, c.size.y) * 0.5 + 6.0 + 4.0
+		r = Rect2(c.size * 0.5 - Vector2(gr, gr), Vector2(gr, gr) * 2.0)
 	if c is Label:
 		var lb := c as Label
 		var f: Font = lb.get_theme_font("font")

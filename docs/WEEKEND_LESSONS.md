@@ -355,3 +355,5 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   levels); use `arena_mode = 1, single_arena_path = res://levels/clover_steps.json`, set `Engine.time_scale = 0.02` FIRST,
   then move the goat ~140 world px past the top edge. Reset `single_arena_path = ''` before a sports run or the court is swapped.
 - 2026-11-21 (WK-219): force end screens with current_scene._enter_match_end(0) only during STAGE_INTRO or COMBAT. Forcing it while the between-stage ScoreScreen is up leaves that screen showing into the rematch (stale STAGE chip and scores) - a QA-shortcut artefact that normal play can't reach. Back up user://settings.cfg before forced wins (they add progression).
+- WK-216 ux fix: ControlsLegend is CanvasLayer 9 (was 11), BELOW the mode HUDs (10), so the sports gold rule ribbon can tuck under
+  the score bug and KO credit chips (MatchHUD CreditPops, layer 10) draw over the brawl bottom legend. Off-screen bubbles are 0.

@@ -39,7 +39,7 @@ corner_radius_bottom_right = 17
 corner_radius_bottom_left = 17
 
 [node name="ControlsLegend" type="CanvasLayer"]
-layer = 11
+layer = 9
 script = ExtResource("1_cl")
 
 [node name="Root" type="Control" parent="."]

@@ -622,6 +622,7 @@ var ko_pop_in_time: float = 0.16          # s chip pop-in on the blast (scale 0.
 var ko_pop_hold: float = 0.14             # s the chip sits on the blast before it flies
 var ko_pop_fly_time: float = 0.42         # s flight to the card (eased, routed along the screen border)
 var ko_pop_absorb_time: float = 0.12      # s a "+1" shrinks into the killer's card
+var ko_pop_absorb_inset_px: float = 40.0  # px (at 1080p) inside the card's nearest edge a "+1" that landed outside the card slides to while it shrinks  # WK-216
 var ko_pop_drop_time: float = 0.45        # s an "OOPS!" / "−1" falls off the victim's card
 var ko_pop_drop_px: float = 150.0         # px (at 1080p) that fall travels
 var ko_pop_start_inset_px: float = 112.0  # px (at 1080p) inside the KO edge where the chip spawns (on the starburst)
@@ -872,9 +873,11 @@ var unlock_card_in: float = 0.35              # s drop-in from above the screen 
 var unlock_card_hold: float = 3.2             # s fully shown (was a ~1.4 s outline-text toast)  # WK-52
 var unlock_card_out: float = 0.3              # s slide back up  # WK-52
 # --- WK-113 sports controls legend docked top-centre (SP-11). Read by src/ui/ControlsLegend.gd (_dock_top).  # WK-113
-var sports_legend_top: float = 112.0          # px from the SAFE LINE (tv_safe_inset.y, where the score bug starts) to the gold rule chip (just under the bug: y 155 at 1080p)  # WK-113 WK-216
+var sports_legend_top: float = 77.0           # px from the SAFE LINE (tv_safe_inset.y, where the score bug starts) to the gold rule row's top: y 120 at 1080p, tucked UNDER the bug (bug bottom ~135; the legend layer 9 draws below the HUD 10)  # WK-113 WK-216
+var sports_legend_rule_gap: float = 3.0       # px between the gold rule row and the chip strip in the sports top dock (chips ~ y 185-249: clear of the ceiling bumpers ~258)  # WK-216
+var sports_legend_tuck_px: float = 27.0       # px the strip drops when there is no rule row, so it starts below the bug instead of under it  # WK-216
 var sports_legend_goal_h: float = 62.0        # px gold rule row height  # WK-113
-var sports_legend_gap: float = 12.0           # px between the rule row and the chip strip  # WK-113
+var sports_legend_gap: float = 12.0           # px between two chip strips (sports 2nd row, brawl bottom-dock row step); the rule -> strip gap is sports_legend_rule_gap  # WK-113 WK-216
 var sports_legend_strip_h: float = 64.0       # px chip strip height  # WK-113
 
 # --- WK-85 tall arenas (ArenaRenderer). Display only.  # WK-85

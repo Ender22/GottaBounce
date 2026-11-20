@@ -270,6 +270,7 @@ func set_ghost(on: bool, ring: bool) -> void:
 		_ghost_icon = _badge.get_node("Ghost")
 		_ghost_ring = _badge.get_node("GhostRing")
 		_shh = _badge.get_node("Shh")
+		_wk216_fit_badge.call_deferred()   # WK-216
 	_ghost_on = on
 	_ghost_icon.visible = on
 	_ghost_icon.self_modulate = GHOST_LIFT
@@ -283,6 +284,33 @@ func set_ghost(on: bool, ring: bool) -> void:
 		_ghost_icon.scale = Vector2(0.4, 0.4)
 		var tw := create_tween()
 		tw.tween_property(_ghost_icon, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## WK-216 (CC-8.6, ux Fix 2): the puff ring (GhostRing.gd: radius = half the head slot's long side + 6, plus half its
+## 8 px backing stroke) overhangs the head slot's left edge by ~20 px. On a left-column card (corners 0 / 2, outer edge ON
+## the safe line) that put the ring's 9 o'clock ~10 px into the band, so the whole badge (ring + ghost head, kept
+## concentric) shifts right by exactly its overhang past the line; on the top row its 12 o'clock sat ~4 px over the top
+## line, so it also shifts down by that. The card itself never moves. Right-column / bottom-row cards: 0 on that axis.
+func _wk216_fit_badge() -> void:
+	if _badge == null or not is_instance_valid(_badge):
+		return
+	_badge.offset_left = 0.0
+	_badge.offset_right = 0.0
+	var slot: Control = $Margin/VBox/IdentityRow/HeadSlot
+	var outer: float = maxf(slot.size.x, slot.size.y) * 0.5 + 6.0 + 4.0   # GhostRing r + (WIDTH + 3) / 2
+	var off: Vector2 = slot.position
+	var n: Node = slot.get_parent()
+	while n != null and n != self and n is Control:   # IdentityRow -> VBox -> Margin: unscaled layout offsets (a bump scales the card)
+		off += (n as Control).position
+		n = n.get_parent()
+	var c: Vector2 = position + off + slot.size * 0.5   # the card's parent Root spans the screen from (0, 0)
+	var safe: Vector2 = Tuning.tv_safe_inset(get_viewport_rect().size)
+	var d: float = ceilf(safe.x - (c.x - outer))   # left column: the ring's 9 o'clock
+	if d > 0.0:
+		_badge.offset_left = d
+		_badge.offset_right = d
+	var dy: float = ceilf(safe.y - (c.y - outer))   # top row: the ring's 12 o'clock (~4 px over the 63 px tall slot)
+	_badge.offset_top = maxf(dy, 0.0)
+	_badge.offset_bottom = maxf(dy, 0.0)
 
 ## WK-37: ring fill (1 = puff ready), hushed (grey + "SHH"), spent (stage cap used).
 func set_ghost_ring(frac: float, hushed: bool, spent: bool) -> void:

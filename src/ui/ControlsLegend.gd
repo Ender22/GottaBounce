@@ -162,10 +162,12 @@ func _is_sports() -> bool:
 	return cfg != null and SportsMode.is_sports_mode(cfg.mode_id)
 
 func _dock_top() -> void:
-	var y: float = Tuning.tv_safe_inset(_strip.get_viewport_rect().size).y + Tuning.sports_legend_top   # WK-216: under the score bug, which starts on the safe line
+	var y: float = Tuning.tv_safe_inset(_strip.get_viewport_rect().size).y + Tuning.sports_legend_top   # WK-216: the rule ribbon's top tucks UNDER the score bug (layer 9 < HUD 10)
 	if _goal_row.visible:
 		_place_top(_goal_row, y, Tuning.sports_legend_goal_h)
-		y += Tuning.sports_legend_goal_h + Tuning.sports_legend_gap
+		y += Tuning.sports_legend_goal_h + Tuning.sports_legend_rule_gap   # WK-216: tight rule -> chips gap (clear of the ceiling bumpers)
+	else:
+		y += Tuning.sports_legend_tuck_px   # WK-216: no ribbon -> the strip starts below the bug instead of under it
 	_place_top(_strip, y, Tuning.sports_legend_strip_h)
 	if _strip2.visible:
 		y += Tuning.sports_legend_strip_h + Tuning.sports_legend_gap

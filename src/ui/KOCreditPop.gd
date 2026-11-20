@@ -78,7 +78,14 @@ func pop(kind: String, card: Control, text: String, color: Color, loc: Dictionar
 	if pops.size() > QA_LOG_MAX:
 		pops.remove_at(0)
 	var t_fly0: float = Tuning.ko_pop_delay + Tuning.ko_pop_in_time + Tuning.ko_pop_hold
-	_live.append({"chip": chip, "card": card, "kind": kind, "from": from, "ctrl": ctrl, "to": to, "k": k,
+	# WK-216 (ux Fix 3): a "+1" that lands OUTSIDE its card (re-sided to a right card's centre-facing edge, CC-8.6) slides
+	# INTO the card while it shrinks: the absorb ends ko_pop_absorb_inset_px inside the card's nearest inner edge.
+	var absorb_to: Vector2 = to   # WK-216
+	var wk216_cr: Rect2 = card.get_global_rect()   # WK-216
+	if not wk216_cr.has_point(to):   # WK-216
+		var ins: float = Tuning.ko_pop_absorb_inset_px * k   # WK-216
+		absorb_to = Vector2(clampf(to.x, wk216_cr.position.x + ins, wk216_cr.end.x - ins), clampf(to.y, wk216_cr.position.y + ins, wk216_cr.end.y - ins))   # WK-216
+	_live.append({"chip": chip, "card": card, "kind": kind, "from": from, "ctrl": ctrl, "to": to, "k": k, "absorb_to": absorb_to,
 		"t": 0.0, "fresh": true, "t_fly0": t_fly0, "t_land": t_fly0 + Tuning.ko_pop_fly_time,
 		"landed": false, "log": entry, "spin": (1.0 if randf() < 0.5 else -1.0)})
 	_apply(_live[_live.size() - 1])
@@ -164,7 +171,7 @@ func _apply(b: Dictionary) -> void:
 		if str(b["kind"]) == "plus":
 			# swallowed by the killer's card
 			var u2: float = _clamp01((t - t_land) / maxf(0.01, Tuning.ko_pop_absorb_time))
-			pos = to
+			pos = to.lerp(b.get("absorb_to", to), 1.0 - pow(1.0 - u2, 3.0))   # WK-216: into the card while it shrinks, most of the way in the first half (= to when it landed inside)
 			s = lerpf(Tuning.ko_pop_fly_scale, 0.25, _in_quad(u2))
 			a = 1.0 - _in_quad(u2)
 		else:
