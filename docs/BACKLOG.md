@@ -3435,10 +3435,17 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Accept: 1080p + 720p Brawl victory stills with nothing peeking behind WINNER!; ui-ux nod.
 
 - Reviewer gate waived by director (hide-only fix, no layout change; stills WK-219_*_victory.png clean).
-### [ ] WK-220 [P3][S] Name tags should avoid other goats' bodies (a "P1" tag sat on Butch's face)
+### [x] WK-220 [P3][S] Name tags should avoid other goats' bodies (a "P1" tag sat on Butch's face) — 75f0fbc
 - Area: UI / LivingCues · Owner: gameplay-programmer · Source: docs/audit/2026-11-20_wk204_art_grade.md re-grade (WK-204_fix_Q03..Q06)
 - Do: extend WK-150 tag placement with a goat-body cost (same body rects + 10 px pad the WK-204 "!" placement uses); keep tags stable (hysteresis).
 - Accept: marker_qa-style per-frame check on the -AimScrum 1 fixture + a natural brawl: tag-over-goat frames near 0; recording viewed.
+- Done 75f0fbc. Evidence: tools/out/rec/WK-220_{scrum_before,scrum_after2,brawl_before,brawl_after}/ (data.json "tg", sheet, scrumwin.png),
+  stills tools/out/wk/WK-220_{before_cover_1,after_avoid_1..3,scrum_{before,after}_f140/f160,after_sports}.png. Record with -KeepHuman (seat 0
+  keeps its P1 tag; without it brawl recordings have no persistent tag). Residuals (not fixed): (1) two goats overlapping at the TOP edge -> the
+  safe line forces the tag below onto the other goat (7 frames in the natural rec); a lateral slot or a dim would close it. (2) tags flipped
+  below a grounded goat sit on the deck face (readable, not pretty). (3) jitter roughly doubled (0.2 -> 0.4-0.5 side changes per tag-second;
+  sports 0.72 -> 0.97); no human has judged it in motion. (4) with a persistent P1 tag the WK-204 "!" overlaps a tag in 13/440 scrum marker
+  frames (12 before this change; WK-204's "tag 0" was measured with no persistent tag on screen).
 
 ### [ ] WK-205b [P3][S] Dropshot teaches + plays "invade": copy, CPU chaser crosses (K5 lifted for the ball-nearest CPU), enemy-half share in round_stats
 - Source: docs/specs/wk205_dropshot_halves_2026-11-20.md (ruling, DECISIONS 2026-11-21). Deps: after WK-164 settles wk108b_guard_turn_mult.
