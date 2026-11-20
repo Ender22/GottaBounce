@@ -2,6 +2,12 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-20** WK-189 RE-RULING (director): the 1ff7c87 FAIL stands as recorded (no post-hoc pass). The pooled bar was unreachable by
+  construction (synthetic point fires on ~27 % of drops -> best-case pooled median ~808 px; ~65 % of bubbles are cut by the KO in an all-L3 1v1).
+  WK-189c = confirmatory re-run of docs/wip/WK-189_wip_2026-11-20.patch on FRESH seeds with a bar pre-registered on the target subset
+  (drops with no spawner within 900 px): median far distance <= 900 px (post-hoc 765, off 1,684), collected share of drops whose stage outlived
+  them >= off + 10 pts, The Cliff target-subset median <= off; guardrails G1/G2 unchanged. Part (b) seek-commit is gated to bot level >= 3 so the
+  difficulty ladder keeps L1/L2 sloppy. Queued after WK-191 T-191h.
 - **2026-11-20** WK-191 SD SHOWDOWN RULED SHIP (R1), switch pending T-191h (docs/audit/2026-11-20_wk190b_ab.md, 921f24e): on the current
   build (HEAD 38c9828, WK-175 WR ON) RIG=all, pooled control n=477 SD stages vs S1 265: P(duel >15 s | >7 s) 8.2 % vs 18.4 % (ratio 0.45,
   p 0.033), E_sd ratio 0.53, SK -1.9 pp, NS +1.0 pp, all zero-guardrails 0, gold collected 100 %; R5 on the first pass was cleared by the
