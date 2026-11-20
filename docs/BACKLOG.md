@@ -80,7 +80,7 @@ cannot check them. The owner does not playtest (CLAUDE.md), so they stay open as
   CD7 also re-confirmed WK-66d, WK-194 and the CD6-07 rally drift (median 13.6 s), and saw nothing against WK-187.
 
 **Filed from WK-CD7 (`docs/audit/2026-11-20_cd7_playthrough.md`):** WK-201..211 (CD7-01..11), plus WK-212 (tooling, producer-found)
-and WK-CD8. Details in "Re-rank #12 filings" at the bottom. CD8 also: watch one 3-on-1 aim scrum at normal speed (is the WK-204 '!' throb visible at 0.8? THROB_AMP 0.10->0.12 if static) and one frame with a ghost BAAA! + '!' together.
+and WK-CD8. Details in "Re-rank #12 filings" at the bottom. CD8 also: watch one 3-on-1 aim scrum at normal speed (is the WK-204 '!' throb visible at 0.8? THROB_AMP 0.10->0.12 if static) and one frame with a ghost BAAA! + '!' together. CD8 also: WK-220 tag side-switch rate doubled (brawl ~0.4/tag-s, sports ~1/tag-s) — judge in motion whether tags feel jumpy; if so raise Tuning.pip_tag_body_return_s / pip_tag_body_switch.
 
 **Merged / re-ranked:**
 - CD5-03's gate-drop watch (parked in WK-164's batch since re-rank #10) is now **WK-201**: THE BOWL had 4 of 11 goals within 0.6 s of the
