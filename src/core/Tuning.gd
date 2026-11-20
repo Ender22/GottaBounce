@@ -1287,6 +1287,20 @@ var legend_goat_hysteresis_px: float = 14.0   # extra px a DIMMED chip tests wit
 var trials_panel_split_movers: bool = true    # the objective panel treats a focus point with no goal node on it (the puzzle ball) as a mover  # WK-158
 var trials_panel_mover_cost: float = 0.0      # per px^2 slot cost of covering a mover (0 = the panel never chases the ball; goals keep COST_GOAL 20)  # WK-158
 var trials_victory_hide_goats: bool = true    # the in-world goats hide while the TrialsVictory celebration is up (back on PLAY AGAIN)  # WK-158
+# --- WK-202 the Trials objective panel clears each goat's spawn + start deck too, not only the goal (CD7-02: FLIGHT  # WK-202
+# SCHOOL 3 docked bottom-centre over the goat because players were a soft cost). Read by src/ui/TrialsHUD.gd.  # WK-202
+var trials_panel_spawn_avoid: bool = true     # every participant's spawn footprint (goat + its start deck) is a hard cost; false = pre-WK-202  # WK-202
+var trials_panel_spawn_cost: float = 20.0     # per px^2 of spawn-footprint overlap (= TrialsHUD COST_GOAL: as hard as a goal)  # WK-202
+var trials_panel_spawn_half_w: float = 160.0  # world half-width of the footprint (the goat + the deck either side of it)  # WK-202
+var trials_panel_spawn_up: float = 120.0      # world px above the spawn point (goat body + horns)  # WK-202
+var trials_panel_spawn_down: float = 240.0    # world px below it (the start deck: start_gates sit ~100 above their deck)  # WK-202
+var trials_panel_spawn_tag_px: float = 64.0   # SCREEN px added above the footprint for the P# pip / name tag  # WK-202
+var trials_panel_spawn_clear: float = 16.0    # SCREEN px clearance on every side  # WK-202
+var trials_panel_deck_probe: float = 400.0    # world px a ray looks straight down from each spawn for its start deck (the WHOLE deck it hits is avoided; 0 = off)  # WK-202
+var trials_panel_deck_clear: float = 8.0      # SCREEN px clearance around that deck  # WK-202
+var trials_panel_cam_target: bool = true      # place against the camera's TARGET frame (one move at the stage intro, no sweep through 3-2-1); false = the live frame  # WK-202
+var trials_panel_more_slots: bool = true      # extra docks: top-right corner when there is no P2 card, bottom corners (or beside P3/P4 cards), mid-left / mid-right; false = the 4 WK-87 slots  # WK-202
+var trials_panel_card_cost: float = 20.0      # per px^2 of overlap with a corner PlayerCard (a slot never covers a card)  # WK-202
 # --- WK-159 Trials net catches the ball on SOLVED! (CD4-08). Read by src/entities/GoalZone.gd (style "trials" zones only).  # WK-159
 var trials_net_catch: bool = true             # false = pre-WK-159 (the ball keeps its speed and can ricochet out of the cage)  # WK-159
 var trials_net_catch_keep: float = 0.4        # x the ball's velocity at the latch  # WK-159

@@ -214,16 +214,115 @@ func _process(delta: float) -> void:
 
 # ------------------------------------------------------------------ WK-87 objective-panel placement
 ## Candidate slot rects for a panel of size `sz` in the HUD's screen space. Order = preference rank.
+## WK-202 (CD7-02): on a vertical course (goal rings across the top, goats on a deck at the bottom) all four WK-87
+## slots were bad and bottom-centre won because players were only a soft cost, so the panel sat on the goat. With
+## Tuning.trials_panel_more_slots the top-right slot uses the empty corner when there is no P2 card, and four more
+## docks follow: bottom-left / bottom-right (the corner, or beside a P3 / P4 card) and mid-left / mid-right.
 func _slot_rects(sz: Vector2) -> Array:
 	var vs: Vector2 = _root.size
 	var inner_l := SLOT_MARGIN + CARD_W + SLOT_CARD_GAP
 	var inner_r := vs.x - SLOT_MARGIN - CARD_W - SLOT_CARD_GAP - sz.x
-	return [
+	var edge_r := vs.x - SLOT_MARGIN - sz.x
+	var more: bool = Tuning.trials_panel_more_slots
+	var top_r: float = edge_r if more and not _card_at(1) else inner_r   # WK-202
+	var out: Array = [
 		Rect2(Vector2((vs.x - sz.x) * 0.5, SLOT_MARGIN), sz),                # 0 top-centre (classic)
 		Rect2(Vector2(inner_l, SLOT_MARGIN), sz),                            # 1 top band, beside the P1 card
-		Rect2(Vector2(maxf(inner_r, inner_l), SLOT_MARGIN), sz),             # 2 top band, beside the P2 card
+		Rect2(Vector2(maxf(top_r, inner_l), SLOT_MARGIN), sz),               # 2 top band, beside the P2 card (or its empty corner)
 		Rect2(Vector2((vs.x - sz.x) * 0.5, vs.y - SLOT_MARGIN - sz.y), sz),  # 3 bottom-centre
 	]
+	if more:   # WK-202
+		var bot_y := vs.y - SLOT_MARGIN - sz.y
+		var mid_y := (vs.y - sz.y) * 0.5
+		var bl: float = inner_l if _card_at(2) else SLOT_MARGIN
+		var br: float = inner_r if _card_at(3) else edge_r
+		out.append(Rect2(Vector2(bl, bot_y), sz))                 # 4 bottom-left (corner, or beside the P3 card)
+		out.append(Rect2(Vector2(maxf(br, bl), bot_y), sz))       # 5 bottom-right (corner, or beside the P4 card)
+		out.append(Rect2(Vector2(SLOT_MARGIN, mid_y), sz))        # 6 mid-left edge
+		out.append(Rect2(Vector2(maxf(edge_r, SLOT_MARGIN), mid_y), sz))   # 7 mid-right edge
+	return out
+
+## WK-202: is a PlayerCard shown in corner `c` (0 TL / 1 TR / 2 BL / 3 BR; card i sits in corner i)?
+func _card_at(c: int) -> bool:
+	return c < _cards.size() and is_instance_valid(_cards[c]) and (_cards[c] as Control).visible
+
+## WK-202: screen rects of the visible corner PlayerCards (a slot must never cover one).
+func _card_rects() -> Array:
+	var out: Array = []
+	for c in _cards:
+		if is_instance_valid(c) and (c as Control).is_visible_in_tree():
+			out.append((c as Control).get_global_rect())
+	return out
+
+## WK-202: world -> screen transform the panel is placed against. With Tuning.trials_panel_cam_target it is the frame the
+## dynamic CameraController is easing TOWARD (_target_pos / _target_zoom), so the panel picks its final dock once at the
+## stage intro instead of sweeping across the screen (top-right -> bottom-left -> mid-left) while the camera zooms out
+## through 3-2-1. Falls back to the live canvas transform.
+func _place_xf() -> Transform2D:
+	var live: Transform2D = get_viewport().get_canvas_transform()
+	if not Tuning.trials_panel_cam_target:
+		return live
+	var cam: Camera2D = get_viewport().get_camera_2d()
+	if cam == null or not bool(cam.get("dynamic")) or cam.get("_target_zoom") == null:
+		return live
+	var z: float = float(cam.get("_target_zoom"))
+	var tp: Vector2 = cam.get("_target_pos")
+	if z <= 0.0:
+		return live
+	var half: Vector2 = get_viewport().get_visible_rect().size * 0.5
+	return Transform2D(0.0, Vector2(z, z), 0.0, half - tp * z)
+
+## WK-202 (CD7-02): screen footprint of each participant's spawn - the goat, its P# tag and the start deck under it.
+## World rect around PartyMatch._spawn_at(i) (the point the runner spawns / respawns player i at), sized by the
+## Tuning.trials_panel_spawn_* block, plus a screen-px band above for the tag and a clearance on every side; and the
+## whole start deck under that spawn (_deck_world_rect), so a wide floor's unused end is not covered either.
+func _spawn_screen_rects() -> Array:
+	var out: Array = []
+	if not Tuning.trials_panel_spawn_avoid or _runner == null or not _runner.has_method("_spawn_at"):
+		return out
+	var xf: Transform2D = _place_xf()   # WK-202: the camera's settle frame, not its mid-zoom frame
+	var hw: float = Tuning.trials_panel_spawn_half_w
+	var cl: float = Tuning.trials_panel_spawn_clear
+	var players: Array = _runner.players
+	var dcl: float = Tuning.trials_panel_deck_clear
+	for i in range(players.size()):
+		var sp: Vector2 = _runner._spawn_at(i)
+		var a: Vector2 = xf * (sp + Vector2(-hw, -Tuning.trials_panel_spawn_up))
+		var b: Vector2 = xf * (sp + Vector2(hw, Tuning.trials_panel_spawn_down))
+		var r := Rect2(a, b - a).abs()
+		out.append(r.grow_individual(cl, cl + Tuning.trials_panel_spawn_tag_px, cl, cl))
+		var deck: Rect2 = _deck_world_rect(sp)
+		if deck.has_area():
+			var da: Vector2 = xf * deck.position
+			var db: Vector2 = xf * deck.end
+			out.append(Rect2(da, db - da).abs().grow(dcl))
+	return out
+
+## WK-202: world rect of the start deck under spawn `sp` - the first LAYER_SURFACES body a ray straight down
+## (Tuning.trials_panel_deck_probe) hits, measured from its rectangle collision shape. Rect2() when there is none.
+func _deck_world_rect(sp: Vector2) -> Rect2:
+	var probe: float = Tuning.trials_panel_deck_probe
+	if probe <= 0.0 or not (_runner is Node2D):
+		return Rect2()
+	var space: PhysicsDirectSpaceState2D = (_runner as Node2D).get_world_2d().direct_space_state
+	if space == null:
+		return Rect2()
+	var q := PhysicsRayQueryParameters2D.create(sp, sp + Vector2(0.0, probe), LevelLoader.LAYER_SURFACES)
+	var hit: Dictionary = space.intersect_ray(q)
+	if hit.is_empty():
+		return Rect2()
+	var body: Object = hit.get("collider")
+	if not (body is Node):
+		return Rect2()
+	for c in (body as Node).get_children():
+		if c is CollisionShape2D and (c as CollisionShape2D).shape is RectangleShape2D:
+			var cs := c as CollisionShape2D
+			var half: Vector2 = (cs.shape as RectangleShape2D).size * 0.5
+			var gx: Transform2D = cs.global_transform
+			var p0: Vector2 = gx * (-half)
+			var p1: Vector2 = gx * half
+			return Rect2(p0, p1 - p0).abs()
+	return Rect2()
 
 ## On-screen footprints of every camera-framed objective (TrialsMode.camera_focus_points - the same
 ## seam the camera uses), widened to the goal node's own w/h when one sits on the point.
@@ -245,7 +344,7 @@ func _focus_rects_split(mode = null) -> Array:
 	var pts: Array = mode.camera_focus_points(_runner)
 	if pts.is_empty():
 		return [out, movers]
-	var xf: Transform2D = get_viewport().get_canvas_transform()
+	var xf: Transform2D = _place_xf()   # WK-202: the camera's settle frame, not its mid-zoom frame
 	var zoom: float = xf.get_scale().x
 	var sized: Array = []
 	for grp in ["goal_gate", "goal_zone", "trials_target"]:
@@ -270,7 +369,7 @@ func _focus_rects_split(mode = null) -> Array:
 
 func _player_screen_rects() -> Array:
 	var out: Array = []
-	var xf: Transform2D = get_viewport().get_canvas_transform()
+	var xf: Transform2D = _place_xf()   # WK-202: the camera's settle frame, not its mid-zoom frame
 	var hs: Vector2 = Vector2(PLAYER_FOOT, PLAYER_FOOT) * xf.get_scale().x
 	for p in _runner.players:
 		if is_instance_valid(p) and not p.is_dead():
@@ -298,10 +397,13 @@ static func _overlap(r: Rect2, list: Array) -> float:
 		a += ix.get_area()
 	return a
 
-func _slot_cost(r: Rect2, rank: int, goals: Array, legend: Array, plrs: Array, movers: Array = []) -> float:
+func _slot_cost(r: Rect2, rank: int, goals: Array, legend: Array, plrs: Array, movers: Array = [],
+		spawns: Array = [], cards: Array = []) -> float:
 	return COST_GOAL * _overlap(r, goals) + COST_LEGEND * _overlap(r, legend) \
 		+ COST_PLAYER * _overlap(r, plrs) + COST_RANK * float(rank) \
-		+ Tuning.trials_panel_mover_cost * _overlap(r, movers)   # WK-158
+		+ Tuning.trials_panel_mover_cost * _overlap(r, movers) \
+		+ Tuning.trials_panel_spawn_cost * _overlap(r, spawns) \
+		+ Tuning.trials_panel_card_cost * _overlap(r, cards)   # WK-158 movers, WK-202 spawns + cards
 
 func _place_home_panel(mode, delta: float) -> void:
 	if not _home_panel.visible:
@@ -315,11 +417,15 @@ func _place_home_panel(mode, delta: float) -> void:
 	var movers: Array = split[1]
 	var legend := _legend_rects()
 	var plrs := _player_screen_rects()
+	var spawns := _spawn_screen_rects()   # WK-202
+	var cards := _card_rects()            # WK-202
+	if _slot >= slots.size():
+		_slot = -1   # WK-202: the slot list shrank (trials_panel_more_slots flipped live) -> re-snap
 	var best := 0
 	var best_cost := INF
 	var costs: Array = []
 	for i in range(slots.size()):
-		var c := _slot_cost(slots[i], i, goals, legend, plrs, movers)
+		var c := _slot_cost(slots[i], i, goals, legend, plrs, movers, spawns, cards)
 		costs.append(c)
 		if c < best_cost:
 			best_cost = c
@@ -348,7 +454,7 @@ func _place_home_panel(mode, delta: float) -> void:
 ## QA read surface (gbplay eval / scratch tests): panel rect, chosen slot, goal footprints.
 func objective_panel_debug() -> Dictionary:
 	return {"panel": _home_panel.get_global_rect(), "visible": _home_panel.is_visible_in_tree(),
-		"slot": _slot, "goals": goal_screen_rects()}
+		"slot": _slot, "goals": goal_screen_rects(), "spawns": _spawn_screen_rects(), "cards": _card_rects()}   # WK-202
 
 ## The HOME tracker: "n of N HOME" + one skin-colored pip per participant, filled by player_done
 ## (or SURVIVE progress) — MULTIPLAYER ONLY (owner 2026-07-17: solo showed a permanent "GO", which
