@@ -208,9 +208,18 @@ var explosion_impulse_center: float = 1600.0
 var chain_detonate_delay: float = 0.08
 
 # --- Impact juice (FEEL §5) ---
-var hitstop_timescale: float = 0.05
-var hitstop_duration: float = 0.07
-var hitstop_recover: float = 0.12
+# Hit-stop (Juice._hitstop): a hit drops Engine.time_scale to a strength-lerped freeze depth for a strength-lerped
+# REAL-time duration, then eases back over hitstop_recover in 3 equal steps (1/3, 2/3, full speed; the last third is
+# a re-trigger guard at full speed). Strength per event: sports in-court KO 0.3, power shot 0.45, super fire 0.7,
+# blast 0.9, KO 1.0, smash = impulse / super_boost_impulse_full. WK-90: these are the values the game delivered at a
+# real 120 fps (measured within 3 ms); Juice now drives the curve per frame on the engine's unscaled (real-time) clock
+# with sub-frame blending, so the same freeze holds at 30/60/120 fps. (Replaced the unwired hitstop_timescale 0.05 /
+# hitstop_duration 0.07, which Juice never read — it hardcoded these four numbers.)
+var hitstop_timescale_light: float = 0.12   # time_scale during the freeze at strength 0 (light hits freeze less deep)
+var hitstop_timescale_heavy: float = 0.04   # time_scale during the freeze at strength 1
+var hitstop_duration_light: float = 0.03    # s real-time freeze at strength 0
+var hitstop_duration_heavy: float = 0.10    # s real-time freeze at strength 1
+var hitstop_recover: float = 0.12           # s real-time ease back to 1.0 after the freeze
 var shake_max_offset: float = 22.0
 var trauma_decay: float = 1.4
 

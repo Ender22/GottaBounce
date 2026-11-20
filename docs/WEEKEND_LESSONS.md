@@ -50,8 +50,14 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   from 12:08-15:50 was this. The game really runs ~120 fps at 1080p. The director now runs a keep-awake script
   (SetThreadExecutionState, scratchpad/keepawake.ps1, background task) for the session. Before trusting any perf or
   timing number, confirm the screen was on (fps ~120). Physics-tick timers stretch under real hitches (8 ticks/frame).
-- `create_timer(t, true, false, true)` in Godot 4.7 fires after ~3 frames regardless of t -> hit-stop is
-  frame-rate dependent (WK-90).
+- ~~`create_timer(t, true, false, true)` fires after ~3 frames regardless of t~~ WRONG (display-off artefact). WK-90
+  measured with the screen on: ignore_time_scale timers DO run on the unscaled clock (100 ms at time_scale 0.5 = 100 ms
+  at 30 and 120 fps). The real FPS dependence: Godot reads Engine.time_scale ONCE per rendered frame, so anything that
+  switches time_scale from timers is quantised to whole frames, and a timer created mid-frame (during physics or the
+  process_frame signal) gets a free first tick of a whole frame (61 ms timer = 1 frame = 33 ms at 30 fps). For
+  real-time effects that change time_scale, drive them per frame and blend the boundary frame (Juice._hitstop). Read
+  the engine's unscaled clock with a long process-always ignore_time_scale SceneTreeTimer (span - time_left): it is
+  real time in play AND the fixed step under Movie Maker; Time.get_ticks_usec() would squash effects in recordings.
 - gbplay's simulated pads do NOT appear in `get_connected_joypads()` -> key devices off input EVENTS
   (InputRouter does this; device keys "kb" / "pad:N").
 - `PartyMatch._ready` loaded islands_void.json as a placeholder and the powerup director kept its spawn points

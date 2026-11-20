@@ -9,6 +9,36 @@ extends Node
 
 var _camera: CameraController
 var _in_hitstop := false
+# WK-90 real-time hit-stop state (see _hitstop / _process)
+var _hs_t0: float = 0.0          # _real_now() at the hit
+var _hs_dur: float = 0.0
+var _hs_recover: float = 0.0
+var _hs_frozen: float = 1.0
+var _last_real: float = 0.0
+var _frame_real: float = 1.0 / 60.0   # last frame's unscaled step = the prediction for the next frame
+# The engine's UNSCALED clock: a process-always, ignore-time-scale SceneTreeTimer read every frame (elapsed = span -
+# time_left). It is the same clock the old hit-stop timers counted on — real time in play, the fixed step under
+# Movie Maker (--fixed-fps recordings), still ticking while paused — but read continuously instead of on timeout.
+const _CLOCK_SPAN := 1000000.0
+var _clock: SceneTreeTimer = null
+var _clock_base: float = 0.0
+## WK-90 QA trace of the last hit-stop (strength, frozen_ts, dur, recover, t0_usec / end_usec wall clock) — gbplay eval.
+var last_hitstop: Dictionary = {}
+
+func _enter_tree() -> void:
+	# the hit-stop curve must keep running while the tree is paused (the old real-time timers were process_always)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if _clock == null:   # (re)created on every tree entry: _exit_tree releases it
+		_clock_base = _last_real
+		_clock = get_tree().create_timer(_CLOCK_SPAN, true, false, true)
+
+func _real_now() -> float:
+	if _clock == null:
+		return 0.0
+	if _clock.time_left < 3600.0 and not _in_hitstop:   # ~11 days of uptime: roll over to a fresh timer
+		_clock_base += _CLOCK_SPAN - _clock.time_left
+		_clock = get_tree().create_timer(_CLOCK_SPAN, true, false, true)
+	return _clock_base + (_CLOCK_SPAN - _clock.time_left)
 
 func setup(cam: CameraController) -> void:
 	_camera = cam
@@ -23,7 +53,7 @@ func setup(cam: CameraController) -> void:
 
 ## WK-105 (SP-01): only the POWER SHOT (super-active / hitstun striker) gets a hit-stop beat (~60 ms at
 ## strength 0.45 via the shared _hitstop curve), a light camera kick and a rumble tap — normal touches
-## stay fluid (the ball's own squash/flash/sparks carry them). WK-90 re-measures the hitstop curve.
+## stay fluid (the ball's own squash/flash/sparks carry them). WK-90: the curve is now real-time at any fps.
 func _on_ball_struck(_ball, _player, _impact, is_power) -> void:
 	if not bool(is_power):
 		return
@@ -631,28 +661,67 @@ func _humans_near(center: Vector2, reach: float) -> Array:
 			out.append(p)
 	return out
 
+## WK-90: hit-stop is driven per frame from _process (PROCESS_MODE_ALWAYS) on the engine's unscaled clock, not by
+## waiting on SceneTree timers. Godot reads Engine.time_scale once per rendered frame, so timer-switched hit-stop was
+## quantised to whole frames (and a timer created mid-frame gets a free first tick): at 30 fps a 61 ms freeze lasted
+## 1 frame (33 ms) and the 120 ms ease-out stretched to 200 ms. Now each frame's time_scale is the AVERAGE of the
+## designed curve over that frame's (predicted) real interval, so the slow-motion a hit buys is the same at 30/60/120
+## fps: freeze at hitstop_timescale_* for hitstop_duration_* real s, then 1/3 and 2/3 of the way back for
+## hitstop_recover/3 each, then a final hitstop_recover/3 at full speed during which no new hit-stop starts (the old
+## re-trigger guard).
 func _hitstop(strength: float = 0.5) -> void:
 	if _in_hitstop:
 		return
 	_in_hitstop = true
 	strength = clampf(strength, 0.0, 1.0)
-	var frozen_ts := lerpf(0.12, 0.04, strength)   # lighter hits freeze less deep
-	var dur := lerpf(0.03, 0.10, strength)
-	Engine.time_scale = frozen_ts
-	# real-time timer (ignore_time_scale) so the freeze lasts a real beat (FEEL §5.1)
-	await get_tree().create_timer(dur, true, false, true).timeout
-	# ease back to full speed over hitstop_recover via chained REAL-TIME timers
-	# (a Tween would run on scaled time and stall during the freeze).
-	for i in range(3):
-		Engine.time_scale = lerpf(frozen_ts, 1.0, float(i + 1) / 3.0)
-		await get_tree().create_timer(Tuning.hitstop_recover / 3.0, true, false, true).timeout
-	Engine.time_scale = 1.0
-	_in_hitstop = false
+	_hs_frozen = lerpf(Tuning.hitstop_timescale_light, Tuning.hitstop_timescale_heavy, strength)   # lighter hits freeze less deep
+	_hs_dur = lerpf(Tuning.hitstop_duration_light, Tuning.hitstop_duration_heavy, strength)
+	_hs_recover = Tuning.hitstop_recover
+	_hs_t0 = _real_now()
+	last_hitstop = {"strength": strength, "frozen_ts": _hs_frozen, "dur": _hs_dur, "recover": _hs_recover,
+		"t0_usec": Time.get_ticks_usec(), "end_usec": -1}
+	# applies from the next frame; this frame's _process refines it if it has not run yet (physics-time hits)
+	Engine.time_scale = _hs_curve_avg(0.0, _frame_real)
+
+func _process(_delta: float) -> void:
+	var now := _real_now()
+	# last frame's unscaled step = the prediction for the next one (steady under vsync / max_fps / fixed-fps)
+	_frame_real = clampf(now - _last_real, 0.001, 1.0 / 15.0)
+	_last_real = now
+	if not _in_hitstop:
+		return
+	var t := now - _hs_t0
+	if t + _frame_real * 0.5 >= _hs_dur + _hs_recover:   # end on the frame boundary nearest the designed end
+		Engine.time_scale = 1.0
+		_in_hitstop = false
+		last_hitstop["end_usec"] = Time.get_ticks_usec()
+		return
+	Engine.time_scale = _hs_curve_avg(t, t + _frame_real)
+
+## Mean time_scale of the designed hit-stop curve over real seconds [a, b] since the hit (piecewise constant:
+## frozen until _hs_dur, then 1/3 and 2/3 of the way back for _hs_recover/3 each, then 1.0).
+func _hs_curve_avg(a: float, b: float) -> float:
+	if b <= a:
+		return 1.0
+	var step := _hs_recover / 3.0
+	var edges: Array[float] = [_hs_dur, _hs_dur + step, _hs_dur + 2.0 * step, INF]
+	var vals: Array[float] = [_hs_frozen, lerpf(_hs_frozen, 1.0, 1.0 / 3.0), lerpf(_hs_frozen, 1.0, 2.0 / 3.0), 1.0]
+	var acc := 0.0
+	var lo := a
+	for i in range(edges.size()):
+		var hi: float = minf(edges[i], b)
+		if hi > lo:
+			acc += (hi - lo) * vals[i]
+			lo = hi
+	return acc / (b - a)
 
 func _exit_tree() -> void:
-	# Defensive: if this Juice is freed mid-hitstop (e.g. scene change during the await),
-	# make sure we don't leave the whole game stuck in slow-mo.
+	# Defensive: if this Juice is freed mid-hitstop (e.g. scene change), never leave the whole game in slow-mo.
 	Engine.time_scale = 1.0
+	_in_hitstop = false
+	if _clock != null:
+		_clock.time_left = 0.0   # let the clock timer expire next frame instead of lingering in the tree
+		_clock = null
 
 
 ## Visible expanding blast ring sized to the real impulse radius, so explosions / boss attacks are
