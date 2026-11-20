@@ -9,6 +9,7 @@ Desktop.ini
 *.swp
 
 # Tool output (screenshots, playtest logs)
-tools/out/
+tools/out/*
+!tools/out/.gdignore
 *.log
 tools/__pycache__/
