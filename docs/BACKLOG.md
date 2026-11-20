@@ -3418,7 +3418,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Do: add CC-8.6 to COUCH_CONVENTIONS; move HUD cards + Trials panel docks together to >= 4 % (77 px at 1080p).
 - Accept: 1080p stills of brawl/sports/trials HUD with a 4 % guide overlay: nothing readable outside it; ui-ux Ship.
 
-### [ ] WK-217 [P3][S] LAST PLAYED chip on arena/court select (+ WK-193b seated strip on mode select) and end-row icons
+### [x] WK-217 [P3][S] LAST PLAYED chip on arena/court select (+ WK-193b seated strip on mode select) and end-row icons — 3c5f226
 - Source: docs/audit/2026-11-20_wk203_ux.md follow-ups. In A5 the remembered court is also the first card, so it reads as the cold default.
 - Do: the spec's optional LAST PLAYED chip; bundle WK-193b (who's still seated, on mode select); optional leading icons on the end row's secondary buttons.
 - Accept: ui-ux Ship on 1080p stills.
@@ -3443,3 +3443,8 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 ### [ ] WK-205b [P3][S] Dropshot teaches + plays "invade": copy, CPU chaser crosses (K5 lifted for the ball-nearest CPU), enemy-half share in round_stats
 - Source: docs/specs/wk205_dropshot_halves_2026-11-20.md (ruling, DECISIONS 2026-11-21). Deps: after WK-164 settles wk108b_guard_turn_mult.
 - Accept: the spec's pre-registered A/B (B1-B5, G1, G3) on all 3 courts; copy on the mode card + in-match tip; recording viewed.
+
+### [ ] WK-221 [P3][S] End-row secondary buttons get leading icons (CHANGE ARENA/COURT vs CHANGE SETUP differ by shape)
+- Source: WK-217 (3c5f226) part 3 not built: no icon art exists (map pin / net / door) and the end buttons are plain text buttons.
+- Do: art brief + generate 3-4 small icons (art pipeline, art-director grade), then add an icon slot to both end cards' buttons.
+- Accept: 1080p/720p end-card stills; art-director + ui-ux Ship.
