@@ -124,6 +124,7 @@ const SFX := {
 	"ui_card_flip":      ["res://assets/sfx/kenney_ui_open_002.ogg"],          # WK-45 RULES flip over (flip back: UI_FLIP_CLOSE)
 	"ui_pause":          ["res://assets/sfx/kenney_ui_maximize_009.ogg"],      # WK-45 pause opens (glide up)
 	"ui_resume":         ["res://assets/sfx/kenney_ui_minimize_009.ogg"],      # WK-45 pause closes (glide down)
+	"ui_ping":           ["res://assets/sfx/ui_ping_note.ogg"],                # WK-200 lobby "that's me": the join chime's 1st note (tools/audio/render_wk200_ping.py)
 }
 
 # --- WK-53 bleat voice per goat skin (PlayerIdentity names). Six different goats (adult / buck / kid recordings)
@@ -178,7 +179,7 @@ const FILLER_SFX := {"bounce": true}
 # telegraph beep (4 -> 14 Hz, 0.22-0.32 s each): Everything Yard fired 556 in 89 s and held the pool at 14/14 for
 # 85 of 1574 samples. The match 3-2-1 (1 Hz) never reaches the cap.
 const SFX_VOICE_CAP := {"countdown": 3, "super_aim": 3, "refuel_ding": 2, "wall_tok": 2,
-	"ui_move": 2, "ui_value": 2, "ui_hold_tick": 2, "ui_deny": 2}   # WK-45: held-nav repeat / mashing can't stack UI voices   # WK-175c: wall_tok <= 2   # WK-183: refuel_ding <= 2 (4 goats refuelling at once stay a tick, not a chord)   # WK-26: <= 3 wind-ups at once (a 4th recycles the oldest)
+	"ui_move": 2, "ui_value": 2, "ui_hold_tick": 2, "ui_deny": 2, "ui_ping": 2}   # WK-45: held-nav repeat / mashing can't stack UI voices   # WK-175c: wall_tok <= 2   # WK-183: refuel_ding <= 2 (4 goats refuelling at once stay a tick, not a chord)   # WK-26: <= 3 wind-ups at once (a 4th recycles the oldest)
 # WK-79b (was -7; audit docs/audit/2026-11-15_audio_measure.md §2): the one looped jetpack voice was 38-65 % of all combat
 # sound, 5-9 dB over the music, masking bounce/KO/aim in 0.5-1.5 kHz. With the SFX makeup gone this is -9 dB effective.
 const THRUST_ON_DB := -12.0
@@ -553,6 +554,7 @@ const UI_SFX := {   # WK-45
 	"ui_card_flip": {"db": -10.0, "pvar": 0.03},   # open_002      -6.2 -> -16.2; flip back = close_002 + UI_FLIP_CLOSE_DB
 	"ui_pause":     {"db": -7.5,  "pvar": 0.0},    # maximize_009  -6.6 -> -14.1
 	"ui_resume":    {"db": -8.5,  "pvar": 0.0},    # minimize_009  -6.5 -> -15.0
+	"ui_ping":      {"db": -12.5, "pvar": 0.0},    # WK-200 ui_ping_note -7.4 -> -19.9 at P1, x UI_JOIN_PITCH per slot (the seat's key)
 }
 const UI_JOIN_PITCH := [1.0, 1.1225, 1.2599, 1.4983]   # WK-45: P1..P4 = 0 / +2 / +4 / +7 semitones (a rising major chime)
 const UI_FLIP_CLOSE := "res://assets/sfx/kenney_ui_close_002.ogg"   # WK-45
@@ -564,8 +566,8 @@ var ui_log: Array = []             # WK-45 QA: last 32 heard UI sounds {ms, id, 
 var last_ui_bleat := ""            # WK-45 QA: the last lobby READY bleat key ("" = none yet)
 var _ui_bleat_last := {}           # WK-45: skin -> ms of its last lobby bleat
 
-## WK-45: play UI sound `id` (a UI_SFX key) at its table level. opts: pitch (multiplies), db (added), slot (ui_join: P-slot 0..3 ->
-## UI_JOIN_PITCH), skin (ui_ready: that goat's WK-53 bleat layered under the stamp), close (ui_card_flip: the flip-back swoosh).
+## WK-45: play UI sound `id` (a UI_SFX key) at its table level. opts: pitch (multiplies), db (added), slot (ui_join / ui_ping (WK-200):
+## P-slot 0..3 -> UI_JOIN_PITCH), skin (ui_ready: that goat's WK-53 bleat layered under the stamp), close (ui_card_flip: the flip-back swoosh).
 func play_ui(id: String, opts: Dictionary = {}) -> void:
 	var d: Dictionary = UI_SFX.get(id, {})
 	var pitch: float = float(opts.get("pitch", 1.0))

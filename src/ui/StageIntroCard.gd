@@ -66,7 +66,7 @@ func present(stage_num: int, arena_name: String, match_point: bool, rule: String
 	_tw.tween_property(_underline, "scale:x", 1.0, 0.22).set_ease(Tween.EASE_OUT).set_delay(0.32)
 	_tw.tween_property(_rule_label, "modulate:a", 1.0, 0.16).set_delay(0.42)
 	_tw.chain().tween_callback(_start_bob)
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_ui("ui_card_flip")   # WK-199: the card drops in (WK-45 "a card / panel opens"; was ui_click)
 
 func _start_bob() -> void:
 	if not visible:

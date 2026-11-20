@@ -87,7 +87,7 @@ func _capture(p) -> void:
 	_rider = p
 	_hold_t = 0.0
 	p.frozen = true   # the existing suspension: zero velocity, no thrust/drain, pop-in tween untouched
-	AudioManager.play_sfx("ui_click", {"pitch": 0.8, "volume_db": -6.0})
+	AudioManager.play_sfx("ui_click", {"pitch": 0.8, "volume_db": -6.0})   # WK-199: a world sound (the hatch latching), not a menu answer: keeps ui_click
 
 func _physics_process(delta: float) -> void:
 	_t += delta

@@ -322,3 +322,7 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
 - WK-189: when mapping round_stats times onto recorder frames, stop each stage's window at its STAGE_END: SD revives respawn the pair at
   fixed points (High Pasture: right where the expired bubble sat), which reads as a fake 20 px 'near miss'.
 - WK-189c (2026-11-20): in the forced all-L3 1v1 a golden bubble the stage lets live is collected ~90 % of the time in BOTH arms (pops: 6 of 143 drops) - uncollected drops are KO-cut, not ignored. So 'collected / drops whose stage outlived the bubble' (= collected / resolved) has no headroom (OFF 0.88-0.90) and cannot carry a '+10 pts' bar; 'collected / drops that went live' (0.36 -> 0.58) or 'collected / all target drops' (0.29 -> 0.46) carry the effect. Run the OFF value of EVERY pre-registered ratio on existing data first.
+- (WK-199) Fastest rendered route to an end screen: start any match through the real menus, then
+  `gbplay eval "get_tree().current_scene._enter_match_end(0)"` -> Brawl VictoryScreen / SportsVictory present after VICTORY_DELAY and
+  arm ~3.5 s later (find them with `get_tree().root.find_child("VictoryScreen"/"SportsVictory", true, false)`). End-screen `_set_focus`
+  is also the arm's own focus landing: gate the ui_move on a real change and keep the arm call `quiet`, or the row tocks on entry.

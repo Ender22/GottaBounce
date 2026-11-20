@@ -66,7 +66,7 @@ func _poll_collect() -> void:
 				and body.global_position.distance_to(global_position) <= r + 46.0:
 			collected = true
 			_flash = 1.0
-			AudioManager.play_sfx("ui_click", {"pitch": 1.6, "volume_db": -4.0})
+			AudioManager.play_sfx("ui_click", {"pitch": 1.6, "volume_db": -4.0})   # WK-199: a world pickup sound, not a menu answer: keeps ui_click
 			return
 
 func _physics_process(delta: float) -> void:

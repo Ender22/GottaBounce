@@ -169,7 +169,7 @@ func present(data: Dictionary) -> void:
 	slam.tween_property(_crest, "scale", Vector2.ONE, 0.09)
 	var tl := _tw()
 	tl.tween_interval(0.25)
-	tl.tween_callback(func() -> void: AudioManager.play_sfx("ui_click"))
+	tl.tween_callback(func() -> void: AudioManager.play_ui("ui_ready"))   # WK-199: the title is stamped on (was ui_click)
 	tl.tween_property(_title_l, "modulate:a", 1.0, 0.10)
 	tl.parallel().tween_property(_title_l, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var nl := _tw()

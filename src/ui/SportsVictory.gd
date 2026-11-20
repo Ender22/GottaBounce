@@ -95,8 +95,8 @@ var _row_shown := false        # WK-187: the REMATCH row + footer popped in (the
 var _arm_t := 0.0
 var _settle_t := 0.0           # WK-187 ux FIX 3: screen time the choreography settles (natural end, or the fast-forward)
 var _early_armed := false      # WK-187 ux FIX 3: a deliberate press already pulled the row in
-var _click_msec := -100000     # WK-187 ux FIX 2: last ui_click (one click when the press and the pop coincide)
-var clicks := 0                # QA: ui_clicks this screen played for the row (early press + row live)
+var _click_msec := -100000     # WK-187 ux FIX 2: last row sound (one when the press and the pop coincide)
+var clicks := 0                # QA: row sounds this screen played (early press + row live); WK-199: ui_card_flip, was ui_click
 var _goat_fade: Node           # WK-187 ux FIX 4: WorldGoatFade
 var _palette: Array = [GOLD]
 var _col_w: Array = []         # per visible stat column width (px), header-driven
@@ -306,7 +306,7 @@ func present(data: Dictionary) -> void:
 		nl.parallel().tween_property(sl["name_l"], "scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var wl := _tw()
 	wl.tween_interval(0.25)
-	wl.tween_callback(func() -> void: AudioManager.play_sfx("ui_click"))
+	wl.tween_callback(func() -> void: AudioManager.play_ui("ui_ready"))   # WK-199: the result is stamped on (was ui_click)
 	wl.tween_property(_winner_l, "modulate:a", 1.0, 0.10)
 	wl.parallel().tween_property(_winner_l, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var tr := _tw()
@@ -548,14 +548,15 @@ func _early_arm() -> void:
 	_gate.rearm_from_now(wait)
 	_arm_t = minf(_arm_t, _t + wait)
 
-## WK-187 ux FIX 2: ui_click for the row (a dedicated soft "ui_ready" is a sound-designer request), once per 150 ms.
+## WK-187 ux FIX 2: the row going live (or a deliberate early press pulling it in) is heard, once per 150 ms. WK-199: the
+## WK-45 "a panel opens" swoosh (ui_card_flip open), not the old ui_click; never ui_move (that would be the phantom entry tock).
 func _click() -> void:
 	var now: int = Time.get_ticks_msec()
 	if now - _click_msec < 150:
 		return
 	_click_msec = now
 	clicks += 1
-	AudioManager.play_sfx("ui_click")
+	AudioManager.play_ui("ui_card_flip")   # WK-199 (was ui_click)
 
 func _on_verb(v: String, _key: String) -> void:
 	if not _live:
@@ -579,9 +580,12 @@ func _on_verb(v: String, _key: String) -> void:
 
 func _arm() -> void:
 	_armed = true
-	_set_focus(0)
+	_set_focus(0, true)   # WK-199: the arm lands focus on REMATCH silently (the row pop already spoke; no phantom entry move)
 
-func _set_focus(i: int) -> void:
+## WK-199: a real focus change (left / right / first back) tocks ui_move; the arm's own focus landing is `quiet`.
+func _set_focus(i: int, quiet := false) -> void:
+	if not quiet and i != _focus:
+		AudioManager.play_ui("ui_move")   # WK-199 (WK-45 id)
 	_focus = i
 	_pulse = FocusRow.row(self, _btns, i, _pulse)
 

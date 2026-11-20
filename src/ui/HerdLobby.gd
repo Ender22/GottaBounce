@@ -546,7 +546,7 @@ func _on_press(key: String, e: InputEvent) -> void:
 			elif verb == "back":
 				_close_rules(true)       # B = UNDO (restore the snapshot); never starts the hold-exit
 			elif si >= 0:
-				(_slot_views[si] as Object).call("ping")
+				_ping(si)   # WK-200: with its sound
 			return
 		if verb == "view":
 			_deny_rules_taken(key)
@@ -589,9 +589,11 @@ func _on_press(key: String, e: InputEvent) -> void:
 				_ping(si)   # a face button / key with no meaning here: "that's me" (WK-81 F3)
 
 ## WK-81 F3 "that's me": a joined device's press that did nothing pulses its own panel header + P-badge.
+## WK-200: and answers with the first note of that seat's join chime, in the seat's join key (CC-9.1: every input answers).
 func _ping(si: int) -> void:
 	if si >= 0:
 		(_slot_views[si] as Object).call("ping")
+		AudioManager.play_ui("ui_ping", {"slot": si})   # WK-200
 
 func _on_release(key: String, e: InputEvent) -> void:
 	if e.is_action_released("menu_back"):

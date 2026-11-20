@@ -104,6 +104,7 @@ No other processing, no synthesis. Levels are set at playback (`AudioManager.UI_
 | `kenney_ui_maximize_009.ogg`, `kenney_ui_minimize_009.ogg` | `maximize_009.ogg`, `minimize_009.ogg` (Interface Sounds) | `ui_pause` / `ui_resume` |
 | `kenney_jingles_STEEL09.ogg` | `Steel jingles/jingles_STEEL09.ogg` (Music Jingles) | `ui_all_ready` — READY TO FIGHT! sting |
 | `ui_ready_stamp.ogg` | DERIVED: `kenney_impactPunch_medium_001.ogg` (Impact Sounds, listed above) x1.12 resample, onset-aligned, 0.22 s with a cosine fade 0.14-0.22 s, + Interface Sounds `toggle_001.ogg` at -8 dB on the onset | `ui_ready` — rubber-stamp "ka-THUNK" (AudioManager layers that goat's `bleat_*` from the freesound table above) |
+| `ui_ping_note.ogg` | DERIVED (WK-200, 2026-11-20): the first note (0-54 ms, ~400 Hz) of the in-repo `kenney_ui_confirmation_001.ogg` above, 16 ms cosine fade-out, peak -1 dBFS (`python tools/audio/render_wk200_ping.py`) | `ui_ping` — lobby "that's me" blip, played at that seat's `ui_join` pitch |
 
 ## WK-183 refuel ding (2026-11-16) — SYNTHESIZED in-house (no source audio, no download). Self-made; no third-party licence.
 Rendered by `python tools/audio/render_wk183_refuel_ding.py` (numpy/scipy + ffmpeg, deterministic). Synthesized because every short
