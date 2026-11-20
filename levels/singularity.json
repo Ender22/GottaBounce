@@ -8,12 +8,12 @@
   "clouds": false,
   "stars": true,
   "horizon_glow": false,
-  "design_intent": "OWNER 2026-07-18: 'party levels where we start off orbiting a black hole'. One central gravity well (constant radial pull g=1000 inside r=1500) whose core is a round BUMPER ball (body_r 120) dressed as the event horizon: a lethal core was tried first (r=130, then 70) and LIVE-MEASURED as a bot blender - 32/36 deaths were uncredited core suicides (bot recovery logic is screen-down biased and orbit-decays into the middle), so a kill-race match could never end. As a bumper the hole is a violent pinball hub - dives slingshot or ricochet (stunned victims dry-reflect, no refund) - and kills happen the classic credited way: smash rivals OUT past the blast bounds (edge deaths were already occurring in the probe). Four trampoline shell-platforms at compass points are the local floors; four corner bumpers + two bumper pylons deflect careless orbits. kill_shape dual_blast-ish: every bound is live. Space palette + stars; the source draws its own field-extent ring (telegraphy).",
+  "design_intent": "OWNER 2026-07-18: 'party levels where we start off orbiting a black hole'. One central gravity well (constant radial pull g=1000 inside r=1500) whose core is a round BUMPER ball (body_r 120) dressed as the event horizon: a lethal core was tried first (r=130, then 70) and LIVE-MEASURED as a bot blender - 32/36 deaths were uncredited core suicides (bot recovery logic is screen-down biased and orbit-decays into the middle), so a kill-race match could never end. As a bumper the hole is a violent pinball hub - dives slingshot or ricochet (stunned victims dry-reflect, no refund) - and kills happen the classic credited way: smash rivals OUT past the blast bounds (edge deaths were already occurring in the probe). Four trampoline shell-platforms at compass points are the local floors; four corner bumpers + two bumper pylons deflect careless orbits. kill_shape dual_blast-ish: every bound is live. Space palette + stars; the source draws its own field-extent ring (telegraphy).\n\nWK-222 TOP BOUND (2026-11-21, CD8-01 sweep): bounds.top -800 -> -1900. The old top sat only ~600px above the highest spawn, so holding A at GO (FLIGHT SCHOOL's 'HOLD A, FLY UP') rang a fresh goat out the top of the screen in 0.83s (top shell seat; the side seats 2.46s), before any contact. This arena never meant a lethal lid (kills are the void / sides / well), so the top now sits ~1700px over the highest spawn, Smash-style: a goat knocked or flown above the camera gets the off-screen bubble and time to come back. Measured hold-A-from-GO after (rendered, 1P + 4P): top shell seat 2.21s, the other three alive at 4s - none under 2s. Sides / bottom unchanged; this supersedes any top value quoted above.",
   "sky_top": "#0B1133",
   "sky_bottom": "#010310",
   "bounds": {
     "left": -450,
-    "top": -800,
+    "top": -1900,
     "right": 2370,
     "bottom": 1900
   },
