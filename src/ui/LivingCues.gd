@@ -320,9 +320,8 @@ func _update_bangs(live: bool, cam, players: Array, vp: Vector2, rdelta: float) 
 		if is_instance_valid(pp) and not pp.is_dead() and pp.is_visible_in_tree():
 			var pc: Vector2 = _to_screen(pp.global_position, cam)
 			var pr: float = _radius_of(pp) * z
-			var hh: float = pr * 1.1 + Tuning.super_aim_bang_body_pad
-			bodies[pi] = Rect2(pc - Vector2(hh, hh), Vector2(hh, hh) * 2.0)
-			cores[pi] = Rect2(pc - Vector2(pr, pr), Vector2(pr, pr) * 2.0)
+			bodies[pi] = body_keepout(pc, pr)   # WK-220: the same rect PlayerPips keeps the identity tags off
+			cores[pi] = body_core(pc, pr)
 	var tags := {}     # player idx -> its identity tag rect this frame (living or ghost; WK-150 spaces them, the "!" keeps off)
 	var cards: Array = []
 	var pips = _match.get("_pips")
@@ -500,6 +499,17 @@ func _log_target(aimer: int, target: int) -> void:
 		target_log.pop_front()
 
 # ------------------------------------------------------------------ helpers
+
+## WK-204 / WK-220: a living goat's keep-out rect in canvas px (screen centre `c`, body radius x zoom `rr`): the body
+## square x 1.1 + Tuning.super_aim_bang_body_pad (horns + jetpack stick out). The "!" markers and the identity tags
+## (PlayerPips) share it.
+static func body_keepout(c: Vector2, rr: float) -> Rect2:
+	var hh: float = rr * 1.1 + Tuning.super_aim_bang_body_pad
+	return Rect2(c - Vector2(hh, hh), Vector2(hh, hh) * 2.0)
+
+## WK-204 / WK-220: the tight body square (QA cover share: marker_qa "body", tag_qa "c").
+static func body_core(c: Vector2, rr: float) -> Rect2:
+	return Rect2(c - Vector2(rr, rr), Vector2(rr, rr) * 2.0)
 
 func _to_screen(world: Vector2, cam) -> Vector2:
 	var vp: Vector2 = get_viewport().get_visible_rect().size

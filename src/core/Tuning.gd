@@ -980,6 +980,13 @@ var pip_tag_hold: float = 0.4                  # s a tag keeps its side after sw
 var pip_tag_overlap_alpha: float = 0.4         # alpha cap of a tag that cannot clear an earlier tag on either side (it also draws behind)  # WK-150
 var pip_tag_dim_fade: float = 0.12             # s the dim in / out takes  # WK-150
 var pip_tag_claim_alpha: float = 0.25          # a living tag fainter than this (a fading CPU intro tag) claims no room  # WK-150
+# --- WK-220 living tags keep off OTHER goats' bodies (a "P1" tag sat on Butch's face). Same keep-out rect as the WK-204 "!"  # WK-220
+# (LivingCues.body_keepout: radius x zoom x 1.1 + super_aim_bang_body_pad), scored with the WK-150 tag cost; same side rules,  # WK-220
+# hold + hysteresis; tags snap between sides (never slide across a goat). QA arm without an edit: env GB_WK220=0 / 1.  # WK-220
+var pip_tag_body_avoid: bool = true            # a tag's side cost also counts px^2 over other living goats' bodies  # WK-220
+var pip_tag_body_cost: float = 1.0             # x px^2 of tag over another goat's body keep-out (a tag-on-tag px^2 costs 1)  # WK-220
+var pip_tag_body_switch: float = 0.5           # a tag also takes a PARTLY blocked other side when its cost <= this x the current side's  # WK-220
+var pip_tag_body_return_s: float = 0.6         # s the preferred side must stay clear (by pip_tag_hysteresis_px) before an avoiding tag goes back (no hop-back-hop in a scrum)  # WK-220
 
 # --- WK-135 phase 1: bumpers kick, never cradle (docs/specs/wk135_bumper_min_bounce_2026-11-15.md §4.1/§4.4). INV-11 on  # WK-135
 # EVERY surface: a bumper contact leaves at >= max(sqrt(2|g| x bumper_min_rebound_height), bumper_min_rebound_floor) along  # WK-135
@@ -1050,6 +1057,9 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w204: String = OS.get_environment("GB_WK204_SCALE").strip_edges()  # WK-204: QA A/B override of super_aim_bang_scale (art-grade size gate)
 	if w204 != "":  # WK-204
 		super_aim_bang_scale = clampf(float(w204), 0.3, 1.5)  # WK-204
+	var w220: String = OS.get_environment("GB_WK220").strip_edges()  # WK-220: QA A/B override of pip_tag_body_avoid ("0" = pre-WK-220 tags)
+	if w220 != "":  # WK-220
+		pip_tag_body_avoid = w220 == "1"  # WK-220
 	var w161b: String = OS.get_environment("GB_WK161B")  # WK-161b: QA arm override for wk161b_chase_route
 	if w161b != "":  # WK-161b
 		wk161b_chase_route = w161b == "1"  # WK-161b

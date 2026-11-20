@@ -27,6 +27,7 @@ extends Node
 ##                         ball / sports ball) from world (x, y) at (vx, vy); data.json gets a per-frame "ball_track"
 ##   aim_scrum=1           WK-204 QA fixture: 2.5 s into each stage's COMBAT the other goats ring seat 0 and hold super aimed
 ##                         at it (staggered), so the recording shows 3 aimers on one target (the merged "!" + pips)
+##   keep_human=1          WK-220 QA: seat 0 stays in the "human" group (bot-driven) so its persistent "P1" tag shows all match
 
 const MATCH_SCENE := "res://scenes/Arena.tscn"
 const RECORDER_SCENE := "res://scenes/dev/MatchRecorder.tscn"
@@ -87,6 +88,7 @@ func _ready() -> void:
 		"circuit": str(args.get("circuit", "")),   # WK-20e
 		"ball_shot": Array(str(args.get("ball_shot", "")).split(",", false)).map(func(x): return float(x)),   # WK-159
 		"aim_scrum": int(args.get("aim_scrum", "0")),   # WK-204
+		"keep_human": str(args.get("keep_human", "0")) == "1",   # WK-220
 	})
 	get_tree().root.add_child.call_deferred(rec)
 	get_tree().change_scene_to_file.call_deferred(MATCH_SCENE)

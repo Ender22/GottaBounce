@@ -67,7 +67,7 @@ func _hook(cs: Node) -> void:
 			p.set_provider(sb)
 		else:
 			p.set_provider(InputBot.new(p, cs, lvl))
-		if p.is_in_group("human"):
+		if p.is_in_group("human") and not (i == 0 and bool(cfg.get("keep_human", false))):   # WK-220: keep_human=1 keeps seat 0's P1 tag
 			p.remove_from_group("human")
 	EventBus.super_fired.connect(_on_super_fired)
 	EventBus.smashed.connect(_on_smashed)
@@ -252,8 +252,16 @@ func _sample(players: Array, st: String) -> void:
 			var r: Rect2 = m["rect"]
 			tb.append({"t": m["t"], "a": m["a"], "slot": m["slot"], "body": m["body"], "tag": m["tag"], "hz": m.get("hz", 0.0), "free": m.get("free", -1),
 				"r": [snappedf(r.position.x, 0.1), snappedf(r.position.y, 0.1), snappedf(r.size.x, 0.1), snappedf(r.size.y, 0.1)]})
+	# WK-220: every living identity tag drawn this frame: idx, side (1 = below its goat), cover share of another goat's body
+	# square (0..1), px^2 over other goats' body keep-outs, moved (changed side since the last frame), alpha
+	var tg: Array = []
+	var pp = _scene.get("_pips") if _scene != null and is_instance_valid(_scene) else null
+	if pp != null and is_instance_valid(pp) and pp.has_method("tag_qa"):
+		for t in pp.tag_qa():
+			tg.append({"i": t["i"], "s": 1 if bool(t["s"]) else 0, "c": t["c"], "px": t["px"], "mv": 1 if bool(t["mv"]) else 0,
+				"a": t["a"]})
 	_frames.append({"f": Engine.get_frames_drawn(), "t": snappedf(_game_t, 0.001), "st": st, "p": rows, "hz": hz,
-		"gh": gh, "cl": cl, "tb": tb})
+		"gh": gh, "cl": cl, "tb": tb, "tg": tg})
 
 ## QA fixture (WK-96): when a pendulum is ~0.12 s from passing the low part of its arc at speed, drop a
 ## living, un-stunned player exactly where the ball will be, velocity zeroed. The ball should SMASH them.

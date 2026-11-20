@@ -36,7 +36,8 @@ param(
     [string]$Circuit = "",
     [string]$LockPress = "",
     [string]$BallShot = "",
-    [int]$AimScrum = 0
+    [int]$AimScrum = 0,
+    [switch]$KeepHuman
 )
 $ErrorActionPreference = "Stop"
 $godot = "C:\Godot_v4.7-stable_win64.exe\Godot_v4.7-stable_win64_console.exe"
@@ -99,6 +100,7 @@ if ($Circuit -ne "") { $user += "circuit=$Circuit" }   # WK-20e
 if ($LockPress -ne "") { $user += "lock_press=$LockPress" }   # WK-20e
 if ($BallShot -ne "") { $user += "ball_shot=$BallShot" }   # WK-159 QA fixture: x,y,vx,vy fired 1 s into each stage
 if ($AimScrum -gt 0) { $user += "aim_scrum=$AimScrum" }   # WK-204 QA fixture: 3 aimers ring seat 0 each stage
+if ($KeepHuman) { $user += "keep_human=1" }   # WK-220 QA: seat 0 keeps its persistent P1 tag (bot-driven)
 $user += "--gb-port=0"   # WK-130: no automation server in recordings (never steals/binds a port)
 
 $argList = @("--path", "`"$proj`"", "--resolution", "1280x720", "--position", "50,50",
