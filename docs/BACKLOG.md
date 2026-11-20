@@ -97,7 +97,7 @@ CD7-10, WK-214's tag dimming, CD8-11), WK-201c (second human-driven match with ~
 | 4 | ~~**WK-223**~~ DONE 9fa301a, ruled SHIP (DECISIONS 2026-11-21) | P2/S | H | - | done |
 | 5 | **WK-175e** WR in sports: CD Q4 re-ask in Rocketball with the fuel arc, WK-184 ruled in the same pass, then flip | P2/S | F | creative-director -> game-designer -> gameplay-programmer | now |
 | 6 | **WK-210** (CD7-10 + CD8-11) Trials: goats are specks on tall courses; co-op goats bonk on vertical courses | P2/S | T | gameplay-programmer + game-designer | owner camera rules first |
-| 7 | **WK-201c** (+ CD8-05) Rocketball kickoff free goals: redesign, bars measured on HumanSim seats too | P2/S design | S + headless #4 | game-designer -> gameplay-programmer | design now (outside the cap) |
+| 7 | **WK-201c** (+ CD8-05) Rocketball kickoff free goals: redesign, bars measured on HumanSim seats too | P2/S | S + headless #4 | gameplay-programmer | spec ready de89aa9; Phase 0 now, A/B after WK-226 + WK-164b |
 | 8 | **WK-227** (CD8-09) crusher lane is a flat translucent red rectangle | P2/S | Lv / art | art-director -> gameplay-programmer | art call now |
 | 9 | **WK-205b** Dropshot teaches + plays "invade" (copy still says "SPIKE IT OVER THE NET") | P3/S | B | gameplay-programmer | after WK-164 commits |
 | 10 | **WK-206** (CD7-06 + CD8-06 + CD8-08) Brawl self-KO, SD end-by-self per bot level, human waits per circuit | P3/S | headless #2 | qa-playtester -> game-designer | when WK-164's batch frees the slot |
@@ -3498,6 +3498,9 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
   from existing data before ruling (WK-189c lesson).
 - Accept: a DECISIONS ruling + an A/B whose bars hold on HumanSim-seated matches on >= 2 courts (BOWL, BOX), with an A0-repeat control; one
   WK-93 recording of 3 kickoffs looked at.
+- Status: spec ready de89aa9 (spec §9 HIT TO OPEN: gates lift only on the first goat hit after the 3.5 s whistle; safety lift at +3.0 s if
+  the ball is >= 600 px from both mouths; Phase 0 = Python over 201a/201b raw data picks HT vs HTF, then headless A/B #4 (117 runs), BOWL +
+  BOX HumanSim courts must pass). CD9: tally FREE goals (lift with no goat cause), not "goals within 1 s of the gates" (floored by normal scoring).
 
 ## Re-rank #13 filings (WK-CD8, `docs/audit/2026-11-21_cd8_playthrough.md`)
 CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design scale), HumanSim5g unchanged. Evidence paths are under
