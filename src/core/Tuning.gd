@@ -1084,6 +1084,9 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	if w189 != "":  # WK-189
 		showdown_drop_fairpoint = w189 == "1" or w189 == "a"  # WK-189
 		bot_golden_near_latch = w189 == "1" or w189 == "b"  # WK-189
+	var w201: String = OS.get_environment("GB_WK201").strip_edges()  # WK-201: QA arm override for sports_gate_open_mode ("1" B2, "0" timed)
+	if w201 != "":  # WK-201
+		sports_gate_open_mode = 1 if w201 == "1" else 0  # WK-201
 	if g == "1" and OS.get_environment("GB_WK175").strip_edges() == "":  # WK-175: the old phase-3 arm keeps meaning "gates on every face" (FULL)
 		wk175_gate_set = 3  # WK-175
 	_wk175_env(OS.get_environment("GB_WK175"))  # WK-175: wins over GB_WK135_GATES (see the WK-175 block at the end of the file)
@@ -1164,6 +1167,13 @@ var sports_gate_scroll_max: float = 2.5       # stripe periods/s the barber-pole
 var sports_gate_drop_in: bool = true          # the pole drops out of the top socket at stage intro (visual only)  # WK-131
 var sports_gate_drop_time: float = 0.15       # s the drop-in takes  # WK-131
 var sports_gate_pop_wpx: float = 34.0         # wpx cap height of the "NOT YET!" pop  # WK-131
+# --- WK-201b WHISTLE, THEN FIRST TOUCH (spec docs/specs/wk201_kickoff_goals_2026-11-20.md §6.1 arm B2, §6.5, §6.6). Rule 1 only.  # WK-201
+# Mode 1: at sports_gate_open_s the padlock pops open, the double whistle plays and the bars UNLOCK and rattle, but the ball-only  # WK-201
+# collider stays until the first goat touch of the ball at or after that time (or sports_gate_touch_fallback_s later, whichever  # WK-201
+# comes first), then lifts. A carried shot still clonks; hazards are not touches. gates_open_in() reports T + fallback until the  # WK-201
+# lift. Read by src/modes/SportsMode.gd + src/entities/KickoffGate.gd. QA arm without an edit: env GB_WK201=1 / 0.  # WK-201
+var sports_gate_open_mode: int = 0            # 0 = timed (WK-131, byte-identical), 1 = B2 whistle-then-first-touch  # WK-201
+var sports_gate_touch_fallback_s: float = 0.75  # s after the whistle the bars lift anyway (2.4 x the max observed post-open first touch 0.31 s)  # WK-201
 
 # --- WK-136 near-empty re-light (CD3-04a, docs/audit/2026-11-15_cd3_playthrough.md §5 G2). A billed mid-air re-light (WK-128 R2)  # WK-136
 # always leaves at least this much THRUST TIME in the tank: fuel = max(fuel - bill, min(fuel, max(boost_relight_min_left,  # WK-136

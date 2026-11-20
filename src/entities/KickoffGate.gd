@@ -9,6 +9,8 @@ extends Node2D
 ## (Ball.ball_clock()); at T the collider drops on that exact physics tick, the GoalZone latch is un-gated, a ball resting
 ## on the gate gets the spit (Tuning.sports_gate_spit_speed outward, not a touch), and the lead gate emits
 ## EventBus.kickoff_gates_open. open_now() is the LIVE BALL (rule 2) early open.
+## WK-201b B2 (Tuning.sports_gate_open_mode 1, start(..., fallback)): at T the gate only UNLOCKS (whistle, open padlock on
+## rattling bars, no "NOT YET!"); the collider drops at lift_now() (SportsMode: first goat touch) or T + fallback.
 ##
 ## LOOK (brief §2-§7): a fat cream/gold candy-stripe pole (goal_frame.png's tube run through kickoff_gate.gdshader) with a
 ## padlock badge inside a draining gold ring. The pole's ends tuck under duplicates of the cage's own post-cap knobs
@@ -114,6 +116,12 @@ var _hidden: bool = false
 var _dropped_cue: bool = false
 var hits: int = 0                   # QA: FX-speed contacts this kickoff
 var hit_speeds: Array = []          # QA
+# WK-201b B2 (Tuning.sports_gate_open_mode 1): at _T the gate UNLOCKS (whistle, open padlock pops, bars rattle) but the
+# collider stays until lift_now() (SportsMode: the first goat touch at or after _T) or the fallback, whichever is first.
+var _touch_mode: bool = false       # WK-201
+var _fallback_t: float = INF        # WK-201: ball clock of the fallback lift
+var _unlocked: bool = false         # WK-201: past the whistle, bars still in (waiting for a touch)
+var lift_cause: String = ""         # WK-201 QA: "touch" | "fallback" ("" = timed / rule 2)
 
 func _ready() -> void:
 	_body = $Body
@@ -269,13 +277,40 @@ func _make_socket(cap: Sprite2D, knob_src: Vector2, frame: Node2D) -> Node2D:
 
 # ------------------------------------------------------------------ rule API (SportsMode)
 
-## GO: run the gate on `ball`'s live clock; the collider drops at `open_s`.
-func start(ball: Node, open_s: float) -> void:
+## GO: run the gate on `ball`'s live clock; the collider drops at `open_s`. WK-201b: touch_fallback_s >= 0 = B2, the gate
+## only UNLOCKS at `open_s` and lifts at lift_now() or `open_s + touch_fallback_s`.
+func start(ball: Node, open_s: float, touch_fallback_s: float = -1.0) -> void:
 	_ball = ball
 	_started = true
 	_T = maxf(0.0, open_s)
 	_retract_s = Tuning.sports_gate_retract_s
 	_retract_start = _T - _retract_s - RETRACT_LEAD
+	_touch_mode = touch_fallback_s >= 0.0   # WK-201
+	if _touch_mode:   # WK-201: no timed retract; the bars lift at the touch (event retract) or the fallback
+		_fallback_t = _T + touch_fallback_s
+		_retract_start = INF
+
+## WK-201b B2: lift NOW (the first goat touch after the whistle, or the fallback). Idempotent; unlocks first if the touch
+## landed on the whistle tick before this gate's own _physics_process. 0.08 s event retract after the collider drops.
+func lift_now(cause: String) -> void:
+	if _opened or not _started or not _touch_mode:
+		return
+	if not _unlocked:
+		_unlock()
+	lift_cause = cause
+	_retract_start = _clock()
+	_retract_s = RETRACT_EVENT_S
+	_open()
+
+## WK-201b B2: the whistle at _T. The padlock pops open and the bars rattle (presentation, _apply_visuals); the collider
+## stays. The lead gate voices the double whistle here (spec 6.1), not at the lift.
+func _unlock() -> void:
+	_unlocked = true
+	if lead:
+		EventBus.kickoff_gates_open.emit()
+
+func is_unlocked() -> bool:   # WK-201
+	return _unlocked
 
 ## LIVE BALL (rule 2): open NOW (no warning; 0.08 s visual retract after the collider has already dropped).
 func open_now() -> void:
@@ -295,8 +330,11 @@ func is_open() -> bool:
 func open_time() -> float:
 	return _open_t if _opened else _T
 
+## WK-201b B2: until the lift this is the FALLBACK time (spec 6.5: bots / pressure key off the latest possible open).
 func scheduled_open() -> float:
-	return _T if _started else INF
+	if not _started:
+		return INF
+	return _fallback_t if _touch_mode else _T
 
 func spit_fired() -> bool:
 	return _spit
@@ -307,7 +345,15 @@ func _clock() -> float:
 	return 0.0
 
 func _physics_process(_delta: float) -> void:
-	if _started and not _opened and _clock() >= _T:
+	if not _started or _opened:
+		return
+	var c: float = _clock()
+	if _touch_mode:   # WK-201 B2: unlock at the whistle, lift at the fallback (a touch lifts earlier via lift_now)
+		if not _unlocked and c >= _T:
+			_unlock()
+		if c >= _fallback_t:
+			lift_now("fallback")
+	elif c >= _T:
 		_open()
 
 ## The open, on the exact physics tick the ball clock reaches T: collider off, zone un-gated, spit, cue.
@@ -319,7 +365,7 @@ func _open() -> void:
 	if _zone != null and is_instance_valid(_zone) and _zone.has_method("set_gated"):
 		_zone.call("set_gated", false)
 	_try_spit()
-	if lead:
+	if lead and not _touch_mode:   # WK-201: B2 whistles at the unlock, not the lift
 		EventBus.kickoff_gates_open.emit()
 	_open_call()   # WK-155 (a)
 	opened.emit(_spit)
@@ -383,7 +429,7 @@ func on_ball_contact(world_pos: Vector2, speed: float) -> void:
 	_flash_age = 0.0
 	var face: Vector2 = Vector2(global_position.x + _md * Tuning.sports_gate_bar_w * 0.5, global_position.y + ly)
 	_fx_sprite(STAR_TEX, face, 36.0, 0.18, Vector2.ZERO, 0.7, 1.15, 1.0)
-	if _pop_cd <= 0.0:
+	if _pop_cd <= 0.0 and not _unlocked:   # WK-201 (spec 6.5): no "NOT YET!" after the whistle; the rattle carries it
 		_pop_cd = Tuning.sports_gate_pop_cooldown
 		var pop: Node2D = POP_SCENE.instantiate() as Node2D
 		var host: Node = get_parent()
@@ -457,9 +503,14 @@ func _apply_visuals(t: float) -> void:
 			_drop_cue()
 	if in_warn:
 		off = -lift + WARN_TREMBLE * sin(TAU * WARN_TREMBLE_HZ * tau) * clampf(tau / WARN_LIFT_T, 0.0, 1.0)
+	# WK-201 B2: unlocked, waiting for a touch: the bars stay lifted out of the bottom socket and keep the warning's tremble
+	var waiting: bool = _touch_mode and _started and not _opened and t >= T
+	if waiting:
+		off = -lift + WARN_TREMBLE * sin(TAU * WARN_TREMBLE_HZ * (t - (T - wdur)))
 	var rs: float = _retract_start
 	if _started and t >= rs:
-		var rdur: float = _retract_s if _event_open else (T - rs)   # rule 1: ends exactly at T; rule 2 event: 0.08 s after
+		# rule 1: ends exactly at T; rule 2 event / WK-201 B2 lift: 0.08 s after the collider drops
+		var rdur: float = _retract_s if (_event_open or _touch_mode) else (T - rs)
 		var u2: float = clampf((t - rs) / maxf(rdur, 0.001), 0.0, 1.0)
 		off = -lift - (_h + RETRACT_EXTRA) * u2 * u2 * u2   # ease-in cubic: accelerates and snaps home
 	_pole.position = Vector2(0.0, off)
@@ -490,7 +541,21 @@ func _apply_visuals(t: float) -> void:
 			bscale = lerpf(0.6, 1.0, _ease_out_back(clampf(ba / BADGE_IN_T, 0.0, 1.0)))
 	if in_warn and t < rs:
 		bpos = _shake
-	if _started and t >= rs:
+	if _touch_mode and _started and t >= T:
+		# WK-201 B2: the padlock pops OPEN at the whistle and stays on the rattling bars (shaking) until the lift; the
+		# burst + fly-off happen at the lift. Deterministic shake (a function of the ball clock, like every state here).
+		_badge.texture = BADGE_OPEN
+		bscale = lerpf(1.0, BADGE_POP_SCALE, clampf((t - T) / BADGE_POP_T, 0.0, 1.0))
+		if t < rs:
+			bpos = Vector2(sin(TAU * WARN_TREMBLE_HZ * t), sin(TAU * WARN_TREMBLE_HZ * 0.77 * t + 1.3)) * Tuning.sports_gate_warn_shake
+		else:
+			if not _burst_done:
+				_burst_done = true
+				_open_burst()
+			var vf: float = clampf((t - rs) / 0.1, 0.0, 1.0)
+			bpos = Vector2(0.0, -BADGE_FLY * (1.0 - (1.0 - vf) * (1.0 - vf)))
+			balpha = 1.0 - vf
+	elif _started and t >= rs:
 		var to: float = t - rs
 		_badge.texture = BADGE_OPEN
 		if not _burst_done:
@@ -512,7 +577,7 @@ func _apply_visuals(t: float) -> void:
 	_badge_mat.set_shader_parameter("white", maxf(bright, flash * Tuning.sports_gate_badge_flash))   # WK-131
 
 	# --- ring (full + static pre-GO, drains clockwise from 12 o'clock over [0, T], gone at the retract) ---
-	_ring.visible = not dropping and not (_started and t >= rs)
+	_ring.visible = not dropping and not (_started and t >= rs) and not (_touch_mode and _started and t >= T)   # WK-201: drained at the whistle
 	_ring.set_meta("frac", 1.0 - clampf(t / maxf(T, 0.001), 0.0, 1.0) if _started else 1.0)
 	_ring.set_meta("bright", bright)
 	_ring.queue_redraw()

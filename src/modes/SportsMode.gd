@@ -101,6 +101,9 @@ var _ko_open_t: float = -1.0           # WK-131: ball clock of the open (-1 whil
 var _ko_armed_t: float = -1.0          # WK-131: rule 2: ball clock when both teams had touched
 var _ko_spit: bool = false             # WK-131
 var _ko_runner = null                  # WK-131: the runner (stage-1 rule-row swap at the open)
+var _gate_b2: bool = false             # WK-201b: B2 whistle-then-first-touch latched at stage start (rule 1 + Tuning.sports_gate_open_mode 1)
+var _ko_unlock_s: float = INF          # WK-201b: ball clock of the whistle (the bars unlock; a touch from here lifts them)
+var _ko_lift_cause: String = ""        # WK-201b QA: "touch" | "fallback" ("" before the lift / not B2)
 var _wk135_fuel_t: Dictionary = {}     # WK-135 S1: player instance id -> ball clock of its last PAYING touch (per stage)
 
 # --- WK-116 PRESSURE NETS (docs/specs/wk116_long_rally_2026-11-15.md). Tuning.sports_pressure_rule: 0 = OFF (no node is ever made:
@@ -826,6 +829,9 @@ func _spawn_kickoff_gates(runner) -> void:
 	_ko_armed_t = -1.0
 	_ko_spit = false
 	_ko_runner = runner
+	_gate_b2 = _gate_rule == 1 and int(Tuning.sports_gate_open_mode) == 1   # WK-201
+	_ko_unlock_s = INF   # WK-201
+	_ko_lift_cause = ""   # WK-201
 	if _gate_rule == 0:
 		return
 	var lead := true
@@ -846,6 +852,12 @@ func _start_kickoff_gates() -> void:
 	if _gates.is_empty() or not is_instance_valid(_ball):
 		return
 	var t: float = Tuning.sports_gate_open_s if _gate_rule == 1 else Tuning.sports_live_fallback_s
+	if _gate_b2:   # WK-201 B2: unlock at t, lift on the first touch or t + fallback
+		_ko_unlock_s = t
+		for g in _gates:
+			if is_instance_valid(g):
+				g.call("start", _ball, t, maxf(0.0, Tuning.sports_gate_touch_fallback_s))
+		return
 	for g in _gates:
 		if is_instance_valid(g):
 			g.call("start", _ball, t)
@@ -858,6 +870,12 @@ func _kickoff_touch(team: int) -> void:
 		_ko_first_touch_t = _ball.ball_clock()
 	if team >= 0 and team < 2:
 		_ko_teams_touched[team] = true
+	# WK-201 B2: the first goat touch at or after the whistle lifts both gates (a defender's clear counts: the clear is play)
+	if _gate_b2 and _ko_lift_cause == "" and _ball.ball_clock() >= _ko_unlock_s - 0.0001:
+		_ko_lift_cause = "touch"
+		for g in _gates:
+			if is_instance_valid(g):
+				g.call("lift_now", "touch")
 	if _gate_rule == 2 and _ko_open_t < 0.0 and _ko_armed_t < 0.0 and bool(_ko_teams_touched[0]) and bool(_ko_teams_touched[1]):
 		_ko_armed_t = _ball.ball_clock()
 		for g in _gates:
@@ -872,6 +890,8 @@ func _on_gate_hit(speed) -> void:
 func _on_gate_opened(spit) -> void:
 	if bool(spit):
 		_ko_spit = true
+	if _gate_b2 and _ko_lift_cause == "":   # WK-201: no touch set it first, so this lift is the fallback
+		_ko_lift_cause = "fallback"
 	if _ko_open_t >= 0.0:
 		return
 	_ko_open_t = _ball.ball_clock() if is_instance_valid(_ball) else 0.0
@@ -901,14 +921,20 @@ func gates_open_in() -> float:
 	var sched: float = float(g.call("scheduled_open"))
 	if sched == INF:
 		sched = Tuning.sports_gate_open_s if _gate_rule == 1 else Tuning.sports_live_fallback_s
+		if _gate_b2:   # WK-201 B2: the latest possible lift (spec 6.5)
+			sched += maxf(0.0, Tuning.sports_gate_touch_fallback_s)
 	return sched - t
 
 ## H4 (QA, spec §5.3): this stage's kickoff numbers. first_touch_t / gates_open_t / armed_t are ball-clock seconds
 ## (-1 = not happened); gate_hits = closed-gate contacts >= Tuning.sports_gate_fx_min_speed; spit = a resting ball was popped.
 func kickoff_stats() -> Dictionary:
-	return {"rule": _gate_rule, "first_touch_t": _ko_first_touch_t, "gate_hits": _ko_gate_hits,
+	var d := {"rule": _gate_rule, "first_touch_t": _ko_first_touch_t, "gate_hits": _ko_gate_hits,
 		"gate_hit_speeds": _ko_gate_speeds.duplicate(), "gates_open_t": _ko_open_t, "armed_t": _ko_armed_t,
 		"spit": _ko_spit, "teams_touched": _ko_teams_touched.duplicate()}
+	if _gate_b2:   # WK-201 QA: B2 only (the timed rule's dict is unchanged). unlock_t = the whistle; lift = touch | fallback
+		d["unlock_t"] = _ko_unlock_s if _ko_unlock_s != INF else -1.0
+		d["lift"] = _ko_lift_cause
+	return d
 
 ## H4: the latched zone's ball clock at the latch (GoalZone.scored_ball_t), else the ball clock now.
 func _latched_ball_t(runner, fallback: float) -> float:
