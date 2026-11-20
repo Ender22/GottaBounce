@@ -98,7 +98,7 @@ CD7-10, WK-214's tag dimming, CD8-11), WK-201c (second human-driven match with ~
 | 5 | ~~**WK-175e**~~ DONE 1917d1e: WR ON in sports (CD Q4 YES); WK-184 won't-do | P2/S | F | - | done |
 | 6 | **WK-210** (CD7-10 + CD8-11) Trials: goats are specks on tall courses; co-op goats bonk on vertical courses | P2/S | T | gameplay-programmer + game-designer | owner camera rules first |
 | 7 | **WK-201c** (+ CD8-05) Rocketball kickoff free goals: redesign, bars measured on HumanSim seats too | P2/S | S + headless #4 | gameplay-programmer | spec ready de89aa9; Phase 0 now, A/B after WK-226 + WK-164b |
-| 8 | **WK-227** (CD8-09) crusher lane: built b0d836b; art FIX 8ba82b4 (6 numeric changes) -> re-grade | P2/S | Lv / art | gameplay-programmer -> art-director | next free rendered slot |
+| 8 | **WK-227** (CD8-09) crusher lane: built b0d836b; art FIX 8ba82b4 applied 4f14e7c -> re-grade pending (glow G 76 vs < 60 target) | P2/S | Lv / art | gameplay-programmer -> art-director | next free rendered slot |
 | 9 | **WK-205b** Dropshot teaches + plays "invade" (copy still says "SPIKE IT OVER THE NET") | P3/S | B | gameplay-programmer | after WK-164 commits |
 | 10 | **WK-206** (CD7-06 + CD8-06 + CD8-08) Brawl self-KO, SD end-by-self per bot level, human waits per circuit | P3/S | headless #2 | qa-playtester -> game-designer | when WK-164's batch frees the slot |
 
@@ -3614,7 +3614,7 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Status: open. Next-10 #3; A/B = headless #3.
 
 - Spec APPROVED by director 2026-11-21: docs/specs/wk226_golden_fairness_2026-11-21.md — arm A (reach-capped min-gap spawner, synthetic fallback when best gap > 300 px); bars B1a/B1b/B2/B3 with OFF + best-case computed (decided share 23.5 % -> expect 10.8 %); 'median gap < 300' demoted to report-only (already met: 220 px); holder-wins report-only (WK-188). Build step 0 re-derives the hand-tabulated numbers by script before the batch. Needs the headless slot (after WK-164/218).
-### [~] WK-227 [P2][S] (CD8-09) The crusher lane is a flat translucent red rectangle (reads as a debug rectangle) — b0d836b built; art-director FIX 8ba82b4 (6 numeric blockers: brown glow, centre plank, chevron cut-off, outlines, chevron gain, idle rails) -> apply + re-grade when a rendered slot frees
+### [~] WK-227 [P2][S] (CD8-09) The crusher lane is a flat translucent red rectangle (reads as a debug rectangle) — b0d836b built; art-director FIX 8ba82b4 (6 numeric blockers: brown glow, centre plank, chevron cut-off, outlines, chevron gain, idle rails) -> art fixes applied 4f14e7c, re-grade pending
 - Area: art (hazards) · Owner: art-director -> gameplay-programmer · Source: WK-CD8 CD8-09
 - Evidence: `WK-CD8_11_rematch_intro.png`: between the striped crusher heads a plain dark-red rectangle (`Crusher.gd` `danger` rect,
   alpha 0.10-0.38) with a thin rail line; the countdown digit sits on it. Crushers appear in ~15 levels (the Foundry set, crusher_row,
@@ -3622,7 +3622,10 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Impact: CLAUDE.md non-negotiable ("no debug rectangles"), on every crusher arena. CD filed P3; producer raised it to P2 for that reason.
 - Do: a textured hazard lane (chevrons, a faint piston shaft or heat shimmer) with the same alpha ramp so the danger timing still reads.
 - Accept: 1080p play-zoom stills on 2 crusher arenas, idle and about-to-slam; the danger ramp still readable; art-director Ship.
-- Status: open. Next-10 #8.
+- Status: art fixes applied 4f14e7c, re-grade pending. All 6 blockers exact + nice-to-have 7 (tape period 32); fix 8 (crimson) skipped,
+  Foundry lane no longer blends. Measured court mid-lane glow at slam (tele 0.99) median (170, 76, 43): R > 140 met, G < 60 NOT met
+  (G comes from the heat mix toward glow_hot; crimson glow_red tried live: (172, 77, 46), no help). Chevron at slam (224-226, 177-182, 43-62).
+  Evidence `tools/out/wk/WK-227r2_*` (court/Foundry/yard idle+hot, windup sheet, centre + idle-rail 3x, Puff + Billy in lane, digit on lane).
 
 ### [x] WK-228 [P3][S] (CD8-10a) CONTROLS copy is no longer true: "EVERY BOUNCE REFUELS" after WR, and nothing about the super minimum — 7b6a25f
 - Area: menus (copy) · Owner: ui-ux-designer + game-designer (copy) -> gameplay-programmer · Source: WK-CD8 CD8-10
