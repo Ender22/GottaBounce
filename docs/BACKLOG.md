@@ -3600,3 +3600,11 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
   (5) Rocketball kickoff goals on a HumanSim match (WK-201c); (6) the soak's findings if any landed as fixes.
 - Accept: findings doc in `docs/audit/`, every finding mapped to a WK id, then producer re-rank #14.
 - Status: open (trigger above).
+
+### [ ] WK-229 [P3][S] Trials: clearing the last course stalls one frame ~363 ms (cold load of the CIRCUIT CLEAR screen, +7.4 MB)
+- Area: perf / Trials · Owner: gameplay-programmer · Source: soak docs/audit/2026-11-21_soak_wk222.md F1 (1986bb7; the soak's evidence folder
+  tools/out/wk/WK-222/ is NOT the WK-222 Ascent item — naming collision only)
+- Do: pre-warm the circuit-clear screen/crest during the circuit (like WK-101's session art cache); check a second clear.
+- Accept: same per-frame probe on 2 circuit clears: no frame > 33 ms at SOLVED -> CIRCUIT CLEAR.
+- Watch (from the same soak, not items): W2 one 1.3 s slow patch at a brawl stage change in 239 (likely multi-Godot contention);
+  W3 bot blocked-climb rate up vs WK-176 (brawl 0.61 vs 0.38/bot-min, rocketball 0.60 vs 0.26; <= 0.28 % of play) -> WK-164/218 + WK-127b.
