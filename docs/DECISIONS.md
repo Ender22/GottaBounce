@@ -2,6 +2,12 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-109 BALL CONSTANTS ARE LOOP-DECIDABLE (director; "Needs a human" #5 line struck as misfiled). The soccer-ball touch
+  constants (touch floor, striker term, incoming-speed retention, touch mass) are mode-owned (v5_sports_mode.md §0/§7, INV-6), are not on the
+  DO-NOT-TOUCH list (tuning skill: hitstun triad, sudden_death_time, super_boost_impulse_full, max_speed, smash_self_retain, fuel_per_bounce,
+  fuel_per_bumper, no super power scaling), and the owner has never ruled on them (the 2026-11-14 rulings cover knockback, camera, kill target).
+  WK-109b HEAVY BALL (docs/specs/wk109b_power_shot_2026-11-21.md) keeps the power shot a CONSTANT 2800 exit, so it is not super power scaling.
+  The proposal proceeds: Phase 0 (Python only) now; its headless A/B queues after WK-201c and WK-164b (one sports variable at a time).
 - **2026-11-21** WK-226 SHIPPED: golden tank placement is gap-first (Tuning.wk226_fair_gap = true; spec
   docs/specs/wk226_golden_fairness_2026-11-21.md arm A). Among the drop candidates within a reach cap (max(d_a, d_b) <= today's minimax
   max + 400 px) the drop goes to the one with the smallest |d_a - d_b|; if that is still > 300 px (or the 189c 900 px trigger fires) the

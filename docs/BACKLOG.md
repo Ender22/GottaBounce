@@ -61,7 +61,7 @@ There have been eight cold passes (CD1-CD8), all on simulated pads, and nobody h
    - OQ-3 pausing the heal during a showdown
    - WK-152 stage-start zoom
    - knockback 1.0x (CD3-01)
-   - WK-109's protected ball constants (incoming-speed retention / striker term)
+   - ~~WK-109's protected ball constants~~ misfiled: loop-decidable (DECISIONS 2026-11-21 "WK-109 BALL CONSTANTS")
 6. ~~Sending `weekend/polish` to origin~~ no longer needs a human: the owner lifted the agent block 2026-11-16 (STATUS "Remote").
 
 ## Next 10 (producer re-rank #13, 2026-11-21: after WK-CD8. SHIP on every mode; no P0, no P1)
@@ -431,6 +431,8 @@ Scope is in its entry.
   - The (b2) kickoff RULE with human-style seats was never run -> WK-131 (re-rank #6).
 
 ### [ ] WK-109 [P2][S] Power shot gets real dynamic range: split the ball cap, trim the touch floor (SP-07)
+- **2026-11-21: WK-109b proposal HEAVY BALL** (docs/specs/wk109b_power_shot_2026-11-21.md): touch mass 1.0 on goat->ball touches, floor back
+  to 500, power shot constant 2800; bars M1-M6 with OFF + paper best case. Phase 0 (Python over WK-109 raw logs) next; A/B after WK-201c + WK-164b.
 - **Re-rank #10: P1 -> P2, design-only.** Not shipped (A/B b1ca88b; DECISIONS 2026-11-16). WK-CD5 ships sports without it. Next step is a
   game-designer proposal rebased on the measured touch population (striker ~1000 px/s, ball v_in ~1400; audit §9.1). Two of the three
   levers touch PROTECTED constants: run `gottabounce-change-control`; if it needs the owner, it goes to "Needs a human" #5, not the loop.
