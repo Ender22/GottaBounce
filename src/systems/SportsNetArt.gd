@@ -7,7 +7,8 @@ extends Node2D
 ## posts + a diagonal lattice blind-read as a "lattice tower"). Fat stitched top band with knobs (the knobs+tape rows of
 ## net_dropshot_frame_v2.png), a soft square rope grid hanging from it (net_mesh_dropshot.png sampled at 45 deg, squeezed
 ## into a slight waist so the cords bow like a real net; the outermost cords are the curtain edges) and a weighted bottom
-## hem (net_dropshot_hem.png). Cords are pure white on every court (they read by value, not only by the outline).
+## hem (net_dropshot_hem.png: a padded bar with round end weights, WK-198c). Cords are pure white on every court (they read
+## by value, not only by the outline). Layout knobs = Tuning.net_curtain_* (WK-198c; were CURTAIN_* consts here).
 ## Parented to the net collider (static bumper column or the DOME MovingPlatform) with the origin at the
 ## collider centre. z 4 absolute (under DropTile 5); nothing is drawn below the floor line (clip_y, from the
 ## drop tiles under the net). DOME: when the under-gap >= dome_gap_glow_min the hem lights up (cyan hem + additive
@@ -37,21 +38,11 @@ const FRAME_SHADER: Shader = preload("res://assets/shaders/net_frame.gdshader")
 const DROP_TAPE_TOP_SRC := 202.0     # tape top outline row (centre column)
 const DROP_TAPE_MID_SRC := 312.0     # tape centre row (the curtain starts here, hidden under the tape)
 const DROP_BAND_SRC_H := 412.0       # band crop height (tape bottom outline is ~410 at the ends, 422 mid; posts start below)
-# net_dropshot_hem.png (1033x100, WK-198b, tools/out/wk198b/compose_hem.py): bar centre row + cuff bottom row
-const DROP_HEM_MID_SRC := 51.0
-const DROP_HEM_BOTTOM_SRC := 95.0
-# WK-198b curtain layout (display only, collider untouched; local consts because Tuning.gd is locked by another lane -
-# migrate into the WK-66a Tuning block later). Mirrored into instance vars so they can be live-tuned via rebuild_dropshot().
-const CURTAIN_BAND_W := 140.0        # knobs+tape band draw width (wpx)
-const CURTAIN_CELL := 27.0           # square grid cell (wpx); cords ~0.44 of the cell incl. outline (tile fact)
-const CURTAIN_CELLS := 4             # cells across at the tape: top width = CELLS x CELL, edge cord centre to centre
-const CURTAIN_BOT_FRAC := 0.94       # hem width / top width (the weighted hem gathers the curtain a little)
-const CURTAIN_WAIST := 0.06          # extra inward bow at mid-height (fraction of the half-width)
-const CURTAIN_SAG := 9.0            # horizontal cords droop this far mid-span (wpx)
-const CURTAIN_HEM_W := 150.0         # hem draw width (wpx): the rounded end cuffs stick out past the curtain like weights
-const CURTAIN_HEM_LIFT := 7.0        # cuff bottoms this far above the collider bottom (the drop tiles' top bevel covers ~6 wpx)
-const CURTAIN_VEIL_A := 0.10         # hole veil alpha (white)
-const CURTAIN_EDGE_PAD := 0.24       # mask past the edge cord centre, x CELL (half a cord + AA)
+# net_dropshot_hem.png (1188x212, WK-198c v2, tools/out/wk198b/compose_hem.py): bar top edge / light-body top rows, weight
+# bottom row. Drawn at Tuning.net_curtain_hem_w (148.5 wpx = 0.125 wpx per src px, the top band's own scale).
+const DROP_HEM_TOP_SRC := 6.0        # bar top outline (outer edge) row
+const DROP_HEM_LIGHT_TOP_SRC := 34.0 # bar light body top row (light body = 112 rows = 14 wpx)
+const DROP_HEM_BOTTOM_SRC := 209.0   # round end weights' bottom outline row
 const GOAL_CAP_FRAC := 0.13          # elbows / caps end at ~11 % top and bottom
 const GOAL_TUBE_C_SRC := 91.0        # top/bottom tube centre row, from the image top/bottom edge
 const GOAL_BACK_C_SRC := 76.0        # back tube centre column, from the image left edge
@@ -115,14 +106,7 @@ var _hem_glow: Node2D
 var _pool: Sprite2D
 var _hem: Sprite2D                    # WK-198b weighted hem
 var _tint: Color = Color.WHITE
-var cur_band_w: float = CURTAIN_BAND_W      # WK-198b live-tunable mirrors of the CURTAIN_* consts
-var cur_cell: float = CURTAIN_CELL
-var cur_cells: int = CURTAIN_CELLS
-var cur_bot_frac: float = CURTAIN_BOT_FRAC
-var cur_waist: float = CURTAIN_WAIST
-var cur_hem_w: float = CURTAIN_HEM_W
-var cur_sag: float = CURTAIN_SAG
-var cur_veil: Color = Color(1.0, 1.0, 1.0, CURTAIN_VEIL_A)
+var _cell: float = 27.0               # WK-198c: grid cell fitted to this court (Tuning.net_curtain_cell nominal)
 # WK-116 PRESSURE NETS (docs/specs/wk116_long_rally_2026-11-15.md §4.1 / §5): the Rocketball cage follows a live mouth
 # resize (resize_goal: frame rebuilt at the new height, mesh quads + shader interior updated, x untouched) and carries a
 # pressure TRIM: a second copy of the frame through the same gradient-map shader, modulated to the trim colour (set_trim; the
@@ -149,24 +133,32 @@ func setup_dropshot(cw: float, ch: float, tint: Color) -> void:
 	z_as_relative = false
 	z_index = Z_DROPSHOT
 	var src: Vector2 = DROP_FRAME_TEX.get_size()
-	var kb: float = cur_band_w / src.x
+	var kb: float = Tuning.net_curtain_band_w / src.x
 	var tape_top: float = -ch * 0.5 - Tuning.net_tape_rise
-	var curtain_top: float = tape_top + (DROP_TAPE_MID_SRC - DROP_TAPE_TOP_SRC) * kb
-	var kh: float = cur_hem_w / DROP_HEM_TEX.get_width()
-	var hem_bot: float = ch * 0.5 - CURTAIN_HEM_LIFT            # cuff bottoms just above the floor line
-	_hem_y = hem_bot - (DROP_HEM_BOTTOM_SRC - DROP_HEM_MID_SRC) * kh
-	var half_top: float = float(cur_cells) * cur_cell * 0.5
-	var half_bot: float = half_top * cur_bot_frac
-	var pad: float = CURTAIN_EDGE_PAD * cur_cell
+	var curtain_top: float = tape_top + (DROP_TAPE_MID_SRC - DROP_TAPE_TOP_SRC) * kb   # = a horizontal cord (under the tape)
+	var kh: float = Tuning.net_curtain_hem_w / DROP_HEM_TEX.get_width()
+	var hem_bot: float = ch * 0.5 - Tuning.net_curtain_hem_lift  # weight bottoms just above the floor line
+	var hem_light_top: float = hem_bot - (DROP_HEM_BOTTOM_SRC - DROP_HEM_LIGHT_TOP_SRC) * kh
+	# WK-198c: end the curtain ON a horizontal cord tucked under the hem's top edge (fit the cell so a whole number of rows
+	# spans tape -> hem; at most half a cell over ~17 rows, ~3 %), and run the mask on under the hem's light body: no dark gap strip.
+	var cord_b: float = hem_bot - (DROP_HEM_BOTTOM_SRC - DROP_HEM_TOP_SRC) * kh + Tuning.net_curtain_hem_cord
+	var rows: float = maxf(roundf((cord_b - curtain_top) / Tuning.net_curtain_cell), 1.0)
+	_cell = (cord_b - curtain_top) / rows
+	_hem_y = hem_light_top + Tuning.net_curtain_hem_overlap
+	var half_top: float = float(Tuning.net_curtain_cells) * _cell * 0.5
+	var half_bot: float = half_top * Tuning.net_curtain_bot_frac
+	var pad: float = Tuning.net_curtain_edge_pad * _cell
 	_interior = Rect2(-half_top - pad, curtain_top, 2.0 * (half_top + pad), _hem_y - curtain_top)
 
 	# the curtain: square rope grid, pure white, squeezed into the hanging shape by the shader (drape)
-	_mesh_mat = _make_mesh_mat(cur_veil, 1.0)
+	_mesh_mat = _make_mesh_mat(Color(1.0, 1.0, 1.0, Tuning.net_veil_alpha), 1.0)
 	_mesh_mat.set_shader_parameter("mesh_tex", DROP_MESH_TEX)
 	_mesh_mat.set_shader_parameter("grid_mode", 1)
-	_mesh_mat.set_shader_parameter("cell_wpx", cur_cell)
-	_mesh_mat.set_shader_parameter("drape", Vector4(half_top, half_bot, cur_waist, pad))
-	_mesh_mat.set_shader_parameter("drape_sag", cur_sag)
+	_mesh_mat.set_shader_parameter("cell_wpx", _cell)
+	_mesh_mat.set_shader_parameter("drape", Vector4(half_top, half_bot, Tuning.net_curtain_waist, pad))
+	_mesh_mat.set_shader_parameter("drape_sag", Tuning.net_curtain_sag)
+	_mesh_mat.set_shader_parameter("drape_sag_hem", Tuning.net_curtain_sag_hem)   # WK-198c
+	_mesh_mat.set_shader_parameter("cord_lift", Tuning.net_curtain_cord_lift)     # WK-198c
 	_mesh_mat.set_shader_parameter("tile_origin", Vector2(-half_top, curtain_top))   # a vertical cord on each edge
 	_mesh = _make_quad(_mesh_mat, Z_DROPSHOT)
 	_mesh.modulate = Color.WHITE
@@ -175,7 +167,7 @@ func setup_dropshot(cw: float, ch: float, tint: Color) -> void:
 	_frame_mat = ShaderMaterial.new()
 	_frame_mat.shader = FRAME_SHADER
 	_frame_mat.set_shader_parameter("tint_mode", 0)
-	# weighted hem over the cord ends, cuff bottoms on the floor line
+	# weighted hem over the cord ends (padded bar + round end weights), weight bottoms on the floor line
 	_hem = Sprite2D.new()
 	_hem.texture = DROP_HEM_TEX
 	_hem.scale = Vector2(kh, kh)
@@ -207,7 +199,7 @@ func setup_dropshot(cw: float, ch: float, tint: Color) -> void:
 	var halo := Sprite2D.new()
 	halo.texture = PUFF_TEX
 	halo.material = add_mat
-	halo.scale = Vector2((cur_hem_w + 110.0) / PUFF_TEX.get_width(), 70.0 / PUFF_TEX.get_height())
+	halo.scale = Vector2((Tuning.net_curtain_hem_w + 110.0) / PUFF_TEX.get_width(), 70.0 / PUFF_TEX.get_height())
 	_hem_glow.add_child(halo)
 	var hem := Sprite2D.new()
 	hem.texture = DROP_HEM_TEX
@@ -230,7 +222,7 @@ func setup_dropshot(cw: float, ch: float, tint: Color) -> void:
 	add_child(_pool)
 	_find_floor.call_deferred()
 
-## WK-198b dev helper: rebuild the Dropshot curtain after changing the cur_* vars live (gbplay eval). Display only.
+## WK-198b dev helper: rebuild the Dropshot curtain after changing Tuning.net_curtain_* live (gbplay eval). Display only.
 func rebuild_dropshot() -> void:
 	if kind != "dropshot":
 		return
@@ -247,7 +239,7 @@ func _find_floor() -> void:
 	if not is_inside_tree():
 		return
 	var gx: float = global_position.x
-	var half: float = cur_band_w * 0.5   # WK-198b: the widest drawn part (band)
+	var half: float = Tuning.net_curtain_band_w * 0.5   # WK-198b: the widest drawn part (band)
 	var best: float = INF
 	for t in get_tree().get_nodes_in_group("drop_tile"):
 		var n2: Node2D = t as Node2D

@@ -791,6 +791,22 @@ var goal_hud_flash_in: float = 0.05           # s rise  # WK-66a
 var goal_hud_flash_hold: float = 0.05         # s hold (was 0.5)  # WK-66a
 var goal_hud_flash_out: float = 0.15          # s fade (total 0.25 s, was 0.9)  # WK-66a
 var dome_gap_pool_drop: float = 0.4           # pool centre this x its height BELOW the floor top (lands on the tiles, not the gap)  # WK-66a
+# --- WK-198b/c Dropshot CURTAIN layout (docs/briefs/WK-198_dropshot_net.md §4c/§4d). Display only, collider untouched; moved  # WK-198c
+# here from the CURTAIN_* consts in src/systems/SportsNetArt.gd (WK-198c). Hole veil = net_veil_alpha above. Live-tune: set  # WK-198c
+# these via gbplay eval, then call rebuild_dropshot() on each Dropshot NetArt.  # WK-198c
+var net_curtain_band_w: float = 140.0         # knobs+tape band draw width (wpx)  # WK-198c
+var net_curtain_cell: float = 27.0            # nominal square grid cell (wpx); fitted per court so a cord lands on the hem  # WK-198c
+var net_curtain_cells: int = 4                # cells across at the tape: top width = cells x cell, edge cord centre to centre  # WK-198c
+var net_curtain_bot_frac: float = 0.94        # hem-end width / top width (the weighted hem gathers the curtain a little)  # WK-198c
+var net_curtain_waist: float = 0.06           # extra inward bow at mid-height (fraction of the half-width)  # WK-198c
+var net_curtain_sag: float = 9.0              # horizontal cords droop this far mid-span (wpx)  # WK-198c
+var net_curtain_sag_hem: float = 0.25         # the droop eases to 0 over this bottom fraction (the hem pulls the last cord straight)  # WK-198c
+var net_curtain_hem_w: float = 148.5          # hem draw width (wpx; was 150 for the v1 plank): = the band's 0.125 wpx/src px  # WK-198c
+var net_curtain_hem_lift: float = 7.0         # weight bottoms this far above the collider bottom (drop-tile bevel covers ~6)  # WK-198c
+var net_curtain_hem_cord: float = 1.0         # last horizontal cord centre this far below the hem's top edge (hem hides its lower half)  # WK-198c
+var net_curtain_hem_overlap: float = 3.5      # curtain mask runs this far under the hem's light-body top (no dark gap strip)  # WK-198c
+var net_curtain_edge_pad: float = 0.24        # mask past the edge cord centre, x cell (half a cord + AA)  # WK-198c
+var net_curtain_cord_lift: float = 0.4        # light-cord mid-tone lift (net_mesh.gdshader cord_lift; AD: cords p90 L >= 230)  # WK-198c
 
 # WK-53b living-goat taunt (pad Y / keyboard J). Rate limit = the ghost numbers above (ghost_bleat_min_interval /
 # ghost_bleat_max_per_s, shared per D-15). Read by src/ui/LivingCues.gd.  # WK-53b

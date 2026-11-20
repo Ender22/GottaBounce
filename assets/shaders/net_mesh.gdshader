@@ -17,6 +17,11 @@ shader_type canvas_item;
 //                the vertical cords bow inward like a soft net and the outermost cords ARE the curtain edges
 //                (tile_origin.x sits on the left edge cord; drape.w = edge pad = half a cord). drape_sag: the
 //                horizontal cords droop between the edge cords (a parabola), the soft-rope cue a rigid truss never has.
+// WK-198c Dropshot polish (opt-in, defaults = off, goals never set them):
+//   drape_sag_hem > 0: the droop eases to 0 over the bottom drape_sag_hem of the curtain height, so the weighted hem
+//                pulls the last horizontal cord straight (the last row of cells has one height across the width).
+//   cord_lift > 0: mid-tone lift of the LIGHT cord pixels only (screen-style, keyed on luminance, so the chocolate
+//                outlines and the hole veil are untouched): c = 1 - (1 - c) * (1 - cord_lift).
 
 uniform sampler2D mesh_tex : source_color, repeat_enable, filter_linear_mipmap;
 uniform vec4 interior = vec4(-28.0, -240.0, 56.0, 480.0);   // local x, y, w, h of the frame interior
@@ -36,6 +41,8 @@ uniform int grid_mode = 0;                                  // WK-198b
 uniform float cell_wpx = 24.0;                              // WK-198b: square cell (grid_mode 1)
 uniform vec4 drape = vec4(0.0, 0.0, 0.0, 0.0);              // WK-198b: (half_top, half_bottom, waist, edge pad)
 uniform float drape_sag = 0.0;                              // WK-198b: horizontal cords droop this many wpx mid-span
+uniform float drape_sag_hem = 0.0;                          // WK-198c: droop fades out over this bottom fraction (0 = off)
+uniform float cord_lift = 0.0;                              // WK-198c: light-cord mid-tone lift (0 = off)
 
 varying vec2 v_lp;
 varying float v_wy;
@@ -82,7 +89,11 @@ void fragment() {
 		float cx = lo.x + interior.z * 0.5;
 		float gx = (q.x - cx) * drape.x / hw;
 		float u = clamp(gx / drape.x, -1.0, 1.0);
-		sp = vec2(cx + gx, q.y - drape_sag * (1.0 - u * u));
+		float sag_k = 1.0;
+		if (drape_sag_hem > 0.0) {
+			sag_k = 1.0 - smoothstep(1.0 - drape_sag_hem, 1.0, v);   // WK-198c
+		}
+		sp = vec2(cx + gx, q.y - drape_sag * sag_k * (1.0 - u * u));
 		float ga = aa * drape.x / hw;
 		m = (1.0 - smoothstep(drape.x + drape.w - ga, drape.x + drape.w + ga, abs(gx))) * my;
 	} else {
@@ -96,6 +107,10 @@ void fragment() {
 	vec4 t = texture(mesh_tex, uv);
 	float ca = t.a * v_col.a;
 	vec3 crgb = t.rgb * v_col.rgb;
+	if (cord_lift > 0.0) {   // WK-198c: lift the light rope tones toward white; dark outlines (lum < 0.4) untouched
+		float lum = dot(crgb, vec3(0.299, 0.587, 0.114));
+		crgb = mix(crgb, vec3(1.0) - (vec3(1.0) - crgb) * (1.0 - cord_lift), smoothstep(0.4, 0.75, lum));
+	}
 	float va = veil.a * v_col.a;
 	float a = ca + va * (1.0 - ca);
 	vec3 rgb = (crgb * ca + veil.rgb * va * (1.0 - ca)) / max(a, 0.0001);

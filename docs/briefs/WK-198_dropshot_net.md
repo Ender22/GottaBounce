@@ -113,6 +113,37 @@ narrow column) read as a post top. If the AD wants that gone, the knobs could sh
 Stills: `tools/out/wk/WK-198b_{beach,reef,dome}_{kickoff,rally}.png`, `WK-198b_dome_midmove.png`,
 `WK-198b_dome_gap_open.png`, thumbs `WK-198b_thumb480_*.png`.
 
+## 4d. WK-198c as built (2026-11-21): hem polish + cord lift + layout into Tuning
+
+From the AD's optional polish notes (`docs/audit/2026-11-20_wk198b_art_grade.md`):
+- **Hem = a weight, not a plank.** `net_dropshot_hem.png` v2 (1188x212) recomposed from the same generated frame pixels by
+  `tools/out/wk198b/compose_hem.py` (v2, the default; `v1` still rebuilds the old one). No new generation. It is drawn at
+  148.5 wpx (= 0.125 wpx per src px, the top band's own scale, so the outlines match at ~3 wpx). The bar is the frame's plain
+  bottom-bar run with its light interior resampled to **14 wpx** (was ~7.5), and outlines stay at native thickness. The chipped
+  cuffs are replaced by two **round end weights** cut from the band's own knob sphere: light disc 21 wpx = 1.5x the hem light body,
+  hung 2 wpx below the bar centre. They read as smaller cousins of the top knobs.
+- **No dark strip; the last row is a full, even cell.** The curtain now ends ON a horizontal cord, whose centre is 1 wpx under
+  the hem's top edge (`net_curtain_hem_cord`), so the hem hides the cord's lower half. The vertical cell is fitted per court so a
+  whole number of rows spans tape -> hem (nominal 27 wpx; reef/beach fit 26.88, -0.5 %). The mask runs 3.5 wpx under the hem's
+  light-body top (`net_curtain_hem_overlap`). The droop eases to 0 over the bottom 25 % (`drape_sag_hem`, new, default off), so
+  the weighted hem pulls the last cord straight.
+- **Cords toward L >= 230, Dropshot only.** New `cord_lift` in `net_mesh.gdshader` (default 0 = off): a screen-style lift of
+  the LIGHT cord tones, keyed on luminance (smoothstep 0.4-0.75), so the chocolate outlines and the hole veil are untouched.
+  Dropshot sets 0.4. Measured p90 cord L: beach 223-226 -> 234-237, reef 221-222 -> 234-235, dome 236-237.
+- **Goal nets unchanged, proven:** in a paused Rocketball (THE BOWL) frame, swapping the goal materials to the HEAD shader
+  gave 0 differing pixels in both goal boxes and anywhere in the frame (`tools/out/wk/WK-198c_rocketball_goal_closeup.png`).
+- **Layout into Tuning:** the `CURTAIN_*` consts and the `cur_*` mirrors are gone. The knobs are now `Tuning.net_curtain_*`
+  (same values, plus `hem_w` 150 -> 148.5 and the new `sag_hem`, `hem_cord`, `hem_overlap`, `cord_lift`). The veil reuses the
+  existing `Tuning.net_veil_alpha` (0.10). Art facts (hem rows 6 / 34 / 209) stay in SportsNetArt.gd. Live-tune: set
+  `Tuning.net_curtain_*` via eval, then call `rebuild_dropshot()`.
+- Collider, ripple, tape dip, DOME motion/clip and the gap glow logic are untouched. The gap glow redraws the new hem cyan
+  automatically.
+
+Stills: `tools/out/wk/WK-198c_{beach,reef,dome}_rally.png` (+ `_kickoff`), `WK-198c_dome_gap_open.png`,
+`WK-198c_hem_before_after.png`, `WK-198c_rocketball_goal_closeup.png`, numbers `WK-198c_cord_luminance.txt`.
+**Gameplay note (not changed):** the band draws 140 wpx wide over a 30 wpx collider. A goat that looks like it is resting on a
+knob end slides off the collider corner. That is a game-designer call.
+
 ## 5. Accept
 
 1080p stills (port 9102) of BEACH / CORAL COVE / DOME at kickoff + rally, DOME mid-move:
