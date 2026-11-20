@@ -15,7 +15,8 @@ extends CanvasLayer
 ##    get_super_aim_dir(), so it follows the aim the moment the ray crosses a goat. Teammates (sports) never get one.
 ##    Off-screen targets get none (the edge chevron is the cue); a bubble that would touch the centre banner hides.
 ##    WK-204 (CD7-04): ONE "!" per TARGETED goat, not per aimer: 2+ aimers on one goat share it (aimer-colour pips on its
-##    rim), it is ~0.7 x the WK-26 size and sits above the head / tag (else beside, else below), never on a goat or a tag.
+##    rim), it is 0.8 x the WK-26 size with a cream sticker rim and sits above the head / tag (else beside, else below), never on a
+##    goat or a tag; it prefers slots clear of hazard_body movers (soft cost, never a reason to drop below the goat).
 ##  * WK-20e TRUCE PADLOCK. EventBus.super_lock_pressed(player) (Player: a fresh super press dropped by the Brawl spawn truce /
 ##    R4 re-arm gate) -> a SuperLockBadge (gate padlock) beside that goat's head, re-popped on every dropped press. It stays
 ##    while the button is held (+ Tuning.super_lock_badge_hold after a tap) and disappears the frame the lock ends.
@@ -255,7 +256,8 @@ func bang_state() -> Dictionary:
 	return out
 
 ## QA (WK-204): one row per "!" drawn this frame: {t: target, a: [aimers, fuse furthest first], slot, rect (canvas px),
-## body: the largest share 0..1 of any goat's body square (radius x zoom) the bubble covers, tag: px^2 over identity tags}.
+## body: the largest share 0..1 of any goat's body square (radius x zoom) the bubble covers, tag: px^2 over identity tags,
+## hz: px^2 over hazard_body movers, free: how many slots were hard-clear (0 = a crowd left no clean spot)}.
 func marker_qa() -> Array:
 	return _marker_qa
 
@@ -333,6 +335,8 @@ func _update_bangs(live: bool, cam, players: Array, vp: Vector2, rdelta: float) 
 				tags[k] = Rect2(pip.position + lr.position, lr.size)
 		if pips.has_method("_card_rects"):
 			cards = pips._card_rects()
+	var safe: Vector2 = Tuning.tv_safe_inset(vp)   # WK-204 + CC-8.6 (WK-216): the TV safe line is the screen edge for a "!"
+	var hazards: Array = _hazard_rects(cam, z)   # WK-204 art Fix #6: soft keep-out (the thing that kills you stays visible)
 	var placed: Array = []   # "!" rects already placed this frame
 	var keys: Array = groups.keys()
 	keys.sort()
@@ -365,11 +369,19 @@ func _update_bangs(live: bool, cam, players: Array, vp: Vector2, rdelta: float) 
 		var slots: Dictionary = _bang_slots(b, ti, centre, _radius_of(tgt) * z, tags)
 		var order: Array = [ABOVE_R, ABOVE_L, SIDE_R, SIDE_L, BELOW_R, BELOW_L] if right \
 			else [ABOVE_L, ABOVE_R, SIDE_L, SIDE_R, BELOW_L, BELOW_R]
-		var half: Vector2 = b.half_size()
+		var lr: Rect2 = b.local_rect()   # bubble + rim + pip tray around the bubble centre (canvas px)
 		var scores := {}
+		var soft := {}
+		var soft_top := 0.0   # the worst hazard cost of the non-BELOW slots
 		for k in order:
 			var c: Vector2 = slots[k]["c"]
-			var me := Rect2(c - half, half * 2.0)
+			var me := Rect2(c + lr.position, lr.size)
+			var hz := 0.0
+			for hr in hazards:
+				hz += me.intersection(hr as Rect2).get_area() * Tuning.super_aim_bang_hazard_cost
+			soft[k] = hz
+			if k != BELOW_R and k != BELOW_L:
+				soft_top = maxf(soft_top, hz)
 			var sc := 0.0
 			for pi in bodies:
 				sc += me.intersection(bodies[pi] as Rect2).get_area()
@@ -379,12 +391,17 @@ func _update_bangs(live: bool, cam, players: Array, vp: Vector2, rdelta: float) 
 				sc += me.intersection(pr2 as Rect2).get_area()
 			for cr in cards:
 				sc += me.intersection(cr as Rect2).get_area()
-			if c.x - half.x < 8.0 or c.x + half.x > vp.x - 8.0 or c.y - half.y < 8.0 or c.y + half.y > vp.y - 8.0:
-				sc += 1.0e5   # would leave the screen
+			if me.position.x < safe.x or me.end.x > vp.x - safe.x or me.position.y < safe.y or me.end.y > vp.y - safe.y:
+				sc += 1.0e5   # would cross the TV safe line (CC-8.6)
 			for br in banners:
 				if me.intersects(br as Rect2):
 					sc += 1.0e7   # never on the centre banner
 			scores[k] = sc
+		# hazards are a SOFT cost: they pick between slots that are otherwise alike, and a BELOW slot carries the worst
+		# non-BELOW hazard cost on top of its own, so the "!" never drops under a goat just to dodge a ball
+		var hard: Dictionary = scores.duplicate()   # goats / tags / markers / cards / screen / banner only
+		for k in order:
+			scores[k] = float(scores[k]) + float(soft[k]) + (soft_top if (k == BELOW_R or k == BELOW_L) else 0.0)
 		var slot: int = -1
 		var best_sc := INF
 		for k in order:
@@ -392,10 +409,16 @@ func _update_bangs(live: bool, cam, players: Array, vp: Vector2, rdelta: float) 
 				best_sc = float(scores[k])
 				slot = k
 		if was_shown and scores.has(b.slot):
-			var cur_sc: float = float(scores[b.slot])
-			if cur_sc <= 0.0 or (best_sc > 0.0 and cur_sc <= best_sc + 120.0):   # keep the slot while clear / no clear one wins
+			# keep the slot (no hopping) while it is HARD-clear and about as good as the best, or while no slot is hard-clear
+			# and it is about as bad as the best; a hazard cost never keeps a "!" on a goat
+			var cur_h: float = float(hard[b.slot])
+			var best_h: float = float(hard[slot])
+			var below_cur: bool = b.slot == BELOW_R or b.slot == BELOW_L
+			var up_free: bool = slot != BELOW_R and slot != BELOW_L and best_h <= 0.0   # below is the last resort: climb back
+			var keep: bool = (cur_h <= 0.0 and float(scores[b.slot]) <= best_sc + 120.0) or (best_h > 0.0 and cur_h <= best_h + 120.0)
+			if keep and not (below_cur and up_free):
 				slot = b.slot
-		if float(scores[slot]) >= 1.0e7:
+		if float(hard[slot]) >= 1.0e7:
 			b.visible = false   # one overlay at a time: every slot touches the centre banner
 			continue
 		b.slot = slot
@@ -404,17 +427,18 @@ func _update_bangs(live: bool, cam, players: Array, vp: Vector2, rdelta: float) 
 			b.offset = want
 		else:
 			var glide: Vector2 = (b.offset as Vector2).lerp(want, 1.0 - exp(-Tuning.super_aim_bang_slot_hz * rdelta))
-			var gr := Rect2(centre + glide - half, half * 2.0)
+			var gr := Rect2(centre + glide + lr.position, lr.size)
 			var crosses := false
 			for pi in bodies:
 				if gr.intersects(bodies[pi] as Rect2):
 					crosses = true
 					break
-			# a glide that would drag the bubble across a goat (e.g. above -> below) snaps instead
-			b.offset = want if crosses and float(scores[slot]) <= 0.0 else glide
+			# a glide that would drag the bubble across a goat (e.g. below -> above) snaps instead
+			b.offset = want if crosses else glide
 		var pos: Vector2 = centre + b.offset
-		pos.y = maxf(pos.y, half.y + 8.0)
-		var me_fin := Rect2(pos - half, half * 2.0)
+		pos = Vector2(clampf(pos.x, safe.x - lr.position.x, vp.x - safe.x - lr.end.x),
+			clampf(pos.y, safe.y - lr.position.y, vp.y - safe.y - lr.end.y))   # last resort: stay inside the safe line
+		var me_fin := Rect2(pos + lr.position, lr.size)
 		placed.append(me_fin)
 		b.place(pos, bool(slots[slot]["fh"]), bool(slots[slot]["fv"]), float((g[0] as Array)[0]), rdelta)
 		b.visible = true
@@ -425,12 +449,16 @@ func _update_bangs(live: bool, cam, players: Array, vp: Vector2, rdelta: float) 
 		var tag_px := 0.0
 		for k3 in tags:
 			tag_px += me_fin.intersection(tags[k3] as Rect2).get_area()
+		var hz_px := 0.0
+		for hr2 in hazards:
+			hz_px += me_fin.intersection(hr2 as Rect2).get_area()
 		_marker_qa.append({"t": int(ti), "a": ids, "slot": slot, "rect": me_fin, "body": snappedf(cover, 0.001),
-			"tag": snappedf(tag_px, 1.0)})
+			"tag": snappedf(tag_px, 1.0), "hz": snappedf(hz_px, 1.0),
+			"free": hard.values().filter(func(v) -> bool: return float(v) <= 0.0).size()})   # hard-clear slots this frame
 
 ## WK-204: the candidate bubble centres (+ tail flips) around goat `ti` (screen centre `c`, body radius `rr` px).
 func _bang_slots(b, ti: int, c: Vector2, rr: float, tags: Dictionary) -> Dictionary:
-	var half: Vector2 = b.half_size()
+	var lr: Rect2 = b.local_rect()   # footprint around the bubble centre (the pip tray hangs below the bubble)
 	var gap: float = Tuning.super_aim_bang_gap
 	var bh: float = rr * 1.1 + Tuning.super_aim_bang_body_pad
 	var top: float = c.y - bh
@@ -443,16 +471,27 @@ func _bang_slots(b, ti: int, c: Vector2, rr: float, tags: Dictionary) -> Diction
 			bottom = maxf(bottom, tr.end.y)
 	var tip_dn: Vector2 = b.tail_tip(false, false)   # unflipped tail: down-left of the centre
 	var lean: float = absf(tip_dn.x)                  # shift so the tail points at the head
-	var side_x: float = bh + gap + half.x
 	var side_y: float = c.y - rr * 0.6
 	return {
-		ABOVE_R: {"c": Vector2(c.x + lean, top - gap - half.y), "fh": false, "fv": false},
-		ABOVE_L: {"c": Vector2(c.x - lean, top - gap - half.y), "fh": true, "fv": false},
-		SIDE_R: {"c": Vector2(c.x + side_x, side_y), "fh": false, "fv": false},
-		SIDE_L: {"c": Vector2(c.x - side_x, side_y), "fh": true, "fv": false},
-		BELOW_R: {"c": Vector2(c.x + lean, bottom + gap + half.y), "fh": false, "fv": true},
-		BELOW_L: {"c": Vector2(c.x - lean, bottom + gap + half.y), "fh": true, "fv": true},
+		ABOVE_R: {"c": Vector2(c.x + lean, top - gap - lr.end.y), "fh": false, "fv": false},
+		ABOVE_L: {"c": Vector2(c.x - lean, top - gap - lr.end.y), "fh": true, "fv": false},
+		SIDE_R: {"c": Vector2(c.x + bh + gap - lr.position.x, side_y), "fh": false, "fv": false},
+		SIDE_L: {"c": Vector2(c.x - bh - gap - lr.end.x, side_y), "fh": true, "fv": false},
+		BELOW_R: {"c": Vector2(c.x + lean, bottom + gap - lr.position.y), "fh": false, "fv": true},
+		BELOW_L: {"c": Vector2(c.x - lean, bottom + gap - lr.position.y), "fh": true, "fv": true},
 	}
+
+## WK-204 art Fix #6: screen rects (canvas px) of every visible lethal / smashing mover (group "hazard_body": wrecking-ball
+## pendulums + sweeps, spinning hammers, crushers; each exposes hazard_keepout() -> world-space Rect2s).
+func _hazard_rects(cam, z: float) -> Array:
+	var out: Array = []
+	for h in get_tree().get_nodes_in_group("hazard_body"):
+		if not is_instance_valid(h) or not h.has_method("hazard_keepout") or not (h as CanvasItem).is_visible_in_tree():
+			continue
+		for wr in h.hazard_keepout():
+			var r: Rect2 = wr
+			out.append(Rect2(_to_screen(r.position, cam), r.size * z))
+	return out
 
 func _log_target(aimer: int, target: int) -> void:
 	target_log.append({"ms": Time.get_ticks_msec(), "frame": Engine.get_process_frames(), "aimer": aimer,

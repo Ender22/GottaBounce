@@ -63,7 +63,9 @@ func _rise() -> float:
 
 func _clamp_screen(p: Vector2) -> Vector2:
 	var vp: Vector2 = get_viewport_rect().size
-	return Vector2(clampf(p.x, 110.0, vp.x - 110.0), clampf(p.y, 90.0, vp.y - 90.0))
+	# WK-204 / CC-8.6 (WK-216): the whole bubble stays inside the TV safe line (was a fixed 110 / 90 px centre clamp)
+	var m: Vector2 = Tuning.tv_safe_inset(vp) + HALF
+	return Vector2(clampf(p.x, m.x, vp.x - m.x), clampf(p.y, m.y, vp.y - m.y))
 
 ## Overlap area of the bubble centred at `c` with the avoid rects.
 func _overlap(c: Vector2, rects: Array) -> float:

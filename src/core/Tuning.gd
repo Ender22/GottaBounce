@@ -802,13 +802,14 @@ var super_aim_target_keep: float = 1.25       # the marked goat keeps its "!" ou
 # WK-204 (CD7-04): ONE "!" per targeted goat (was one per aimer: three ~89 px bubbles hid a scrum). The bubble wears the colour  # WK-204
 # of the aimer whose fuse is furthest along; 2+ aimers add a row of aimer-colour pips on its rim. It sits above the head (above  # WK-204
 # the goat's tag), else beside / below it, never over a goat body or a tag. Read by src/ui/LivingCues.gd + src/ui/TargetBang.gd.  # WK-204
-var super_aim_bang_scale: float = 0.7         # x the WK-26 bubble (89 x 75 px -> ~62 x 52 px at 1080p; a goat is ~70-90 px)  # WK-204
+var super_aim_bang_scale: float = 0.8         # x the WK-26 bubble (89 x 75 px -> ~71 x 60 px + 3 px cream rim at 1080p; a goat ~70-90 px; art Fix: never 0.7)  # WK-204
 var super_aim_bang_gap: float = 4.0           # px between the bubble and the head / tag / goat body it clears  # WK-204
 var super_aim_bang_body_pad: float = 10.0     # px keep-out added around every goat body (radius x zoom x 1.1) when placing (horns + jetpack stick out)  # WK-204
-var super_aim_bang_pip_px: float = 18.0       # px diameter of one aimer pip (chocolate rim + aimer colour)  # WK-204
+var super_aim_bang_pip_px: float = 22.0       # px diameter of one aimer pip (2 px cream ring + aimer colour disc, on a chocolate tray)  # WK-204
 var super_aim_bang_pip_min: int = 2           # pips show from this many aimers (one aimer: the bubble colour already says who)  # WK-204
 var super_aim_bang_rejoin_pop: float = 0.45   # an aimer joining a shown "!" restarts its pop from this progress (re-reads, no blink)  # WK-204
 var super_aim_bang_slot_hz: float = 18.0      # 1/s: slot changes glide (exp. smoothing of the offset from the goat; 0 = snap)  # WK-204
+var super_aim_bang_hazard_cost: float = 0.5   # SOFT keep-out: x px^2 of "!" over a hazard_body (ball / hammer / crusher); goats + tags cost 1  # WK-204
 
 # --- WK-66b TRIALS ball goals (docs/briefs/trials_goal_2026-11-15.md sections 3, 5, 6). Display only: the trigger  # WK-66b
 # rect, scoring and colliders are untouched. The gold cage reuses the WK-66a goal kit (SportsNetArt.setup_trials_goal).  # WK-66b
@@ -1043,6 +1044,9 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w164: String = OS.get_environment("GB_WK164")  # WK-164: QA arm override for wk164_guard_hold_s
 	if w164 != "":  # WK-164
 		wk164_guard_hold_s = wk164_guard_hold_on if w164 == "1" else 0.0  # WK-164
+	var w204: String = OS.get_environment("GB_WK204_SCALE").strip_edges()  # WK-204: QA A/B override of super_aim_bang_scale (art-grade size gate)
+	if w204 != "":  # WK-204
+		super_aim_bang_scale = clampf(float(w204), 0.3, 1.5)  # WK-204
 	var w161b: String = OS.get_environment("GB_WK161B")  # WK-161b: QA arm override for wk161b_chase_route
 	if w161b != "":  # WK-161b
 		wk161b_chase_route = w161b == "1"  # WK-161b

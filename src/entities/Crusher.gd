@@ -101,6 +101,7 @@ func setup_from_json(o: Dictionary) -> void:
 func _ready() -> void:
 	# node at world origin: local == global, so _draw / shape positions are all in world coords.
 	position = Vector2.ZERO
+	add_to_group("hazard_body")   # WK-204: the super-aim "!" keeps off the heads (LivingCues soft keep-out)
 	collision_layer = LAYER_HAZARDS
 	collision_mask = MASK_TARGETS
 	monitoring = true
@@ -152,6 +153,15 @@ func _make_head_sprite(flip: bool) -> Sprite2D:
 	s.scale = Vector2(head_len / CRUSHER_TEX_W, head_w / CRUSHER_TEX_H)
 	s.rotation = (PI * 0.5) if axis == "vertical" else 0.0
 	return s
+
+## WK-204: world rects the super-aim "!" should keep off (both heads).
+func hazard_keepout() -> Array:
+	var out: Array = []
+	var hs: Vector2 = _head_size()
+	for cs in [_shape1, _shape2]:
+		if cs != null and is_instance_valid(cs):
+			out.append(Rect2(to_global((cs as Node2D).position) - hs * 0.5, hs))
+	return out
 
 func _head_size() -> Vector2:
 	# head_len is ALONG the slam axis; head_w is ACROSS it.

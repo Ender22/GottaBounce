@@ -91,6 +91,7 @@ func setup_from_json(o: Dictionary) -> void:
 func _ready() -> void:
 	# node at world origin: local == global, so _draw / shape positions are all in world coords.
 	position = Vector2.ZERO
+	add_to_group("hazard_body")   # WK-204: the super-aim "!" keeps off the mallet head (LivingCues soft keep-out)
 	collision_layer = LAYER_HAZARDS
 	collision_mask = MASK_TARGETS
 	monitoring = true
@@ -130,6 +131,11 @@ func _on_combat_ended() -> void:
 ## clear beat). Returns [-1, 1]; smootherstep endpoints have ZERO derivative, so it joins the flat
 ## dwell with no velocity discontinuity (natural apex slow-down, deterministic). Same shape the
 ## validated MovingHazard uses.
+## WK-204: world rects the super-aim "!" should keep off (the mallet head art overhangs the lethal radius ~1.25x).
+func hazard_keepout() -> Array:
+	var r: float = radius * 1.25
+	return [Rect2(to_global(_head_pos) - Vector2(r, r), Vector2(r, r) * 2.0)]
+
 func _osc(t: float) -> float:
 	var u := fposmod(t / period_s + phase, 1.0)
 	var d := dwell_frac

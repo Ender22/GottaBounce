@@ -104,6 +104,7 @@ func setup_from_json(o: Dictionary) -> void:
 
 func _ready() -> void:
 	position = Vector2.ZERO   # node at world origin: local == global
+	add_to_group("hazard_body")   # WK-204: the super-aim "!" keeps off the ball (LivingCues soft keep-out)
 	collision_layer = LAYER_MOVING_HAZARD
 	collision_mask = MASK_PLAYERS
 	monitoring = legacy_motion   # the swept direct query replaces the overlap list (legacy keeps it)
@@ -167,6 +168,11 @@ func _compute_ball(t: float) -> Vector2:
 
 ## QA helpers (MatchRecorder pendulum_test): the ball centre at hazard-clock time `t` (pure — restores
 ## the cached arm angle), the hazard clock, and the current ball speed.
+## WK-204: world rects the super-aim "!" should keep off (the ball sprite, a touch over the collision radius).
+func hazard_keepout() -> Array:
+	var r: float = radius * WBALL_OVERSCALE
+	return [Rect2(to_global(_ball_pos) - Vector2(r, r), Vector2(r, r) * 2.0)]
+
 func ball_pos_at(t: float) -> Vector2:
 	var keep := _theta
 	var p := _compute_ball(t)

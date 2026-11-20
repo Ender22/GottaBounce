@@ -250,7 +250,7 @@ func _sample(players: Array, st: String) -> void:
 	if lc != null and lc.has_method("marker_qa"):
 		for m in lc.marker_qa():
 			var r: Rect2 = m["rect"]
-			tb.append({"t": m["t"], "a": m["a"], "slot": m["slot"], "body": m["body"], "tag": m["tag"],
+			tb.append({"t": m["t"], "a": m["a"], "slot": m["slot"], "body": m["body"], "tag": m["tag"], "hz": m.get("hz", 0.0), "free": m.get("free", -1),
 				"r": [snappedf(r.position.x, 0.1), snappedf(r.position.y, 0.1), snappedf(r.size.x, 0.1), snappedf(r.size.y, 0.1)]})
 	_frames.append({"f": Engine.get_frames_drawn(), "t": snappedf(_game_t, 0.001), "st": st, "p": rows, "hz": hz,
 		"gh": gh, "cl": cl, "tb": tb})

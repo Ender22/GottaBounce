@@ -825,7 +825,7 @@ func _try_bleat(g) -> void:
 	row["bleats"] = int(row.get("bleats", 0)) + 1
 	var w = WORD_SCENE.instantiate()
 	_ui.add_child(w)
-	w.present(g, runner._camera, g.color, Tuning.ghost_word_alpha, living_screen_rects, banner_screen_rects)
+	w.present(g, runner._camera, g.color, Tuning.ghost_word_alpha, living_screen_rects, word_block_rects)   # WK-204: + legends
 	# WK-53a: AudioManager listens and plays the ghost-variant bleat sample (assets/sfx/bleat_ghost_<hero>.ogg).
 	EventBus.bleated.emit(int(g.idx), true)
 
@@ -855,6 +855,15 @@ func banner_screen_rects() -> Array:
 	var r: Rect2 = pips._banner_rect()
 	return [r] if r.has_area() else []
 
+## WK-204 (CD7-04 related): the hard keep-outs of a ghost "BAAA!" word = the centre banner + every ghost legend on screen
+## (a splat over "FLOAT" hid the very controls the legend teaches).
+func word_block_rects() -> Array:
+	var out: Array = banner_screen_rects()
+	for lg in get_tree().get_nodes_in_group("ghost_legend"):
+		if is_instance_valid(lg) and lg is Control and (lg as Control).is_visible_in_tree():
+			out.append((lg as Control).get_global_rect().grow(6.0))
+	return out
+
 ## WK-37e FIX 2: is player i's ghost "BAAA!" word on screen right now (PlayerPips fades that ghost's tag meanwhile)?
 func word_active(i: int) -> bool:
 	if _ui == null or not is_instance_valid(_ui):
@@ -881,6 +890,7 @@ func _show_legend(i: int) -> void:
 	if hud == null or not hud.has_method("card_rect"):
 		return
 	var lg = LEGEND_SCENE.instantiate()
+	lg.add_to_group("ghost_legend")   # WK-204: ghost "BAAA!" words keep off it (word_block_rects)
 	_ui.add_child(lg)
 	var key: String = ""
 	var keys = runner.get("human_device_keys")
