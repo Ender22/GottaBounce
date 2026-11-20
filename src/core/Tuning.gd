@@ -1754,6 +1754,14 @@ var wk175c_puff_s: float = 0.7                # s the tok puff + sputter live. W
 var wk175c_zoom_ref: float = 0.56             # WK-175e: camera zoom the scales above are tuned for (4-goat brawl, CD measured 0.55-0.57). Tighter shots shrink them  # WK-175c
 var wk175c_zoom_k_min: float = 0.6            # WK-175e: smallest size factor (zoom_ref / zoom, clamped [this, 1]) so tight 1v1 / sports shots never balloon (~ the pre-WK-175e sizes)  # WK-175c
 
+# --- WK-196 spawn-protection blink floor. Player._update_visual blinks the whole goat (root modulate.a = floor + (1 - floor) x
+# |sin(protect_left x 22)|) for SPAWN_PROTECT_TIME after every (re)spawn, i.e. right after GO at every sports kickoff. At the old
+# 0.35 trough the goats all but vanished on the light Dropshot paintings (Billy brown on the reef's khaki rock, P1 into the salmon
+# coral: WK-66d_reef_kickoff.png). Sports courts floor the trough at 0.75 (still a visible pulse = "not live yet"); Brawl/Trials
+# keep 0.35 (the WK-20e spawn-truce read leans on the deep blink).  # WK-196
+var wk196_blink_floor: float = 0.35           # blink trough alpha outside sports (the pre-WK-196 hardcode)  # WK-196
+var wk196_sports_blink_floor: float = 0.75    # blink trough alpha on sports courts (Dropshot + Rocketball)  # WK-196
+
 ## WK-175e: size factor for the wall cue VFX at camera zoom `zoom`: 1 at / below wk175c_zoom_ref (brawl), smaller when the camera is  # WK-175c
 ## tighter, never below wk175c_zoom_k_min. (The CD's clamp(0.85 / zoom, 1, 1.6) x old sizes, re-based on the new brawl-zoom values.)  # WK-175c
 func wk175c_zoom_k(zoom: float) -> float:  # WK-175c

@@ -2094,8 +2094,9 @@ func respawn(pos: Vector2) -> void:
 		_apply_idle_sprite()
 
 func _update_visual(aim_dir: Vector2, boosting: bool, aiming: bool, stunned: bool, delta: float) -> void:
-	# spawn-protection blink (whole creature)
-	modulate.a = (0.35 + 0.65 * absf(sin(_spawn_protect * 22.0))) if _spawn_protect > 0.0 else 1.0
+	# spawn-protection blink (whole creature). WK-196: sports courts floor the trough higher so goats stay trackable on light paintings
+	var blink_floor: float = Tuning.wk196_sports_blink_floor if _wk175c_mode() == &"sports" else Tuning.wk196_blink_floor  # WK-196
+	modulate.a = (blink_floor + (1.0 - blink_floor) * absf(sin(_spawn_protect * 22.0))) if _spawn_protect > 0.0 else 1.0  # WK-196
 	_anim_t += delta
 	if _body:
 		if stunned:
