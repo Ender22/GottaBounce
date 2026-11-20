@@ -3239,7 +3239,7 @@ Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX
 - Do: keep the outline at full opacity during the kickoff fade, or floor the fade alpha at >= 0.75 (constant in Tuning.gd).
 - Accept: rendered kickoff stills on all 3 Dropshot courts + one soccer court: every goat trackable; art-director or ui-ux nod.
 
-### [ ] WK-197 [P3][S] "SPIKE IT OVER THE NET" tip banner low-contrast on the SUNSET BEACH sky
+### [x] WK-197 [P3][S] "SPIKE IT OVER THE NET" tip banner low-contrast on the SUNSET BEACH sky — 837a021
 - Area: UI · Owner: ui-ux-designer -> gameplay-programmer · Source: docs/audit/2026-11-20_wk66d_art_grade.md
 - Evidence: `tools/out/wk/WK-66d_beach_kickoff.png` (khaki banner over the peach sky).
 - Do: give the tip banner the cream panel-kit backing/outline (WK-34/35 look) so it reads on any painting.
