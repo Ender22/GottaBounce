@@ -71,6 +71,7 @@ const SLOT_LAYOUT := {
 	$Root/TrayArea/TrayCenter/Tray/Box/Header/HeadBox/H4]
 @onready var _rows_box: VBoxContainer = $Root/TrayArea/TrayCenter/Tray/Box/Rows
 @onready var _row_tpl: PanelContainer = $Root/TrayArea/TrayCenter/Tray/Box/Rows/RowTemplate
+@onready var _team_row_tpl: PanelContainer = $Root/TrayArea/TrayCenter/Tray/Box/Rows/TeamRowTemplate   # WK-192
 @onready var _rally_p: PanelContainer = $Root/TrayArea/TrayCenter/Tray/Box/Facts/RallyP
 @onready var _rally_l: Label = $Root/TrayArea/TrayCenter/Tray/Box/Facts/RallyP/RallyL
 @onready var _wingoal_p: PanelContainer = $Root/TrayArea/TrayCenter/Tray/Box/Facts/WinGoalP
@@ -101,6 +102,7 @@ var clicks := 0                # QA: row sounds this screen played (early press 
 var _goat_fade: Node           # WK-187 ux FIX 4: WorldGoatFade
 var _palette: Array = [GOLD]
 var _col_w: Array = []         # per visible stat column width (px), header-driven
+var qa_points: Array = []      # WK-192 QA: [{team, kind: "player"|"team", name, value}] = the POINTS / GOALS column as shown
 var _gate: MenuInputGate
 
 func _ready() -> void:
@@ -131,7 +133,7 @@ func is_armed() -> bool:
 
 ## data = SportsMode.match_stats(): {sport, scores:[a,b], win_team, team_names, team_colors, rows:[{idx, team, name,
 ## sub, color, skin, human, goals, assists, own_goals, saves, touches, power, rating}], mvp, longest_rally:{secs,
-## touches}, winning_goal:{scorer_name, assist_name, own_goal}, goal_word}.
+## touches}, winning_goal:{scorer_name, assist_name, own_goal}, goal_word, uncredited:[a, b], uncredited_label}.
 func present(data: Dictionary) -> void:
 	visible = true
 	_live = true
@@ -204,8 +206,10 @@ func present(data: Dictionary) -> void:
 			best = maxi(best, int((r as Dictionary).get(str((c as Dictionary)["key"]), 0)))
 		leaders.append(best)
 	for c in _rows_box.get_children():
-		if c != _row_tpl:
+		if c != _row_tpl and c != _team_row_tpl:
 			c.queue_free()
+	_team_row_tpl.visible = false
+	qa_points.clear()
 	var ordered: Array = rows.duplicate()
 	ordered.sort_custom(func(a, b):
 		var aw: int = int(int(a["team"]) == win)
@@ -215,8 +219,20 @@ func present(data: Dictionary) -> void:
 		if int(a["rating"]) != int(b["rating"]):
 			return int(a["rating"]) > int(b["rating"])
 		return int(a["idx"]) < int(b["idx"]))
-	for r in ordered:
-		_rows.append(_build_row(r, columns, leaders, win, tcol, lcol, int(r["idx"]) == mvp))
+	# WK-192: each team's player rows, then (if any) its OPPONENT ERRORS row, so every team's POINTS / GOALS column sums
+	# to its score (soccer own goals and rallies the scoring team never touched are nobody's goal on that team).
+	var unc: Array = data.get("uncredited", [0, 0])
+	var unc_label: String = str(data.get("uncredited_label", "OPPONENT ERRORS"))
+	for team in [win, 1 - win]:
+		for r in ordered:
+			if int(r["team"]) != team:
+				continue
+			_rows.append(_build_row(r, columns, leaders, win, tcol, lcol, int(r["idx"]) == mvp))
+			qa_points.append({"team": team, "kind": "player", "name": str(r.get("name", "")), "value": int(r.get("goals", 0))})
+		var n_unc: int = int(unc[team]) if team < unc.size() else 0
+		if n_unc > 0:
+			_rows.append(_build_team_row(unc_label, n_unc, team == win, tcol if team == win else lcol))
+			qa_points.append({"team": team, "kind": "team", "name": unc_label, "value": n_unc})
 	# WK-187: arm read_time after the count-up + MVP stamp land (never before Tuning.end_screen_arm, C-14); a mash
 	# can't fast-forward (quiet gap), a deliberate accept can - the read time then runs from that moment
 	_gate.accept_quiet_gap = Tuning.end_screen_quiet_gap
@@ -238,7 +254,7 @@ func present(data: Dictionary) -> void:
 	var word: String = "WINNING POINT" if sport == "dropshot" else "WINNING GOAL"
 	var who: String = str(wg.get("scorer_name", ""))
 	if who == "":
-		_wingoal_l.text = "%s   %s TEAM GOAL" % [word, str(names[win])] if sport != "dropshot" else "%s   %s" % [word, str(names[win])]
+		_wingoal_l.text = "%s   OPPONENT ERROR" % word   # WK-192: the same words as the row it is counted in
 	elif bool(wg.get("own_goal", false)):
 		_wingoal_l.text = "%s   OWN GOAL BY %s" % [word, who]
 	else:
@@ -432,6 +448,22 @@ func _build_row(r: Dictionary, columns: Array, leaders: Array, win: int, tcol: C
 		elif v == int(leaders[i]) and str((columns[i] as Dictionary)["key"]) != "own_goals":
 			cell.theme_type_variation = &"ToyStatLead"   # WK-35: the column leader on a gold pill (WK-139: never own goals)
 		_counts.append({"label": cell, "to": v, "row": _rows.size()})
+	return row
+
+## WK-192: the team's slim OPPONENT ERRORS row (scene TeamRowTemplate): no goat, no MVP, never a leader pill; its one
+## number sits in the POINTS / GOALS column and counts up with the rest. Tinted like its team's rows so it reads as theirs.
+func _build_team_row(label: String, value: int, won: bool, col: Color) -> Control:
+	var row: PanelContainer = _team_row_tpl.duplicate()
+	row.visible = true
+	_rows_box.add_child(row)
+	var a: float = Tuning.sports_victory_win_tint_alpha if won else Tuning.sports_victory_lose_tint_alpha
+	ToyKit.fill_panel(row, Color(col.r, col.g, col.b, a))
+	(row.get_node("RowBox/Why") as Label).text = label
+	var cell: Label = row.get_node("RowBox/S0")
+	if _col_w.size() > 0:
+		cell.custom_minimum_size.x = float(_col_w[0])
+	cell.text = "0"
+	_counts.append({"label": cell, "to": value, "row": _rows.size()})
 	return row
 
 # ------------------------------------------------------------------ animation pieces

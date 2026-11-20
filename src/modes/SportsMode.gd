@@ -74,6 +74,15 @@ var _pstats: Dictionary = {}           # player index -> stat dict (see _ps)
 var _stage_touches: int = 0            # live touches this stage (rally length)
 var _longest_rally: Dictionary = {}    # {secs, touches} of the longest goal-ending rally, {} before the first goal
 var _last_save: Dictionary = {}        # {idx, t} of this stage's latest save (revoked on a quick concede)
+# WK-192 (CD6-08): the end card must add up. Ball.touch_log keeps only the last TOUCH_LOG_MAX (12) touches, and a goat
+# hugging the ball books one every BALL_TOUCH_CD (0.12 s), so a defender juggling for ~1.5 s pushed the scoring team's
+# last touch off the log and the point went to nobody (CD6 point 5: scorer -1 although both teams had touched). Each
+# team's latest toucher this stage is now kept here (no cap) and backs the credit. Points still credited to no player
+# of the scoring team (soccer own goals; a rally the scoring team never touched) are counted per team and shown as an
+# explicit OPPONENT ERRORS row on the card, so each team's POINTS / GOALS column always sums to its score.
+var _team_last_touch: Array = [-1, -1] # WK-192: player index of each team's latest live touch this stage (-1 none)
+var _uncredited: Array = [0, 0]        # WK-192: per team, points awarded that no player of that team was credited with
+const UNCREDITED_LABEL := "OPPONENT ERRORS"   # WK-192: the end card's row for _uncredited (both sports)
 
 # --- WK-131 KICKOFF GATES (docs/specs/wk131_kickoff_rule_2026-11-15.md §8). Tuning.sports_kickoff_rule: 0 = legacy (no gate
 # node is ever made: byte-identical kickoff), 1 = GATES (open at Tuning.sports_gate_open_s of live ball), 2 = LIVE BALL (open
@@ -301,6 +310,8 @@ func configure(runner, config: MatchConfig) -> void:
 	_longest_rally = {}
 	_stage_touches = 0
 	_last_save = {}
+	_team_last_touch = [-1, -1]   # WK-192
+	_uncredited = [0, 0]          # WK-192
 	_gates = []   # WK-131
 	_ko_runner = null   # WK-131
 	var pn_env: String = OS.get_environment("GB_WK116")   # WK-116 QA arm: "0" | "1" | "1,t1,t2,warn" (unset = Tuning)
@@ -571,6 +582,7 @@ func on_stage_ready(runner) -> void:
 	# WK-111: per-stage rally counters + the touch feed for the end-screen stats
 	_stage_touches = 0
 	_last_save = {}
+	_team_last_touch = [-1, -1]   # WK-192: every point is a fresh rally
 	_wk135_fuel_t = {}   # WK-135 S1: new ball, new clock
 	if is_instance_valid(_ball):
 		_ball.touched.connect(_on_ball_touched.bind(runner))
@@ -720,6 +732,11 @@ func _credit_goal(runner, scoring: int) -> Dictionary:
 			var aj: int = _touch_idx(runner, tlog[j])
 			if aj >= 0 and aj != si and int(_teams[aj]) == scoring 					and run_t - float((tlog[j] as Dictionary)["t"]) <= Tuning.sports_assist_window:
 				out["assist_idx"] = aj
+	elif scoring >= 0 and scoring < 2 and int(_team_last_touch[scoring]) >= 0:
+		# WK-192: the scoring team DID touch it this rally, but that touch fell off the 12-entry log (the other team
+		# juggled it since) -> the same rule, from the uncapped per-team record. No assist (that window is long gone).
+		out["scorer_idx"] = int(_team_last_touch[scoring])
+		out["credit_fallback"] = true   # QA
 	out["ball_t"] = _latched_ball_t(runner, goal_t)   # WK-131 H4: GoalZone.scored_ball_t (primary kickoff clock)
 	if _pressure != null and is_instance_valid(_pressure):   # WK-116: per-rally A/B log (absent when the rule is off)
 		out["pressure_step"] = int(_pressure.get("step"))
@@ -951,6 +968,9 @@ func _on_ball_touched(p, is_power, runner) -> void:
 		return
 	var s := _ps(idx)
 	s["touches"] = int(s["touches"]) + 1
+	var tt: int = int(_teams[idx])   # WK-192
+	if tt >= 0 and tt < 2:
+		_team_last_touch[tt] = idx
 	if bool(is_power):
 		s["power"] = int(s["power"]) + 1
 	_stage_touches += 1
@@ -1014,6 +1034,8 @@ func _record_goal_stats(scoring: int) -> void:
 			s["own_goals"] = int(s["own_goals"]) + 1
 		else:
 			s["goals"] = int(s["goals"]) + 1
+	if (si < 0 or bool(_last_goal.get("own_goal", false))) and scoring >= 0 and scoring < 2:
+		_uncredited[scoring] = int(_uncredited[scoring]) + 1   # WK-192: the card's OPPONENT ERRORS row
 	var ai: int = int(_last_goal.get("assist_idx", -1))
 	if ai >= 0:
 		var a := _ps(ai)
@@ -1046,6 +1068,7 @@ func winning_team() -> int:
 ##   {idx, team, name, sub, color, skin, human, goals, assists, own_goals, saves, touches, power, rating}
 ## mvp = player index of the best rating on the winning team (ties: more goals, then lower index); -1 if none.
 ## longest_rally = {secs, touches} ({} if no goal). winning_goal = the last goal's credit (WK-106 _last_goal).
+## uncredited = [a, b] (WK-192): per team, score - the team's credited goals (opponent own goals, untouched rallies).
 func match_stats(runner) -> Dictionary:
 	var win: int = winning_team()
 	var rows: Array = []
@@ -1071,6 +1094,18 @@ func match_stats(runner) -> Dictionary:
 				mvp = i
 				mvp_r = r
 				mvp_g = g
+	# WK-192: each team's points no player of theirs was credited with. Derived from the score itself (score minus the
+	# team's credited goals) so the card sums by construction; the booked count must agree (a mismatch = a credit bug).
+	var unc: Array = [0, 0]
+	for t in range(2):
+		var credited := 0
+		for r in rows:
+			if int((r as Dictionary)["team"]) == t:
+				credited += int((r as Dictionary)["goals"])
+		unc[t] = maxi(0, int(_team_scores[t]) - credited)
+		if int(unc[t]) != int(_uncredited[t]):
+			push_warning("WK-192: team %d uncredited %d != booked %d (score %d, credited %d)" % [t, int(unc[t]),
+				int(_uncredited[t]), int(_team_scores[t]), credited])
 	return {
 		"sport": _sport,
 		"mode_name": display_name(),
@@ -1083,6 +1118,8 @@ func match_stats(runner) -> Dictionary:
 		"longest_rally": _longest_rally.duplicate(),
 		"winning_goal": _last_goal.duplicate(),
 		"goal_word": goal_word(),
+		"uncredited": unc,                       # WK-192: [team0, team1] -> the OPPONENT ERRORS rows
+		"uncredited_label": UNCREDITED_LABEL,    # WK-192
 	}
 
 ## WK-111 (SP-09): match-end presentation in the world. Frames the WINNING TEAM (bounding box of its goats + pad,

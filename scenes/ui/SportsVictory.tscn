@@ -512,6 +512,37 @@ text = "0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="TeamRowTemplate" type="PanelContainer" parent="Root/TrayArea/TrayCenter/Tray/Box/Rows"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ToyRow"
+
+[node name="RowBox" type="HBoxContainer" parent="Root/TrayArea/TrayCenter/Tray/Box/Rows/TeamRowTemplate"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Why" type="Label" parent="Root/TrayArea/TrayCenter/Tray/Box/Rows/TeamRowTemplate/RowBox"]
+modulate = Color(1, 1, 1, 0.78)
+custom_minimum_size = Vector2(292, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"TextDark"
+theme_override_font_sizes/font_size = 24
+text = "OPPONENT ERRORS"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="S0" type="Label" parent="Root/TrayArea/TrayCenter/Tray/Box/Rows/TeamRowTemplate/RowBox"]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"TextDark"
+theme_override_font_sizes/font_size = 30
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="Facts" type="VBoxContainer" parent="Root/TrayArea/TrayCenter/Tray/Box"]
 layout_mode = 2
 mouse_filter = 2
