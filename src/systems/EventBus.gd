@@ -101,6 +101,10 @@ signal refuel_ticked(player, amount)   # WK-183
 # 0 at a full tank); false = blocked (no re-arm yet). AudioManager plays the ding / tok, Juice the tok puff; the flare is the goat's own.  # WK-175c
 signal wall_refund_cue(player, paid, amount, contact_point, normal)   # WK-175c
 
+# --- WK-48 dry-tank sputter. Player emits once per cough while it thrusts below Tuning.super_boost_min_fuel (dry = false) or holds  # WK-48
+# boost on an empty tank (dry = true). AudioManager plays the "jet_sputter" cough (rate-limited, voice-capped). The flicker is the goat's own.  # WK-48
+signal jet_sputtered(player, dry)   # WK-48
+
 # --- WK-169c SHOWDOWN presentation (docs/specs/wk169c_showdown_polish_2026-11-16.md §2.1). ShowdownDirector / PowerupSystem emit;  # WK-169c
 # AudioManager (hush + stings) and MatchHUD (gold card frame) listen and never call back into gameplay.  # WK-169c
 signal showdown_entered(fighters)      # fighters = the two showdown fighters' player indices  # WK-169c

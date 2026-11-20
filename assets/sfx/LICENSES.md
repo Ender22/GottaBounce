@@ -113,3 +113,9 @@ bright blip already here carries another meaning (pickup_bubble = powerup pickup
 | File | Made from | How | Use (AudioManager key) |
 |---|---|---|---|
 | `refuel_ding.ogg` | sine partials only | glug 0-48 ms (sine swept 240 -> 560 Hz + 25 % 2nd harmonic, -4 dB) + ding from 30 ms (G6 1568 Hz bell partials x1 / x2.76 / x5.40, exp decay tau 26 / 14 / 8 ms); cosine fade 85-110 ms; 150 Hz HPF; peak -1 dBFS; 0.11 s mono 44.1 kHz Vorbis q6 | `refuel_ding` — WK-183 sports fuel-arc refund tick (SFX bus, -16.5 dB = 10 dB under a mid ball touch, +0..+5 st with the fuel gained, <= 1 per 0.15 s per goat) |
+
+## WK-48 dry-tank sputter (2026-11-20) — derived from a file already listed above (no download, no synthesis). Licence follows the source.
+
+| File | Derived from | How | Use (AudioManager key) |
+|---|---|---|---|
+| `jet_sputter.ogg` | `coke_blast.mp3` (owner library: the live jetpack thrust loop) | `python tools/audio/render_wk48_sputter.py`: resampled x0.85, three chopped bursts (34 / 28 / 85 ms at 0 / 68 / 150 ms, 0 / -4 / -2 dB, 2 ms attack, exp decay), 260 Hz - 1.1 kHz band-pass (clear of the refuel ding's 1-2 kHz core and the wall tok's < 250 Hz knock), 20 ms tail, peak -1 dBFS; 0.26 s mono 44.1 kHz Vorbis q6 | `jet_sputter` — WK-48 "pt-pt-pfff" when a goat thrusts (or holds boost dry) below the super minimum (SFX bus, quiet, per-goat + CPU-wide rate limits, <= 2 voices) |

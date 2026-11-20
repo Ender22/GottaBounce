@@ -172,6 +172,21 @@ var wk175c_cues := {"ding": 0, "tok": 0, "rate_limited": 0, "tok_after_pay": 0} 
 # WK-136 (CD3-04a) telemetry: a BILLED re-light's burn, so QA can count presses that ran dry under 0.1 s of thrust.  # WK-136
 const WK136_MIN_BURN := 0.1     # s: spec threshold (12 ticks at 120 tps). FIXED, not Tuning, so both A/B arms measure the same  # WK-136
 var _wk136_burn_t := -1.0       # s of thrust since the last billed re-light (-1 = not tracking)  # WK-136
+# WK-48 dry-tank sputter (Tuning WK-48 block): cough clock + flame flicker + soot puff while boost is held below the super minimum.  # WK-48
+const WK48_PUFF_TEX := "res://assets/fx/puff_soft.png"   # WK-48 (the WK-175c tok puff blob; soot-tinted here)
+const WK48_PUFF_WINDOW := 0.07  # s the puff emitter stays open per cough (amount is sized so a window = ~Tuning.wk48_puff_amount blobs)  # WK-48
+var _wk48_on := false           # sputtering this frame (boost held, fuel < super_boost_min_fuel, none of the exclusions)  # WK-48
+var _wk48_dry := false          # the current cough cycle is a DRY one (empty tank: no thrust, no flame)  # WK-48
+var _wk48_t := 0.0              # s left in the current cough cycle  # WK-48
+var _wk48_cycle := 1.0          # s length of the current cough cycle (jittered)  # WK-48
+var _wk48_puff_t := 0.0         # s the puff emitter stays open  # WK-48
+var _wk48_puff: CPUParticles2D  # soot puff out of the nozzle, one short window per cough  # WK-48
+var _wk48_rng := RandomNumberGenerator.new()   # WK-48: private jitter RNG, so the tell never shifts the global RNG the bots / sim draw from
+var wk48_stats := {"coughs": 0, "dry_coughs": 0, "frames": 0}   # QA counters (gbplay eval): coughs emitted, of them dry, physics frames sputtering  # WK-48
+
+## WK-48: true while this goat's jetpack is sputtering (the dry-tank tell is showing).  # WK-48
+func is_sputtering() -> bool:  # WK-48
+	return _wk48_on  # WK-48
 # WK-20d R2-R4 (docs/specs/wk20d_brawl_pacing_2026-11-15.md §4.2-4.4). BRAWL-only rules, each OFF by default in Tuning.  # WK-20d
 # Per-super window record, opened by _fire_super and judged when the super_active window (0.45 s) closes.  # WK-20d
 var _wk20d_mode := -1           # 1 = BRAWL rules apply, 0 = not BRAWL, -1 = not resolved yet (GameMode seam via the runner)  # WK-20d
@@ -318,6 +333,8 @@ func _ready() -> void:
 	_fire = _make_exhaust(true)
 	add_child(_fire)
 	_fire_grad_normal = _fire.color_ramp
+	_wk48_puff = _wk48_make_puff()   # WK-48 dry-tank soot puff (over the flame)
+	add_child(_wk48_puff)   # WK-48
 
 	# §2 KNOCKBACK jetstream: a thick white cartoon speed-streak trailing a LAUNCHED (stunned +
 	# fast) body from the impact point to its current position. Line2D ribbon in world space
@@ -563,6 +580,74 @@ func _make_exhaust(is_fire: bool) -> CPUParticles2D:
 	p.scale_amount_curve = grow
 	return p
 
+## WK-48: the dry-tank cough puff. Continuous emitter opened for WK48_PUFF_WINDOW per cough (toggling `emitting` keeps the previous
+## cough's blobs alive; a one-shot restart() would cut them). World-space so the soot hangs where the goat coughed.  # WK-48
+func _wk48_make_puff() -> CPUParticles2D:  # WK-48
+	var p := CPUParticles2D.new()  # WK-48
+	p.emitting = false  # WK-48
+	p.local_coords = false  # WK-48
+	p.lifetime = maxf(0.05, Tuning.wk48_puff_s)  # WK-48
+	p.amount = maxi(2, int(ceil(float(Tuning.wk48_puff_amount) * p.lifetime / WK48_PUFF_WINDOW)))  # WK-48
+	p.spread = 28.0  # WK-48
+	p.direction = Vector2.DOWN  # WK-48: set per frame to -aim
+	p.gravity = Vector2(0.0, -60.0)   # WK-48: soot drifts up a little
+	p.initial_velocity_min = Tuning.wk48_puff_speed * 0.45  # WK-48
+	p.initial_velocity_max = Tuning.wk48_puff_speed  # WK-48
+	p.damping_min = 120.0  # WK-48
+	p.damping_max = 240.0  # WK-48
+	p.angle_min = -180.0  # WK-48
+	p.angle_max = 180.0  # WK-48
+	if ResourceLoader.exists(WK48_PUFF_TEX):  # WK-48
+		p.texture = load(WK48_PUFF_TEX)  # WK-48
+		p.scale_amount_min = Tuning.wk48_puff_scale * 0.6  # WK-48
+		p.scale_amount_max = Tuning.wk48_puff_scale  # WK-48
+	else:  # WK-48: textureless fallback
+		p.scale_amount_min = 6.0  # WK-48
+		p.scale_amount_max = 10.0  # WK-48
+	var grad := Gradient.new()  # WK-48: ignition spark -> soot -> gone
+	var soot: Color = Tuning.wk48_puff_soot  # WK-48
+	grad.set_color(0, Tuning.wk48_puff_flash)  # WK-48
+	grad.add_point(0.3, soot)  # WK-48: ~0.13 s of orange ignition first
+	grad.set_color(1, Color(soot.r, soot.g, soot.b, 0.0))  # WK-48
+	p.color_ramp = grad  # WK-48
+	var grow := Curve.new()  # WK-48: small pop, billows a bit
+	grow.add_point(Vector2(0.0, 0.45))  # WK-48
+	grow.add_point(Vector2(1.0, 1.0))  # WK-48
+	p.scale_amount_curve = grow  # WK-48
+	return p  # WK-48
+
+## WK-48: run the cough clock (physics tick, after `boosting` is known). want = boost held below the super minimum, outside every  # WK-48
+## exclusion; each new cycle is a cough: puff window + EventBus.jet_sputtered (AudioManager rate-limits the sound). No sim writes.  # WK-48
+func _wk48_tick(boost_held: bool, boosting: bool, stunned: bool, delta: float) -> void:  # WK-48
+	var want: bool = Tuning.wk48_on and boost_held and not stunned and not _sb_aiming and not fuel_locked \
+			and _super_recent <= 0.0 and fuel < Tuning.super_boost_min_fuel  # WK-48
+	if not want:  # WK-48
+		_wk48_on = false  # WK-48
+		_wk48_t = 0.0  # WK-48
+		return  # WK-48
+	var dry: bool = not boosting   # WK-48: held with an empty tank (no thrust this frame)
+	if not _wk48_on or _wk48_t <= 0.0:  # WK-48
+		_wk48_on = true  # WK-48
+		_wk48_dry = dry  # WK-48
+		var per: float = Tuning.wk48_dry_period_s if dry else Tuning.wk48_period_s  # WK-48
+		_wk48_cycle = maxf(0.03, per * (1.0 + _wk48_rng.randf_range(-Tuning.wk48_jitter, Tuning.wk48_jitter)))  # WK-48
+		_wk48_t = _wk48_cycle  # WK-48
+		_wk48_puff_t = WK48_PUFF_WINDOW  # WK-48
+		wk48_stats["coughs"] = int(wk48_stats["coughs"]) + 1  # WK-48
+		if dry:  # WK-48
+			wk48_stats["dry_coughs"] = int(wk48_stats["dry_coughs"]) + 1  # WK-48
+		EventBus.jet_sputtered.emit(self, dry)  # WK-48
+	_wk48_t -= delta  # WK-48
+	wk48_stats["frames"] = int(wk48_stats["frames"]) + 1  # WK-48
+
+## WK-48: stop the tell at once (frozen / respawn).  # WK-48
+func _wk48_stop() -> void:  # WK-48
+	_wk48_on = false  # WK-48
+	_wk48_t = 0.0  # WK-48
+	_wk48_puff_t = 0.0  # WK-48
+	if _wk48_puff:  # WK-48
+		_wk48_puff.emitting = false  # WK-48
+
 func set_provider(p) -> void:
 	provider = p
 
@@ -586,6 +671,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		if _fire: _fire.emitting = false
 		if _smoke: _smoke.emitting = false
+		_wk48_stop()   # WK-48
 		_hide_touch_ring()   # WK-24: no last-touch ring through a KO freeze / intro / revive lock
 		_frozen_preaim()
 		return
@@ -627,6 +713,7 @@ func _physics_process(delta: float) -> void:
 			if pull.length() < Tuning.pu_black_hole_radius:
 				o.velocity += pull.normalized() * Tuning.pu_black_hole_pull * delta
 				o._pulled = 0.1   # dragged bodies don't auto-brake (drift) — boost still fights out
+		_wk48_stop()   # WK-48: channelling = input locked, no tell
 		_update_visual(_last_aim, false, false, false, delta)
 		return
 
@@ -699,6 +786,7 @@ func _physics_process(delta: float) -> void:
 
 	var boosting := intent.boost and fuel > 0.0 and not _sb_aiming   # no normal thrust while aiming
 	_boosting_now = boosting
+	_wk48_tick(intent.boost, boosting, stunned, delta)   # WK-48 dry-tank sputter (presentation only)
 	# gravity — floaty while aiming (§1.1); ~20% lighter while THRUSTING (owner 2026-07-16: upward
 	# flight had too little authority, players defaulted to supers); full weight otherwise.
 	var g_scale := 1.0
@@ -2007,6 +2095,7 @@ func seed_damage(level: int) -> void:
 func mark_dead() -> void:
 	_dead = true
 	visible = false
+	_wk48_stop()   # WK-48: a dead goat never reads as sputtering
 	if _hit_area:
 		_hit_area.monitoring = false
 	_streak_pts.clear()               # §2: drop the jetstream ribbon on death (no stale trail)
@@ -2057,6 +2146,7 @@ func respawn(pos: Vector2) -> void:
 	_wk175c_pay_t = -100.0   # WK-175c
 	_wk175c_tok_t = -100.0   # WK-175c
 	_wk175c_paid_key = ""   # WK-175c
+	_wk48_stop()   # WK-48
 	_last_pay_key = ""
 	_bumper_pay_cd = 0.0
 	_drb_key = ""
@@ -2260,12 +2350,24 @@ func _update_visual(aim_dir: Vector2, boosting: bool, aiming: bool, stunned: boo
 			_fire.initial_velocity_max = 470.0 * flame
 			_fire.scale = Vector2(flame, flame)
 			_smoke.scale = Vector2.ONE * (0.8 + 0.35 * thrust_frac)
+			if _wk48_on and boosting:   # WK-48: sputtering thrust = a weak, dull flame that cuts out at every cough
+				var ph48: float = 1.0 - clampf(_wk48_t / maxf(_wk48_cycle, 0.001), 0.0, 1.0)   # WK-48: 0 at the cough
+				_fire.emitting = ph48 >= 1.0 - Tuning.wk48_flame_on_frac   # WK-48: gap first, then the flame catches again
+				_fire.scale *= Tuning.wk48_flame_scale   # WK-48
+				_fire.modulate = Tuning.wk48_flame_tint   # WK-48
 			if _wk175c_flare_t > 0.0:   # WK-175c: paying-wall flare (bigger + over-bright flame, decaying)
 				var k175c: float = clampf(_wk175c_flare_t / maxf(Tuning.wk175c_flare_s, 0.001), 0.0, 1.0)   # WK-175c
 				var fs175c: float = 1.0 + (Tuning.wk175c_flare_scale - 1.0) * _wk175c_zoom_k()   # WK-175e: zoom-aware
 				_fire.scale *= lerpf(1.0, fs175c, k175c)   # WK-175c
 				_fire.modulate = Color(1, 1, 1, 1).lerp(Tuning.wk175c_flare_tint, k175c)   # WK-175c
 	_wk175c_flare_t = maxf(0.0, _wk175c_flare_t - delta)   # WK-175c
+	if _wk48_puff:   # WK-48: the cough puff window (shows with the flame off too: the dry-tank cough)
+		_wk48_puff.emitting = _wk48_puff_t > 0.0 and _wk48_on and not stunned   # WK-48
+		if _wk48_puff.emitting:   # WK-48
+			_wk48_puff.position = -aim_dir * 44.0   # WK-48: the flame's nozzle
+			_wk48_puff.direction = -aim_dir   # WK-48
+			_wk48_puff.scale = Vector2.ONE * _wk175c_zoom_k()   # WK-48: the WK-175e zoom factor (1 at brawl zoom, smaller in tight shots)
+		_wk48_puff_t = maxf(0.0, _wk48_puff_t - delta)   # WK-48
 	if _wk175c_glow:   # WK-175c: the flare's nozzle glow (shows even when coasting, flame off)
 		var kg: float = clampf(_wk175c_flare_t / maxf(Tuning.wk175c_flare_s, 0.001), 0.0, 1.0)   # WK-175c
 		_wk175c_glow.visible = kg > 0.0 and not stunned   # WK-175c

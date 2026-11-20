@@ -110,6 +110,9 @@ const SFX := {
 	# WK-175c blocked-wall "tok": the Kenney impactWood knock (CC0, already licensed; LICENSES.md) pitched DOWN (Tuning.wk175c_tok_pitch)  # WK-175c
 	# = a dull dead knock under the bright spring bounce. gate_clonk uses the same files pitched UP x1.25 (sports kickoff gates only).  # WK-175c
 	"wall_tok":          ["res://assets/sfx/kenney_impactWood_medium_000.ogg", "res://assets/sfx/kenney_impactWood_medium_001.ogg"],   # WK-175c
+	# WK-48 dry-tank sputter "pt-pt-pfff": the thrust loop (coke_blast, owner library) chopped + band-passed 260 Hz-1.1 kHz,  # WK-48
+	# tools/audio/render_wk48_sputter.py (LICENSES.md). FILLER tier + its own caps (_on_jet_sputtered): it never steals a cue's voice.  # WK-48
+	"jet_sputter":       ["res://assets/sfx/jet_sputter.ogg"],   # WK-48
 	# --- WK-45 distinct UI sounds (CC-9.1). Kenney Interface Sounds / Music Jingles (CC0), rendered by tools/audio/render_wk45_ui.py
 	# (trim + peak -1 dBFS); provenance in assets/sfx/LICENSES.md. Play these through play_ui() (levels in UI_SFX below). ---  # WK-45
 	"ui_move":           ["res://assets/sfx/kenney_ui_select_002.ogg"],        # WK-45 soft woody tock (focus / carousel step)
@@ -342,6 +345,9 @@ func _ready() -> void:
 	EventBus.sports_tension.connect(_on_sports_tension)   # WK-110 MATCH POINT / GOLDEN GOAL kickoff cue
 	EventBus.refuel_ticked.connect(_on_refuel_ticked)     # WK-183 sports fuel-arc refuel ding
 	EventBus.wall_refund_cue.connect(_on_wall_refund_cue)   # WK-175c wall ding / tok (WR walls)
+	EventBus.jet_sputtered.connect(_on_jet_sputtered)   # WK-48 dry-tank cough
+	EventBus.wall_refund_cue.connect(_wk48_note_cue)    # WK-48: the goat's ding / tok owns the next wk48_sfx_cue_holdoff_s
+	EventBus.refuel_ticked.connect(_wk48_note_cue_tick) # WK-48: same for the sports fuel-arc ding
 	EventBus.showdown_entered.connect(_on_showdown_entered)   # WK-169c hush + ka-CHUNK
 	EventBus.showdown_step.connect(_on_showdown_step)         # WK-169c LPF step + CHUNK
 	EventBus.showdown_exited.connect(_on_showdown_exited)     # WK-169c hush release
@@ -1172,6 +1178,62 @@ func _on_wall_refund_cue(player, paid, amount, _contact, _normal) -> void:   # W
 	if wall_cue_log.size() > 64:
 		wall_cue_log.pop_front()
 
+# --------------------------------------------------------------------- WK-48 dry-tank sputter
+
+var wk48_coughs_seen := 0      # WK-48 QA: every EventBus.jet_sputtered received
+var wk48_coughs_heard := 0     # WK-48 QA: coughs that played
+var wk48_skips := {"gap": 0, "cpu_shared": 0, "holdoff": 0, "voices": 0, "off": 0}   # WK-48 QA: why the rest stayed silent
+var wk48_log: Array = []       # WK-48 QA: last 32 heard {ms, player, dry, db, cpu}
+var _wk48_last := {}           # WK-48: player instance id -> msec of its last heard cough
+var _wk48_cpu_last := -100000  # WK-48: msec of the last heard CPU cough (any CPU)
+var _wk48_cue_last := {}       # WK-48: player instance id -> msec of its last wall cue / refuel tick
+var _wk48_clock := 0.0         # WK-48: s, advanced in _process by delta / time_scale (= real time live; game time under Movie Maker, so
+                               # a WK-93 recording hears the live cadence, not a 4x denser one)
+func _wk48_ms() -> int:   # WK-48
+	return int(_wk48_clock * 1000.0)
+func _wk48_note_cue(player, _paid, _amount, _contact, _normal) -> void:   # WK-48
+	if player != null and is_instance_valid(player):
+		_wk48_cue_last[(player as Object).get_instance_id()] = _wk48_ms()
+func _wk48_note_cue_tick(player, _amount) -> void:   # WK-48
+	if player != null and is_instance_valid(player):
+		_wk48_cue_last[(player as Object).get_instance_id()] = _wk48_ms()
+## WK-48: Player coughed (thrusting below the super minimum, or holding boost dry). One quiet "jet_sputter" through four gates, in order:
+## the goat's own ding / tok in the last wk48_sfx_cue_holdoff_s (the cue owns the moment), a per-goat gap (human / CPU), a shared CPU gap
+## (bots never chatter as a chorus), and wk48_sfx_max_voices ringing coughs (dropped, never stolen). FILLER tier: it can only take a
+## free voice or another filler's, so it never cuts a ding, tok, KO or any cue.
+func _on_jet_sputtered(player, dry) -> void:   # WK-48
+	wk48_coughs_seen += 1
+	if not Tuning.wk48_sfx_on or player == null or not is_instance_valid(player):
+		wk48_skips["off"] = int(wk48_skips["off"]) + 1
+		return
+	var human: bool = (player as Node).is_in_group("human")
+	var id: int = (player as Object).get_instance_id()
+	var now: int = _wk48_ms()
+	var hold_ms: int = int(Tuning.wk48_sfx_cue_holdoff_s * 1000.0)
+	if now - int(_wk48_cue_last.get(id, -100000)) < hold_ms:
+		wk48_skips["holdoff"] = int(wk48_skips["holdoff"]) + 1
+		return
+	var gap_s: float = Tuning.wk48_sfx_gap_s if human else Tuning.wk48_sfx_cpu_gap_s
+	if now - int(_wk48_last.get(id, -100000)) < int(gap_s * 1000.0):
+		wk48_skips["gap"] = int(wk48_skips["gap"]) + 1
+		return
+	if not human and now - _wk48_cpu_last < int(Tuning.wk48_sfx_cpu_shared_gap_s * 1000.0):
+		wk48_skips["cpu_shared"] = int(wk48_skips["cpu_shared"]) + 1
+		return
+	if voices_named("jet_sputter") >= Tuning.wk48_sfx_max_voices:
+		wk48_skips["voices"] = int(wk48_skips["voices"]) + 1
+		return
+	var db: float = Tuning.wk48_sfx_db if human else Tuning.wk48_sfx_cpu_db
+	play_sfx("jet_sputter", {"volume_db": db, "pitch": Tuning.wk48_sfx_dry_pitch if bool(dry) else 1.0, "pitch_var": 0.05,
+		"tier": TIER_FILLER, "tag": "wk48"})
+	_wk48_last[id] = now
+	if not human:
+		_wk48_cpu_last = now
+	wk48_coughs_heard += 1
+	wk48_log.append({"ms": now, "player": str((player as Node).name), "dry": bool(dry), "db": db, "cpu": not human})
+	if wk48_log.size() > 32:
+		wk48_log.pop_front()
+
 func _sports_active() -> bool:
 	return not get_tree().get_nodes_in_group("sports_ball").is_empty()
 
@@ -1234,6 +1296,7 @@ func _process(delta: float) -> void:
 	_tick_hush(delta)   # WK-169c
 	_tick_aim_voices(delta)   # WK-26
 	_tick_pressure_loops(delta)   # WK-116
+	_wk48_clock += delta / maxf(Engine.time_scale, 0.05)   # WK-48
 	var want := _any_boosting()
 	thrust_active = want
 	var target := THRUST_ON_DB if want else THRUST_OFF_DB

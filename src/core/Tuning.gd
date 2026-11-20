@@ -1831,6 +1831,34 @@ var wk175c_zoom_k_min: float = 0.6            # WK-175e: smallest size factor (z
 var wk196_blink_floor: float = 0.35           # blink trough alpha outside sports (the pre-WK-196 hardcode)  # WK-196
 var wk196_sports_blink_floor: float = 0.75    # blink trough alpha on sports courts (Dropshot + Rocketball)  # WK-196
 
+# --- WK-48 dry-tank tell (D-19): the jetpack SPUTTERS while a goat thrusts with fuel < super_boost_min_fuel, or holds boost on an  # WK-48
+# EMPTY tank, so "no super available" reads BEFORE the press. Presentation only: no fuel number or physics changes. Player.gd runs the  # WK-48
+# cough clock + flame flicker + soot puff and emits EventBus.jet_sputtered on each cough; AudioManager plays "jet_sputter"  # WK-48
+# (assets/sfx/jet_sputter.ogg, tools/audio/render_wk48_sputter.py: chopped thrust loop, 260 Hz-1.1 kHz, clear of the ding / tok bands).  # WK-48
+# Off while Unlimited Boost (fuel_locked), aiming a super, stunned, frozen or dead.  # WK-48
+var wk48_on: bool = true                      # false = no sputter at all (pre-WK-48)  # WK-48
+var wk48_period_s: float = 0.15               # s per cough cycle while THRUSTING below the minimum (flame flickers once per cycle)  # WK-48
+var wk48_dry_period_s: float = 0.32           # s per cough holding boost on an EMPTY tank (no flame: a soot puff + spark per cough)  # WK-48
+var wk48_jitter: float = 0.3                  # +/- fraction each cycle is randomised by (a choking engine, not a metronome)  # WK-48
+var wk48_flame_on_frac: float = 0.5           # fraction of each thrust cycle the flame emits (the rest is the gap of the flicker)  # WK-48
+var wk48_flame_scale: float = 0.7             # x flame size while sputtering (a weak, ragged flame)  # WK-48
+var wk48_flame_tint: Color = Color(1.0, 0.55, 0.38, 1.0)   # flame modulate while sputtering (dull red-orange; never the WK-175c warm over-bright flare)  # WK-48
+var wk48_puff_amount: int = 4                 # blobs per cough puff (puff_soft)  # WK-48
+var wk48_puff_scale: float = 2.4              # puff_soft (128 px, ~36 px core) blob scale max (min 0.6 x), x the WK-175e zoom factor. Under the tok sputter's 2.8 (1.5 read as a speck at 1v1 zoom)  # WK-48
+var wk48_puff_speed: float = 150.0            # px/s the puff leaves the nozzle (opposite the aim)  # WK-48
+var wk48_puff_s: float = 0.45                 # s a cough puff lives  # WK-48
+var wk48_puff_flash: Color = Color(1.0, 0.55, 0.2, 0.95)   # puff colour at birth (a spark of failed ignition) ...  # WK-48
+var wk48_puff_soot: Color = Color(0.42, 0.37, 0.34, 0.85) # ... turning to sooty brown-grey (between the tok sputter's light grey and black: reads on day skies AND night courts; 0.2 vanished on the_bowl)  # WK-48
+var wk48_sfx_on: bool = true                  # false = silent sputter (visual only)  # WK-48
+var wk48_sfx_db: float = -18.0                # volume_db of a HUMAN goat's cough. WK-93 rec WK-48_brawl (all goats at -18): cough ~-38 dBFS active RMS in the mix, ~11 dB under the 260 Hz-1.1 kHz bed, ~15 dB under the broadband mix; ding (-14.5) sits ~4 dB over it in another band  # WK-48
+var wk48_sfx_cpu_db: float = -24.0            # CPU goat's cough: 6 dB under a human's (the wk183_ding_cpu_db pattern) = buried in a busy brawl, by design  # WK-48
+var wk48_sfx_dry_pitch: float = 0.9           # pitch of a DRY cough (empty tank: a flatter, emptier "pt-pt")  # WK-48
+var wk48_sfx_gap_s: float = 0.45              # min s (AudioManager unscaled clock = real time live) between two heard coughs of the SAME human goat (~2 / s at most: non-fatiguing)  # WK-48
+var wk48_sfx_cpu_gap_s: float = 0.9           # same, per CPU goat  # WK-48
+var wk48_sfx_cpu_shared_gap_s: float = 0.4    # min s between ANY two CPU coughs (3 dry bots stay <= 2.5 coughs / s together)  # WK-48
+var wk48_sfx_max_voices: int = 2              # coughs ringing at once; past it a cough is dropped (never steals)  # WK-48
+var wk48_sfx_cue_holdoff_s: float = 0.3       # no cough for this long after the same goat's refuel ding / wall tok (cue owns the moment)  # WK-48
+
 ## WK-175e: size factor for the wall cue VFX at camera zoom `zoom`: 1 at / below wk175c_zoom_ref (brawl), smaller when the camera is  # WK-175c
 ## tighter, never below wk175c_zoom_k_min. (The CD's clamp(0.85 / zoom, 1, 1.6) x old sizes, re-based on the new brawl-zoom values.)  # WK-175c
 func wk175c_zoom_k(zoom: float) -> float:  # WK-175c
