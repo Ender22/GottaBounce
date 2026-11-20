@@ -26,3 +26,8 @@ The studio decided everything it could on its own (see `docs/DECISIONS.md`). The
 - **2026-11-21 WK-205 Dropshot halves — one yes/no:** we ruled Dropshot is an "invade" game (anyone can fly to the other side; the net only
   blocks the ball and straight flight), because that's the version you played and liked on 11-14. CPUs will learn to cross too. Do you
   want strict volleyball halves instead? [Default if no answer: invade.]
+
+- **2026-11-21 camera (WK-210, 7c5d5a1) — owner eyes wanted:** Trials now has a zoom floor (goat ~48 px tall at 1080p, was 21-34 px on tall
+  courses) and snaps to the goats at stage start (no more off-screen starts). On the 3 vertical Flight School courses the ring is no longer in
+  the opening frame (it scrolls in ~3 s into the climb); a goal marker is being added (WK-210b). Co-op goats now pass through each other in
+  Trials. Before/after: tools/out/wk/WK-210/WK-210_start_stills_before_after.png. Revert switch: GB_WK210=0 / the `# WK-210` Tuning block.

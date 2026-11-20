@@ -3413,13 +3413,16 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
   - Pre-existing, not WK-210: after a Trials respawn, the goat is off-screen for 4-5 frames while the camera catches up (both builds;
     follow-up WK-210c).
 
-### [ ] WK-210b [P3][S] Trials: off-screen goal marker when the WK-210 floor hides the goal (vertical courses)
+### [ ] WK-210b [P2][S] Trials: off-screen goal marker when the WK-210 floor hides the goal (vertical courses)
 - Area: trials UI · Owner: ui-ux-designer -> gameplay-programmer · Source: WK-210 (7c5d5a1)
 - Evidence: on Super Shot / Sky Ladder / The Climb the goal ring is off the top of the frame for the first ~3 s of the climb
   (`tools/out/wk/WK-210/after_c2_c16.png`). The hint line says what to do, but nothing points at the ring.
 - Do: a gold edge chevron (TrialsHUD) for each objective focus point outside the camera's target frame. Same placement rules as the player
   edge bubble, and it hides when the point is on screen.
 - Accept: SS / SL / TC start stills show the marker at the top edge above the ring; it disappears once the ring scrolls in (WK-93 strip).
+- **Producer (2026-11-21): P3 -> P2, pulled next in lane T.** WK-210 traded the owner's 07-19 "let me see the goal" for goat size on the 3
+  vertical courses (start stills: goat on a deck in empty sky, no ring). The marker restores "where do I go" at a glance. Also check: on
+  Sky Ladder at BOUNCE!+1.6 s the start deck sits on the controls bar (`WK-210_start_stills_before_after.png` row 2) - keep the deck above it.
 
 ### [ ] WK-210c [P3][S] Trials respawn: the goat is off-screen for 4-5 frames while the camera catches up (owner rule 2)
 - Area: camera · Owner: gameplay-programmer · Source: WK-210 recordings (before AND after builds, frame 476-480 of `WK-210_*_skyladder`)
