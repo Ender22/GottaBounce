@@ -922,19 +922,25 @@ func first_focus() -> Control:
 		return last
 	return _a_cards[0]   # first circuit (brawl) / first tier-1 court (sports) / first trials circuit
 
-## WK-203 (spec §2.2, CC-5.6): the card matching the current MatchConfig selection, or null (cold first visit, or a
-## selection from another mode / shelf). RANDOM_ALL -> RANDOM ROTATION; CIRCUIT + circuit_id -> that brawl circuit or
+## WK-203 (spec §2.2, CC-5.6): the card matching this mode's last selection (WK-217b: GameConfig.arena_memory, per
+## mode), or null (cold first visit, nothing picked in this mode yet, or a selection from another shelf). RANDOM_ALL -> RANDOM ROTATION; CIRCUIT + circuit_id -> that brawl circuit or
 ## trials set; SINGLE + single_arena_path -> the court whose court_id matches, or the single arena whose path matches.
 ## Eval-readable (QA).
 func last_played_card() -> Button:
 	var cfg: MatchConfig = GameConfig.match_config
 	if cfg == null or not GameConfig.arena_picked:
 		return null   # cold first visit: the RANDOM_ALL default is not a choice anyone made (today's first-card focus)
+	# WK-217b (CD9-07): read THIS mode's last pick, not MatchConfig's shared arena fields (another mode's court / circuit
+	# may have overwritten them since). {} = never picked in this mode this session -> null (first-card focus, no chip).
+	var mem: Dictionary = GameConfig.arena_memory_for(cfg.mode_id)
+	if mem.is_empty():
+		return null
+	var arena_mode: int = int(mem.get("arena_mode", MatchConfig.ArenaMode.RANDOM_ALL))
 	var all: Array = []
 	all.append_array(_a_cards)
 	all.append_array(_b_cards)
-	var cid := str(cfg.circuit_id)
-	var p := str(cfg.single_arena_path)
+	var cid: String = str(mem.get("circuit_id", ""))
+	var p: String = str(mem.get("single_arena_path", ""))
 	for c in all:
 		var card: Button = c
 		var a: Dictionary = card.get_meta("arena", {})
@@ -942,10 +948,10 @@ func last_played_card() -> Button:
 		var is_circuit: bool = bool(a.get("circuit", false))
 		var is_set: bool = bool(a.get("trials_set", false))
 		var is_court: bool = bool(a.get("court", false))
-		if cfg.arena_mode == MatchConfig.ArenaMode.RANDOM_ALL:
+		if arena_mode == MatchConfig.ArenaMode.RANDOM_ALL:
 			if is_random:
 				return card
-		elif cfg.arena_mode == MatchConfig.ArenaMode.CIRCUIT:
+		elif arena_mode == MatchConfig.ArenaMode.CIRCUIT:
 			if cid != "" and ((is_circuit and str(a.get("circuit_id", "")) == cid) or (is_set and str(a.get("set_id", "")) == cid)):
 				return card
 		elif p != "":
@@ -980,7 +986,7 @@ func activate(c: Control) -> void:
 		cfg.arena_mode = MatchConfig.ArenaMode.CIRCUIT
 		cfg.circuit_id = StringName(str(a["set_id"]))
 		cfg.single_arena_path = ""
-		GameConfig.arena_picked = true   # WK-203: a real selection now (last-played focus)
+		GameConfig.remember_arena()   # WK-203 arena_picked + WK-217b per-mode last-played memory
 		if shell != null:
 			shell.launch_match()
 		return
@@ -1002,7 +1008,7 @@ func activate(c: Control) -> void:
 		cfg.arena_mode = MatchConfig.ArenaMode.SINGLE
 		cfg.single_arena_path = str(a["path"])
 		cfg.circuit_id = &""
-	GameConfig.arena_picked = true   # WK-203: a real selection now (last-played focus)
+	GameConfig.remember_arena()   # WK-203 arena_picked + WK-217b per-mode last-played memory
 	if shell != null:
 		shell.launch_match()
 

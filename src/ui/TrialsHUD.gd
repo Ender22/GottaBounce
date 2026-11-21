@@ -1078,6 +1078,7 @@ func _on_victory_choice(id: StringName) -> void:
 		cfg.arena_mode = MatchConfig.ArenaMode.CIRCUIT
 		cfg.circuit_id = StringName(nid)
 		cfg.single_arena_path = ""
+		GameConfig.remember_arena()   # WK-217b: circuit select's LAST PLAYED follows NEXT CIRCUIT
 		_victory.cover_then(func() -> void: get_tree().change_scene_to_file(MATCH_SCENE))
 		return
 	if id == &"menu":

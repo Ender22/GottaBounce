@@ -34,6 +34,11 @@ var lobby_family := ""
 ## WK-203 (CC-5.6): true once arena / court select has committed a selection this session. Until then the MatchConfig
 ## arena fields are the cold defaults (RANDOM_ALL), which must not pull focus to RANDOM ROTATION on a first visit.
 var arena_picked := false
+## WK-217b (CD9-07): per-mode memory of the last arena / court / circuit committed this session. MatchConfig holds ONE
+## set of arena fields shared by every mode, so a Rocketball / Dropshot / Trials pick overwrote the Brawl circuit and the
+## next Brawl entry through the lobby lost its LAST PLAYED card (CHANGE ARENA only worked because nothing else ran in
+## between). mode_id String -> {"arena_mode": int, "circuit_id": String, "single_arena_path": String}. Session-only.
+var arena_memory: Dictionary = {}
 
 ## Herd Lobby state (audit §E.2), persisted across shell <-> match until the title screen clears it.
 ## lobby = 4 slot dicts {state "EMPTY"|"PICKING"|"READY", device "kb"/"pad:N"/"", goat int, flair String}
@@ -64,6 +69,24 @@ func _ready() -> void:
 ## Restore a fresh default MatchConfig (RESTART / cold boot). Defaults reproduce today's boot (§2.2).
 func reset_to_defaults() -> void:
 	match_config = load(MATCH_CONFIG_PATH).new()
+
+## WK-217b: record match_config's arena fields as the current mode's last selection (ArenaSelect.activate, the Trials
+## NEXT CIRCUIT button). Also marks arena_picked (WK-203).
+func remember_arena() -> void:
+	var cfg: MatchConfig = match_config
+	if cfg == null:
+		return
+	arena_memory[str(cfg.mode_id)] = {
+		"arena_mode": int(cfg.arena_mode),
+		"circuit_id": str(cfg.circuit_id),
+		"single_arena_path": str(cfg.single_arena_path),
+	}
+	arena_picked = true
+
+## WK-217b: the last selection committed in `mode_id` this session, or {} (cold: never picked in that mode).
+func arena_memory_for(mode_id: StringName) -> Dictionary:
+	var d: Dictionary = arena_memory.get(str(mode_id), {})
+	return d
 
 ## QUIT TO TITLE (CC-4.7): forget who joined. Also clears the InputRouter join registry so shared menus
 ## go back to "any device drives" (CC-3.3).
