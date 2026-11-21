@@ -29,6 +29,7 @@ start of every loop tick (it survives context compaction; your memory of earlier
 
 - CONCURRENCY CAP: <= 3 agents running Godot at once; <= 1 headless batch (<= 2 processes). The PC froze at 5.
 - SCRATCH ISOLATION: each agent writes its scripts/data only under scratchpad/<item-id>/ and passes --port explicitly; the scratchpad is shared (2026-11-21 WK-222 incident: a clobbered script drove another agent's game).
+- WAIT LOOPS HAVE A TIMEOUT: every background `until ...; do sleep N; done` waiter must also stop after a deadline (e.g. `for i in $(seq 1 720)`) and kill its own waiter when the thing it watches is abandoned (2026-11-21: a WK-48 waiter on an abandoned log ran 12 h, showing the agent as "waiting on shells").
 
 ## One tick
 1. `git status` + `git log -3` — if a previous tick left uncommitted work, finish/validate it or
