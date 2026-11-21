@@ -173,6 +173,36 @@ func hazard_keepout() -> Array:
 	var r: float = radius * WBALL_OVERSCALE
 	return [Rect2(to_global(_ball_pos) - Vector2(r, r), Vector2(r, r) * 2.0)]
 
+## WK-226b: is world point `p` inside the WHOLE sweep (not just where the ball is now)? Pendulum: the swung sector pivot ->
+## ball (chain included) + the ball keep-out radius + `pad`; sweep: the p0 -> p1 segment + radius + pad. Golden drops use it.
+func hazard_sweep_hit(p: Vector2, pad: float) -> bool:   # WK-226b
+	var r: float = radius * WBALL_OVERSCALE + pad   # WK-226b
+	if kind == "sweep":   # WK-226b
+		return MovingHazard.seg_dist(p, to_global(p0), to_global(p1)) <= r   # WK-226b
+	return MovingHazard.sweep_arc_hit(p, to_global(pivot), arm_len, 0.0, arc_rad, r)   # WK-226b
+
+## WK-226b (shared with SpinningHammer): `p` inside the sector swept by an arm of `arm` px from `piv` (angle from straight DOWN,
+## centred on `base`, spanning `arc`), or within `r` of the arm at either apex, or within r beyond the arm tip.
+static func sweep_arc_hit(p: Vector2, piv: Vector2, arm: float, base: float, arc: float, r: float) -> bool:   # WK-226b
+	var d: Vector2 = p - piv   # WK-226b
+	if d.length() > arm + r:   # WK-226b
+		return false   # WK-226b
+	var off: float = wrapf(atan2(d.x, d.y) - base, -PI, PI)   # WK-226b: angle from straight down, like _compute_ball
+	if absf(off) <= arc * 0.5:   # WK-226b
+		return true   # WK-226b
+	for s in [-1.0, 1.0]:   # WK-226b: the arm at each apex
+		var a: float = base + s * arc * 0.5   # WK-226b
+		if MovingHazard.seg_dist(p, piv, piv + arm * Vector2(sin(a), cos(a))) <= r:   # WK-226b
+			return true   # WK-226b
+	return false   # WK-226b
+
+## WK-226b: distance from `p` to the segment a -> b.
+static func seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:   # WK-226b
+	var v: Vector2 = b - a   # WK-226b
+	var l2: float = v.length_squared()   # WK-226b
+	var t: float = 0.0 if l2 <= 0.0 else clampf((p - a).dot(v) / l2, 0.0, 1.0)   # WK-226b
+	return p.distance_to(a + v * t)   # WK-226b
+
 func ball_pos_at(t: float) -> Vector2:
 	var keep := _theta
 	var p := _compute_ball(t)

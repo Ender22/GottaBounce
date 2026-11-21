@@ -136,6 +136,11 @@ func hazard_keepout() -> Array:
 	var r: float = radius * 1.25
 	return [Rect2(to_global(_head_pos) - Vector2(r, r), Vector2(r, r) * 2.0)]
 
+## WK-226b: is world point `p` inside the mallet's WHOLE swing (the sector pivot -> head, handle included, + the head keep-out
+## radius + `pad`)? Golden drops never land in it (CD9: FIRST HAMMER's tank sat in the swing).
+func hazard_sweep_hit(p: Vector2, pad: float) -> bool:   # WK-226b
+	return MovingHazard.sweep_arc_hit(p, to_global(pivot), arm_len, base_rad, arc_rad, radius * 1.25 + pad)   # WK-226b
+
 func _osc(t: float) -> float:
 	var u := fposmod(t / period_s + phase, 1.0)
 	var d := dwell_frac

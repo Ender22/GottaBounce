@@ -176,6 +176,16 @@ func hazard_keepout() -> Array:
 			out.append(Rect2(to_global((cs as Node2D).position) - hs * 0.5, hs))
 	return out
 
+## WK-226b: is world point `p` inside the crusher's whole working box (both heads at full OPEN plus the lane between them,
+## + `pad`)? Golden drops never land in it.
+func hazard_sweep_hit(p: Vector2, pad: float) -> bool:   # WK-226b
+	var along: float = open_gap * 0.5 + head_len + pad   # WK-226b
+	var across: float = head_w * 0.5 + pad   # WK-226b
+	var rel: Vector2 = p - to_global(center)   # WK-226b
+	var a: float = absf(rel.dot(_along()))   # WK-226b
+	var c: float = absf(rel.dot(_along().orthogonal()))   # WK-226b
+	return a <= along and c <= across   # WK-226b
+
 func _head_size() -> Vector2:
 	# head_len is ALONG the slam axis; head_w is ACROSS it.
 	if axis == "vertical":

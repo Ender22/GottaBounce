@@ -1205,6 +1205,10 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w226: String = OS.get_environment("GB_WK226").strip_edges()  # WK-226: QA A/B override of wk226_fair_gap ("0" = HEAD 189c rule, "1" = arm A)
 	if w226 != "":  # WK-226
 		wk226_fair_gap = w226 == "1"  # WK-226
+	var w226b: String = OS.get_environment("GB_WK226B").strip_edges()  # WK-226b: QA arm ("0" = the WK-226 rule + centred banner, "1" = WK-226b)
+	if w226b != "":  # WK-226b
+		wk226b_on = w226b == "1"  # WK-226b
+		wk226b_banner_dodge = w226b == "1"  # WK-226b
 	var w201: String = OS.get_environment("GB_WK201").strip_edges()  # WK-201: QA arm override for sports_gate_open_mode ("1" B2, "0" timed)
 	if w201 != "":  # WK-201
 		sports_gate_open_mode = 1 if w201 == "1" else 0  # WK-201
@@ -1951,6 +1955,24 @@ var wk226_fair_gap: bool = true               # WK-226 switch (arm A). ON 2026-1
 var wk226_gap_max_px: float = 300.0           # WORLD px: a best spawner gap above this tries the synthetic point (0.375 s at 800 px/s = the "decided" margin)  # WK-226
 var wk226_far_slack_px: float = 400.0         # WORLD px: reach cap over today's minimax max (0.5 s of boost; "fair but unreachable" guard)  # WK-226
 var wk226_tie_px: float = 25.0                # WORLD px: gaps this close are a tie (0.03 s of flight) -> smaller max, then nearer the midpoint  # WK-226
+# --- WK-226b golden drop follow-ups (BACKLOG WK-226b; CD9-03). Read by ShowdownDirector.fair_point (needs wk226_fair_gap) and  # WK-226b
+# MatchHUD (banner). (1) A WK-226 "fallback" (no fairer synthetic point -> the fairest spawner) whose NEARER goat is farther than  # WK-226b
+# fallback_near_max (or that sits outside the camera's view inset) is capped: the gap-first synthetic point (inside the view inset) if  # WK-226b
+# valid and its far trip is no longer, else today's WK-189c pick (the minimax reach rule). (2) Spawners and synthetic points  # WK-226b
+# inside a hazard_body's whole sweep (hammer / pendulum sector pivot -> head, a sweep's segment, a crusher's open lane; + golden  # WK-226b
+# radius + sweep_pad) are never drop candidates.  # WK-226b
+# (3) Every MatchHUD top-band banner (SHOWDOWN!, TWO LEFT!, ...) slides sideways off an on-screen goat (else sits lower, else dims).  # WK-226b
+# QA arm without an edit: env GB_WK226B = 0 / 1 (all three halves).  # WK-226b
+var wk226b_on: bool = false                   # WK-226b switch for (1) + (2). false = the WK-226 rule byte for byte. OFF until the pre-registered A/B (tools/out/wk/WK-226b_data/PREREG_226b.json) passes  # WK-226b
+var wk226b_fallback_near_max_px: float = 1000.0  # WORLD px: a fallback farther than this from BOTH goats is capped (1.25 s at 800 px/s: the near goat is >= 0.25 s late to live)  # WK-226b
+var wk226b_fallback_in_view: bool = true      # WK-226b: a fallback spawner outside the camera's view inset (no clear spawner in frame) is capped the same way  # WK-226b
+var wk226b_sweep_pad_px: float = 60.0         # WORLD px added to the golden radius around a hazard sweep (room for the grabbing goat)  # WK-226b
+var wk226b_banner_dodge: bool = true          # WK-226b (3) switch. false = the top banner always sits centred  # WK-226b
+var wk226b_banner_pad: float = 24.0           # SCREEN px clearance between the banner (at its 1.2x pop-out size) and a goat / a top card  # WK-226b
+var wk226b_banner_step: float = 24.0          # SCREEN px search step for the dodge offset  # WK-226b
+var wk226b_banner_max_dy: float = 300.0       # SCREEN px: the furthest the banner sits lower when no sideways spot is clear  # WK-226b
+var wk226b_banner_dim_a: float = 0.35         # banner alpha when neither a sideways nor a lower spot is clear  # WK-226b
+var wk226b_banner_rate: float = 16.0          # 1/s exponential glide toward the dodge spot (the first frame snaps)  # WK-226b
 # --- WK-183 sports per-player fuel arc (WK-99 SP-14, the sports half). Read by src/ui/SportsFuelArc.gd (built per goat by  # WK-183
 # src/ui/SportsHUD.gd setup). A team-coloured arc hugs the LOWER half of each goat (screen-px widths, zoom-compensated), fills  # WK-183
 # left -> right through 6 o'clock, carries the WK-99 super-ready notch (same threshold + lit / unlit look + pop), pulses when low,  # WK-183

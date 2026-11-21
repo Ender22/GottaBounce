@@ -561,6 +561,34 @@ func fair_point() -> Dictionary:
 	var from_n: int = cand.size()
 	if cand.is_empty():
 		cand = pts
+	var out: Dictionary = _wk189_pick(cand, pts, a, b, inset, cam_c, from_n, false)   # WK-226b: today's chain, moved verbatim
+	if not Tuning.wk226_fair_gap:   # WK-226
+		return out
+	var view_r: Rect2 = inset if inset.size.x > 0.0 and inset.size.y > 0.0 else Rect2()   # WK-226
+	if not Tuning.wk226b_on:   # WK-226b
+		return _wk226_fair(out, out, cand, pts, a, b, view_r, false)   # WK-226
+	# WK-226b (2): no candidate inside a hazard sweep. `out` (unfiltered) stays the WK-226 paired counterfactual `old`; `base` = the same
+	# WK-189c chain over the clear candidates (with the synthetic point also sweep-checked) is what the early-outs / the cap fall back to.
+	var cand_f: Array = cand.filter(func(p: Vector2) -> bool: return not wk226b_in_sweep(p))   # WK-226b
+	var pts_f: Array = pts.filter(func(p: Vector2) -> bool: return not wk226b_in_sweep(p))   # WK-226b
+	if pts_f.is_empty():   # WK-226b: every spawner sits in a sweep (no shipped level): no drop this time (retried next interval)
+		_stats["wk226b_skips"] = int(_stats.get("wk226b_skips", 0)) + 1   # WK-226b
+		return {}   # WK-226b
+	if cand_f.is_empty():   # WK-226b: no clear spawner in view -> every clear spawner (today's no-view rule)
+		cand_f = pts_f   # WK-226b
+	var base: Dictionary = out if get_tree().get_nodes_in_group("hazard_body").is_empty() else _wk189_pick(cand_f, pts_f, a, b, inset, cam_c, from_n, true)   # WK-226b
+	var res: Dictionary = _wk226_fair(out, base, cand_f, pts_f, a, b, view_r, true)   # WK-226b
+	# WK-226b telemetry: what plain WK-226 picks from the same positions (paired counterfactual for the far-fallback / sweep bars)
+	var c226: Dictionary = _wk226_fair(out, out, cand, pts, a, b, view_r, false)   # WK-226b
+	var cp: Vector2 = c226["pos"]   # WK-226b
+	(res["wk226"] as Dictionary)["c226"] = {"pos": [snappedf(cp.x, 0.1), snappedf(cp.y, 0.1)], "d_a": snappedf(float(c226["d_a"]), 0.1),   # WK-226b
+		"d_b": snappedf(float(c226["d_b"]), 0.1), "kind": c226.get("fair", "-"), "sweep": wk226b_in_sweep(cp), "in_view": _view_rect().has_point(cp)}   # WK-226b
+	return res   # WK-226b
+
+## The WK-169 / WK-189c pick over `cand` (view-filtered spawners) / `pts` (all): the minimax spawner, then the WK-189 synthetic point
+## when every spawner is far from the midpoint. Body moved verbatim from fair_point (WK-226b); `sweep` = the synthetic search also
+## rejects points inside a hazard sweep (WK-226b `base`; false = today's search byte for byte).
+func _wk189_pick(cand: Array, pts: Array, a, b, inset: Rect2, cam_c: Vector2, from_n: int, sweep: bool) -> Dictionary:   # WK-226b
 	var best := Vector2.INF
 	var best_m := INF
 	var best_c := INF
@@ -582,7 +610,7 @@ func fair_point() -> Dictionary:
 		out["sp_mid_d"] = sp_d   # WK-189
 		out["fair"] = "spawner"   # WK-189
 		if sp_d > Tuning.showdown_drop_far_px:   # WK-189
-			var sp: Vector2 = wk189_synth_point(a.global_position, b.global_position, inset if inset.size.x > 0.0 and inset.size.y > 0.0 else Rect2())   # WK-189
+			var sp: Vector2 = wk189_synth_point(a.global_position, b.global_position, inset if inset.size.x > 0.0 and inset.size.y > 0.0 else Rect2(), false, sweep)   # WK-189 (WK-226b: sweep)
 			var sp_m: float = maxf(sp.distance_to(a.global_position), sp.distance_to(b.global_position)) if sp != Vector2.INF else INF   # WK-189
 			if sp != Vector2.INF and sp_m < maxf(float(out["d_a"]), float(out["d_b"])):   # WK-189: never less fair than the spawner pick
 				out["pos"] = sp   # WK-189
@@ -591,10 +619,16 @@ func fair_point() -> Dictionary:
 				out["fair"] = "synth"   # WK-189
 			else:   # WK-189: no valid point in the search box -> the authored minimax spawner above (today's rule)
 				out["fair"] = "fallback"   # WK-189
-	if Tuning.wk226_fair_gap:   # WK-226 arm A: gap-first pick (today's pick above stays as the paired counterfactual)
-		var view_r: Rect2 = inset if inset.size.x > 0.0 and inset.size.y > 0.0 else Rect2()   # WK-226
-		return _wk226_fair(out, cand, pts, a, b, view_r)   # WK-226
 	return out
+
+## WK-226b (2): is world point `p` (a golden drop candidate) inside any visible hazard_body's whole sweep, padded by the golden
+## radius + Tuning.wk226b_sweep_pad_px? Also logged per drop in every arm ("sweep" in the drop record).
+func wk226b_in_sweep(p: Vector2) -> bool:   # WK-226b
+	var pad: float = 36.0 * Tuning.showdown_drop_scale + Tuning.wk226b_sweep_pad_px   # WK-226b: the golden collider radius + room
+	for h in get_tree().get_nodes_in_group("hazard_body"):   # WK-226b: pendulums / sweeps, spinning hammers, crushers
+		if is_instance_valid(h) and h.has_method("hazard_sweep_hit") and (h as CanvasItem).is_visible_in_tree() and h.hazard_sweep_hit(p, pad):   # WK-226b
+			return true   # WK-226b
+	return false   # WK-226b
 
 ## WK-226 arm A (spec docs/specs/wk226_golden_fairness_2026-11-21.md §3 + §7). `old` = today's pick (the WK-189c chain above,
 ## logged as the paired counterfactual). Reach cap: candidates with max(d_a, d_b) <= today's minimax max + wk226_far_slack_px;
@@ -602,11 +636,15 @@ func fair_point() -> Dictionary:
 ## wk226_gap_max_px, or the WK-189 trigger (nearest spawner > showdown_drop_far_px from the midpoint): the synthetic point with
 ## gap-first scoring, used only if its gap is smaller. Early-outs: a fighter dead (kind "dead") or the goats within
 ## wk226_gap_max_px of each other (kind "close"): today's pick unchanged. Stateless.
-func _wk226_fair(old: Dictionary, cand: Array, pts: Array, a, b, view_r: Rect2) -> Dictionary:   # WK-226
+## WK-226b: `base` = today's pick over the sweep-clear candidates (== `old` with b_on false); the early-outs and the cap return it.
+## b_on: the synthetic search skips hazard sweeps, and a "fallback" whose NEARER goat is > wk226b_fallback_near_max_px away (or, with
+## wk226b_fallback_in_view, that lies outside the camera's view inset) is capped: the gap-first synthetic point (always inside the view
+## inset) if valid and its far trip is no longer -> kind "synth_cap", else `base` -> kind "fallback_cap".
+func _wk226_fair(old: Dictionary, base: Dictionary, cand: Array, pts: Array, a, b, view_r: Rect2, b_on: bool) -> Dictionary:   # WK-226 (WK-226b: base, b_on)
 	var pa: Vector2 = a.global_position   # WK-226
 	var pb: Vector2 = b.global_position   # WK-226
 	var mid: Vector2 = (pa + pb) * 0.5   # WK-226
-	var out: Dictionary = old.duplicate()   # WK-226
+	var out: Dictionary = base.duplicate()   # WK-226 (WK-226b: base == old unless b_on)
 	var rec := {"pa": [snappedf(pa.x, 0.1), snappedf(pa.y, 0.1)], "pb": [snappedf(pb.x, 0.1), snappedf(pb.y, 0.1)],   # WK-226
 		"fi": fighters.duplicate(), "old": {"pos": [snappedf((old["pos"] as Vector2).x, 0.1), snappedf((old["pos"] as Vector2).y, 0.1)],   # WK-226
 		"d_a": snappedf(float(old["d_a"]), 0.1), "d_b": snappedf(float(old["d_b"]), 0.1), "fair": old.get("fair", "-")}}   # WK-226
@@ -618,8 +656,8 @@ func _wk226_fair(old: Dictionary, cand: Array, pts: Array, a, b, view_r: Rect2) 
 	var dead: bool = (a.has_method("is_dead") and a.is_dead()) or (b.has_method("is_dead") and b.is_dead())   # WK-226 §7.2
 	if dead or pa.distance_to(pb) <= Tuning.wk226_gap_max_px:   # WK-226 §7.1 / §7.2: today's pick unchanged
 		rec["kind"] = "dead" if dead else "close"   # WK-226
-		rec["synth"] = old.get("fair", "") == "synth"   # WK-226
-		rec["gap"] = snappedf(absf(float(old["d_a"]) - float(old["d_b"])), 0.1)   # WK-226
+		rec["synth"] = base.get("fair", "") == "synth"   # WK-226 (WK-226b: base)
+		rec["gap"] = snappedf(absf(float(base["d_a"]) - float(base["d_b"])), 0.1)   # WK-226 (WK-226b: base)
 		out["fair"] = rec["kind"]   # WK-226
 		return out   # WK-226
 	# 1-3: today's minimax max M over the candidates, reach cap M + slack, then the min gap with the tie rule
@@ -645,7 +683,7 @@ func _wk226_fair(old: Dictionary, cand: Array, pts: Array, a, b, view_r: Rect2) 
 	var gap_trig: bool = sp_gap > Tuning.wk226_gap_max_px   # WK-226
 	if far_trig or gap_trig:   # WK-226
 		rec["trig"] = "far" if far_trig else "gap"   # WK-226
-		var sy: Vector2 = wk189_synth_point(pa, pb, view_r, true)   # WK-226: gap-first scoring
+		var sy: Vector2 = wk189_synth_point(pa, pb, view_r, true, b_on)   # WK-226: gap-first scoring (WK-226b: sweep-checked when b_on)
 		var sy_gap: float = absf(sy.distance_to(pa) - sy.distance_to(pb)) if sy != Vector2.INF else INF   # WK-226
 		if sy != Vector2.INF and sy_gap < sp_gap:   # WK-226: never less fair than the spawner pick
 			out["pos"] = sy   # WK-226
@@ -654,6 +692,20 @@ func _wk226_fair(old: Dictionary, cand: Array, pts: Array, a, b, view_r: Rect2) 
 			kind = "synth_far" if far_trig else "synth_gap"   # WK-226
 		else:   # WK-226: no valid / fairer synthetic point -> the fairest spawner
 			kind = "fallback"   # WK-226
+			var near: float = minf(sp_pos.distance_to(pa), sp_pos.distance_to(pb))   # WK-226b (1)
+			var off_view: bool = view_r.size.x > 0.0 and not view_r.has_point(sp_pos)   # WK-226b (1): no clear spawner in the camera frame
+			if b_on and (near > Tuning.wk226b_fallback_near_max_px or (Tuning.wk226b_fallback_in_view and off_view)):   # WK-226b (1): capped
+				rec["cap_near"] = snappedf(near, 0.1)   # WK-226b
+				rec["cap_off_view"] = off_view   # WK-226b
+				var sp_far: float = maxf(sp_pos.distance_to(pa), sp_pos.distance_to(pb))   # WK-226b
+				if sy != Vector2.INF and maxf(sy.distance_to(pa), sy.distance_to(pb)) <= sp_far:   # WK-226b: in-view synth, no longer far trip
+					out["pos"] = sy   # WK-226b
+					kind = "synth_cap"   # WK-226b
+				else:   # WK-226b: today's WK-189c pick (minimax reach rule) over the clear candidates
+					out["pos"] = base["pos"]   # WK-226b
+					kind = "fallback_cap"   # WK-226b
+				out["d_a"] = (out["pos"] as Vector2).distance_to(pa)   # WK-226b
+				out["d_b"] = (out["pos"] as Vector2).distance_to(pb)   # WK-226b
 	rec["kind"] = kind   # WK-226
 	rec["synth"] = kind.begins_with("synth")   # WK-226
 	rec["gap"] = snappedf(absf(float(out["d_a"]) - float(out["d_b"])), 0.1)   # WK-226
@@ -685,7 +737,8 @@ func _wk226_min_gap(items: Array) -> Array:   # WK-226
 ## Vector2.INF = no valid point.
 ## WK-226: gap_first = true scores the same candidates gap-first (reach cap: the minimax max + wk226_far_slack_px, then the min
 ## |d_a - d_b|, ties as _wk226_min_gap). false = the WK-189 minimax search unchanged.
-func wk189_synth_point(pa: Vector2, pb: Vector2, view: Rect2, gap_first: bool = false) -> Vector2:   # WK-189 (WK-226: gap_first)
+## WK-226b: sweep = true also rejects candidates inside a hazard sweep (wk226b_in_sweep); false = unchanged.
+func wk189_synth_point(pa: Vector2, pb: Vector2, view: Rect2, gap_first: bool = false, sweep: bool = false) -> Vector2:   # WK-189 (WK-226: gap_first; WK-226b: sweep)
 	var mid: Vector2 = (pa + pb) * 0.5   # WK-189
 	var gdir: Vector2 = GravityField.get_gravity_at(mid)   # WK-189
 	if gdir.length_squared() > 0.01 and gdir.normalized().y < 0.95:   # WK-189: "above a deck" is only defined for screen-down gravity
@@ -740,10 +793,14 @@ func wk189_synth_point(pa: Vector2, pb: Vector2, view: Rect2, gap_first: bool = 
 				continue   # WK-189
 			if not _wk189_open(space, q, circ, cand, top, x, r_clear, surf_mask, haz_mask):   # WK-189
 				continue   # WK-189
+			if sweep and wk226b_in_sweep(cand):   # WK-226b (2)
+				continue   # WK-226b
 			best_m = m   # WK-189
 			best_c = c   # WK-189
 			best = cand   # WK-189
 	if gap_first:   # WK-226
+		if sweep:   # WK-226b (2): drop the swept candidates before the gap-first scoring
+			all_c = all_c.filter(func(it: Array) -> bool: return not wk226b_in_sweep(it[0]))   # WK-226b
 		return _wk226_synth_gap_first(all_c, space, q, circ, r_clear, surf_mask, haz_mask)   # WK-226
 	return best   # WK-189
 
@@ -814,6 +871,8 @@ func _start_telegraph(now: float) -> void:
 		_tel_rec["sp_mid_d"] = snappedf(float(fp["sp_mid_d"]), 0.1)   # WK-189
 	if fp.has("wk226"):   # WK-226 telemetry (switch ON only): kind, gap, positions, best spawner gap, today's pick (paired)
 		_tel_rec["wk226"] = fp["wk226"]   # WK-226
+	_tel_rec["sweep"] = wk226b_in_sweep(_tel_pos)   # WK-226b telemetry (every arm): the drop sits inside a hazard sweep
+	_tel_rec["in_view"] = _view_rect().has_point(_tel_pos)   # WK-226b telemetry (every arm): the drop is inside the camera frame at telegraph
 	(_stats["drops"] as Array).append(_tel_rec)
 	if _in_sd_showdown:   # WK-191 §5.5: an SD drop (same record, also listed in the stage's `sd` record)
 		_tel_rec["phase"] = "sd"   # WK-191

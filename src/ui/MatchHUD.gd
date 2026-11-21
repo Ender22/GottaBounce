@@ -25,6 +25,11 @@ var _sd_framed: Array = []   # WK-169c: card indices wearing the SHOWDOWN gold f
 @onready var _center_sub: Label = $Root/CenterC/CenterBox/CenterSub
 @onready var _center_prompt: Label = $Root/CenterC/CenterBox/CenterPrompt
 @onready var _top_label: Label = $Root/TopBand/TopCenter/TopBanner
+@onready var _top_center: Control = $Root/TopBand/TopCenter   # WK-226b: slid sideways / lower to dodge a goat
+var _wk226b_c0 := Vector2.INF   # WK-226b: TopCenter's authored position (captured on first use)
+var _wk226b_off := Vector2.ZERO   # WK-226b: current dodge offset (screen px)
+var _wk226b_was_vis := false   # WK-226b: the banner was on screen last frame (a new banner snaps, a running one glides)
+var wk226b_log: Array = []   # WK-226b QA: [{text, off, dim}] per banner while dodged (gbplay eval reads it)
 @onready var _match_panel: PanelContainer = $Root/CenterC/MatchPanel
 @onready var _match_text: Label = $Root/CenterC/MatchPanel/MatchBox/MatchText
 @onready var _match_sub: Label = $Root/CenterC/MatchPanel/MatchBox/MatchSub
@@ -84,6 +89,90 @@ func _process(_delta: float) -> void:
 	for fi in _sd_framed:   # WK-169c: the holder glint tracks the golden tank frame by frame (read-only poll)
 		var fp = _players[fi] if fi < _players.size() else null  # WK-169c
 		_cards[fi].set_showdown_holder(is_instance_valid(fp) and PowerupSystem.golden_tank_active(fp))  # WK-169c
+	if Tuning.wk226b_banner_dodge:   # WK-226b (3)
+		_wk226b_dodge_top(_delta)   # WK-226b
+
+## WK-226b (3): the top-band banner (SHOWDOWN!, TWO LEFT!, ...) never hides an on-screen goat. If its rect (+ wk226b_banner_pad)
+## covers a living goat's body it slides sideways (nearest clear spot, same side as it already sits, between the two top cards and
+## the screen edges), else sits lower (up to wk226b_banner_max_dy), else dims to wk226b_banner_dim_a. A new banner snaps to its spot;
+## a running one glides (wk226b_banner_rate). Off-screen goats are ignored (they are not hidden).
+func _wk226b_dodge_top(delta: float) -> void:   # WK-226b
+	if _wk226b_c0 == Vector2.INF:   # WK-226b
+		_wk226b_c0 = _top_center.position   # WK-226b
+	var vis: bool = _top_label.visible   # WK-226b
+	var target := Vector2.ZERO   # WK-226b
+	var dim := false   # WK-226b
+	if vis:   # WK-226b
+		var pad: float = Tuning.wk226b_banner_pad   # WK-226b
+		var r0 := Rect2(_top_center.get_parent().get_global_rect().position + _wk226b_c0 + _top_label.position, _top_label.size)   # WK-226b
+		r0 = r0.grow_individual(r0.size.x * 0.1 + pad, r0.size.y * 0.1 + pad, r0.size.x * 0.1 + pad, r0.size.y * 0.1 + pad)   # WK-226b: the pop-out scales to 1.2 about the centre
+		var vw: float = get_viewport().get_visible_rect().size.x   # WK-226b
+		var goats: Array = []   # WK-226b: the WK-173 body rects (radius x 1.15) grown to the drawn goat (horns, jetpack, rings ~ x 1.7)
+		for g in _wk173_goat_rects():   # WK-226b
+			goats.append((g as Rect2).grow((g as Rect2).size.x * 0.25))   # WK-226b
+		var blocks: Array = []   # WK-226b: the top cards (corners 0 / 1)
+		for i in [0, 1]:   # WK-226b
+			var cr: Rect2 = card_rect(i)   # WK-226b
+			if cr.size.x > 0.0:   # WK-226b
+				blocks.append(cr)   # WK-226b
+		var clear := func(off: Vector2) -> bool:   # WK-226b
+			var r: Rect2 = Rect2(r0.position + off, r0.size)   # WK-226b
+			if r.position.x < 0.0 or r.end.x > vw:   # WK-226b
+				return false   # WK-226b
+			for g in goats:   # WK-226b
+				if r.intersects(g):   # WK-226b
+					return false   # WK-226b
+			for c in blocks:   # WK-226b
+				if r.intersects(c):   # WK-226b
+					return false   # WK-226b
+			return true   # WK-226b
+		if not clear.call(Vector2.ZERO):   # WK-226b
+			var side: float = signf(_wk226b_off.x) if _wk226b_was_vis and absf(_wk226b_off.x) > 1.0 else 0.0   # WK-226b: keep the side
+			if side == 0.0:   # WK-226b: away from the blocking goat(s)
+				var gx := 0.0   # WK-226b
+				for g in goats:   # WK-226b
+					if (g as Rect2).intersects(r0):   # WK-226b
+						gx += (g as Rect2).get_center().x - r0.get_center().x   # WK-226b
+				side = -1.0 if gx > 0.0 else 1.0   # WK-226b
+			var step: float = maxf(Tuning.wk226b_banner_step, 4.0)   # WK-226b
+			var found := false   # WK-226b
+			var kept: bool = _wk226b_was_vis and absf(_wk226b_off.x) > 1.0   # WK-226b: a running banner keeps its side while it has room
+			var order: Array = [[side], [-side]] if kept else [[side, -side]]   # WK-226b: else nearest first on either side
+			for sides in order:   # WK-226b
+				for k in range(1, int(vw / step) + 1):   # WK-226b
+					for s in sides:   # WK-226b
+						var o: Vector2 = Vector2(float(s) * step * float(k), 0.0)   # WK-226b
+						if clear.call(o):   # WK-226b
+							target = o   # WK-226b
+							found = true   # WK-226b
+							break   # WK-226b
+					if found:   # WK-226b
+						break   # WK-226b
+				if found:   # WK-226b
+					break   # WK-226b
+			if not found:   # WK-226b: sit lower
+				for k in range(1, int(Tuning.wk226b_banner_max_dy / step) + 1):   # WK-226b
+					var o := Vector2(0.0, step * float(k))   # WK-226b
+					if clear.call(o):   # WK-226b
+						target = o   # WK-226b
+						found = true   # WK-226b
+						break   # WK-226b
+			if not found:   # WK-226b: nowhere clear -> stay put and dim
+				target = _wk226b_off if _wk226b_was_vis else Vector2.ZERO   # WK-226b
+				dim = true   # WK-226b
+			if target != Vector2.ZERO or dim:   # WK-226b QA log
+				wk226b_log.append({"text": _top_label.text, "off": [snappedf(target.x, 1.0), snappedf(target.y, 1.0)], "dim": dim})   # WK-226b
+				if wk226b_log.size() > 64:   # WK-226b
+					wk226b_log.pop_front()   # WK-226b
+	if vis and not _wk226b_was_vis:   # WK-226b: a new banner pops in at its spot
+		_wk226b_off = target   # WK-226b
+	else:   # WK-226b
+		_wk226b_off = _wk226b_off.lerp(target, 1.0 - exp(-Tuning.wk226b_banner_rate * delta))   # WK-226b
+	if not vis:   # WK-226b
+		_wk226b_off = Vector2.ZERO   # WK-226b
+	_top_center.position = _wk226b_c0 + _wk226b_off   # WK-226b
+	_top_label.self_modulate.a = Tuning.wk226b_banner_dim_a if dim else 1.0   # WK-226b
+	_wk226b_was_vis = vis   # WK-226b
 
 func _exit_tree() -> void:  # WK-169c
 	for pair in [[EventBus.showdown_entered, _on_showdown_entered], [EventBus.showdown_step, _on_showdown_step],  # WK-169c
