@@ -18,6 +18,7 @@ uniform float home_spread_deg = 70.0; // raised-cosine taper to 0 at +- this off
 uniform float home_sign = -1.0;      // -1 = home on the LEFT (RED), +1 = RIGHT (BLUE)
 uniform float alpha_cut = 0.5;       // silhouette threshold
 uniform int dirs = 24;               // rays per pixel
+uniform float march_px = 1.0;        // ray march step in framebuffer px (the alpha crossing is interpolated, so > 1 stays sub-px on smooth edges)
 uniform vec4 uv_xform = vec4(1.0, 1.0, 0.0, 0.0);   // texture uv = UV * xy + zw (UI: the grown rect -> the drawn texture)
 uniform vec2 center_uv = vec2(0.5);  // body centre in texture uv (the suit-up stroke's pivot)
 uniform float reveal = 1.0;          // 0..1 suit-up stroke: visible within reveal * 180 deg of the home axis
@@ -44,7 +45,8 @@ void fragment() {
 	vec2 dpx = dFdx(v_pos);
 	mat2 B = mat2(dpx, dFdy(v_pos));
 	mat2 J = A * inverse(B);                 // d(texture uv) / d(canvas px): handles scale, flip and rotation
-	float stp = max(length(dpx), 0.05);      // canvas px per framebuffer px (march step + AA width)
+	float aa = max(length(dpx), 0.05);       // canvas px per framebuffer px (the AA width)
+	float stp = aa * max(march_px, 0.25);    // march step
 	float a0 = sil(TEXTURE, tuv);
 	if (a0 >= alpha_cut) {
 		discard;                             // the body: the goat sprite draws it
@@ -80,11 +82,11 @@ void fragment() {
 			break;                           // deep inside the band: nothing can change the colour
 		}
 	}
-	float cov = clamp(0.5 - (best - keyline_px) / stp, 0.0, 1.0);
+	float cov = clamp(0.5 - (best - keyline_px) / aa, 0.0, 1.0);
 	if (cov <= 0.0) {
 		discard;
 	}
-	float in_team = clamp(0.5 - best / stp, 0.0, 1.0);
+	float in_team = clamp(0.5 - best / aa, 0.0, 1.0);
 	if (reveal < 0.999) {
 		vec2 d = inverse(J) * (tuv - center_uv);   // canvas offset from the body centre
 		float ang_h = acos(clamp(dot(normalize(d + vec2(0.00001, 0.0)), home), -1.0, 1.0));

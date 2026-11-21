@@ -2529,7 +2529,8 @@ var wk244_rim_home_spread_deg: float = 70.0   # raised-cosine taper of the home 
 var wk244_rim_ui_px: float = 6.0              # bust rim band at 1080 UI  # WK-244c
 var wk244_rim_ui_keyline_px: float = 2.5      # bust rim keyline  # WK-244c
 var wk244_rim_ui_home_px: float = 6.0         # bust rim home crescent  # WK-244c
-var wk244_rim_dirs: int = 24                  # shader dilation directions (silhouette sampled along this many screen-space rays)  # WK-244c
+var wk244_rim_dirs: int = 16                  # shader dilation directions (screen-space rays). C5: 24 rays cost +0.50 ms GPU for 4 rims at 1080p, 16 + march 1.5 = +0.21 (bar 0.3); same look (c5_quality_*.png)  # WK-244c
+var wk244_rim_march_px: float = 1.5           # ray step in framebuffer px (the alpha crossing is interpolated: sub-px edges at 1.5)  # WK-244c
 var wk244_rim_alpha_cut: float = 0.5          # silhouette = texture alpha >= this (portrait halos are soft: ux Fix 8)  # WK-244c
 var wk244_rim_keyline_color: Color = Color(0.231373, 0.141176, 0.105882, 1.0)   # chocolate #3B241B  # WK-244c
 var wk244_suitup_s: float = 0.18              # the rim strokes on from the home side during the kickoff pop-in (inside sports_intro_pop_window)  # WK-244c

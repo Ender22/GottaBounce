@@ -510,3 +510,16 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
 - WK-230b: a ball resting on a Rocketball trampoline floor does NOT hop (placed at rest it stays at y 1288); a ball rolled along the floor
   loses ~200 px/s in 0.75 s, so the 0.75 s / 300 px settle window reads a 250-400 px/s roll as settled. CPUs chasing in the WK-108b orbit
   fly 1,300-2,500 px/s: position waypoints without speed control cross any small strike zone in < 0.2 s.
+- 2026-11-21 (WK-244c): in a Godot 4 canvas_item shader, `TEXTURE` is only visible inside fragment(); a helper function that samples it
+  fails with "Unknown identifier in expression: 'TEXTURE'" and the whole shader silently draws nothing (no GDScript error, the parse gate
+  stays clean). Pass it in: `float sil(sampler2D tex, vec2 uv)` called as `sil(TEXTURE, uv)`. Grep the run log for SHADER ERROR.
+- WK-244c: a ShaderMaterial authored as a sub_resource in a .tscn is ONE resource shared by every instance of that scene: four lobby panels
+  setting `team_color` on it all drew the last one's colour. Duplicate it in _ready (or mark it resource_local_to_scene).
+- WK-244c: screen-constant outlines without per-frame uniforms: pass the canvas position as a varying from vertex()
+  (CANVAS_MATRIX * MODEL_MATRIX * VERTEX) and build d(uv)/d(canvas px) = [dFdx(uv) dFdy(uv)] * inverse([dFdx(pos) dFdy(pos)]) in
+  fragment(); it absorbs camera zoom, flip_h, squash and tumble rotation, so a "world-fixed" side cue stays on the world side. A Sprite2D
+  with region_enabled and a region LARGER than the texture gives uv outside 0..1 (treat as empty): an outline that never clips at a
+  trimmed PNG's edge, with no padded art.
+- WK-244c: live 1080p capture sets from the 9103 game: pause the tree, screenshot, hide the PlayerPips (`runner._pips.visible`) and the
+  "WK183FuelArcs" layer, screenshot again = the same frame with and without tags. Hiding one layer more (rims, then the goats) gives exact
+  rim / body masks by differencing (harness: scratchpad WK-244c capture_b.py / measure_b.py, copies in tools/out/wk/WK-244c_data/).

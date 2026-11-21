@@ -2726,6 +2726,7 @@ func _wk244c_make_rim() -> void:  # WK-244c
 	mat.set_shader_parameter("home_sign", -1.0 if wk244c_team == 0 else 1.0)  # WK-244c: RED home = left, BLUE = right
 	mat.set_shader_parameter("alpha_cut", Tuning.wk244_rim_alpha_cut)  # WK-244c
 	mat.set_shader_parameter("dirs", Tuning.wk244_rim_dirs)  # WK-244c
+	mat.set_shader_parameter("march_px", Tuning.wk244_rim_march_px)  # WK-244c (C5 cost)
 	mat.set_shader_parameter("reveal", 1.0)  # WK-244c
 	_wk244c_rim.material = mat  # WK-244c
 	_sprite.add_child(_wk244c_rim)  # WK-244c
