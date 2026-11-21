@@ -4034,6 +4034,10 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   wire): CENTER + LONG HAUL share a sunny stadium painting, THE BOWL a sunset edit of it, THE BOX a warm indoor hall; 3 INTERIORS entries in
   ArenaRenderer.gd + 4 level files + catalog; WK-66d pipeline. WK-233b (P4, M): HAMMER YARD + SCRAPHEAP dusk scrapyard, MINEFIELD, THE CRUSHER.
   Tinting the night stadium and repainting cards to night were both rejected (WK-66d "coloured night, never the old black stadium").
+- **233a art:** 95cfbc2 (v1) -> AD grade 9d09ae2 (day Ship-to-wiring, sunset Fix, box Reject: brief misread the card) -> b00aafc (sunset
+  re-graded C* 41.3; box v2 = inside a cardboard box, wall hue 33.9 / sat 0.61, all bars pass). Director looked: both v2s on-card. NEXT:
+  233a-2 wiring (3 INTERIORS in ArenaRenderer.gd + 4 level files, edge colours in CATALOG rows) on the next free rendered slot, then the AD's
+  Accept 1-5 (1080p in-game stills paired with cards) for the final Ship. Grade scripts post.py/bars.py live in tools/out/wk233a/ (promote).
 ### [ ] WK-234b [P3][S] Trials objective panel ignores platforms: covers FS9 left-column pads (2P) and P3's lane in 4P Sky Ladder
 - Area: trials UI · Owner: gameplay-programmer · Source: ux verdict docs/audit/2026-11-21_wk232a_ux.md item 3 (4e8ab8b)
 - Do: add `Tuning.trials_panel_surface_cost = 8.0` per px² of course surface covered (switch), so the dock chooser avoids platforms.
