@@ -393,6 +393,11 @@ func _open_call() -> void:
 	var at := Vector2(global_position.x + _md * (Tuning.sports_gate_bar_w * 0.5 + 24.0),
 		global_position.y + _h * Tuning.sports_gate_open_call_y)
 	pop.call("present", at, _md, OPEN_TEXT_VALUE, BADGE_OPEN, Tuning.sports_gate_open_call_wpx, Tuning.sports_gate_open_call_life)
+	# WK-231: the goats crowd the mouth at the open (the call sat on them): sit the word ABOVE the crossbar, court-side (the mouth
+	# edge is the crossbar tube's centre line), fade it while a goat overlaps it, keep it inside the TV safe line
+	if Tuning.wk231_open_call_above:   # WK-231
+		pop.call("sit_bottom_at", global_position.y - _h * 0.5 - Tuning.wk231_crossbar_clear_wpx)   # WK-231
+	pop.call("keep_readable")   # WK-231
 	open_pops += 1
 
 ## Spec §4.3: a ball whose surface is within sports_gate_spit_reach of the gate face (court side, inside the mouth

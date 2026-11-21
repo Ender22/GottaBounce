@@ -16,6 +16,12 @@ const CAP_RATIO := 0.70             # Lilita One cap height / font size (34 wpx 
 @onready var _lock: Sprite2D = $Box/Lock
 @onready var _label: Label = $Box/Label
 
+var _total := 0.0                   # WK-231: content width (glyph + gap + word), wpx
+var _content_h := 0.0               # WK-231: content height, wpx
+var _guard := false                 # WK-231: keep_readable() armed (the OPEN! call only; NOT YET! is unchanged)
+var _base := Vector2.ZERO           # WK-231: placed position before the safe-line shift
+var _goat_a := 1.0                  # WK-231: goat-overlap fade (applied to the Box, so the life fade on self composes)
+
 ## `at` = the pop's inner edge point (court side of the gate), `md` = +1 grows to the right, -1 to the left.
 ## WK-155: optional `glyph` (default the closed padlock), `cap_wpx` (default Tuning.sports_gate_pop_wpx) and `life`
 ## (default LIFE) so the gate's OPEN! call reuses this pop with the open padlock, bigger and held longer.
@@ -36,10 +42,13 @@ func present(at: Vector2, md: float, text: String, glyph: Texture2D = null, cap_
 	_label.size = lsz
 	_lock.scale = Vector2.ONE * (glyph_wpx / float(_lock.texture.get_width()))
 	var total: float = glyph_wpx + GAP + lsz.x
+	_total = total   # WK-231
+	_content_h = maxf(lsz.y, glyph_wpx)   # WK-231
 	# content laid out left -> right, centred on the box origin
 	_lock.position = Vector2(-total * 0.5 + glyph_wpx * 0.5, 0.0)
 	_label.position = Vector2(-total * 0.5 + glyph_wpx + GAP, -lsz.y * 0.5)
 	global_position = Vector2(at.x + md * total * 0.5, at.y)
+	_base = global_position   # WK-231
 	_box.scale = Vector2(0.6, 0.6)
 	var tw := create_tween()
 	tw.tween_property(_box, "scale", Vector2(1.15, 1.15), POP_T * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -50,3 +59,70 @@ func present(at: Vector2, md: float, text: String, glyph: Texture2D = null, cap_
 	tf.tween_interval(life_s - FADE)
 	tf.tween_property(self, "modulate:a", 0.0, FADE)
 	tf.tween_callback(queue_free)
+
+## WK-231: move the placed pop vertically so its content's bottom edge sits at world y `bottom_y` (call right after present()).
+func sit_bottom_at(bottom_y: float) -> void:
+	global_position.y = bottom_y - _content_h * 0.5
+	_base = global_position
+
+## WK-231: arm the OPEN! call's readability guards for its life: fade to Tuning.wk231_goat_fade_alpha while a living goat's
+## body overlaps the word (Tuning.wk231_goat_fade) and stay inside the TV safe line incl. the rise (Tuning.wk231_safe_clamp).
+func keep_readable() -> void:
+	_guard = Tuning.wk231_goat_fade or Tuning.wk231_safe_clamp
+	if _guard:
+		_process(0.0)
+
+func _process(delta: float) -> void:
+	if not _guard:
+		return
+	if Tuning.wk231_safe_clamp:
+		_clamp_safe()
+	if Tuning.wk231_goat_fade:
+		var want: float = Tuning.wk231_goat_fade_alpha if _goat_over() else 1.0
+		var rd: float = delta / maxf(Engine.time_scale, 0.05)   # hit-stop must not freeze the fade
+		_goat_a = move_toward(_goat_a, want, rd / maxf(Tuning.wk231_goat_fade_s, 0.001) * absf(1.0 - Tuning.wk231_goat_fade_alpha)) if delta > 0.0 else want
+		_box.modulate.a = _goat_a
+
+## WK-231: the word's world rect right now (rise included, pop scale ignored: it settles to 1 in 0.12 s).
+func _content_rect() -> Rect2:
+	var c: Vector2 = global_position + _box.position
+	return Rect2(c - Vector2(_total, _content_h) * 0.5, Vector2(_total, _content_h))
+
+## WK-231: does any living goat's body (radius x 1.1, the body art) overlap the word?
+func _goat_over() -> bool:
+	var r: Rect2 = _content_rect()
+	for p in get_tree().get_nodes_in_group("players"):
+		if not (p is Node2D) or not is_instance_valid(p) or not (p as Node2D).is_visible_in_tree():
+			continue
+		if p.has_method("is_dead") and bool(p.call("is_dead")):
+			continue
+		var rv: Variant = p.get("_radius")
+		var rr: float = (float(rv) if rv != null else 44.0) * 1.1
+		var c: Vector2 = (p as Node2D).global_position
+		var q := Vector2(clampf(c.x, r.position.x, r.end.x), clampf(c.y, r.position.y, r.end.y))
+		if q.distance_to(c) < rr:
+			return true
+	return false
+
+## WK-231: shift the pop so the word, over its WHOLE rise, stays inside Tuning.tv_safe_inset (screen px -> world via the canvas
+## transform of this world-following layer).
+func _clamp_safe() -> void:
+	var xf: Transform2D = get_global_transform_with_canvas() * global_transform.affine_inverse()   # world -> screen px
+	var k: float = xf.get_scale().x
+	if k <= 0.0001:
+		return
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var safe: Vector2 = Tuning.tv_safe_inset(vp)
+	var r := Rect2(_base - Vector2(_total, _content_h) * 0.5 - Vector2(0.0, RISE), Vector2(_total, _content_h + RISE))
+	var s0: Vector2 = xf * r.position
+	var s1: Vector2 = xf * r.end
+	var d := Vector2.ZERO
+	if s0.x < safe.x:
+		d.x = safe.x - s0.x
+	elif s1.x > vp.x - safe.x:
+		d.x = (vp.x - safe.x) - s1.x
+	if s0.y < safe.y:
+		d.y = safe.y - s0.y
+	elif s1.y > vp.y - safe.y:
+		d.y = (vp.y - safe.y) - s1.y
+	global_position = _base + d / k

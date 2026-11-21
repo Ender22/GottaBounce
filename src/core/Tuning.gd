@@ -1150,6 +1150,11 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w109: String = OS.get_environment("GB_WK109")  # WK-109: QA arm override for wk109_power_shot (record_match.ps1 inherits the env)
 	if w109 != "":  # WK-109
 		wk109_power_shot = w109 == "1"  # WK-109
+	var w231: String = OS.get_environment("GB_WK231").strip_edges()  # WK-231: QA A/B ("0" = the WK-155 OPEN! call: in the mouth, no fade / clamp)
+	if w231 != "":  # WK-231
+		wk231_open_call_above = w231 == "1"  # WK-231
+		wk231_goat_fade = w231 == "1"  # WK-231
+		wk231_safe_clamp = w231 == "1"  # WK-231
 	var w167: String = OS.get_environment("GB_WK167")  # WK-167: QA arm override for wk167_spend_last_fuel
 	if w167 != "":  # WK-167
 		wk167_spend_last_fuel = w167 == "1"  # WK-167
@@ -1414,6 +1419,15 @@ var sports_gate_badge_margin: float = 6.0     # (b) wpx kept between the ring's 
 var sports_gate_badge_z: int = 39             # (b) badge + ring z: above goats, under the ball (40); WK-131 drew them at the gate's -1  # WK-155
 var sports_gate_stripe_a: Color = Color("#FFF6EA")   # (c) pole stripe A: warm white (was cream #FFF3D6)  # WK-155
 var sports_gate_stripe_b: Color = Color("#D9262E")   # (c) pole stripe B: barrier red (was honey gold #F2B33D, read as the gold goal trim)  # WK-155
+# --- WK-231 the OPEN! call clears the goats crowding the mouth. Read by src/entities/KickoffGate.gd + KickoffGatePop.gd. The call  # WK-231
+# sits court-side ABOVE the crossbar (was in the mouth, sports_gate_open_call_y), fades while a living goat's body overlaps it, and  # WK-231
+# is kept inside the TV safe line (tv_safe_inset) every frame. QA arm: env GB_WK231=0 (the WK-155 spot, no fade, no clamp).  # WK-231
+var wk231_open_call_above: bool = true        # the OPEN! call sits above the crossbar (false = the WK-155 in-mouth spot)  # WK-231
+var wk231_crossbar_clear_wpx: float = 34.0    # wpx from the mouth's top edge (the crossbar tube centre) up to the call's bottom edge  # WK-231
+var wk231_goat_fade: bool = true              # the call fades while a living goat's body (radius x 1.1) overlaps it  # WK-231
+var wk231_goat_fade_alpha: float = 0.45       # call alpha while a goat overlaps it (the word stays readable, the goat shows through)  # WK-231
+var wk231_goat_fade_s: float = 0.1            # s the fade in / out takes  # WK-231
+var wk231_safe_clamp: bool = true             # keep the whole call (incl. its rise) inside the TV safe line  # WK-231
 
 # --- WK-161 BR-135 pin breaker inside a radial gravity well (Singularity). Read by src/core/InputBot.gd.  # WK-161
 # Source: docs/audit/2026-11-15_wk135_p2_ab.md (BR-135 ON raised Singularity stuck episodes 1.46x, p = 0.002).  # WK-161
