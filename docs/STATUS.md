@@ -47,6 +47,11 @@ CPU, sit below 10 fuel 25-29 % on LONG HAUL -> CD9-04 watch (no-batch analysis o
 -> WK-226b.
 WK-226b BUILT 87dffd8 (golden fallback cap + hazard-sweep filter behind Tuning.wk226b_on = false; top banner dodges an on-screen goat,
 default on, stills looked at): its pre-registered headless A/B waits for the slot (after WK-201c); evidence + prereg tools/out/wk/WK-226b_data/.
+WK-205b BUILT 7bb349a (Dropshot invade): tip "SMASH IT INTO THEIR FLOOR · DON'T LET IT DROP · FIRST TO %d" + card "Smash it into their floor.
+Don't let it drop." (kb + pad stills, 28/32 px, in safe area); Tuning.wk205_chaser_crosses = false (rank-0 chaser exempt from K5; env GB_WK205
+1/0/ref); round_stats[].wk205_side side probe (S_seat, F_follow, crossings, H_empty, invasion point). WK-93 rec WK-205b_beach_on looked at.
+Prereg FROZEN 732afc7 (spec §14: 78 runs, 6 seeds/arm/setup/court, bars unchanged), clean build 0b873c7 on D: (tools/out/wk/WK-205b_data/build);
+A/B waits for the headless slot (after WK-201c, WK-226b, WK-109b). Pre-batch flags in BACKLOG WK-205b (B2 pilot, DOME B3 floor, BEACH blurb).
 WK-233a-2 WIRED c573fcc: CENTER PITCH + LONG HAUL draw interior_stadium_day, THE BOWL interior_stadium_sunset, THE BOX interior_box_hall
 (3 ArenaRenderer.INTERIORS entries + interior_painting + sky_top/sky_bottom = housing; the_box.json: painting + 2 sky keys only, no geometry).
 Rendered 1080p stills on port 9102, card | still pairs tools/out/wk/WK-233a_<court>_{kickoff,rally}.png (+ _1080 raw, box/bowl goalshake):

@@ -3660,7 +3660,17 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 ### [ ] WK-205b [P3][S] Dropshot teaches + plays "invade": copy, CPU chaser crosses (K5 lifted for the ball-nearest CPU), enemy-half share in round_stats
 - Source: docs/specs/wk205_dropshot_halves_2026-11-20.md (ruling, DECISIONS 2026-11-21). Deps: after WK-164 settles wk108b_guard_turn_mult.
 - Accept: the spec's pre-registered A/B (B1-B5, G1, G3) on all 3 courts; copy on the mode card + in-match tip; recording viewed.
-- Status: open. Re-rank #14: Next-10 #9 (lane B, after WK-164b commits its guard-turn ruling).
+- Status: **built 7bb349a, A/B pending** (prereg frozen 732afc7, spec §14; clean build 0b873c7 at tools/out/wk/WK-205b_data/build, harness +
+  jobs.txt (78 runs) + frozen wk205b_stats.py in WK-205b_data/harness; queued for the headless slot after WK-201c -> WK-226b -> WK-109b).
+  Copy: tip "SMASH IT INTO THEIR FLOOR · DON'T LET IT DROP · FIRST TO %d", card "Smash it into their floor.
+Don't let it drop." (stills
+  WK-205b_card_dropshot_{kb,pad}_1080 / WK-205b_tip_{kb,pad}_1080). Tuning.wk205_chaser_crosses = false (env GB_WK205=1/0/ref);
+  round_stats[].wk205_side probe. WK-93 rec tools/out/rec/WK-205b_beach_on (ON) looked at: chasers go over the net top, mixed scrums,
+  supporter holds home; one K5 fly-home ceiling brush. Prereg raised n 2 -> 6 seeds (spec n made the relative bars ~coin flips), G1 pooled
+  over setups, G3 pooled + per-court -20 guard. Open for designer/director BEFORE the batch: (a) smoke pilot hints B2 may fail by construction
+  (hum CPU is rank 0 mostly in transients: F 34 % vs HumanSim 68 %, n=1); (b) B3 DOME `bot` OFF 10.8 s vs the 8 s floor; (c) SUNSET BEACH court
+  blurb still says "Spike it over, keep it up." (levels/sports_courts.json; not in the spec's two strings, left for ui-ux).
+  Re-rank #14: Next-10 #9.
 
 ### [x] WK-221 [P3][S] End-row secondary buttons get leading icons (CHANGE ARENA/COURT vs CHANGE SETUP differ by shape) — 2e31d2d
 - Source: WK-217 (3c5f226) part 3 not built: no icon art exists (map pin / net / door) and the end buttons are plain text buttons.

@@ -376,6 +376,15 @@ Not started. The headless slot is queued: WK-201c (running), WK-226b, then WK-10
   half, f284-f334 ZIGGY on RED's). The rank-1 supporter holds home at the net (f300 BUTCH). One rank-swap return brushes the ceiling
   above the net (f190; an `under` event, the K5 "fly home up and over" aim). Probe: seats 14 / 46 / 0 / 62 % across, H_empty 0.
 
+### 14.7 Build + pipeline smoke (recorded AFTER the freeze; NOT A/B data, does not change any bar)
+- Build object **`0b873c7`** (= tree of `732afc7` + `scratch_test/` harness), archived to `tools/out/wk/WK-205b_data/build/proj`,
+  476 blobs verified, no uncommitted hunks from other lanes (e.g. WK-201c) inside, `wk108b_guard_turn_mult` 2.0, switch false.
+- One rendered 45 s smoke of the harness on that build (`smoke/on.hum.dome.2099`, seed 2099, not an A/B seed): 0 SCRIPT ERROR, probe
+  rows on every stage, `wk205b_stats.py` runs end to end. Pilot signal for the director/designer **before** the batch: in `hum`, BLUE's
+  HumanSim teammate is the chaser most of the time, so the CPU is rank 0 with the ball across mostly in short transients (stage 1: 65
+  frames) and its F_follow read **34 % (552 frames) vs HumanSim 68 %**. HumanSims chase regardless of rank. B2 may therefore fail by
+  construction rather than by behaviour. n = 1 and 45 s; no bar or code was changed on it.
+
 ---
 
 ## Sources (genre section)

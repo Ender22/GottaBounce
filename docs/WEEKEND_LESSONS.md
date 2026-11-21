@@ -410,3 +410,15 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   Set `offsets` + `colors` arrays together instead. ~10 existing ramps use the bad pattern (Juice tok/sputter/flare, Player WK-48 puff + fire, Ball,
   GoalZone). Also: in-game capture of EVERY rendered frame works if you buffer `get_viewport().get_texture().get_image()` crops in memory and
   save after the window (saving 1080p PNGs per frame drops frames and blows the 35 s gbplay eval timeout).
+- 2026-11-21 (WK-205b): before freezing a prereg, resample the bar's OWN baseline at the spec's n (two draws from one arm's pool = a
+  no-effect A/B). Dropshot at "2 matches to 6 per court" false-failed "rally ON >= OFF - 4 s" 10-16 %, "underside <= 1.25x" 11-21 % and
+  "BLUE share >= OFF - 10 pts" 31 % per court: a no-effect build passed all of them ~20 % of the time. Script:
+  scratchpad/WK-205b/wk205b_noise*.py (pool = tools/out WK-164b raw g.ds.*). Fix n (or pool) BEFORE data, keep the thresholds.
+- WK-205b: a bar conditioned on a bot ROLE (F_follow = "when I'm rank 0 and the ball is across, am I across?") is not comparable
+  to HumanSim, which chases regardless of rank: a CPU paired with a HumanSim teammate is rank 0 mostly in transients, so its
+  conditional rate reads low (pilot 34 % vs 68 %). Smoke the metric on one run before trusting a human-vs-CPU parity bar.
+- WK-205b: a mode can add per-tick QA telemetry and round_stats keys through the GameMode seams combat_tick(runner) /
+  finalize_stage_stats(runner, rec) (PartyMatch calls both). Writing a Dictionary REFERENCE into the row lets stage_end_banner
+  (called after the finalize) still add the point's credit to it.
+- WK-205b: bash heredocs with '·' / '§' inside a python -c / <<EOF body tripped the Bash tool ("unexpected EOF"): write patch
+  scripts to the item's scratch folder with the Write tool and run them.
