@@ -29,6 +29,8 @@ extends Node
 ##                         at it (staggered), so the recording shows 3 aimers on one target (the merged "!" + pips)
 ##   keep_human=1          WK-220 QA: seat 0 stays in the "human" group (bot-driven) so its persistent "P1" tag shows all match
 ##   keep_humans=N         WK-245 QA: seats 0..N-1 are in the "human" group (bot-driven), so P1..PN tags show all match (N=1 = keep_human)
+##   kits=skin:team,...    WK-244c QA fixture (sports): seat exactly these goats on these teams, all CPUs, spawn order (e.g.
+##                         kits=blue:0,aqua:0,pink:1,wine:1 = spec wk244 set Z). Pair with env GB_WK244C=1 for the team rim.
 ##   climb=1               WK-210 QA fixture: seat 0 is a ClimbBot that flies at the Trials goal (fly to 30 % tank, then super)
 ##   course=<k>            WK-210 QA fixture: a Trials recording starts on course index k of the circuit
 ##   dry_press=1           WK-232b QA fixture: seat 0 is a DryPressBot (Trials: scripted dry super presses A-E on SKY LADDER;
@@ -64,6 +66,11 @@ func _ready() -> void:
 	InputBot.aim_sweep_enabled = str(args.get("aim_legacy", "0")) != "1"
 	MovingHazard.legacy_motion = str(args.get("hazard_legacy", "0")) == "1"
 
+	SportsMode.wk244c_qa_kits = []  # WK-244c
+	for kt in str(args.get("kits", "")).split(",", false):  # WK-244c
+		var kp: PackedStringArray = kt.split(":")  # WK-244c
+		if kp.size() == 2:  # WK-244c
+			SportsMode.wk244c_qa_kits.append([kp[0].strip_edges(), int(kp[1])])  # WK-244c
 	GameConfig.reset_to_defaults()
 	var cfg: MatchConfig = GameConfig.match_config
 	cfg.mode_id = StringName(str(args.get("mode", "brawl")))

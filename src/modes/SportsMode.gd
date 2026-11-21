@@ -630,7 +630,26 @@ func _court_unlocked(court_id: String) -> bool:
 ## WK-27: when the Herd Lobby wrote MatchConfig.team_ids, each human plays on the team their goat picked,
 ## WEARING that goat (no repaint), and CPUs fill each team's empty seats (_team_plan). Otherwise (cold boot,
 ## QA harness, recorder) the legacy rule: split the roster in half and repaint team colourway skins.
+## WK-244c QA fixture (spec wk244 §8 B1 capture sets / C1): when non-empty, spawn_plan seats exactly these goats, all CPUs:
+## one [skin, team] per seat in spawn order (e.g. [["blue", 0], ["aqua", 0], ["pink", 1], ["wine", 1]] = set Z). Written only by
+## RecordBoot (kits=) or a QA eval; the game never sets it.  # WK-244c
+static var wk244c_qa_kits: Array = []  # WK-244c
+
+func _wk244c_qa_plan(config: MatchConfig) -> Array:  # WK-244c
+	_teams = []  # WK-244c
+	var out: Array = []  # WK-244c
+	var within: Array = [0, 0]  # WK-244c
+	for k in wk244c_qa_kits:  # WK-244c
+		var t: int = clampi(int((k as Array)[1]), 0, 1)  # WK-244c
+		var lvl: int = clampi(config.bot_difficulty, 1, 5) if config.bot_difficulty > 0 else int(Tuning.bot_levels[int(within[t]) % Tuning.bot_levels.size()])  # WK-244c
+		within[t] = int(within[t]) + 1  # WK-244c
+		_teams.append(t)  # WK-244c
+		out.append({"human": false, "skin": str((k as Array)[0]), "character": "bouncer", "bot_level": lvl, "seed_damage": 0, "team": t})  # WK-244c
+	return out  # WK-244c
+
 func spawn_plan(_runner, config: MatchConfig) -> Array:
+	if not wk244c_qa_kits.is_empty():  # WK-244c QA fixture
+		return _wk244c_qa_plan(config)  # WK-244c
 	# WK-02 roster cap: clamp BEFORE the even-split math so teams stay balanced (an odd total <= 3 rounds
 	# up to <= 4, so the even clamp below can never exceed MatchConfig.MAX_FIGHTERS).
 	var humans: int = clampi(config.human_count, 0, MatchConfig.MAX_FIGHTERS)
