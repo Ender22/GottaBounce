@@ -2,6 +2,14 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-109b GUARDRAIL RESTATEMENT RULE, BEFORE ANY HB DATA (director, on b92f1fa / spec §16). M1-M6 stay as frozen (chance-fail
+  ~0 at the best case). The four inherited guardrails that sit inside the noise at the planned n (hum G3 own-goal (a)/(b), G5 free-goal share,
+  G1 bot rallies > 45 s raw count, G1 hum rally-median lower edge) are restated by ONE rule: each guardrail's false-alarm chance on a
+  no-change arm must be <= 0.05 at the planned n, the whole guardrail set's combined false-alarm <= 0.15, and each restated bar must still
+  catch a stated harm with >= 80 % power (state the harm size: e.g. own-goal share +5 pts, free goals +2 pts, long-rally rate x2, rally
+  median -1.5 s). Rates replace raw counts. Use G3 reading (a) (the CPU-caused own-goal definition used by WK-164b). The resampling check
+  (wk109b_chancefail.py) is re-run with the restated bars and committed in spec §16.5 BEFORE the batch; if the combined chance-fail at the
+  paper best case is still > 0.25, stop again. If WK-230b / WK-244c commit first, rebuild the A/B copy from the new HEAD.
 - **2026-11-21** NAME TAGS: v2 NOT SHIPPED, v3 "PINNED FLAGS" ADOPTED (director, spec 4d05548 §9). v2 (13e5f6b, OFF) solved flicker but
   failed the overlap gates and lowered "sure without searching" in the blind test; my first blind scoring (5f79454) was invalid (label colour
   gave the answer away) and is corrected in that audit. v3: always-opaque labels on a fixed 20 px pin on the goat's head; a flag never sits on
