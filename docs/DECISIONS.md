@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** RE-RANK #15 RULINGS (director, on ff4d2c5): (1) WK-230's spec is being written by its builder and must be committed with
+  frozen bars BEFORE its batch (the Tuning comment cites it ahead of time - fine). (2) AUD-5 (SFX batch 2) stays HELD with music batch 2
+  until the owner's listen check and his call on the ElevenLabs Explore toggle (Needs a human #7). (3) WK-244 scope waits for its design
+  call; a per-goat team-art route is L and gets split + scope-checked before pull; the WK-27 cross-team readability rule must be restated
+  in the call. (4) CD10's in-play PASS counts as the ux nod for WK-234b and WK-217b; WK-241b's real-art ux grade rides WK-244. (5) WK-226
+  replication failing bar 1 returns to the producer for a re-rank, no automatic revert. (6) Name-tag placer systemic flag accepted: if
+  WK-186b can't hold tags steady, the next step is a ui-ux design pass, not a sixth rule.
 - **2026-11-21** CD10 RULINGS (director, on c80f2ec, verdict SHIP): (1) CD10-01 is raised to **P2 (owner intent)**: the owner asked for 10
   goats to choose from; sports modes (Rocketball/Dropshot) still offer only the 4 TEAM_SKINS goats, and picks don't carry across modes. A
   design call is owed (game-designer + ui-ux): let all 10 goats play sports with team identity carried by team plates/caps/tag colour
