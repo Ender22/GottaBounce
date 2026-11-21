@@ -4044,6 +4044,15 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   re-graded C* 41.3; box v2 = inside a cardboard box, wall hue 33.9 / sat 0.61, all bars pass). Director looked: both v2s on-card. NEXT:
   233a-2 wiring (3 INTERIORS in ArenaRenderer.gd + 4 level files, edge colours in CATALOG rows) on the next free rendered slot, then the AD's
   Accept 1-5 (1080p in-game stills paired with cards) for the final Ship. Grade scripts post.py/bars.py live in tools/out/wk233a/ (promote).
+- **233a wired c573fcc, AD final grade pending.** INTERIORS stadium_day / stadium_sunset / box_hall + 4 level files (the_box.json: painting +
+  sky_top/sky_bottom only). Stills (port 9102, 1080p, 2v2 bots + idle P1): tools/out/wk/WK-233a_<court>_{kickoff,rally}.png = card | still
+  pair, _1080 = raw still; plus WK-233a_the_box_goalshake_1080.png / the_bowl_goalshake_1080.png (no letterbox / housing band on goal shake).
+  In-game bars (L* vs post #F4F6F9 96.8, p95 of the backdrop): above / below the ceiling bar dL* 45-50 on all 4; inside the posts 45-51 on
+  day/bowl, 35 on THE BOX (tightest, still >= 30). Ball reads on all 4 (white + dark outline + gold band); THE BOX's lit wall centre L* ~68
+  is the closest call. Day side-ramp watch: sky band L* rises ~50 -> ~60 over the first ~400 screen px inside each post, then a flat ~60-63
+  plateau; reads as a soft sky vignette to me, not a lit shaft - AD to judge on WK-233a_center_pitch_rally / long_haul_rally (move the ramp
+  to x <= 12 % if it reads as a column). THE BOX: the card's lamp pods sit above the crop (top of the frame shows the dark box-top bevel only);
+  the box read comes from the angled side walls outside the posts.
 ### [x] WK-234b [P3][S] Trials objective panel ignores platforms: covers FS9 left-column pads (2P) and P3's lane in 4P Sky Ladder — 720cb83
 - Area: trials UI · Owner: gameplay-programmer · Source: ux verdict docs/audit/2026-11-21_wk232a_ux.md item 3 (4e8ab8b)
 - Do: add `Tuning.trials_panel_surface_cost = 8.0` per px² of course surface covered (switch), so the dock chooser avoids platforms.

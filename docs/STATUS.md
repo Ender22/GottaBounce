@@ -42,6 +42,10 @@ CPU, sit below 10 fuel 25-29 % on LONG HAUL -> CD9-04 watch (no-batch analysis o
 -> WK-226b.
 WK-226b BUILT 87dffd8 (golden fallback cap + hazard-sweep filter behind Tuning.wk226b_on = false; top banner dodges an on-screen goat,
 default on, stills looked at): its pre-registered headless A/B waits for the slot (after WK-201c); evidence + prereg tools/out/wk/WK-226b_data/.
+WK-233a-2 WIRED c573fcc: CENTER PITCH + LONG HAUL draw interior_stadium_day, THE BOWL interior_stadium_sunset, THE BOX interior_box_hall
+(3 ArenaRenderer.INTERIORS entries + interior_painting + sky_top/sky_bottom = housing; the_box.json: painting + 2 sky keys only, no geometry).
+Rendered 1080p stills on port 9102, card | still pairs tools/out/wk/WK-233a_<court>_{kickoff,rally}.png (+ _1080 raw, box/bowl goalshake):
+all 4 read as their card's place; ceiling bar / posts dL* >= 45 (box posts 35, tightest); no letterbox in goal shake. AD final grade PENDING.
 Remote: origin = github.com/Ender22/GottaBounce; agents may push (owner removed the block 2026-11-16): `git push origin weekend/polish`.
 Owner checklist: docs/feedback/owner_questions_2026-11-16.md (+ owner_questions_2026-11-20_listen.md).
 WK-38: automation server is OFF unless --gb-port is passed. Don't pipe/redirect run_game.ps1. Recordings keep audio.wav.
