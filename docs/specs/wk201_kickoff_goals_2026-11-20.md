@@ -1191,3 +1191,90 @@ measured along the mouth normal at the lift)
   0.2-0.5 s, which is not enough on its own. File it as a BOX pacing item if none exists (§7.5 item 7 already flagged it).
 - **The headless batch needs slot #4** after WK-164 + WK-218. Phase 0 needs no Godot and can run now.
 - **WK-175e (WR in sports)** still carries G1 / E as a guardrail (§3.2). Under HT it should also carry F.
+
+### 9.15 Frozen pre-registration for the 9.8 batch (gameplay-programmer, 2026-11-21; committed BEFORE any batch data)
+Applies §9.7-§9.9 with the director's DECISIONS 2026-11-21 "WK-201c PHASE 0 RULINGS". Nothing below changes a bar; where a bar is
+risky against its OFF / best case, the risk is written down here, before data, and the bar is still applied as written.
+
+**Build.** Commit object **`0ba1be6`** = HEAD `720cb83` + only the WK-201c hunks (`Tuning.gd` WK-201c block + the `GB_WK201C` env
+line, `KickoffGate.gd`, `SportsMode.gd`), made with a temporary index + `git commit-tree`, extracted with `git archive 0ba1be6` to
+`tools/out/wk/wk201c/build/proj` (476 tracked files under src/ scenes/ levels/ project.godot hash-verified, 0 mismatches). MCP
+autoload stripped, custom user dir, `--gb-port=0`, `--fixed-fps 120`. Every other `GB_*` env arm unset (28 names, `mkjobs.py`).
+- **Shared by all three arms (in HEAD, so in the control too):** `wk108b_guard_turn_mult` **2.0** (WK-164b, c9a84fa; 201b ran 3.0) and
+  **WR ON in sports** (`wk175_gate_modes` = brawl + sports, WK-175e; 201b ran without it). The 201b B0 / B0r numbers below are
+  therefore OFF *stand-ins* from an older build; **the binding comparator is this batch's A0** (and A0r for the noise rule).
+- **What the arm does (mode 3, HTF):** at T = 3.5 s ball clock the bars stay down; they lift on the first accepted goat touch with
+  ball clock ≥ T − 0.0001 (`lift` = `touch`, `lift_idx` = toucher), or on the first tick from T + 0.75 s where the ball centre is
+  ≥ 600 px from BOTH mouth planes along the mouth normal (`fallback` before T + 3.0 s, `safety` from it). No gate-local timer lift.
+  `gates_open_in()` reports the whistle tick all stage (keeper window = A0). Not in the measured build (9.5, after a pass only):
+  key halo, HIT glyph, play-on whistle, lift hit-stop, rule-row copy. In the build the lead gate plays the double whistle at the lift.
+- **Smoke before freezing (not data):** 90 s HTF BOWL `bot` seed 7 and A0 BOX `hum` seed 7, 0 script errors; HTF logged
+  fallback lifts at 4.250 s, touch lifts with the right `lift_idx`, and one 7.8 s doorstep wait.
+
+**Arms, seeds, n (117 runs, 240 s combat each, goal cap 999, wall 800, timeout 900, `run_jobs.sh -P 2`).**
+
+| Arm | Env | Mode | `bot` (L3 × 4, 2v2; CENTER, BOWL, BOX, HAMMER, MINEFIELD, SCRAPHEAP) | `hum` (3 HumanSim3 + CPU L2; CENTER, BOWL, BOX) | Runs |
+|---|---|---|---|---|---|
+| **A0** control | `GB_WK201C=0` | 0 | seeds 61-64 | seeds 61-65 | 39 |
+| **HTF** | `GB_WK201C=htf` | 3 | seeds 61-64 (seed-matched to A0) | seeds 61-65 | 39 |
+| **A0r** repeat control | `GB_WK201C=0` | 0 | seeds 71-74 | seeds 71-75 | 39 |
+
+Order: A0 / HTF interleaved per seed and court; A0r last. Expected ≈ 400 `bot` and ≈ 420 `hum` goals per arm. Every run's meta must
+show `sports_gate_open_mode` 0 (A0, A0r) or 3 (HTF); a run that doesn't, or is incomplete, is reported and excluded, not re-rolled.
+Stats: `tools/out/wk/wk201c/harness/wk201c_stats.py` (written and dry-run on the smoke files before the batch).
+
+**Definitions.** open = `gates_open_t` (HTF: the lift). F = a goal with 0 ≤ ball_t − open ≤ 1.0 and no accepted touch in
+[open − ½ tick, ball_t]. Lift delay = open − 3.5, over ALL kickoffs, Kaplan-Meier (a stage cut by the time box before its lift is
+censored at its end); p50 / p90 = first event time with S ≤ 0.5 / 0.1. A0 cf = Phase 0 0.1's first-touch-after-T delay on this batch's
+A0 runs (same KM and censoring). Long wait = lift delay > 3.0 s + 1/120 s (ruling 4), as KM S(3.0 + 1 tick). E = h0 / h_ref with the
+0-1 s bins summed over the blocks pooled. Goals deduped on `last_goal.count`.
+
+**Primary bars (all must pass to ship; 9.9 rule 1).**
+
+| # | Bar | Scope | OFF (201b B0 / B0r stand-in; Phase 0 cf) | Best case (pre-data) | Line |
+|---|---|---|---|---|---|
+| P1 | F % of goals | pooled `bot`; pooled `hum` | `bot` 2.3 / 3.7 %; `hum` 6.0 / 4.2 % | Phase 0.3: `bot` 0.19 %, `hum` 0.35 % | **`bot` ≤ 0.49 %, `hum` ≤ 0.65 %** (ruling 2) |
+| P1 | F goals per `hum` block | CENTER, BOWL, BOX `hum` | BOX 8.6 / 6.0 %, CENTER 5.9 / 4.3, BOWL 2.2 / 2.1 % | ≈ 0.5 F per block | **≤ 1** |
+| P1 | lift cause of every F goal | HTF arm | n/a | all non-touch | **`safety` or `fallback`** (a touch-lift F is a bug: 9.9 rule 3) |
+| P2a | lift p50 | pooled `hum` / `bot` | 0 (timed); cf `hum` 0.33, `bot` 0.89-0.90 s | ≤ cf | **`hum` ≤ 0.6 s; `bot` ≤ 1.2 s** |
+| P2b | lift p90 | each `hum` block; pooled `bot` | 0 (timed); cf `hum` 1.59 / 1.56 / 0.86, `bot` 3.20-3.33 s | ≤ cf (far balls trimmed at +0.75) | **`hum` ≤ 2.5 s per block; `bot` ≤ 3.5 s; AND ≤ this batch's A0 cf p90 + 0.3 s (same scope)** |
+| P2c | long waits (> 3.0 s + 1 tick) | each `hum` block; pooled `bot` | 0 (timed); cf `hum` 0-1.0 %, `bot` 11.1-11.6 % | `bot` well under cf | **`hum` ≤ 5 % per block; `bot` ≤ 15 %** |
+| P2c | kickoffs with lift delay > 8 s | whole HTF arm (all 39 runs) | cf: 12 / 1,622 `bot` kickoffs (≈ 3 per arm) | only doorstep-parked balls (2 of the 12) | **≤ 1** (ruling 3) |
+| P3 | gate excess E | pooled `hum` / `bot` | `hum` 0.56-1.11; `bot` 0.37-1.27 per block | ≈ 1.0 | **≤ 1.3 and one-sided Poisson p ≥ 0.05** |
+
+**Guardrails (binding pooled per seat type; per block reported, and a per-block fail counts only if |HTF − A0| > |A0r − A0|).**
+
+| # | Guardrail | OFF (201b B0 / B0r stand-in) | Line (vs THIS batch's A0) |
+|---|---|---|---|
+| G1 | rally median | `hum` CENTER 7.93 / 8.21, BOWL 8.66 / 7.79, BOX 6.50 / 6.45 s; `bot` 7.5-14.6 s | ≥ min(8.0, A0 − 0.5) and ≤ A0 + 3.0 |
+| G2 | goals/min | `hum` 6.63 / 6.38; `bot` 3.95 / 4.06 | 0.85-1.10 × A0 |
+| G3 | own-goal share | `hum` ≈ 28.9 / 25.5 %; `bot` ≈ 19.8 / 20.3 % | ≤ max(A0, A0r) + 5 pts |
+| G4 | goal → GO restart, max | 2.667 / 2.671 s | ≤ 2.8 s |
+| G5 | goals before the lift / leak ticks / park episodes (> 0.5 s under 60 px/s) before the lift | 0 / 0 / 0 | 0 / 0 / 0 |
+| G6 | `hum`: human touches per stage; human boost share | touches 17.3 / 19.9 / 21.9; boost 71.3 / 70.5 / 82.0 % | ≥ 0.9 × A0; A0 ± 5 pts |
+| G7 | CPU stuck / min, underside / min | B0r vs B0 reaches 1.17× / 1.28× | ≤ 1.15 × A0 |
+| G8 | pressure-net steps (warn / step 1 / step 2) before the lift | 0 | 0 |
+| G9 | Dropshot untouched | n/a | Dropshot BEACH to 5 with **`GB_WK201C=htf`** (the arm): 0 gate nodes, no WK-201c keys in `kickoff_stats`, clean MATCH_END, 0 script errors; plus one HTF soccer match to the default goal target ending cleanly |
+
+Reported, not gated: G1 (goals ≤ 1 s after the lift) next to h_ref; G0.4; touch lifts by a human vs a CPU seat; gate hits per kickoff;
+smashes + supers per kickoff in [T, lift + 1 s] (A0: [T, open + 1 s]); safety / fallback counts and their F; park episodes split
+near a mouth (< 200 px of a mouth plane) vs elsewhere; everything per block; the same bars run on A0r vs A0 as a sanity row.
+
+**Bars checked against OFF and the best case before data (lesson WK-189). Risks written down now; every bar is applied as written.**
+1. **G5's park clause is not 0 by construction under HTF.** OFF is 0 because A0's gated window ends at 3.5 s. §9.12 rules that a ball
+   resting on a waiting gate stays in play, and untouched dead balls exist (Phase 0 long waits; WK-230). A far dead ball lifts at
+   +0.75 s, so only a ball that stops inside a doorstep, or stops by T + 0.25 s, can log one. B2 (waits ≤ 0.75 s) logged 0 in 834
+   kickoffs. Estimate: 0-3 episodes per arm. If G5 fails on park episodes only, that is a G5 fail (9.9 rule 4), reported with the
+   near-mouth split for the designer; no re-rule after data.
+2. **G8 lost its defence in depth.** §9.3 makes `gates_open_in()` report the whistle, and PressureNets reads it as "gates open" from
+   T, so pressure is no longer held for a waiting gate. The warning starts at 27 s of ball clock, so a breach needs a ≥ 23.5 s wait;
+   the recorder logs every pressure step time against the lift.
+3. **P1 is thin.** `hum`: ≈ 420 goals allows ≤ 2 F; expected 1.5 at the 0.35 % ceiling, P(≥ 3) ≈ 0.18. `bot`: 0.49 % allows ≤ 1 F
+   below 409 goals and ≤ 2 from 409; expected 0.76, P(≥ 2) ≈ 0.18. The ceiling is also not a strict bound (§9.13.0 item 2).
+4. **P2c "≤ 1 kickoff over 8 s"** rides on doorstep-parked balls (2 of the 12 control long waits). The smoke already showed a 7.8 s
+   doorstep wait on BOWL `bot`.
+
+**Decision (9.9, applied verbatim):** ship HTF (default `sports_gate_open_mode` 3) only if every primary bar above passes in every
+listed scope (this includes BOWL `hum` and BOX `hum` for P1 / P2b / P2c, and also CENTER `hum`), every pooled guardrail passes, and
+no per-block guardrail fails outside the noise rule. A touch-lift F goal = a bug (rule 3: fix, re-run). Any other fail: keep mode 0,
+mark WK-201c tried, record here (rules 2 / 4). On a pass: 9.5 art / audio / UI, then the 9.10 rendered Accept, then flip the default.
