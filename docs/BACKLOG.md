@@ -4187,7 +4187,9 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   (roster, colours, CPU names, every per-goat table) · 241d generation + grading per goat (art pipeline) · 241e wiring + rendered checks
   (lobby, HUD, tags, end cards, Trials crests if per-goat) · 241f bleats (ElevenLabs SFX or CC0) · 241g colour set re-check for 10
   (CC-8 colourblind) · then a CD pass on the new cast.
-- Status: in progress (241a/b/c started 2026-11-21).
+- Status: in progress (241a/b/c started 2026-11-21). 241b built e8a7d98 (SELECT BAR, roster-size driven, shipped roster still 6; QA env
+  GB_QA_ROSTER10=1 for a 10-goat test roster; stills tools/out/wk/WK-241b/; ui-ux grade per spec §11 pending; not done:
+  score-screen / victory capture with new goats, the optional NEW! chip, new-goat art/names/bleats (241d-f)).
 
 ### [ ] WK-242 [P3][S] Pause > Options panel is slightly see-through: a goat name tag shows through the focused row
 - Area: menus · Owner: ui-ux-designer -> gameplay-programmer · Source: AUD-2 (15e36c1) still tools/out/wk/AUD-2_pause_options_classic_kb.png

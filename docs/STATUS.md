@@ -64,6 +64,14 @@ higher over M2's never-quiet bed) and super median >= +6 on both M2 runs (CLASSI
 (M2 -7.5 / -9.1 vs g1 -7.0 / -7.7; same gain), no trim needed (aud1_new_music_db stays empty). Runs are not deterministic on one seed (5 vs
 14 KOs on s71), so these are not paired A/Bs. Unheard by a human: owner listen list #6. Seen in passing (not AUD-2, pre-existing): the
 pause-hosted Options plate is slightly see-through, a goat name tag ghosts through a focused row (AUD-2_pause_options_classic_kb.png).
+WK-241b BUILT e8a7d98 (Herd Lobby SELECT BAR, spec docs/specs/herd_lobby_10_2026-11-21.md): roster-size driven lobby; SelectBar.tscn
+(medallion row + one SeatToken per seat: hop / wrap pop / lock stamp / un-ready / join / leave / disc / reclaim / held-end nudge, tokens
+hidden until the 0.03 s stagger ends), RosterMedallion 132x104 (badges gone, browse lift + MedallionFocus ring), theme SelectTray /
+SeatToken* / Medallion*, Tuning "WK-241 select bar" block. CPU goats = BrawlMode.bot_skins(humans, n, GameConfig.cpu_seed) for the tray AND
+spawn_plan (seed rerolled on forward lobby entry only); title bobbers = per-boot cast from the whole roster (>= 2 new goats, column dE >= 30).
+SHIPPED ROSTER STAYS 6 (new art/names not in yet). QA-only env GB_QA_ROSTER10=1 adds TESTA-TESTD placeholders (borrowed art, test colours).
+Rendered 9102, 1080p + 720p, pad + kb, QA-10 and shipped-6: tools/out/wk/WK-241b/ (1080_* / 720_* / six_* / title_* / cpu_* / hud_* /
+sheet_*). CPU preview == match CPUs through match + 3 rematches + CHANGE SETUP; forward re-entry rerolls. ui-ux grade PENDING (spec §11).
 WK-201c CONFIRMATORY batch RUNNING (prereg b54217d, spec §9.16; build 0296e79; 225 runs from 12:15, ~3.8 h): HEADLESS SLOT TAKEN until it ends.
 WK-201c TRIED 09cd1fb (prereg a12ea69, build 0ba1be6, 117 runs): HTF NOT SHIPPED - P1 bot free goals 2/376 = 0.53 % vs the 0.49 % line (one goal, one run: BOWL bot seed 62, far-ball fallback lifts) + per-block G2 CENTER hum goals/min -24 % and G7 SCRAPHEAP bot underside outside the noise rule; everything else passed (couch F 3.3/4.3 % -> 0/328, all seats 3.4/4.1 % -> 0.28 %, lift p50 hum 0.28 s / bot 0.75 s, p90 <= 1.44 s, 0 lifts > 8 s, E <= 1.21, pooled guardrails all in). sports_gate_open_mode stays 0; HT/HTF behind GB_WK201C=ht|htf. NEXT for WK-201c = game-designer call (spec §9.13.1: confirmatory HTF re-run on fresh seeds vs HT). Headless slot FREE -> WK-109b A/B is unblocked. Data tools/out/wk/wk201c/.
 WK-164b DONE c9a84fa (G passed every pre-registered bar on fresh seeds: wk108b_guard_turn_mult 3.0 -> 2.0, couch own-goal Wilson upper 4.74 % <= 5.86 %, sharp guard turns -88 %; headless slot FREE). WK-186 DONE fe39b9c (tags: arcs + ball as soft obstacles;
