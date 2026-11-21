@@ -1210,6 +1210,9 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 		wk161b_chase_route = w161b == "1"  # WK-161b
 	_wk169_env(OS.get_environment("GB_WK169"))  # WK-169: SHOWDOWN QA arms (see the WK-169 block at the end of the file)
 	_wk232b_env(OS.get_environment("GB_WK232B"))  # WK-232b: refused-super cue QA arms (see the WK-232b block)
+	var aud1: String = OS.get_environment("GB_MUSIC").strip_edges().to_lower()  # AUD-1: music-set A/B ("old" | "new"; else ignored)
+	if aud1 == "old" or aud1 == "new":  # AUD-1
+		music_set = aud1  # AUD-1
 	var w189: String = OS.get_environment("GB_WK189").strip_edges().to_lower()  # WK-189: QA arms. "0" both OFF, "a" fair point only, "b" near latch only, "1" both
 	if w189 != "":  # WK-189
 		showdown_drop_fairpoint = w189 == "1" or w189 == "a"  # WK-189
@@ -1792,6 +1795,25 @@ var wk179_unlock_sting_db: float = -3.0        # dB of the unlock fanfare (the m
 # file to gameplay_1 (the CD6 reference mix). File loudness: g1 -15.5 LUFS (momentary median -15.9), g2 -14.6 (-14.3), g3 -12.9  # WK-208
 # (-12.7), g4 -13.0 (-12.9). In-mix, g3 held a 3-4 dB higher music share on the same arena. Read ONLY by AudioManager.gd.  # WK-208
 var wk208_music_track_db: Array = [0.0, -1.0, -3.0, -2.5]   # WK-208
+# --- AUD-1 music-set A/B switch (audit docs/audit/2026-11-21_audio_inventory_elevenlabs.md §3, plan docs/specs/audio_elevenlabs_plan_  # AUD-1
+# 2026-11-21.md). "old" = the borrowed set exactly as before (title.wav -4 dB, a random gameplay_1..4 for every mode with the WK-208  # AUD-1
+# trims, scoreboard.mp3). "new" = each slot plays its file below; a file that does not exist (or is not imported yet) falls back to  # AUD-1
+# what the old set plays in that slot, silently. Env GB_MUSIC=old|new overrides (anything else is ignored). Read ONLY by AudioManager.gd.  # AUD-1
+var music_set: String = "old"                  # "old" | "new"  # AUD-1
+var aud1_new_music: Dictionary = {             # slot -> new-set file (audit §3 IDs). M1 / M2 = batch 1; the rest are reserved names  # AUD-1
+	"menu":          "res://assets/music/m1_toybox_lobby.ogg",       # M1 Toybox Lobby: title / mode select / lobby / arena select (old: title.wav)  # AUD-1
+	"brawl_0":       "res://assets/music/m2_boing_boing_brawl.ogg",  # M2 Boing Boing Brawl: brawl rotation slot A (old: gameplay_1)  # AUD-1
+	"brawl_1":       "res://assets/music/m3_jetpack_jamboree.ogg",   # M3 Jetpack Jamboree: brawl slot B (old: gameplay_2)  # AUD-1
+	"brawl_2":       "res://assets/music/m4_candy_cannon.ogg",       # M4 Candy Cannon: brawl slot C (old: gameplay_3)  # AUD-1
+	"sports":        "res://assets/music/m5_rocketball_rally.ogg",   # M5 Rocketball Rally: Rocketball / Dropshot (old: random gameplay_N)  # AUD-1
+	"trials":        "res://assets/music/m6_flight_school.ogg",      # M6 Flight School: Trials (old: random gameplay_N)  # AUD-1
+	"scoreboard":    "res://assets/music/m7_podium_parade.ogg",      # M7 Podium Parade: victory screens (old: scoreboard.mp3)  # AUD-1
+	"jingle_win":    "res://assets/music/j1_winner.ogg",             # J1 Winner!: match_won, one-shot on the music voice, then M7 (old: none)  # AUD-1
+	"jingle_unlock": "res://assets/music/j2_unlocked.ogg",           # J2 Unlocked!: unlock_celebrated on Stingers (old: the match_win cheer)  # AUD-1
+	"jingle_sting":  "res://assets/music/j3_match_point.ogg",        # J3 match point / sudden death: reserved, no hook until AUD-6 / M-6  # AUD-1
+}  # AUD-1
+var aud1_new_music_db: Dictionary = {}         # slot -> dB trim of a NEW file (absent = 0.0: the set is delivered at -15.5 LUFS = gameplay_1)  # AUD-1
+var aud1_brawl_fallback: Array = [0, 1, 2]     # brawl_i -> the MUSIC_GAMEPLAY index (WK-208 trim) it falls back to when its new file is missing  # AUD-1
 # --- WK-46 menu auto-repeat on a held D-pad / left stick / arrow-or-WASD key (CC-5.3), for every focus-driven menu (title, mode  # WK-46
 # select, arena select, Options, pause, disconnect overlay). src/core/InputRouter.gd sends the repeats as synthetic copies of  # WK-46
 # the held press (same device, tagged); the Herd Lobby keeps its own per-device repeat (lobby_repeat_*). Auto-repeat never wraps  # WK-46

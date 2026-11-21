@@ -1176,7 +1176,7 @@ func _warm_victory(delta: float) -> void:
 		var crest: String = str(TrialsMode.circuit_info(sid).get("crest", ""))
 		# + the match-end audio PartyMatch fires on the same frame (EventBus.match_won: the win sting + the scoreboard loop);
 		# AudioManager keeps them for the session once played, so this only matters for a session's first match end.
-		var warm: Array = [VICTORY_SCENE, crest, VICTORY_RAYS, AudioManager.MUSIC_SCOREBOARD]
+		var warm: Array = [VICTORY_SCENE, crest, VICTORY_RAYS, AudioManager.music_scoreboard_path()]   # AUD-1 (was MUSIC_SCOREBOARD: the active set's file)
 		warm.append_array(AudioManager.SFX.get("match_win", []))
 		for path: String in warm:
 			if path == "" or not ResourceLoader.exists(path):

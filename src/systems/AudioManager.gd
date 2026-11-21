@@ -157,6 +157,15 @@ var music_track_override := -1   # WK-208 QA: >= 0 forces MUSIC_GAMEPLAY[i] (Rec
 var music_track := -1            # WK-208 QA: index of the gameplay track last started
 const MUSIC_SCOREBOARD := "res://assets/music/scoreboard.mp3"
 const MUSIC_MENU := "res://assets/music/title.wav"
+const MUSIC_MENU_DB := -4.0      # AUD-1: the old set's menu level (was the literal in play_menu_music); the new set uses its own trim
+# AUD-1 QA (gbplay eval music_state()): what the music voice was last told to play
+var music_set_used := ""         # AUD-1: Tuning.music_set at the last music start
+var music_slot := ""             # AUD-1: "menu" / "brawl_N" / "gameplay" (old set, any mode) / "sports" / "trials" / "scoreboard" / "jingle_win"
+var music_path := ""             # AUD-1: res:// path last started on the music voice
+var music_is_new := false        # AUD-1: true = a new-set file (false = old file, incl. a new-set fallback)
+var music_log: Array = []        # AUD-1: last 16 starts {ms, set, slot, path, new, db}
+var _brawl_last := -1            # AUD-1: new set: brawl rotation slot last played (-1 = none yet this session)
+var _music_queue: Dictionary = {}   # AUD-1: {slot, path, db} to start when the current one-shot (J1) ends; cleared by any play_music
 const THRUST_STREAM := "res://assets/sfx/coke_blast.mp3"   # owner pick 2026-07-18 (was fireLoop); looped jetpack voice
 
 const POOL_SIZE := 14
@@ -307,6 +316,7 @@ func _ready() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.bus = "Music"
 	add_child(_music)
+	_music.finished.connect(_on_music_finished)   # AUD-1: a one-shot jingle (J1) hands over to its queued loop
 	# WK-163: stinger bus + the SFX-bus duck effect (both from default_bus_layout.tres; absent -> harmless no-ops)
 	if AudioServer.get_bus_index(STINGER_BUS) >= 0:
 		_stinger_bus = STINGER_BUS
@@ -522,11 +532,14 @@ func _stream(path: String) -> AudioStream:
 # --------------------------------------------------------------------- music
 
 func play_music(path: String, loop := true, db := 0.0) -> void:
+	_music_queue = {}   # AUD-1: any explicit music start cancels a pending jingle hand-over
 	var s := _stream(path)
 	if s == null:
 		return
 	if s is AudioStreamMP3:
 		s.loop = loop
+	elif s is AudioStreamOggVorbis:   # AUD-1: the ElevenLabs set ships as Ogg Vorbis (seamless loop, no MP3 encoder padding)
+		(s as AudioStreamOggVorbis).loop = loop   # AUD-1
 	elif s is AudioStreamWAV:
 		s.loop_mode = AudioStreamWAV.LOOP_FORWARD if loop else AudioStreamWAV.LOOP_DISABLED
 		if loop and int(s.loop_end) <= 0:
@@ -543,10 +556,57 @@ func play_music(path: String, loop := true, db := 0.0) -> void:
 ## to ShellRoot) — so gameplay music never leaks into the front-end. No-op if already playing it,
 ## so in-shell navigation never restarts the track.
 func play_menu_music() -> void:
-	var s := _stream(MUSIC_MENU)
+	var m: Dictionary = _music_pick("menu", MUSIC_MENU, MUSIC_MENU_DB)   # AUD-1: old title.wav or the new set's M1
+	var s := _stream(str(m["path"]))
 	if s != null and _music.stream == s and _music.playing:
 		return
-	play_music(MUSIC_MENU, true, -4.0)
+	_music_start(m)   # AUD-1 (was play_music(MUSIC_MENU, true, -4.0))
+
+## AUD-1: resolve a music slot for the active Tuning.music_set -> {slot, path, db, new}. Set "new" and the slot's file exists
+## (imported): that file at its Tuning.aud1_new_music_db trim (default 0 dB). Otherwise (old set, a missing new file, or a slot
+## with no new entry): `old_path` at `old_db`, i.e. exactly what the old set plays there. Silent: no warning for a missing new file.
+func _music_pick(slot: String, old_path: String, old_db: float) -> Dictionary:
+	if Tuning.music_set == "new":
+		var np: String = str(Tuning.aud1_new_music.get(slot, ""))
+		if np != "" and ResourceLoader.exists(np):
+			return {"slot": slot, "path": np, "db": float(Tuning.aud1_new_music_db.get(slot, 0.0)), "new": true}
+	return {"slot": slot, "path": old_path, "db": old_db, "new": false}
+
+## AUD-1: start a resolved slot on the music voice (looping unless `loop` is false) + the QA record.
+func _music_start(m: Dictionary, loop := true) -> void:
+	var path: String = str(m["path"])
+	if path == "":
+		return
+	play_music(path, loop, float(m["db"]))
+	music_set_used = Tuning.music_set
+	music_slot = str(m["slot"])
+	music_path = path
+	music_is_new = bool(m["new"])
+	music_log.append({"ms": Time.get_ticks_msec(), "set": music_set_used, "slot": music_slot, "path": path, "new": music_is_new,
+		"db": float(m["db"])})
+	if music_log.size() > 16:
+		music_log.pop_front()
+
+## AUD-1: the one-shot on the music voice ended -> start its queued loop (J1 -> M7). Looping streams never emit finished.
+func _on_music_finished() -> void:
+	if _music_queue.is_empty():
+		return
+	var q: Dictionary = _music_queue
+	_music_start(q)   # play_music clears _music_queue
+
+## AUD-1: the res:// path the scoreboard / victory slot plays under the active set (TrialsHUD warms it before the victory screen).
+func music_scoreboard_path() -> String:
+	return str(_music_pick("scoreboard", MUSIC_SCOREBOARD, 0.0)["path"])
+
+## AUD-1 QA (gbplay eval): the music voice right now.
+func music_state() -> Dictionary:
+	var st: AudioStream = _music.stream
+	return {"set": Tuning.music_set, "slot": music_slot, "path": st.resource_path if st != null else "", "new": music_is_new,
+		"playing": _music.playing, "pos": snappedf(_music.get_playback_position(), 0.01),
+		"len": snappedf(st.get_length(), 0.01) if st != null else 0.0, "db": _music.volume_db,
+		"loop": bool(st.get("loop")) if st != null and "loop" in st else (st != null and st is AudioStreamWAV
+			and int((st as AudioStreamWAV).loop_mode) != AudioStreamWAV.LOOP_DISABLED),
+		"queued": str(_music_queue.get("path", ""))}
 
 # --------------------------------------------------------------------- WK-45 UI sounds (CC-9.1)
 ## One distinct sound per UI meaning (CC-9.1: "one pitch-shifted click for everything does not meet this"). Levels: `db` is the
@@ -720,18 +780,68 @@ func _on_match_started() -> void:
 	var ti: int = randi() % MUSIC_GAMEPLAY.size()   # WK-208: always drawn, so a forced track never shifts the global RNG
 	if music_track_override >= 0:   # WK-208 QA (RecordBoot music=N)
 		ti = clampi(music_track_override, 0, MUSIC_GAMEPLAY.size() - 1)
+	var old: Dictionary = {"slot": "gameplay", "path": MUSIC_GAMEPLAY[ti], "db": _wk208_trim(ti), "new": false}   # AUD-1: the old set's pick
+	if Tuning.music_set != "new":   # AUD-1: old set = unchanged (one random gameplay_N for every mode)
+		music_track = ti   # WK-208
+		_music_start(old)   # WK-208 trim (was 0.0 for every track)  # AUD-1
+		return
+	var m: Dictionary   # AUD-1: new set - pick by mode (audit §3 hand-offs); every missing file falls back to the old file of its slot
+	match _music_family():
+		"sports":
+			m = _music_pick("sports", MUSIC_GAMEPLAY[ti], _wk208_trim(ti))   # AUD-1 M5 (fallback: the old random pick)
+		"trials":
+			m = _music_pick("trials", MUSIC_GAMEPLAY[ti], _wk208_trim(ti))   # AUD-1 M6 (fallback: the old random pick)
+		_:
+			# AUD-1 brawl rotation M2 -> M3 -> M4 -> M2 ...: the next slot each brawl match (never the same slot twice in a row). The track
+			# runs on through every stage (WK-21/41: only match_started picks music). RecordBoot music=N forces slot N-1 (clamped).
+			var n: int = maxi(Tuning.aud1_brawl_fallback.size(), 1)
+			var bi: int = (_brawl_last + 1) % n
+			if music_track_override >= 0:
+				bi = clampi(music_track_override, 0, n - 1)
+			_brawl_last = bi
+			var fb: int = clampi(int(Tuning.aud1_brawl_fallback[bi]) if bi < Tuning.aud1_brawl_fallback.size() else 0, 0,
+				MUSIC_GAMEPLAY.size() - 1)
+			m = _music_pick("brawl_%d" % bi, MUSIC_GAMEPLAY[fb], _wk208_trim(fb))
+			if not bool(m["new"]):
+				ti = fb
+	music_track = -1 if bool(m["new"]) else ti   # WK-208 QA: the gameplay_N index that plays, -1 = a new-set file  # AUD-1
+	_music_start(m)   # AUD-1
+
+## WK-208 trim of MUSIC_GAMEPLAY[i] (0 dB past the table's end).
+func _wk208_trim(i: int) -> float:   # AUD-1 (was inline in _on_match_started)
 	var trims: Array = Tuning.wk208_music_track_db   # WK-208: per-track level match
-	music_track = ti   # WK-208
-	play_music(MUSIC_GAMEPLAY[ti], true, float(trims[ti]) if ti < trims.size() else 0.0)   # WK-208 (was 0.0 for every track)
+	return float(trims[i]) if i >= 0 and i < trims.size() else 0.0
+
+## AUD-1: the running match's music family from GameConfig.match_config.mode_id: "sports" (sports / rocketball / dropshot - mirrors
+## SportsMode.is_sports_mode, no class_name ref from an autoload), "trials", else "brawl".
+func _music_family() -> String:
+	var cfg = GameConfig.match_config
+	var mid: String = str(cfg.mode_id) if cfg != null else "brawl"
+	if mid in ["sports", "rocketball", "dropshot"]:
+		return "sports"
+	if mid == "trials":
+		return "trials"
+	return "brawl"
 
 func _on_match_won(_widx) -> void:
 	play_sfx("match_win", {"volume_db": MATCH_WIN_DB, "bus": _stinger_bus})   # WK-163 (was 0 on SFX)
-	play_music(MUSIC_SCOREBOARD, true, 0.0)
+	var sb: Dictionary = _music_pick("scoreboard", MUSIC_SCOREBOARD, 0.0)   # AUD-1: old scoreboard.mp3 or M7
+	var j1: Dictionary = _music_pick("jingle_win", "", 0.0)   # AUD-1: J1 only in the new set (old: no jingle, the loop starts at once)
+	if bool(j1["new"]):
+		_music_start(j1, false)   # AUD-1: the fanfare one-shot on the music voice ...
+		_music_queue = sb         # AUD-1: ... then the victory loop starts at its end (_on_music_finished)
+	else:
+		_music_start(sb)   # AUD-1 (was play_music(MUSIC_SCOREBOARD, true, 0.0))
 
 ## WK-179 (soak F1): the lobby NEW FLAIR card and the arena-select CIRCUIT UNLOCKED banner reuse the win fanfare sample but
 ## NOT match_won (that also swaps the music to the scoreboard loop, which then played in the front end until the next match).
 func _on_unlock_celebrated(_kind) -> void:
-	play_sfx("match_win", {"volume_db": Tuning.wk179_unlock_sting_db, "bus": _stinger_bus, "tag": "unlock_sting"})
+	var j2: Dictionary = _music_pick("jingle_unlock", "", 0.0)   # AUD-1: J2 in the new set (if it exists), else the old cheer
+	var o: Dictionary = {"volume_db": Tuning.wk179_unlock_sting_db + float(j2["db"]), "bus": _stinger_bus, "tag": "unlock_sting"}
+	if bool(j2["new"]):
+		o["path"] = str(j2["path"])   # AUD-1: same key / level slot, the new file (music never changes - WK-179)
+		o["pitch_var"] = 0.0          # AUD-1: a pitched jingle stays in M1's key
+	play_sfx("match_win", o)
 
 ## WK-163: FIRST BLOOD / TWO LEFT land on the same tick as a KO, so on the SFX bus the KO duck ate 4 dB of them. Moved to the
 ## Stingers bus at their old absolute level (was -1 / -2 on SFX: -2.5 bus, ~1 dB compression on the TWO LEFT peak).

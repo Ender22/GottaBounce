@@ -19,3 +19,10 @@ Five minutes with headphones is enough; any "too loud / too quiet / annoying" no
    the KO / super stings. Listen for: does any track now feel too quiet under the action, and do the GO and the KO still read? (Measured
    only: the GO now jumps ~+8 LU out of the quiet between-stage bed on every track, a bigger jump than a KO's +5..+8 out of a busy
    brawl, though the KO is ~6 LU louder in absolute terms.) Knob: Tuning.wk208_music_track_db.
+6. **New soundtrack A/B switch (AUD-1, 2026-11-21):** the game plays the OLD music unless you ask for the new set. To hear the new
+   ElevenLabs tracks, open a Command Prompt in the GottaBounce folder and type `set GB_MUSIC=new` then `"PLAY GOTTABOUNCE.bat"` (PowerShell:
+   `$env:GB_MUSIC='new'; & '.\PLAY GOTTABOUNCE.bat'`); double-clicking the .bat as usual (or `set GB_MUSIC=old`) is the old music. There is
+   no in-game toggle. Any new track that is not delivered yet plays its old file instead, so with only batch 1 in, the new set means the
+   **title / menus / lobby (M1 Toybox Lobby)** and **brawl slot A (M2 Boing Boing Brawl)**: the new set rotates brawl matches M2 -> slot B -> slot C,
+   so M2 is the 1st, 4th, 7th ... brawl match of a session; slots B / C, sports, trials and the victory screen stay on the old tracks
+   for now. Listen for: does the loop seam click or gap, is it the right level against the old track, keep or replace?
