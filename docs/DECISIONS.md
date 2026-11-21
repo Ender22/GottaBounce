@@ -2,6 +2,15 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-201c NOT SHIPPED; CONFIRMATORY RUN PRE-REGISTERED NOW, BEFORE ITS DATA (director, on b4b48b8 / spec §9.13.1). The batch is
+  read as written: HTF failed P1 bot (2/376 = 0.53 % vs <= 0.49 %, both in one BOWL run on far-ball fallback lifts) and two single-court
+  guardrails (couch CENTER goals/min -24 %; bot SCRAPHEAP underside 1.56 vs 1.17/1.38). No post-hoc re-rule of this batch. Effect is large
+  (free goals 3.4-4.1 % -> 0.28 % all seats; couch 0/328) and the 0.49 % line was known to fail ~18 % of the time at the best case, so a
+  confirmatory HTF batch on FRESH seeds is queued with these lines frozen now: P1 bot = Wilson 95 % upper <= 1.2 % with >= 700 bot goals
+  in the HTF arm (best case 0.28 % -> ~2 expected, upper ~1.0 %; OFF 3.45-3.89 % fails it); P1 couch unchanged; every free goal still must
+  follow a non-touch lift. Couch CENTER goals/min and bot SCRAPHEAP underside get 10 seeds per court per arm (A0 + A0r + HTF) and keep the
+  noise rule as written; all other bars/guardrails as §9.15. Queue: WK-226b now (brawl, independent), then WK-201c-confirm, then WK-109b,
+  then WK-205b (WK-201c's bars assume today's ball, so it stays ahead of WK-109b).
 - **2026-11-21** WK-218b BARS RE-RULED BEFORE DATA (director, spec 5baa335): WK-218's cross-court bar ("BOX within 1.5x of the other
   courts' median") is retired for THE BOX - its underside median comes from a blockless court, so CENTER/BOWL/HAUL fail it today at 2.6-4.0x
   and BOX's best case (~1.7x stuck, ~4.5x underside) cannot pass. Ship bars are self-relative on the same rig: BOX total underside <= 0.85x
