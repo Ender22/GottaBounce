@@ -4220,7 +4220,7 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 - Do: opaque panel (or a dim scrim under it) for Options opened from pause; check every pause sub-panel.
 - Status: open. On deck (lane U).
 
-### [ ] AUD-4 [P3][S] Rocketball bounce clutter on the NEW sound set (22 -> 30 %): sports-only -2 dB on the new bounce
+### [x] AUD-4 [P3][S] Rocketball bounce clutter on the NEW sound set (22 -> 30 %): sports-only -2 dB on the new bounce — e6e19f4
 - Owner: sound-designer · Source: AUD-3 (ba63b33), DECISIONS 2026-11-21 "AUD-3 SFX SWITCH RULINGS" (3). Accept: clutter <= CLASSIC + 3 pts.
 
 ### [ ] AUD-5 [P3][S] SFX batch 2 (ElevenLabs): round-over sting, hard-onset KO take, sudden-death / match-point sting, then the audit's MISSING list
