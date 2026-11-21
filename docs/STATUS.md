@@ -64,6 +64,36 @@ higher over M2's never-quiet bed) and super median >= +6 on both M2 runs (CLASSI
 (M2 -7.5 / -9.1 vs g1 -7.0 / -7.7; same gain), no trim needed (aud1_new_music_db stays empty). Runs are not deterministic on one seed (5 vs
 14 KOs on s71), so these are not paired A/Bs. Unheard by a human: owner listen list #6. Seen in passing (not AUD-2, pre-existing): the
 pause-hosted Options plate is slightly see-through, a goat name tag ghosts through a focused row (AUD-2_pause_options_classic_kb.png).
+AUD-3 DONE e435b91 (36 el_*.ogg.import) + ba63b33: ElevenLabs SFX batch 1 (a0cb525) wired behind an A/B switch. Tuning.sfx_set "old"
+(default, unchanged) | "new", env GB_SFX=old|new, Options > **SOUNDS CLASSIC / NEW** row under MUSIC (persisted [audio] sfx_set, live; the
+WK-116 crowd loops swap in place, also while paused), record_match.ps1 -Sfx old|new. Tuning.aud3_new_sfx = key -> [[file, dB offset]] for
+21 keys (only keys with a new file; opts.path overrides, gate_boing / pressure_slam / jet_sputter derivations untouched). Offsets = audit
+target - LICENSES.md (smash light +5.3..+8.5, ball_hit +3.7..+8.0, ball_power +4.0..+6.2, ball_body +2.1/+2.7, rest within +-0.3); in-mix
+corrections: KO -3.0 (at file match el_ko read +1.9 LU over the old KO pair: 2-10 kHz heavy into the +3 dB Stingers shelf), own_goal_groan
++9.4 (= awNo in-mix), whistle -1.0 (LK50 2.1 hot / M matched). el_ko_03 out of rotation (burst 0.25 s after the hit). New brawl KO =
+el_ko alone (mm_quickdie layer dropped, audit §4 #3). Rendered 1080p on 9103: SOUNDS row kb + pad, shell + pause-hosted, live flip both
+ways, persistence, env pin over saved; 9 rows needed Toy rows 80 -> 72 px + gap 12 -> 8 (plate 46.5..1033.5; ux nod pending); stills
+tools/out/wk/AUD-3_*.png. WK-93 (Wrecking Yard bots 2,2,3,3 45 s -Music 1; Rocketball sports_court; tools/out/wk/AUD-3_scripts/ =
+trackshare_aud2 + measure_cd502 + measure_run + bandclutter/beepband/touches/bandsource; runs not deterministic, not paired):
+
+| rec (tools/out/rec/AUD-3_*) | abs peak M: KO / stage end / super / GO / beeps | KO rise | super med (>=+3) | beeps in-band | ceiling cl. (COUNTDOWN) | bounce p90 / band-dom. frames | 2-5k under mid | I |
+|---|---|---|---|---|---|---|---|---|
+| brawl_old_s71 | -10.6 / -12.2 / -12.0 / -15.6 / -19.8 | +6.5 | +6.2 (80 %) | +8.1 | 10 (0) | +8.1 / 14.8 % | 10.1 | -16.1 |
+| brawl_old_s72 | -10.4 / -11.8 / -13.2 / -15.2 / -19.5 | +6.6 | +4.0 (65 %) | +8.6 | 4 (0) | +7.6 / 14.8 % | 10.3 | -15.6 |
+| brawl_new4_s71 | -10.1 / **-22.9** / -10.7 / -15.1 / -22.4 | +7.4 | +7.6 (89 %) | +14.8 | 3 (0) | +12.9 / 10.8 % | **1.9** | -17.1 |
+| brawl_new4_s72 | -9.6 / **-14.7** / -11.4 / -15.4 / -22.4 | +9.6 | +8.9 (100 %) | +16.4 | 4 (0) | +14.5 / 12.3 % | **2.2** | -17.2 |
+| rb_old_s71 | goal -9.5 / super -13.4 / GO -16.8 / beeps -15.0 | - | +5.8 | +3.4 | 2 (0) | +6.0 / 22.2 % | 2.5 | -17.4 |
+| rb_new_s71 | goal -10.6 / super -13.0 / GO -16.8 / beeps -18.4 | - | +5.9 | +5.6 | 2 (0) | +12.4 / **29.8 %** | 2.7 | -17.4 |
+
+KO iterations (abs peak M, s71 / s72): file match -8.8 / -8.5, -1.9 -> -9.3 / -9.4, -3.0 -> -10.0 / -9.0, -3.0 without el_ko_03 -10.1 / -9.6.
+Smash in-mix at parity (-11.3 / -13.4 vs -11.5 / -13.2); ball touch rise +5.6 vs +6.4, abs LK50 -14.2 vs -14.9; goal rise +8.2 vs +9.6.
+**FAILS the WK-170 ladder on NEW brawl: stage end < super (both seeds) and < GO (s71).** Cause: brawl STAGE_END starts 0.6-0.9 s after the
+last KO; CLASSIC's window caught mm_quickdie's 2 s tail, the 0.8 s el_ko is over by then (no stage-end sound exists in either set; CLASSIC s71
+already had stage end 0.2 under super). Options for the director: (a) window artifact like WK-208, (b) keep mm_quickdie under el_ko as a tail,
+(c) source a stage-end / round-over sting. Also NEW: combat 2-5 kHz only ~2 dB under the mids (bar >= 8.7; KO windows hold ~50 % of 2-5 kHz
+and ~79 % of 5-10 kHz energy: el_ko's sparkle), whole brawl mix ~1.3 LU quieter (I -17.1 vs -15.9), music share ~1-2 dB up; Rocketball 1.0-1.6
+kHz band busier (band-dominated frames 22 -> 30 %; all 4 new bounces sit in-band, balloon_pop did not). Rocketball ladder holds fully on NEW
+(CLASSIC has beeps over GO). Nobody has heard any of it: owner listen list item 7.
 WK-241b BUILT e8a7d98 (Herd Lobby SELECT BAR, spec docs/specs/herd_lobby_10_2026-11-21.md): roster-size driven lobby; SelectBar.tscn
 (medallion row + one SeatToken per seat: hop / wrap pop / lock stamp / un-ready / join / leave / disc / reclaim / held-end nudge, tokens
 hidden until the 0.03 s stagger ends), RosterMedallion 132x104 (badges gone, browse lift + MedallionFocus ring), theme SelectTray /
