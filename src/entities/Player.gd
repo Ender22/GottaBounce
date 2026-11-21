@@ -386,10 +386,9 @@ func _ready() -> void:
 		gm2.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD   # WK-175c
 		_wk175c_glow.material = gm2   # WK-175c
 		add_child(_wk175c_glow)   # WK-175c
-	_fire_grad_cyan = Gradient.new()
-	_fire_grad_cyan.set_color(0, Color(0.6, 1.0, 1.0, 1.0))
-	_fire_grad_cyan.add_point(0.3, Color(0.05, 0.65, 1.0, 1.0))
-	_fire_grad_cyan.set_color(1, Color(0.0, 0.2, 0.9, 0.0))
+	_fire_grad_cyan = Gradient.new()   # WK-235: all stops at once (add_point() re-sorts, so a later set_color(1, ...) hit the MID stop and the end stayed opaque white)
+	_fire_grad_cyan.offsets = PackedFloat32Array([0.0, 0.3, 1.0])   # WK-235
+	_fire_grad_cyan.colors = PackedColorArray([Color(0.6, 1.0, 1.0, 1.0), Color(0.05, 0.65, 1.0, 1.0), Color(0.0, 0.2, 0.9, 0.0)])   # WK-235
 
 	# Character sprite: per-skin idle texture; pink also carries a squash pose for bounces.
 	# Scaled so the round body reads ~2.2x the collider radius wide (art bleeds past physics —
@@ -568,9 +567,8 @@ func _make_exhaust(is_fire: bool) -> CPUParticles2D:
 			p.texture = load(FIRE_TEX)
 			p.scale_amount_min = 0.34       # 96px soft-blob PNG -> real ~40-60px flame licks
 			p.scale_amount_max = 0.62
-		grad.set_color(0, Color(1.0, 1.0, 0.75, 1.0))
-		grad.add_point(0.35, Color(1.0, 0.72, 0.15, 1.0))
-		grad.set_color(1, Color(0.95, 0.25, 0.05, 0.0))
+		grad.offsets = PackedFloat32Array([0.0, 0.35, 1.0])   # WK-235: all stops at once (add_point() re-sorts, so a later set_color(1, ...) hit the MID stop and the end stayed opaque white)
+		grad.colors = PackedColorArray([Color(1.0, 1.0, 0.75, 1.0), Color(1.0, 0.72, 0.15, 1.0), Color(0.95, 0.25, 0.05, 0.0)])   # WK-235
 		grow.add_point(Vector2(0.0, 1.0)); grow.add_point(Vector2(1.0, 0.15))   # fire shrinks
 		var m := CanvasItemMaterial.new()
 		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD       # glowing fire
@@ -617,9 +615,8 @@ func _wk48_make_puff() -> CPUParticles2D:  # WK-48
 		p.scale_amount_max = 10.0  # WK-48
 	var grad := Gradient.new()  # WK-48: ignition spark -> soot -> gone
 	var soot: Color = Tuning.wk48_puff_soot  # WK-48
-	grad.set_color(0, Tuning.wk48_puff_flash)  # WK-48
-	grad.add_point(0.3, soot)  # WK-48: ~0.13 s of orange ignition first
-	grad.set_color(1, Color(soot.r, soot.g, soot.b, 0.0))  # WK-48
+	grad.offsets = PackedFloat32Array([0.0, 0.3, 1.0])  # WK-48: ~0.13 s of orange ignition first. WK-235: all stops at once (add_point() re-sorts, so a later set_color(1, ...) hit the MID stop and the end stayed opaque white)
+	grad.colors = PackedColorArray([Tuning.wk48_puff_flash, soot, Color(soot.r, soot.g, soot.b, 0.0)])  # WK-235
 	p.color_ramp = grad  # WK-48
 	var grow := Curve.new()  # WK-48: small pop, billows a bit
 	grow.add_point(Vector2(0.0, 0.45))  # WK-48
