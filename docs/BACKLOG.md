@@ -4038,11 +4038,18 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   re-graded C* 41.3; box v2 = inside a cardboard box, wall hue 33.9 / sat 0.61, all bars pass). Director looked: both v2s on-card. NEXT:
   233a-2 wiring (3 INTERIORS in ArenaRenderer.gd + 4 level files, edge colours in CATALOG rows) on the next free rendered slot, then the AD's
   Accept 1-5 (1080p in-game stills paired with cards) for the final Ship. Grade scripts post.py/bars.py live in tools/out/wk233a/ (promote).
-### [ ] WK-234b [P3][S] Trials objective panel ignores platforms: covers FS9 left-column pads (2P) and P3's lane in 4P Sky Ladder
+### [x] WK-234b [P3][S] Trials objective panel ignores platforms: covers FS9 left-column pads (2P) and P3's lane in 4P Sky Ladder — 720cb83
 - Area: trials UI · Owner: gameplay-programmer · Source: ux verdict docs/audit/2026-11-21_wk232a_ux.md item 3 (4e8ab8b)
 - Do: add `Tuning.trials_panel_surface_cost = 8.0` per px² of course surface covered (switch), so the dock chooser avoids platforms.
 - Accept: FS9 2P panel in the mid-left slot clear of the climb; 4P Sky Ladder P3 lane clear; 1P layouts unchanged; stills.
-- Status: open. On deck (lane T).
+- Status: DONE 720cb83 (ux nod pending). Surfaces 8/px^2 + REACH_GOAL climb lanes 8/px^2 (one lane per goal ring, seat centre -> ring) +
+  spawn footprint clipped at the start deck's bottom + a spawn-protected goat > 200 wpx off its spawn no longer dims the dock. Natural FS
+  stage flow, pads: 1P FS1-9 docks UNCHANGED; 2P FS9 top-left -> bottom-left (not mid-left as the verdict expected: bottom-left is rank 4,
+  also clear of the shaft for the whole climb), FS2/FS3 bottom-left -> bottom-centre; 4P SKY LADDER mid-left -> bottom-centre (P3 lane
+  clear mid-climb), FS2 same, FS9 top-left -> mid-left. 0 in-play moves and 0 dims over 54 natural stages + 9 climb runs. Side effect:
+  NEEDLE & KEY 1P 6/8 courses top-centre (over wall pillars) -> bottom-centre, 1/8 -> top band; GOAL RUSH 5 + 7 -> top band (off a pillar).
+  Not fixed: FS9 1P keeps the slot-1 corner touch (as the verdict predicted). Evidence tools/out/wk/WK-234b/ (gitignored): 1p/2p/4p
+  before/after sheets, 4p_skyladder_midclimb, fs9_2p_climb, nk/goalrush side-effect sheets. QA arm GB_WK234B=0|1|surf|lane.
 
 ### [ ] WK-CD10 [P1][M] Creative-director cold playthrough #10 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #15 · Area: all
