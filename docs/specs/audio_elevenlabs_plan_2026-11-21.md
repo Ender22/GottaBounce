@@ -23,6 +23,12 @@ The game has no audio identity of its own. Inventory + KEEP/REPLACE/MISSING verd
   commercial use, only "combined with other material" - never offered as isolated files/samples or a sound library. Game assets
   packed into the exported build satisfy that; do not publish the raw .ogg files separately (e.g. a public "soundtrack/SFX pack").
   No attribution required on paid plans.
+- **Confirmed in the browser 2026-11-21:** the owner is on the **Starter** plan (paid; renews Dec 13), 47,050 credits/month, 0 used.
+  Starter per Exhibit A: commercial use incl. Indie Games OK, **music generation 17 min/month, 30 min downloads/month, no high-quality
+  download**. Consequence: ~17 min of music per month = about 8-11 candidates of 90-120 s, so Phase A uses ONE candidate per track
+  by default (a second only where the first misses the brief) and 60-120 s loopable tracks, spread over two months if needed.
+  Lower-bitrate downloads: re-encode once to OGG, never chain lossy re-encodes. (Creator would give 62 min/250 min + 192 kbps; that
+  is the owner's call - the studio does not upgrade plans.)
 - **To confirm once in the browser (no guessing):** the owner's plan tier (Settings/Subscription page) and that it is a paid tier.
   Recorded in assets/sfx/LICENSES.md and assets/music/LICENSES.md (new) per file: date, model, prompt, plan tier, terms URL + date.
   Credits: ElevenLabs credits are this plan's spend unit; each batch report shows credits before/after.
