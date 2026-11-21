@@ -218,16 +218,16 @@ func _build_kill_chip(chip: PanelContainer, e: Dictionary) -> Control:
 	if kind == "ko":
 		_set_head(k_head, str(e.get("k_skin", "")))
 		k_name.text = str(e.get("k_name", "?"))
-		k_name.add_theme_color_override("font_color", e.get("k_color", Color.WHITE))
+		k_name.add_theme_color_override("font_color", PlayerIdentity.text_on_dark(e.get("k_color", Color.WHITE)))   # WK-241e: deep goats lifted on the chocolate chip
 		_set_head(v_head, str(e.get("v_skin", "")))
 		v_name.text = str(e.get("v_name", "?"))
-		v_name.add_theme_color_override("font_color", e.get("v_color", Color.WHITE))
+		v_name.add_theme_color_override("font_color", PlayerIdentity.text_on_dark(e.get("v_color", Color.WHITE)))   # WK-241e: deep goats lifted on the chocolate chip
 		tag.visible = false
 	else:
 		# self-KO: the faller's head + name, then the WK-20c chip text ("OOPS!" costs nothing; "SELF-KO −1" did)
 		_set_head(k_head, str(e.get("v_skin", "")))
 		k_name.text = str(e.get("v_name", "?"))
-		k_name.add_theme_color_override("font_color", e.get("v_color", Color.WHITE))
+		k_name.add_theme_color_override("font_color", PlayerIdentity.text_on_dark(e.get("v_color", Color.WHITE)))   # WK-241e: deep goats lifted on the chocolate chip
 		arrow.visible = false
 		v_head.visible = false
 		v_name.visible = false

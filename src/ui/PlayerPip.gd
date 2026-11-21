@@ -39,7 +39,7 @@ func setup(text: String, color: Color, cpu: bool, sub: String = "") -> void:
 	if cpu:
 		sb.bg_color = CPU_BG
 		sb.border_color = color
-		_label.add_theme_color_override("font_color", color)
+		_label.add_theme_color_override("font_color", PlayerIdentity.text_on_dark(color))   # WK-241e: deep goats lifted to read on the plate
 		_pointer.color = color
 		_fill.color = CPU_BG
 	else:

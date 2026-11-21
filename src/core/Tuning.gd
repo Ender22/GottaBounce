@@ -390,6 +390,7 @@ var herd_bar_tray_pad: float = 10.0       # px the tray extends past the medalli
 var herd_cpu_contrast_de: float = 30.0    # CIEDE2000: a CPU skips a goat this close to a human's while a farther free goat exists  # WK-241b
 var herd_title_column_de: float = 30.0    # CIEDE2000: no two title bobbers in one column closer than this  # WK-241b
 var herd_title_min_new: int = 2           # new goats (roster positions 7+) on the title every boot  # WK-241b
+var herd_dark_text_min_l: float = 55.0    # CIELAB L*: goat-colour TEXT on a dark chocolate plate (CPU name tag) is lifted toward white to at least this (VEX 55 = the darkest of the six; MOPE 24 / IMP 31 / GRIT 46 were unreadable)  # WK-241e
 
 # --- Hold-to-confirm + end-screen input gate (WK-09 / WK-11 · CC-6.1 / CC-10.2 · audit C-14/C-18) — menu feel ---
 var hold_confirm_time: float = 0.9         # s of held A/Enter on a HoldButton (pause RESTART / CHANGE SETUP / QUIT)

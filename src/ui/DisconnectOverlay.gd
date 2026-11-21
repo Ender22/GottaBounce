@@ -144,8 +144,8 @@ func _refresh() -> void:
 	_owner_label.text = tag
 	_owner_label.add_theme_color_override("font_color", col)
 	var skin: String = str(match_ref.players[h].skin)
-	var tex_path: String = PORTRAIT % PlayerIdentity.name_for_skin(skin).to_lower()
-	_medallion.visible = ResourceLoader.exists(tex_path)
+	var tex_path: String = PlayerIdentity.portrait_path(skin)   # WK-241e: portrait_<name>, "" when missing or held back
+	_medallion.visible = tex_path != ""
 	if _medallion.visible:
 		_portrait.texture = load(tex_path)
 	_portrait.modulate = Color.WHITE if back else Tuning.disconnect_portrait_tint

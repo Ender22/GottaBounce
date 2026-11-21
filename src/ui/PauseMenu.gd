@@ -157,8 +157,8 @@ func _apply_owner() -> void:
 	_owner_label.text = "P%d" % owner_label
 	_owner_label.add_theme_color_override("font_color", _owner_color)
 	var skin := str(info.get("skin", ""))
-	var tex_path := PORTRAIT % PlayerIdentity.name_for_skin(skin).to_lower()
-	_medallion.visible = has_owner and skin != "" and ResourceLoader.exists(tex_path)
+	var tex_path := PlayerIdentity.portrait_path(skin)   # WK-241e: portrait_<name>, "" when missing or held back
+	_medallion.visible = has_owner and skin != "" and tex_path != ""
 	if _medallion.visible:
 		_portrait.texture = load(tex_path)
 	for b: Button in [_restart, _setup_btn, _quit]:

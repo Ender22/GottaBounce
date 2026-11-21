@@ -142,6 +142,13 @@ const BLEAT_BY_SKIN := {
 	"green":  {"hero": "ziggy", "pitch": 0.95, "db": 0.0},    # ZIGGY: clean, nasal "meeeh"
 	"pink":   {"hero": "pogo",  "pitch": 1.00, "db": 1.0},    # POGO: kid
 	"yellow": {"hero": "puff",  "pitch": 1.08, "db": 2.0},    # PUFF: smallest, highest kid
+	# WK-241f TEMPORARY: the four new goats have no bleat files yet; each BORROWS an existing voice at its own pitch so
+	# the lobby READY stamp is never silent and no two goats sound alike. Replace with bleat_<id> + bleat_ghost_<id>
+	# (brief §10: MOPE bored monotone that cracks into a giggle, IMP cackle, GRIT low gravel BAH, CHIVO shouted hype).
+	"indigo": {"hero": "ziggy", "pitch": 0.84, "db": 0.0},    # MOPE  # WK-241f TEMPORARY borrowed voice (ZIGGY's nasal meeeh, lower = deadpan)
+	"wine":   {"hero": "vex",   "pitch": 1.18, "db": 1.0},    # IMP   # WK-241f TEMPORARY borrowed voice (VEX's pulsed meh-eh-eh, up = cackle)
+	"pine":   {"hero": "butch", "pitch": 0.78, "db": 0.0},    # GRIT  # WK-241f TEMPORARY borrowed voice (BUTCH's MAAAH, down = gravel)
+	"aqua":   {"hero": "billy", "pitch": 1.14, "db": 0.0},    # CHIVO # WK-241f TEMPORARY borrowed voice (BILLY's tremolo, up = hype)
 }
 const BLEAT_FALLBACK_ORDER := ["pogo", "butch", "ziggy", "puff", "vex", "billy"]   # unknown skin -> by player idx
 const BLEAT_DB := -1.0            # WK-79b (was -4; SFX makeup +4 removed): living taunt, under a smash and the KO pop (+1), over the bed

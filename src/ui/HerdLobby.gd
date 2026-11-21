@@ -34,14 +34,11 @@ const HEROES := [
 	{"id": "puff", "skin": "yellow", "blurb": "WHEEEE— wait which way?"},
 	{"id": "vex", "skin": "purple", "blurb": "You may bow now."},
 	{"id": "billy", "skin": "orange", "blurb": "Back in MY day the mountain was TALLER."},
-]
-## WK-241b QA ONLY (env GB_QA_ROSTER10=1, PlayerIdentity.QA_SKINS): four placeholder goats appended as positions 7-10
-## so the 10-goat select bar can be graded before the real art + names exist. Never a default, never shipped.
-const QA_HEROES := [
-	{"id": "testa", "skin": "qa_aqua", "blurb": "QA placeholder goat 7. Not a real goat."},
-	{"id": "testb", "skin": "qa_ultra", "blurb": "QA placeholder goat 8. Not a real goat."},
-	{"id": "testc", "skin": "qa_brick", "blurb": "QA placeholder goat 9. Not a real goat."},
-	{"id": "testd", "skin": "qa_olive", "blurb": "QA placeholder goat 10. Not a real goat."},
+	# WK-241e: the four new goats (docs/briefs/herd_expansion_2026-11-21.md §2), positions 7-10 (index-stable append).
+	{"id": "mope", "skin": "indigo", "blurb": "Ugh. Fine. I'll bounce. ...Wheee."},       # WK-241e
+	{"id": "imp", "skin": "wine", "blurb": "Pranks first. Questions never."},             # WK-241e
+	{"id": "grit", "skin": "pine", "blurb": "Raised by avalanches. Unbothered."},         # WK-241e
+	{"id": "chivo", "skin": "aqua", "blurb": "Off the top rope. Every. Single. Time."},   # WK-241e
 ]
 const MAX_SLOTS := 4
 const ToyKit := preload("res://src/ui/ToyKit.gd")   # WK-52: unlock card palette
@@ -154,11 +151,8 @@ var _rules_snapshot: Dictionary = {}
 var _rules_key := ""          # GameConfig.mode_rules key for this mode ("" = TRIALS, no rules)
 var _edit_tw: Tween
 
-## WK-241b: the roster, in select-bar order (shipped goats, then the GB_QA_ROSTER10 placeholders when QA turns them
-## on). SeatedStrip reads it too.
+## WK-241b: the roster, in select-bar order. SeatedStrip reads it too.
 static func heroes() -> Array:
-	if PlayerIdentity.qa_roster10():
-		return HEROES + QA_HEROES
 	return HEROES
 
 # ================================================================== lifecycle
@@ -234,7 +228,9 @@ func _assert_roster() -> void:
 		var sk: String = str((_heroes[g] as Dictionary)["skin"])
 		assert(PlayerIdentity.has_skin(sk), "HerdLobby: roster goat %s has no PlayerIdentity row" % sk)
 		assert(g < order.size() and str(order[g]) == sk, "HerdLobby: roster order differs from PlayerIdentity.roster_skins()")
-		assert(ResourceLoader.exists(PORTRAIT % str((_heroes[g] as Dictionary)["id"])) \
+		assert(str((_heroes[g] as Dictionary)["id"]) == PlayerIdentity.name_for_skin(sk).to_lower(), \
+			"HerdLobby: goat %s id != lowercased display name (portrait naming rule)" % sk)   # WK-241e
+		assert(PlayerIdentity.portrait_path(sk) != "" \
 			or ResourceLoader.exists(SPRITE % PlayerIdentity.art_skin(sk)), "HerdLobby: goat %s has no portrait or idle" % sk)
 
 func stagger_items() -> Array:
@@ -1688,7 +1684,6 @@ func _refresh_cpu_tray(animate := false) -> void:
 		if b < n:
 			var head: TextureRect = chip.get_node("Box/Head") as TextureRect
 			head.texture = _idle_tex(str(skins[b]))
-			head.modulate = PlayerIdentity.qa_tint(str(skins[b]))   # WK-241b: white for every real goat
 			# WK-241b (spec §8): a human took the goat this CPU was wearing -> the CPU moves to the next goat in its
 			# order and its head swaps with a pop + ui_value (a CPU added / removed is the LB / RB answer, not this).
 			if animate and b < _cpu_shown.size() and str(_cpu_shown[b]) != str(skins[b]):
@@ -2016,13 +2011,15 @@ func _move_sound() -> void:
 
 func _portrait(g: int) -> Texture2D:
 	var h: Dictionary = _heroes[g]
-	var p: String = PORTRAIT % str(h["id"])
+	var p: String = PlayerIdentity.portrait_path(str(h["skin"]))   # WK-241e: "" = missing or held (PORTRAIT_HOLD) -> idle
+	if p == "":
+		return _idle_tex(str(h["skin"]))
 	if not _tex_cache.has(p):
-		_tex_cache[p] = load(p) if ResourceLoader.exists(p) else _idle_tex(str(h["skin"]))
+		_tex_cache[p] = load(p)
 	return _tex_cache[p]
 
 func _idle_tex(skin: String) -> Texture2D:
-	var p: String = SPRITE % PlayerIdentity.art_skin(skin)   # WK-241b: QA placeholders borrow an existing goat's art
+	var p: String = SPRITE % PlayerIdentity.art_skin(skin)   # WK-241b
 	if not _tex_cache.has(p):
 		_tex_cache[p] = load(p) if ResourceLoader.exists(p) else null
 	return _tex_cache[p]

@@ -9,9 +9,9 @@ class_name PlayerIdentity
 ## names from here too (HerdLobby._hero, WK-81) — this is the only copy.
 ##
 ## WK-241b: the roster is SIZE-DRIVEN (the Herd grows 6 -> 10, owner 2026-11-21). SKIN_COLORS order IS the roster
-## order (roster_skins()); new goats are appended at the end. Until the four new goats' art + names exist, the
-## shipped roster stays the six below. QA can test a 10-goat roster with env GB_QA_ROSTER10=1 (QA_SKINS, never a
-## default, never shipped as a goat).
+## order (roster_skins()); new goats are appended at the end.
+## WK-241e: the four new goats (docs/briefs/herd_expansion_2026-11-21.md §0/§5) are wired as roster positions 7-10. They
+## replace the WK-241b GB_QA_ROSTER10 placeholders (retired).
 
 const SKIN_COLORS := {
 	"pink": Color("#ff5fa8"),    # POGO
@@ -20,22 +20,23 @@ const SKIN_COLORS := {
 	"yellow": Color("#ffc93f"),  # PUFF
 	"purple": Color("#a15fff"),  # VEX
 	"orange": Color("#ff7a2d"),  # BILLY
+	"indigo": Color("#2d12b2"),  # MOPE (goth, ultramarine)  # WK-241e
+	"wine": Color("#8e1450"),    # IMP (devil, black-cherry wine)  # WK-241e
+	"pine": Color("#1f7a5a"),    # GRIT (rugged bearded, pine)  # WK-241e
+	"aqua": Color("#2bd9ca"),    # CHIVO (luchador, aqua)  # WK-241e
 }
 
 const SKIN_NAMES := {
 	"pink": "POGO", "blue": "BUTCH", "green": "ZIGGY",
 	"yellow": "PUFF", "purple": "VEX", "orange": "BILLY",
+	"indigo": "MOPE", "wine": "IMP", "pine": "GRIT", "aqua": "CHIVO",  # WK-241e
 }
 
-## WK-241b QA ONLY (env GB_QA_ROSTER10=1): four PLACEHOLDER goats appended after the six so the 10-goat select bar,
-## CPU picks and title cast can be tested before the real art lands. They borrow an existing goat's art ("art") and
-## wear the spec's example test colours (herd_lobby_10 §7) under obviously-fake names. NOT the new goats.
-const QA_ROSTER_ENV := "GB_QA_ROSTER10"
-const QA_SKINS := {
-	"qa_aqua": {"color": Color("#2BD9CA"), "name": "TESTA", "art": "green"},    # QA placeholder (goat 7)
-	"qa_ultra": {"color": Color("#2D12B2"), "name": "TESTB", "art": "blue"},    # QA placeholder (goat 8)
-	"qa_brick": {"color": Color("#B22430"), "name": "TESTC", "art": "orange"},  # QA placeholder (goat 9)
-	"qa_olive": {"color": Color("#8C7A1C"), "name": "TESTD", "art": "yellow"},  # QA placeholder (goat 10)
+## WK-241e: a goat whose portrait file exists but is NOT approved yet (art-director gate) shows its idle-sprite
+## fallback everywhere a portrait is drawn (lobby bust + select bar, PauseMenu, DisconnectOverlay). Remove the row
+## when the art-director clears the replacement file (it is replaced in place, same path).
+## (MOPE was held here until her portrait edit shipped: c007ef2, art-director Ship b3b1cb5.) Empty = every portrait shown.
+const PORTRAIT_HOLD := {  # WK-241e
 }
 
 ## Fallback when a skin id is unknown (should not happen with the shipped skins).
@@ -51,7 +52,13 @@ const UNKNOWN_COLOR := Color(0.94, 0.94, 0.94, 1.0)
 ## ball 2-9 px ahead of its hitbox and PURPLE 16 px low).
 ## ball_frac stays the old shared 0.66 for every goat (no size change in WK-241h). The measured ball width shares are
 ## pink 0.70, blue 0.67, green 0.74, yellow 0.76, purple 0.65, orange 0.64: equalising drawn ball size is an art call.
-## A new goat adds its row here, measured on its FINAL art (the four WK-241d idles are still changing, so no rows yet).
+## A new goat adds its row here, measured on its FINAL art.
+## WK-241e: the four new goats measured the same way (tools/framing/shoot.sh --old + measure.py, evidence
+## tools/out/wk/WK-241e/framing/). Ball centre vs hitbox at the default (0.57, 0.51), world px (+ = forward / down):
+## MOPE +3.6/+0.4 (T = hair-cap top: the cap IS the ball's top curve), IMP +7.5/+1.2, GRIT +5.8/+0.5 (F read above the
+## front arm nub; T read between the horns on the texture), CHIVO +10.7/0.0. With these rows the WK-241d intake
+## PADDING is no longer needed for CENTRING: CHIVO's / GRIT's bottom rows can be trimmed (then re-measure the y here).
+## IMP's / MOPE's right-edge padding is a SIZE fix (ball 0.669 of W): trimming it needs ball_frac raised to match.
 const SKIN_FRAMING := {  # WK-241h
 	"pink": {"ball_center": Vector2(0.606, 0.488), "ball_frac": 0.66},    # POGO  # WK-241h
 	"blue": {"ball_center": Vector2(0.630, 0.494), "ball_frac": 0.66},    # BUTCH  # WK-241h
@@ -59,25 +66,17 @@ const SKIN_FRAMING := {  # WK-241h
 	"yellow": {"ball_center": Vector2(0.583, 0.499), "ball_frac": 0.66},  # PUFF  # WK-241h
 	"purple": {"ball_center": Vector2(0.629, 0.623), "ball_frac": 0.66},  # VEX  # WK-241h
 	"orange": {"ball_center": Vector2(0.634, 0.562), "ball_frac": 0.66},  # BILLY  # WK-241h
+	"indigo": {"ball_center": Vector2(0.595, 0.514), "ball_frac": 0.66},  # MOPE  # WK-241e
+	"wine": {"ball_center": Vector2(0.621, 0.520), "ball_frac": 0.66},    # IMP  # WK-241e
+	"pine": {"ball_center": Vector2(0.610, 0.514), "ball_frac": 0.66},    # GRIT  # WK-241e
+	"aqua": {"ball_center": Vector2(0.643, 0.510), "ball_frac": 0.66},    # CHIVO  # WK-241e
 }
 ## WK-241h: framing for art with no row (the pre-WK-241h shared Player.SPRITE_BALL_CENTER / SPRITE_BALL_FRAC).
 const DEFAULT_FRAMING := {"ball_center": Vector2(0.57, 0.51), "ball_frac": 0.66}  # WK-241h
 
-## WK-241b: true when the QA 10-goat roster override is on (env GB_QA_ROSTER10=1). Never on by default.
-static func qa_roster10() -> bool:
-	return OS.get_environment(QA_ROSTER_ENV) == "1"
-
-static func _qa(skin: String) -> Dictionary:
-	if QA_SKINS.has(skin) and qa_roster10():
-		var d: Dictionary = QA_SKINS[skin]
-		return d
-	return {}
-
 ## WK-241b: every selectable goat skin, in roster order (the six originals first, new goats appended).
 static func roster_skins() -> Array:
 	var out: Array = SKIN_COLORS.keys()
-	if qa_roster10():
-		out.append_array(QA_SKINS.keys())
 	return out
 
 ## Identity colour of a goat skin id ("pink" .. "orange"). Unknown -> UNKNOWN_COLOR.
@@ -85,43 +84,45 @@ static func color_for_skin(skin: String) -> Color:
 	if SKIN_COLORS.has(skin):
 		var c: Color = SKIN_COLORS[skin]
 		return c
-	var q: Dictionary = _qa(skin)
-	if not q.is_empty():
-		var qc: Color = q["color"]
-		return qc
 	return UNKNOWN_COLOR
 
 static func has_skin(skin: String) -> bool:
-	return SKIN_COLORS.has(skin) or not _qa(skin).is_empty()
+	return SKIN_COLORS.has(skin)
 
 ## Goat display name for a skin id ("blue" -> "BUTCH"). Unknown -> the id upper-cased.
 static func name_for_skin(skin: String) -> String:
-	var q: Dictionary = _qa(skin)
-	if not q.is_empty():
-		return str(q["name"])
 	return str(SKIN_NAMES.get(skin, skin.to_upper()))
 
-## WK-241b: the skin whose sprite files (bouncer_<art>_*.png) draw this goat. Identity for every real goat; a QA
-## placeholder borrows an existing goat's art.
+## WK-241b: the skin whose sprite files (bouncer_<art>_*.png) draw this goat. Identity for every goat today (the seam
+## the retired WK-241b QA placeholders used to borrow art; kept so every sprite consumer has one lookup).
 static func art_skin(skin: String) -> String:
-	var q: Dictionary = _qa(skin)
-	if not q.is_empty():
-		return str(q["art"])
 	return skin
 
-## WK-241h: the idle-texture framing for a goat skin (follows art_skin(), so a QA placeholder frames like the art it
-## borrows). {"ball_center": Vector2, "ball_frac": float}; DEFAULT_FRAMING when the art has no row.
+## WK-241e: res:// path of the goat's portrait (portrait_<lowercased name>.png, the PauseMenu / DisconnectOverlay rule),
+## or "" when there is none or it is held back by PORTRAIT_HOLD. Callers fall back to the idle sprite (or hide).
+static func portrait_path(skin: String) -> String:  # WK-241e
+	if PORTRAIT_HOLD.has(skin):
+		return ""
+	var p: String = "res://assets/ui/portraits/portrait_%s.png" % name_for_skin(skin).to_lower()
+	return p if ResourceLoader.exists(p) else ""
+
+## WK-241h: the idle-texture framing for a goat skin (follows art_skin()). {"ball_center": Vector2, "ball_frac": float};
+## DEFAULT_FRAMING when the art has no row.
 static func framing_for(skin: String) -> Dictionary:  # WK-241h
 	var art: String = art_skin(skin)
 	var d: Dictionary = SKIN_FRAMING.get(art, DEFAULT_FRAMING)
 	return d
 
-## WK-241b QA: a placeholder's borrowed art is tinted toward its test colour where only the sprite shows (CPU tray head,
-## title bobber), so it never reads as the goat whose art it borrows. White (no tint) for every real goat.
-static func qa_tint(skin: String) -> Color:
-	if art_skin(skin) == skin:
-		return Color.WHITE
-	return Color.WHITE.lerp(color_for_skin(skin), 0.6)
+## WK-241e: a goat colour used as TEXT on a dark chocolate plate (CPU name tag), lifted toward white until its CIELAB
+## lightness reaches Tuning.herd_dark_text_min_l. The six are already above it (unchanged); the deep new goats (MOPE,
+## IMP, GRIT) keep their hue but read. Fills / rims / bars keep the true identity colour.
+static func text_on_dark(c: Color) -> Color:  # WK-241e
+	var out: Color = c
+	var t := 0.0
+	while _lab(out).x < Tuning.herd_dark_text_min_l and t < 1.0:
+		t += 0.05
+		out = c.lerp(Color.WHITE, t)
+	return out
 
 ## WK-241b: CIEDE2000 colour difference between two sRGB colours (the herd_lobby_10 §7 / §8 gates: CPU contrast,
 ## title columns). POGO-VEX = 25.0.

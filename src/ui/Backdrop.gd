@@ -111,7 +111,7 @@ func _build_bg() -> void:
 
 func _build_bobber(b: Dictionary) -> void:
 	var skin: String = str(b["skin"])
-	var path: String = SPRITE_DIR % PlayerIdentity.art_skin(skin)   # WK-241b: QA placeholders borrow an existing goat's art
+	var path: String = SPRITE_DIR % PlayerIdentity.art_skin(skin)   # WK-241b
 	if not ResourceLoader.exists(path):
 		return
 	var box: float = float(b["box"])
@@ -126,8 +126,7 @@ func _build_bobber(b: Dictionary) -> void:
 	var pos: Vector2 = b["pos"]
 	tr.position = pos - Vector2(box, box) * 0.5
 	tr.pivot_offset = Vector2(box, box) * 0.5
-	var qc: Color = PlayerIdentity.qa_tint(skin)   # WK-241b: white for every real goat (QA placeholders tint their borrowed art)
-	tr.modulate = Color(qc.r, qc.g, qc.b, float(b["a"]))
+	tr.modulate = Color(1.0, 1.0, 1.0, float(b["a"]))
 	add_child(tr)
 
 	var rest_y := tr.position.y
