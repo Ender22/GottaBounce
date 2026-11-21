@@ -461,3 +461,8 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
 - 2026-11-21 (WK-201c confirm): when a batch is re-sized for one bar, recompute EVERY count-type bar at the new n. P2c's 'max 1 kickoff
   over 8 s per arm' was set at ~400 kickoffs; the confirmatory batch doubled n for P1, which doubled the expected long waits and
   took P(fail) from ~0.1 to ~0.3. It failed with 2. Count bars should be rates, or be re-derived whenever n changes.
+- 2026-11-21 (WK-243): a gbplay eval that hits a runtime error returns {"result": null} with no message; the reason is in
+  $TEMP/gottabounce_run_<port>.log.err (e.g. "Trying to assign invalid previously freed instance" from a typed `var x: Control =`
+  on a freed chip). Untyped vars + is_instance_valid() in eval helpers. To still the stage-1 controls legend for a capture set
+  `current_scene._legend._fade_t = 9999.0` in COMBAT; to pose a KO credit chip at a chosen time set its `_live[i]['t']`, call
+  `_hud._pops._apply(b)` and `_pops.set_process(false)` (re-enable after, or later KOs pile up frozen).

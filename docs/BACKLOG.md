@@ -4253,7 +4253,7 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   GhostGoat through framing_for(); charge-pose overhang is an art call. New goats get rows when wired (WK-241e).
 - Status: open. On deck.
 
-### [ ] WK-243 [P3][S] "OOPS!" burst overlaps the FLY control chip; title copyright line runs over CHIVO's trampoline bobber
+### [x] WK-243 [P3][S] "OOPS!" burst overlaps the FLY control chip; title copyright line runs over CHIVO's trampoline bobber — ac14d06
 - Owner: ui-ux-designer -> gameplay-programmer · Source: WK-241e AD grade (739e57d). Status: open. On deck (lane U).
 
 ### [ ] WK-CD10 [P1][M] Creative-director cold playthrough #10 (recurring)
