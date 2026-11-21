@@ -4154,12 +4154,17 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 - Area: bots (InputBot keeper role) · Owner: gameplay-programmer · Source: WK-218b spec (5baa335) follow-up 2. Lane B; pair with WK-230.
 - Status: open. On deck.
 
-### [ ] WK-239 [P2][S] Additive VFX wash out to white/lemon on bright day skies (thrust fire, super blast, cyan, paid flare)
+### [x] WK-239 [P2][S] Additive VFX wash out to white/lemon on bright day skies (thrust fire, super blast, cyan, paid flare) — 1ec5346
 - Area: VFX · Owner: gameplay-programmer -> art-director · Source: WK-235 AD grade (docs/audit/2026-11-21_wk235_art.md, 5823ab3)
 - Evidence: Flight School day sky ~RGB 39,207,253; additive orange clips to pale lemon/white, so the thrust trail does not read as fire on day.
 - Do: keep additive only for a short hot core; draw the tail with normal (mix) blending.
 - Accept: on day the trail's blob cores read orange (hue 25-45 deg, sat >= 0.6); strips on day, dusk and night; AD Ship.
-- Status: open. On deck (VFX).
+- Status: BUILT 1ec5346, awaiting the AD grade. Emitter = authored ramp at MIX; additive twin (Juice.wk239_make_core) only for the first
+  wk239_core_s (0.1 s; super cone wk239_core_super_s 0.2 s: 0.12 lost the dusk/night launch glow). Day FS1 trail mid-life blob cores
+  hue 60 / sat 0.02 -> 38.4 / 0.74 (83 % in band); super cone cores sat 0.07 -> 0.67 (hue 27: late embers go red by the authored end stop);
+  flare 60 / 0.42 -> 39 / 0.76. Cyan on day: white specks -> cyan core + blue tail (blue on the blue sky stays low-contrast). Watch
+  for the AD: super cone glow on dusk/night now ~100 ms (was ~200), the flare flick is orange not gold at 100-150 ms. Strips
+  tools/out/wk/WK-239_{fire,superblast}_{day,dusk,night}.png, WK-239_cyan_{day,night_dusk}.png, WK-239_flare_{day,dusk_night}.png.
 
 ### [ ] WK-240 [P3][S] WK-48 soot puff is faint on dusk skies (same brightness as the sky)
 - Area: VFX · Owner: gameplay-programmer · Source: WK-235 AD grade (5823ab3)
