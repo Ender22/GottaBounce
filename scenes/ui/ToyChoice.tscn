@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://src/ui/ToyChoice.gd" id="1_choice"]
 
 [node name="ToyChoice" type="Control"]
-custom_minimum_size = Vector2(0, 80)
+custom_minimum_size = Vector2(0, 72)
 focus_mode = 2
 script = ExtResource("1_choice")
 

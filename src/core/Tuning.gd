@@ -1246,6 +1246,9 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var aud1: String = OS.get_environment("GB_MUSIC").strip_edges().to_lower()  # AUD-1: music-set A/B ("old" | "new"; else ignored)
 	if aud1 == "old" or aud1 == "new":  # AUD-1
 		music_set = aud1  # AUD-1
+	var aud3: String = OS.get_environment("GB_SFX").strip_edges().to_lower()  # AUD-3: SFX-set A/B ("old" | "new"; else ignored)
+	if aud3 == "old" or aud3 == "new":  # AUD-3
+		sfx_set = aud3  # AUD-3
 	var w189: String = OS.get_environment("GB_WK189").strip_edges().to_lower()  # WK-189: QA arms. "0" both OFF, "a" fair point only, "b" near latch only, "1" both
 	if w189 != "":  # WK-189
 		showdown_drop_fairpoint = w189 == "1" or w189 == "a"  # WK-189
@@ -1847,6 +1850,56 @@ var aud1_new_music: Dictionary = {             # slot -> new-set file (audit §3
 }  # AUD-1
 var aud1_new_music_db: Dictionary = {}         # slot -> dB trim of a NEW file (absent = 0.0: the set is delivered at -15.5 LUFS = gameplay_1)  # AUD-1
 var aud1_brawl_fallback: Array = [0, 1, 2]     # brawl_i -> the MUSIC_GAMEPLAY index (WK-208 trim) it falls back to when its new file is missing  # AUD-1
+# --- AUD-3 SFX-set A/B switch (ElevenLabs SFX batch 1, a0cb525; audit docs/audit/2026-11-21_audio_inventory_elevenlabs.md §4-§5,  # AUD-3
+# per-file measurements in assets/sfx/LICENSES.md "ElevenLabs Sound Effects (Starter plan)"). "old" = the borrowed set exactly as  # AUD-3
+# before. "new" = every AudioManager.SFX key listed below plays its el_*.ogg alternates instead (one picked at random per play, like  # AUD-3
+# today's families); keys not listed are unchanged; a file that does not load falls back to the old key silently. Env GB_SFX=old|new  # AUD-3
+# overrides at boot; the Options SOUNDS row (Settings [audio] sfx_set) persists the owner's pick. Read ONLY by AudioManager.gd.  # AUD-3
+# Each entry is [path, dB offset]: the offset is ADDED to the call site's volume_db so the new file lands on the replaced file's level  # AUD-3
+# (audit §4 target; unit LK50 for blips < ~0.4 s, M for longer). offset = target - measured (LICENSES.md). Clicky families measured  # AUD-3
+# short (the render limiter capped gain at 3 dB): smash light -> impact2 LK50 -7.3, ball_hit -> -7.9, ball_power -> -7.2, ball_body  # AUD-3
+# -> -7.8. KO: el_ko_* is ONE designed KO = the ko_sting slot (-2 dB Stingers); the brawl KO's mm_quickdie "death" layer is dropped in  # AUD-3
+# the new set (audit §4 #3); the sports in-court kill's "death" plays el_ko level-matched to mm_quickdie (M -12.3).  # AUD-3
+var sfx_set: String = "old"                    # "old" | "new"  # AUD-3
+var aud3_new_sfx: Dictionary = {  # AUD-3
+	"bounce":          [["res://assets/sfx/el_bounce_01.ogg", 0.1], ["res://assets/sfx/el_bounce_02.ogg", 0.0],   # LK50 -8.9/-8.8/-8.8/-8.8 -> -8.8 (spring_short)  # AUD-3
+	                    ["res://assets/sfx/el_bounce_03.ogg", 0.0], ["res://assets/sfx/el_bounce_04.ogg", 0.0]],  # AUD-3
+	"smash":           [["res://assets/sfx/el_smash_01.ogg", 5.3], ["res://assets/sfx/el_smash_02.ogg", 5.6],     # LK50 -12.6/-12.9/-15.8/-13.8 -> -7.3 (impact2)  # AUD-3
+	                    ["res://assets/sfx/el_smash_03.ogg", 8.5], ["res://assets/sfx/el_smash_04.ogg", 6.5]],    # AUD-3
+	"smash_heavy":     [["res://assets/sfx/el_smash_heavy_01.ogg", 0.3], ["res://assets/sfx/el_smash_heavy_02.ogg", 0.1]],   # LK50 -8.9/-8.7 -> -8.6 (slam_tight)  # AUD-3
+	# KO: file M -9.0/-9.0/-9.2 -> -8.9 (ko_sting) = +0.1/+0.1/+0.3, then -3.0 to the audit's in-mix KO target (~-10 LUFS M abs peak):  # AUD-3
+	# el_ko is 2-10 kHz heavy, so the bus shelves (+3 dB Stingers / +2.5 SFX at 3 kHz) + K-weighting put it over the old sting + pop pair  # AUD-3
+	# (AUD-3 WK-93 recs, Wrecking Yard s71 / s72: abs peak M at +0.1: -8.8 / -8.5; at -1.9: -9.3 / -9.4 (the Stingers limiter had been  # AUD-3
+	# eating the first dB); old CLASSIC -10.6 / -10.4). A louder NEW would bias the A/B toward "new = better".  # AUD-3
+	# el_ko_03 (offset would be -2.7) is OUT of the rotation: a small pop at 0 s, ~-50 LK50 for 0.2 s, then its main burst at 0.25-0.4 s  # AUD-3
+	# (LK50 -4), so the KO lands 250 ms after the hit - fails the audit's hard-attack acceptance (first 25 ms within 3 dB of the max).  # AUD-3
+	"ko_sting":        [["res://assets/sfx/el_ko_01.ogg", -2.9], ["res://assets/sfx/el_ko_02.ogg", -2.9]],   # AUD-3
+	"death":           [["res://assets/sfx/el_ko_01.ogg", -6.3], ["res://assets/sfx/el_ko_02.ogg", -6.3]],   # sports in-court kill only: M -12.3 (mm_quickdie), same -3.0  # AUD-3
+	"countdown":       [["res://assets/sfx/el_countdown.ogg", -0.1]],          # LK50 -7.8 -> -7.9 ("3" / "2" + the Bomb telegraph beep)  # AUD-3
+	"countdown_final": [["res://assets/sfx/el_countdown_final.ogg", 0.0]],     # LK50 -7.5 -> -7.5 ("1", +7 st baked)  # AUD-3
+	"go":              [["res://assets/sfx/el_go.ogg", 0.0]],                  # M -10.7 -> -10.7 (game_start)  # AUD-3
+	"super_aim":       [["res://assets/sfx/el_super_aim.ogg", -0.1]],          # M -11.8 -> -11.9  # AUD-3
+	"damage_1":        [["res://assets/sfx/el_damage_1.ogg", 0.2]],            # M -19.4 -> -19.2 (enemyHurt_01)  # AUD-3
+	"damage_2":        [["res://assets/sfx/el_damage_2.ogg", 0.1]],            # M -19.5 -> -19.4 (enemyHurt_02)  # AUD-3
+	"heal":            [["res://assets/sfx/el_heal.ogg", 0.0]],                # M -20.0 -> -20.0 (pickup_health)  # AUD-3
+	"match_win":       [["res://assets/sfx/el_crowd_cheer.ogg", 0.1]],         # M -10.9 -> -10.8 (rewardCheer; also the WK-179 unlock sting)  # AUD-3
+	"goal_crowd":      [["res://assets/sfx/el_crowd_cheer.ogg", 0.1]],         # same file / level (goal, own goal, WK-110 swells, SportsVictory)  # AUD-3
+	"own_goal_groan":  [["res://assets/sfx/el_crowd_aww.ogg", 9.4]],           # in-mix match of awNo (M -3.7, TP +2.8, played -9): M -13.1 +9.4 -> TP -3.8  # AUD-3
+	"crowd_ooh":       [["res://assets/sfx/el_crowd_ooh.ogg", 0.0]],           # WK-131b MISSING filled (new set only): file M -13.0 at the call site's -8  # AUD-3
+	"pressure_ooh":    [["res://assets/sfx/el_crowd_ooh.ogg", 2.2]],           # M -13.0 -> -10.8 (rewardCheer x0.74); pitch undone in aud3_new_sfx_pitch  # AUD-3
+	"whistle_double":  [["res://assets/sfx/el_whistle_double.ogg", -1.0]],     # M -6.3 vs -6.2 but LK50 2.1 hot (LK100 +0.6): split at -1.0  # AUD-3
+	"ball_hit":        [["res://assets/sfx/el_ball_hit_01.ogg", 4.7], ["res://assets/sfx/el_ball_hit_02.ogg", 5.7],   # LK50 -12.6/-13.6/-15.9/-11.6/-13.2 -> -7.9 (Kenney punch medium)  # AUD-3
+	                    ["res://assets/sfx/el_ball_hit_03.ogg", 8.0], ["res://assets/sfx/el_ball_hit_04.ogg", 3.7],   # AUD-3
+	                    ["res://assets/sfx/el_ball_hit_05.ogg", 5.3]],  # AUD-3
+	"ball_power":      [["res://assets/sfx/el_ball_power_01.ogg", 4.0], ["res://assets/sfx/el_ball_power_02.ogg", 6.2],   # LK50 -11.2/-13.4/-13.0 -> -7.2 (Kenney punch heavy)  # AUD-3
+	                    ["res://assets/sfx/el_ball_power_03.ogg", 5.8]],  # AUD-3
+	"ball_body":       [["res://assets/sfx/el_ball_body_01.ogg", 2.1], ["res://assets/sfx/el_ball_body_02.ogg", 2.7]],   # LK50 -9.9/-10.5 -> -7.8 (Kenney soft heavy)  # AUD-3
+}  # AUD-3
+var aud3_new_sfx_pitch: Dictionary = {"pressure_ooh": 1.351}   # key -> pitch factor on a new file (pressure_ooh: undo the x0.74 that turned rewardCheer into an ooh)  # AUD-3
+var aud3_new_loops: Dictionary = {  # AUD-3: WK-116 pressure-net loops (AudioManager.PRESSURE_*_STREAM) -> [new path, dB offset]  # AUD-3
+	"bed":   ["res://assets/sfx/el_crowd_murmur_loop.ogg", 0.0],   # M -13.2 -> -13.2 (crowd_murmur_loop)  # AUD-3
+	"chant": ["res://assets/sfx/el_crowd_chant_loop.ogg", 0.2],    # M -13.0 -> -12.8 (crowd_clap_loop)  # AUD-3
+}  # AUD-3
 # --- WK-46 menu auto-repeat on a held D-pad / left stick / arrow-or-WASD key (CC-5.3), for every focus-driven menu (title, mode  # WK-46
 # select, arena select, Options, pause, disconnect overlay). src/core/InputRouter.gd sends the repeats as synthetic copies of  # WK-46
 # the held press (same device, tagged); the Herd Lobby keeps its own per-device repeat (lobby_repeat_*). Auto-repeat never wraps  # WK-46

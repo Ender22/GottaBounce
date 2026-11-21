@@ -105,10 +105,10 @@ mouse_filter = 2
 [node name="Rows" type="VBoxContainer" parent="Panel/VBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="ControlsRow" type="Button" parent="Panel/VBox/Rows"]
-custom_minimum_size = Vector2(0, 80)
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 focus_mode = 2
 theme_override_styles/normal = SubResource("wk33_empty")

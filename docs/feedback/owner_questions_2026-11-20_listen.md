@@ -37,3 +37,29 @@ Five minutes with headphones is enough; any "too loud / too quiet / annoying" no
      if later tracks and jingles must share a key). **M2 is very dense**: almost no dynamics (LRA 0.9 LU vs gameplay_1's 3.4), a wall of
      sound for a whole match. **M2 is a little hot around 1.3 kHz**, the same band as the bounce / hit sounds.
    - Keep, replace, or regenerate with a different prompt?
+7. **New sound effects A/B: Options > SOUNDS (AUD-3, 2026-11-21):** right under the MUSIC row there is now a **SOUNDS** row:
+   **CLASSIC** (today's borrowed sounds, the default) / **NEW** (ElevenLabs SFX batch 1, 36 files). Same controls as MUSIC (left / right
+   or A / Enter), it applies at once (the next sound you trigger plays the chosen set) and is remembered. QA override: env `GB_SFX=old|new`
+   wins at boot; recordings take `tools/record_match.ps1 -Sfx old|new`. Default stays CLASSIC until you say keep. Nobody has heard
+   these: only meters have. The new files are level-matched to the old ones (knobs: `Tuning.aud3_new_sfx`, one dB offset per file),
+   so a difference you hear should be character, not loudness. Where to hear each one and what to listen for:
+   - **Bounce (4 takes, rotate at random):** every goat bounce. A bright toy-spring "boing" instead of the spring / balloon-pop pair.
+     Listen for: does it sound like THIS game's core verb; does it get tiring at 10-19 bounces a second on a sports court; are the 4
+     takes different enough that it never machine-guns? Measured: bounces stand out much more cleanly in a brawl, but on a Rocketball
+     court the 1.0-1.6 kHz band is busier than before (see STATUS AUD-3). Is the ball still the hero there?
+   - **KO (2 takes; a 3rd, el_ko_03, is out of the rotation because its big burst lands 0.25 s after the hit):** one designed
+     "balloon pop + squeak + sparkle" replaces the old sting + 2 s pop pair, so a KO is now 0.8 s long. Listen for: is it a payoff
+     (bigger than a smash), is the sparkle too bright / harsh (it is by far the brightest sound in a brawl), and do you miss the long
+     tail after the LAST KO of a stage (the moment before the scoreboard is now quiet)?
+   - **Smash light (4) / heavy (2):** rubbery toy thwacks instead of the robot-game punches. The light ones are short clicks matched
+     on their 50 ms peak. Listen for: do light smashes read in a busy brawl, or are they too "clicky / thin"?
+   - **GO + countdown 3-2-1:** a toy cork-popgun + party-horn GO and glockenspiel beeps (the "1" is higher). The beeps are also the
+     bomb's ticking telegraph. Listen for: is the GO a starting gun, are the beeps clear but not annoying?
+   - **Super wind-up:** a rising toy-rocket fuse whistle (sounds for about a third of a brawl). Listen for: nagging or exciting?
+   - **Hurt Lv1 / Lv2 + heal:** squeaky-toy squeak / strained squeal, sparkle chime. Listen for: does Lv2 read as worse than Lv1;
+     does anything sound like a bleat (it must not)?
+   - **Rocketball / Dropshot:** ball hit (5), power shot (3), body thump (2), the referee double whistle at kickoff, goal crowd cheer,
+     own-goal "awww", the near-miss "ooooh" when the ball slams a kickoff gate (NEW only: CLASSIC has no sound there) and on the first
+     pressure-net step, and the crowd murmur + clap-chant loops of a long rally. Listen for: is the ball touch a bright, hollow
+     "thwock" that reads on a TV; is the crowd believable or too "stadium"?
+   - Keep, replace, or regenerate any of them? A "keep" per family is enough; the default flips only on your word.

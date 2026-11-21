@@ -247,6 +247,11 @@ var _thrust_db := THRUST_OFF_DB
 # QA counters (readable via gbplay eval — audio has no visual proof headless)
 var sfx_fired := 0
 var last_sfx := ""
+var last_sfx_path := ""          # AUD-3 QA: res:// path of the last one-shot played
+var sfx_new_plays := 0           # AUD-3 QA: one-shots that played a new-set (el_*) file
+var _alt_cache := {}             # AUD-3: key -> resolved [[path, db], ...] under the new set (cleared by apply_sfx_set)
+var _bed_off := 0.0              # AUD-3: dB offset of the WK-116 murmur loop's active file
+var _chant_off := 0.0            # AUD-3: dB offset of the WK-116 clap-chant loop's active file
 var thrust_active := false
 var sfx_counts := {}             # event key -> times played (QA: sports evidence logs counts by type)
 var ball_strikes_seen := 0       # every EventBus.ball_struck received (heard or rate-limited)
@@ -384,12 +389,25 @@ func _ready() -> void:
 ## from: float (WK-232b: start position in s; default 0.0)}.
 func play_sfx(name: String, opts: Dictionary = {}) -> void:
 	var path: String = str(opts.get("path", ""))
+	var alt_db := 0.0      # AUD-3: the new file's level offset (0 on the old set)
+	var alt_pitch := 1.0   # AUD-3
+	var stream: AudioStream = null
 	if path == "":
-		var paths: Array = SFX.get(name, [])
-		if paths.is_empty():
-			return
-		path = str(paths[randi() % paths.size()])
-	var stream := _stream(path)
+		var alts: Array = _sfx_alts(name)   # AUD-3: new SFX set -> this key's el_* alternates (empty = old set / key not replaced)
+		if not alts.is_empty():
+			var e: Array = alts[randi() % alts.size()]
+			path = str(e[0])
+			alt_db = float(e[1])
+			alt_pitch = float(Tuning.aud3_new_sfx_pitch.get(name, 1.0))
+			stream = _stream(path)
+			sfx_new_plays += 1   # AUD-3 QA
+		else:
+			var paths: Array = SFX.get(name, [])
+			if paths.is_empty():
+				return
+			path = str(paths[randi() % paths.size()])
+	if stream == null:
+		stream = _stream(path)
 	if stream == null:
 		return
 	var tier: int = int(opts.get("tier", _tier_of(name)))
@@ -412,13 +430,14 @@ func play_sfx(name: String, opts: Dictionary = {}) -> void:
 	pl.set_meta("sfx", name)
 	pl.stream = stream
 	pl.bus = str(opts.get("bus", "SFX"))   # WK-163: pooled voices are shared, so every play sets its bus
-	var pitch: float = float(opts.get("pitch", 1.0))
+	var pitch: float = float(opts.get("pitch", 1.0)) * alt_pitch   # AUD-3: alt_pitch 1.0 except a new file's correction
 	var pvar: float = float(opts.get("pitch_var", 0.06))
 	pl.pitch_scale = clampf(pitch + randf_range(-pvar, pvar), 0.4, 2.5)
-	pl.volume_db = float(opts.get("volume_db", 0.0))
+	pl.volume_db = float(opts.get("volume_db", 0.0)) + alt_db   # AUD-3: + the new file's level offset (Tuning.aud3_new_sfx)
 	pl.play(float(opts.get("from", 0.0)))   # WK-232b: `from` opt (start position, s); 0.0 = every other call unchanged
 	sfx_fired += 1
 	last_sfx = name
+	last_sfx_path = path   # AUD-3 QA
 	sfx_counts[name] = int(sfx_counts.get(name, 0)) + 1
 
 func _tier_of(name: String) -> int:
@@ -529,6 +548,70 @@ func _stream(path: String) -> AudioStream:
 		push_warning("AudioManager: missing audio '%s'" % path)
 	_cache[path] = s
 	return s
+
+# --------------------------------------------------------------------- AUD-3 SFX set (old / new)
+
+## AUD-3: the [path, dB] alternates `key` plays under the active SFX set. Old set, a key with no new file, or a key whose new files
+## all fail to load -> [] (play_sfx then uses SFX[key], silently: the AUD-1 fallback rule). Resolved once per key per set.
+func _sfx_alts(key: String) -> Array:
+	if Tuning.sfx_set != "new":
+		return []
+	if _alt_cache.has(key):
+		return _alt_cache[key]
+	var out: Array = []
+	for e in (Tuning.aud3_new_sfx.get(key, []) as Array):
+		var ea: Array = e
+		if ea.size() >= 2 and _stream(str(ea[0])) != null:
+			out.append([str(ea[0]), float(ea[1])])
+	_alt_cache[key] = out
+	return out
+
+## AUD-3: true when the new set replaces `key` (some new file loaded).
+func sfx_key_is_new(key: String) -> bool:
+	return not _sfx_alts(key).is_empty()
+
+## AUD-3: [path, dB offset] for a WK-116 pressure loop ("bed" / "chant") under the active set (old = PRESSURE_*_STREAM, 0 dB).
+func _pressure_loop_src(kind: String) -> Array:
+	var old_path: String = PRESSURE_BED_STREAM if kind == "bed" else PRESSURE_CHANT_STREAM
+	if Tuning.sfx_set == "new":
+		var e: Array = Tuning.aud3_new_loops.get(kind, []) as Array
+		if e.size() >= 2 and _stream(str(e[0])) != null:
+			return [str(e[0]), float(e[1])]
+	return [old_path, 0.0]
+
+## AUD-3: the Options SOUNDS row (Settings.set_sfx_set) changed Tuning.sfx_set. One-shots pick the set on their next play; the
+## WK-116 crowd loops swap file in place (same playback position mod the new length, so a running swell keeps going).
+func apply_sfx_set() -> void:
+	_alt_cache.clear()
+	for kind in ["bed", "chant"]:
+		var pl: AudioStreamPlayer = _pressure_bed if kind == "bed" else _pressure_chant
+		if pl == null:
+			continue
+		var src: Array = _pressure_loop_src(kind)
+		if kind == "bed":
+			_bed_off = float(src[1])
+		else:
+			_chant_off = float(src[1])
+		var st := _stream(str(src[0]))
+		if st == null or pl.stream == st:
+			continue
+		if st is AudioStreamOggVorbis:
+			(st as AudioStreamOggVorbis).loop = true
+		var paused: bool = pl.stream_paused   # the pause-hosted Options row flips this with the loop paused (playing == false then)
+		var was: bool = pl.playing or paused
+		var pos: float = pl.get_playback_position() if was else 0.0
+		pl.stream = st
+		if was:
+			pl.play(fmod(pos, maxf(st.get_length(), 0.01)))
+			pl.stream_paused = paused
+
+## AUD-3 QA (gbplay eval): the active SFX set and what it resolves to.
+func sfx_state() -> Dictionary:
+	var keys: Dictionary = {}
+	for k in Tuning.aud3_new_sfx.keys():
+		keys[k] = _sfx_alts(str(k)).size()
+	return {"set": Tuning.sfx_set, "keys_new": keys, "new_plays": sfx_new_plays, "last_sfx": last_sfx, "last_path": last_sfx_path,
+		"bed": _pressure_loop_src("bed"), "chant": _pressure_loop_src("chant"), "ko_death_layer": not sfx_key_is_new("ko_sting")}
 
 # --------------------------------------------------------------------- music
 
@@ -907,7 +990,8 @@ func _on_killed(victim, cause, _attacker) -> void:
 	if str(cause) == "ring_out":
 		play_sfx("death_whoosh", {"volume_db": KO_WHOOSH_DB, "bus": _stinger_bus})   # WK-163 (was +1 on SFX)
 	play_sfx("ko_sting", {"volume_db": KO_STING_DB, "pitch_var": 0.04, "bus": _stinger_bus})   # WK-163
-	play_sfx("death", {"volume_db": KO_POP_DB, "pitch_var": 0.1, "bus": _stinger_bus})   # WK-163 (was +5 on SFX)
+	if not sfx_key_is_new("ko_sting"):   # AUD-3: the new set's el_ko is one designed KO (attack + tail); the mm_quickdie layer drops
+		play_sfx("death", {"volume_db": KO_POP_DB, "pitch_var": 0.1, "bus": _stinger_bus})   # WK-163 (was +5 on SFX)
 	_start_ko_duck()   # WK-163
 
 # --------------------------------------------------------------------- sports (WK-105 / SP-01)
@@ -1124,7 +1208,7 @@ func _on_kickoff_gate_hit(_team, speed) -> void:
 	if v >= Tuning.sports_gate_ooh_speed and now - _gate_ooh_last >= GATE_OOH_GAP:
 		_gate_ooh_last = now
 		gate_oohs_wanted += 1
-		play_sfx("crowd_ooh", {"volume_db": -8.0, "pitch_var": 0.03})   # no-op until an asset is listed
+		play_sfx("crowd_ooh", {"volume_db": -8.0, "pitch_var": 0.03})   # old set: no-op (no asset); AUD-3 new set: el_crowd_ooh
 
 func _on_kickoff_gates_open() -> void:
 	play_sfx("whistle_double", {"volume_db": GATE_WHISTLE_DB, "pitch_var": 0.0})
@@ -1178,8 +1262,12 @@ func _on_sports_pressure(step) -> void:
 	var st: int = int(step)
 	pressure_events.append(st)
 	if _pressure_bed == null:
-		_pressure_bed = _pressure_loop(PRESSURE_BED_STREAM)
-		_pressure_chant = _pressure_loop(PRESSURE_CHANT_STREAM)
+		var sb: Array = _pressure_loop_src("bed")       # AUD-3: the active set's murmur file + its dB offset
+		var sc: Array = _pressure_loop_src("chant")     # AUD-3
+		_pressure_bed = _pressure_loop(str(sb[0]))      # AUD-3 (was PRESSURE_BED_STREAM)
+		_pressure_chant = _pressure_loop(str(sc[0]))    # AUD-3 (was PRESSURE_CHANT_STREAM)
+		_bed_off = float(sb[1])                         # AUD-3
+		_chant_off = float(sc[1])                       # AUD-3
 	var lo: float = Tuning.sports_pressure_bed_db_lo
 	var hi: float = Tuning.sports_pressure_bed_db_hi
 	match st:
@@ -1253,11 +1341,11 @@ func _tick_pressure_loops(delta: float) -> void:
 	if is_equal_approx(_bed_db, _bed_goal) and _bed_next != _bed_goal:
 		_bed_goal = _bed_next
 		_bed_rate = _bed_next_rate
-	_pressure_bed.volume_db = _bed_db
+	_pressure_bed.volume_db = _bed_db + _bed_off   # AUD-3: + the active file's offset
 	if _bed_db <= PRESSURE_OFF_DB + 0.01 and _bed_goal <= PRESSURE_OFF_DB and _pressure_bed.playing:
 		_pressure_bed.stop()
 	_chant_db = move_toward(_chant_db, _chant_goal, _chant_rate * delta)
-	_pressure_chant.volume_db = _chant_db
+	_pressure_chant.volume_db = _chant_db + _chant_off   # AUD-3
 	if _chant_db <= PRESSURE_OFF_DB + 0.01 and _chant_goal <= PRESSURE_OFF_DB and _pressure_chant.playing:
 		_pressure_chant.stop()
 

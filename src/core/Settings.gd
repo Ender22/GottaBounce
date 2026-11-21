@@ -7,6 +7,7 @@ extends Node
 ## SHAKE_OFF/LOW/FULL); section [controls] rumble (bool). Defaults (file absent): volumes 1.0, fullscreen false,
 ## screen_shake FULL, rumble on (WK-44: the Options RUMBLE / SCREEN SHAKE rows; Juice + InputRouter read them).
 ## AUD-2: [audio] music_set "old" | "new" (the Options MUSIC row; absent = Tuning.music_set's default; env GB_MUSIC wins at boot).
+## AUD-3: [audio] sfx_set "old" | "new" (the Options SOUNDS row; absent = Tuning.sfx_set's default; env GB_SFX wins at boot).
 ##
 ## VOLUME MAPPING — deviation from spec §4.3 (reported): §4.3 says db = linear_to_db(v) with the
 ## premise "100% = 0 dB = unchanged from today". That premise is false for the Music bus, which is
@@ -62,6 +63,9 @@ var screen_shake: int = SHAKE_FULL
 # (the file predates AUD-2, or the owner never touched the row): Tuning's authored default stands. Env GB_MUSIC=old|new wins at
 # boot over the saved value (QA recordings); a change made in the Options row during the session applies live either way.
 var music_set: String = ""
+# AUD-3: Options SOUNDS row (CLASSIC = Tuning.sfx_set "old", NEW = "new"), persisted as [audio] sfx_set; same rules as music_set
+# ("" = never chosen -> Tuning's default; env GB_SFX=old|new wins at boot; a change in the row applies live).
+var sfx_set: String = ""
 
 # progression state (persisted in [progression])
 var matches_played: int = 0
@@ -142,6 +146,24 @@ func set_music_set(v: String) -> void:
 	if am != null and am.has_method("restart_music_slot"):
 		am.call("restart_music_slot")
 
+## AUD-3: SOUNDS row (CLASSIC / NEW). Applies live: Tuning.sfx_set + AudioManager.apply_sfx_set (the next one-shot plays the chosen
+## set; a running WK-116 crowd loop swaps file in place). No-op when the set is already active.
+func set_sfx_set(v: String) -> void:
+	var nv: String = "new" if v == "new" else "old"
+	sfx_set = nv
+	_save()
+	if Tuning.sfx_set == nv:
+		return
+	Tuning.sfx_set = nv
+	var am: Node = get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method("apply_sfx_set"):
+		am.call("apply_sfx_set")
+
+## AUD-3: true when env GB_SFX pins the SFX set at boot (the saved [audio] sfx_set is then not applied).
+func sfx_env_pinned() -> bool:
+	var e: String = OS.get_environment("GB_SFX").strip_edges().to_lower()
+	return e == "old" or e == "new"
+
 ## AUD-2: true when env GB_MUSIC pins the set at boot (the saved [audio] music_set is then not applied).
 func music_env_pinned() -> bool:
 	var e: String = OS.get_environment("GB_MUSIC").strip_edges().to_lower()
@@ -201,6 +223,10 @@ func _load() -> void:
 	music_set = ms if ms == "old" or ms == "new" else ""   # AUD-2
 	if music_set != "" and not music_env_pinned():   # AUD-2: env GB_MUSIC (read by Tuning._ready, an earlier autoload) wins
 		Tuning.music_set = music_set   # AUD-2
+	var ss: String = str(cfg.get_value("audio", "sfx_set", "")).strip_edges().to_lower()   # AUD-3
+	sfx_set = ss if ss == "old" or ss == "new" else ""   # AUD-3
+	if sfx_set != "" and not sfx_env_pinned():   # AUD-3: env GB_SFX (read by Tuning._ready, an earlier autoload) wins
+		Tuning.sfx_set = sfx_set   # AUD-3
 	matches_played = int(cfg.get_value("progression", "matches_played", 0))
 	matches_won = int(cfg.get_value("progression", "matches_won", 0))
 	total_kills = int(cfg.get_value("progression", "total_kills", 0))
@@ -272,6 +298,8 @@ func _save() -> void:
 	cfg.set_value("controls", "rumble", rumble)            # WK-44
 	if music_set != "":   # AUD-2: only once the row has been used (an untouched file keeps Tuning's default)
 		cfg.set_value("audio", "music_set", music_set)   # AUD-2
+	if sfx_set != "":   # AUD-3: only once the SOUNDS row has been used
+		cfg.set_value("audio", "sfx_set", sfx_set)   # AUD-3
 	cfg.set_value("progression", "matches_played", matches_played)
 	cfg.set_value("progression", "matches_won", matches_won)
 	cfg.set_value("progression", "total_kills", total_kills)

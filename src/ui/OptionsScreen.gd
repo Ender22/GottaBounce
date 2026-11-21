@@ -21,6 +21,7 @@ extends MenuScreen
 ## names the focused row's real verb (CC-1.7): A Open on CONTROLS, < > Adjust on sliders / SCREEN SHAKE, A Toggle on
 ## RUMBLE / FULLSCREEN.
 ## AUD-2: MUSIC (CLASSIC / NEW) segmented row under MUSIC VOLUME -> Settings.set_music_set (live restart of the current slot).
+## AUD-3: SOUNDS (CLASSIC / NEW) segmented row right under MUSIC -> Settings.set_sfx_set (live: the next sound plays the chosen set).
 ## Focus grammar (deliberate widget-class rule, UX4-16): Options ROWS show focus with the gold ToyRowFocus well (a
 ## row is a field, not a button), while BUTTONS (title, pause, end screens) show it with the green ShellBtnPrimary
 ## fill (FocusRow). Either way exactly one thing on screen looks focused (CC-5.1).
@@ -69,6 +70,10 @@ func _ready() -> void:
 	# a change applies live (the current music slot restarts in the chosen set) and persists in settings.cfg.
 	var mset = _add_choice("MUSIC", MUSIC_SET_LABELS, 1 if Tuning.music_set == "new" else 0)
 	mset.changed.connect(func(i: int) -> void: Settings.set_music_set("new" if i == 1 else "old"))
+	# AUD-3: SOUNDS set (owner A/B of ElevenLabs SFX batch 1), the MUSIC row's twin. Shows the active set (env GB_SFX may pin it at
+	# boot); a change applies live (the next sound plays the chosen set; UI sounds are not in batch 1) and persists.
+	var sset = _add_choice("SOUNDS", MUSIC_SET_LABELS, 1 if Tuning.sfx_set == "new" else 0)
+	sset.changed.connect(func(i: int) -> void: Settings.set_sfx_set("new" if i == 1 else "old"))
 	var sfx = _add_slider("SFX VOLUME", Settings.sfx)
 	sfx.changed.connect(func(v: float) -> void: Settings.set_sfx(v))
 	var shake = _add_choice("SCREEN SHAKE", SHAKE_LABELS, Settings.screen_shake)   # WK-44
@@ -79,7 +84,7 @@ func _ready() -> void:
 	fs.changed.connect(func(v: bool) -> void: Settings.set_fullscreen(v))
 	for r in _rows:   # WK-44: the footer follows the focused row's verb
 		(r as Control).focus_entered.connect(_refresh_glyphs)
-	wire_col(_rows)   # 8 rows (CONTROLS + 7; AUD-2 MUSIC), wrap top<->bottom; Back is B (CC-5.5), never in the focus chain
+	wire_col(_rows)   # 9 rows (CONTROLS + 8; AUD-2 MUSIC, AUD-3 SOUNDS), wrap top<->bottom; Back is B (CC-5.5), never in the focus chain
 	_back_chip.pressed.connect(func() -> void:
 		AudioManager.play_ui("ui_back")   # WK-45
 		on_back())

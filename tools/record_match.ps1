@@ -5,6 +5,7 @@
 #   powershell -File tools/record_match.ps1 -Name brawl20 [-Mode brawl] [-Arena pendulum_heights]
 #       [-Levels 3,3,3,3] [-Seconds 20] [-Fps 30] [-Seed 7] [-AimLegacy] [-HazardLegacy]
 #       [-PendulumTest 5] [-Every 10] [-Format avi|png] [-KeepPng] [-NoStamp] [-Force] [-Music 1..4] [-NoMusicTrim]
+#       [-Sfx old|new]   (AUD-3: sets env GB_SFX for the recording = the Options SOUNDS set; default = the saved/authored set)
 #       [-DryPress]   (WK-232b: seat 0 = DryPressBot, scripted dry super presses; Trials SKY LADDER = -Mode trials -Circuit campaign -Course 2)
 #
 # -Format avi (default): Movie Maker writes MJPEG movie.avi (fast: JPEG per frame), rec_sheet.py splits it
@@ -43,6 +44,7 @@ param(
     [int]$Course = -1,
     [switch]$DryPress,
     [int]$Music = 0,
+    [ValidateSet("", "old", "new")][string]$Sfx = "",
     [switch]$NoMusicTrim
 )
 $ErrorActionPreference = "Stop"
@@ -112,6 +114,7 @@ if ($Course -ge 0) { $user += "course=$Course" }   # WK-210 QA fixture: start th
 if ($DryPress) { $user += "dry_press=1" }   # WK-232b QA fixture: seat 0 presses super on a dry tank (DryPressBot)
 if ($Music -gt 0) { $user += "music=$Music" }   # WK-208 QA: force gameplay_<Music> (1..4)
 if ($NoMusicTrim) { $user += "music_trim=0" }   # WK-208 QA: pre-WK-208 0 dB music on every track (A/B baseline)
+if ($Sfx -ne "") { $env:GB_SFX = $Sfx }   # AUD-3: SFX-set A/B (Tuning.sfx_set); inherited by the Godot child, pins the set over settings.cfg
 $user += "--gb-port=0"   # WK-130: no automation server in recordings (never steals/binds a port)
 
 $argList = @("--path", "`"$proj`"", "--resolution", "1280x720", "--position", "50,50",
