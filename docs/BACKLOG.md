@@ -3859,7 +3859,13 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Do: cap the fallback pick's nearer-goat distance (keep 189c reach rule), or prefer the synth point within a camera-frame margin; banner
   dodges an on-screen goat (or sits lower) during the race.
 - Accept: re-run WK-226's batch analysis: far-fallback drops <= 1 %, B-bars still pass; still of a top-edge goat at live with banner clear.
-- Status: open. On deck (lane G); CD9 watches the felt race first.
+- Status: **BUILT 87dffd8, A/B PENDING the headless slot** (queue after WK-201c). `Tuning.wk226b_on` = false until the pre-registered A/B
+  (`tools/out/wk/WK-226b_data/PREREG_226b.json`, run226b.sh, an226b.py; fresh seeds 71-75 main + 71-73 hazard lane incl. single_stomp /
+  pendulum_heights; build = 87dffd8 archived to WK-226b_data/build). Baseline on WK-226's own data: FF 9/228 = 3.9 %, first_hammer 5/69 drops
+  in the hammer sweep. Banner half DONE (default on, every MatchHUD top banner): stills `WK-226b_banner_OFF_live.png` (SHOWDOWN! over the
+  held top-centre goat) vs `_ON_live*.png` (banner slides left, goat clear at live / +0.3 / +0.6 s). Pinned first_hammer still: plain WK-226
+  would drop in the hammer's swing; WK-226b drops at the left spawner (clear, but 873 / 2,318 px lopsided: the only fair spot on that map
+  is under the hammer). Then: run the batch, `wk_mark.py done|tried`, flip wk226b_on on pass.
 - **Re-rank #14: CD9-03 folded in; Next-10 #8 (lane G, headless #5).** CD9 live (human seats): 4 drops in 36 stages, 3 collected within
   0.09-1.26 s, holder won 3/3; the one `synth_far` drop (gap 1,765) went to the far goat, so placement did not decide it. Bot clip
   `tools/out/rec/CD9_golden_scrap/`: GIRDER GAP `synth_gap` 918 / 918 px and FIRST HAMMER `spawner` 1,975 / 2,047 px, fair but uncollected, and

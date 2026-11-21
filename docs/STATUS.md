@@ -40,6 +40,8 @@ WK-201c is ruled, or ~6 deliverables).
 CD9 watch answers: WK-223 tags calm (WK-223b NOT pulled); WK-191 SD showdown stays ON; WK-227 heat mix stays; WR in sports: humans, not the
 CPU, sit below 10 fuel 25-29 % on LONG HAUL -> CD9-04 watch (no-batch analysis on deck); golden race: near-one-goat fixed, far / hazard drops
 -> WK-226b.
+WK-226b BUILT 87dffd8 (golden fallback cap + hazard-sweep filter behind Tuning.wk226b_on = false; top banner dodges an on-screen goat,
+default on, stills looked at): its pre-registered headless A/B waits for the slot (after WK-201c); evidence + prereg tools/out/wk/WK-226b_data/.
 Remote: origin = github.com/Ender22/GottaBounce; agents may push (owner removed the block 2026-11-16): `git push origin weekend/polish`.
 Owner checklist: docs/feedback/owner_questions_2026-11-16.md (+ owner_questions_2026-11-20_listen.md).
 WK-38: automation server is OFF unless --gb-port is passed. Don't pipe/redirect run_game.ps1. Recordings keep audio.wav.
