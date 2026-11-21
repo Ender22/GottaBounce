@@ -1141,6 +1141,12 @@ var sports_touch_fuel_cd: float = 1.0         # S1 s per player between paying t
 
 func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON, "0" OFF, unset = the values above)
 	_wk210_env(OS.get_environment("GB_WK210"))  # WK-210: Trials framing / co-op pass QA arms (see the WK-210 block)
+	var w234b: String = OS.get_environment("GB_WK234B").strip_edges().to_lower()  # WK-234b: "0" all off, "1" all on, "surf" / "lane" that cost only
+	if w234b != "":  # WK-234b
+		trials_panel_surface_avoid = w234b == "1" or w234b == "surf"  # WK-234b
+		trials_panel_lane_avoid = w234b == "1" or w234b == "lane"  # WK-234b
+		trials_panel_spawn_clip_deck = w234b != "0"  # WK-234b
+		trials_panel_hot_spawn_near = 0.0 if w234b == "0" else 200.0  # WK-234b
 	var g: String = OS.get_environment("GB_WK135_GATES")  # WK-135
 	if g != "":  # WK-135
 		refund_gates_on = g == "1"  # WK-135
@@ -1537,6 +1543,20 @@ var trials_panel_play_dim_alpha: float = 0.2  # panel alpha while its dock is bl
 var trials_panel_play_dim_fade_s: float = 0.12 # s the dim in / out takes  # WK-202
 var trials_panel_more_slots: bool = true      # extra docks: top-right corner when there is no P2 card, bottom corners (or beside P3/P4 cards), mid-left / mid-right; false = the 4 WK-87 slots  # WK-202
 var trials_panel_card_cost: float = 20.0      # per px^2 of overlap with a corner PlayerCard (a slot never covers a card)  # WK-202
+# --- WK-234b the objective panel's dock pick also avoids the course's platforms and each goat's climb lane (ux verdict  # WK-234b
+# docs/audit/2026-11-21_wk232a_ux.md item 3: FS9 THE CLIMB 2P hid ~18 px of every left-column pad; 4P SKY LADDER put P3's lane  # WK-234b
+# under the mid-left dock). Still ONE pick per stage change against the camera's settle frame (WK-202); no in-play moves.  # WK-234b
+# Read by src/ui/TrialsHUD.gd. QA arm without an edit: env GB_WK234B = 0 (all off = WK-202 as shipped) / 1 (all on) / surf / lane (that cost only; the deck clip stays on).  # WK-234b
+var trials_panel_surface_avoid: bool = true   # LAYER_SURFACES rectangle bodies in the settle frame cost per px^2 (the start decks stay WK-202's spawn cost); false = pre-WK-234b  # WK-234b
+var trials_panel_surface_cost: float = 8.0    # per px^2 of course surface covered (= TrialsHUD COST_LEGEND)  # WK-234b
+var trials_panel_surface_clear: float = 8.0   # SCREEN px each surface rect is grown by  # WK-234b
+var trials_panel_surface_max: int = 96        # max bodies the screen query returns (FS courses have <= 12)  # WK-234b
+var trials_panel_lane_avoid: bool = true      # REACH_GOAL: each goat's straight climb lane, spawn -> its nearest goal ring, costs per px^2; false = lanes ignored  # WK-234b
+var trials_panel_lane_cost: float = 8.0       # per px^2 of lane covered (= the surface cost: a lane is course the goat must see; 2.0 left 4P SKY LADDER's P3 lane under mid-left)  # WK-234b
+var trials_panel_lane_half_w: float = 90.0    # world half-width of a lane (goat body + jetpack ~ 80) - SCREEN px below are added on top  # WK-234b
+var trials_panel_lane_clear: float = 12.0     # SCREEN px clearance either side of a lane  # WK-234b
+var trials_panel_spawn_clip_deck: bool = true # a spawn footprint stops at its start deck's bottom edge (+ deck_clear) instead of trials_panel_spawn_down below the goat (empty sky under the deck: 4P SKY LADDER's bottom dock dimmed through spawn protection); false = WK-202 as shipped  # WK-234b
+var trials_panel_hot_spawn_near: float = 200.0 # world px: in play a spawn-PROTECTED goat only keeps its spawn "hot" (dims a dock over it) while within this of it - the stage-start protection (1.3 s) no longer dims a bottom dock as the camera climbs off the deck; 0 = WK-202 as shipped  # WK-234b
 # --- WK-159 Trials net catches the ball on SOLVED! (CD4-08). Read by src/entities/GoalZone.gd (style "trials" zones only).  # WK-159
 var trials_net_catch: bool = true             # false = pre-WK-159 (the ball keeps its speed and can ricochet out of the cage)  # WK-159
 var trials_net_catch_keep: float = 0.4        # x the ball's velocity at the latch  # WK-159

@@ -234,6 +234,8 @@ var _stage_tw: Tween = null
 var _pending_slot := -1
 var pops := 0                      # QA: stage-change pops / pulses run (gbplay eval)
 var _play_dimmed := false          # WK-202 ux Fix 2: the dock is blocked in play -> the panel is dimmed, not moved
+var last_pick: Dictionary = {}     # WK-234b QA: the last stage-change dock pick {slot, costs, stage, terms} (gbplay eval)
+var _last_terms: Dictionary = {}   # WK-234b QA: the rect lists the last _slot_costs call scored
 
 ## True when the boundary logic owns this frame (caller skips the normal content + placement pass).
 func _stage_boundary_tick(mode, delta: float) -> bool:
@@ -451,16 +453,28 @@ func _spawn_screen_rects(only_hot: bool = false) -> Array:
 			var p = players[i]
 			if not is_instance_valid(p) or not (p.is_dead() or float(p.get("_spawn_protect")) > 0.0):
 				continue
+			# WK-234b: a protected goat that has already flown off its spawn (every goat, the first 1.3 s of a stage) leaves
+			# nothing there to keep clear; without this a bottom dock blinked dim as the camera climbed off the start deck.
+			var near: float = Tuning.trials_panel_hot_spawn_near
+			if near > 0.0 and not p.is_dead() and (p.global_position as Vector2).distance_to(_runner._spawn_at(i)) > near:
+				continue
 		var sp: Vector2 = _runner._spawn_at(i)
 		var a: Vector2 = xf * (sp + Vector2(-hw, -Tuning.trials_panel_spawn_up))
 		var b: Vector2 = xf * (sp + Vector2(hw, Tuning.trials_panel_spawn_down))
-		var r := Rect2(a, b - a).abs()
-		out.append(r.grow_individual(cl, cl + Tuning.trials_panel_spawn_tag_px, cl, cl))
+		var r := Rect2(a, b - a).abs().grow_individual(cl, cl + Tuning.trials_panel_spawn_tag_px, cl, cl)
 		var deck: Rect2 = _deck_world_rect(sp)
+		var deck_r := Rect2()
 		if deck.has_area():
 			var da: Vector2 = xf * deck.position
 			var db: Vector2 = xf * deck.end
-			out.append(Rect2(da, db - da).abs().grow(dcl))
+			deck_r = Rect2(da, db - da).abs().grow(dcl)
+			# WK-234b: the footprint's fixed spawn_down reached ~20 px of empty sky BELOW the start deck (4P SKY LADDER: a
+			# bottom dock under the deck then dimmed through the 1.3 s spawn protection); with the deck found, stop at its edge.
+			if Tuning.trials_panel_spawn_clip_deck and r.end.y > deck_r.end.y:
+				r.size.y = maxf(deck_r.end.y - r.position.y, 0.0)
+		out.append(r)
+		if deck_r.has_area():
+			out.append(deck_r)
 	return out
 
 ## WK-202: world rect of the start deck under spawn `sp` - the first LAYER_SURFACES body a ray straight down
@@ -563,12 +577,14 @@ static func _overlap(r: Rect2, list: Array) -> float:
 	return a
 
 func _slot_cost(r: Rect2, rank: int, goals: Array, legend: Array, plrs: Array, movers: Array = [],
-		spawns: Array = [], cards: Array = []) -> float:
+		spawns: Array = [], cards: Array = [], surfs: Array = [], lanes: Array = []) -> float:
 	return COST_GOAL * _overlap(r, goals) + COST_LEGEND * _overlap(r, legend) \
 		+ COST_PLAYER * _overlap(r, plrs) + COST_RANK * float(rank) \
 		+ Tuning.trials_panel_mover_cost * _overlap(r, movers) \
 		+ Tuning.trials_panel_spawn_cost * _overlap(r, spawns) \
-		+ Tuning.trials_panel_card_cost * _overlap(r, cards)   # WK-158 movers, WK-202 spawns + cards
+		+ Tuning.trials_panel_card_cost * _overlap(r, cards) \
+		+ Tuning.trials_panel_surface_cost * _overlap(r, surfs) \
+		+ Tuning.trials_panel_lane_cost * _overlap(r, lanes)   # WK-158 movers, WK-202 spawns + cards, WK-234b surfaces + lanes
 
 ## Cost of every slot in `slots` (same order) for the current frame.
 func _slot_costs(mode, slots: Array) -> Array:
@@ -580,10 +596,144 @@ func _slot_costs(mode, slots: Array) -> Array:
 	var plrs := _player_screen_rects()
 	var spawns := _spawn_screen_rects()   # WK-202
 	var cards := _card_rects()            # WK-202
+	var surfs := _surface_screen_rects()  # WK-234b
+	var lanes := _lane_screen_rects(mode) # WK-234b
+	_last_terms = {"goals": goals, "legend": legend, "plrs": plrs, "spawns": spawns, "cards": cards, "surfs": surfs, "lanes": lanes}   # WK-234b QA
 	var costs: Array = []
 	for i in range(slots.size()):
-		costs.append(_slot_cost(slots[i], i, goals, legend, plrs, movers, spawns, cards))
+		costs.append(_slot_cost(slots[i], i, goals, legend, plrs, movers, spawns, cards, surfs, lanes))
 	return costs
+
+## WK-234b (docs/audit/2026-11-21_wk232a_ux.md item 3): screen rects, in the settle frame (_place_xf), of the course
+## surfaces in view - every LAYER_SURFACES body's rectangle shapes, grown by Tuning.trials_panel_surface_clear - so a dock
+## never hides a pad (FS9 THE CLIMB 2P: slot 1 covered ~18 px of every left-column pad as the camera climbed). The start
+## decks are left out while WK-202's spawn cost (20 / px^2) already covers them.
+func _surface_screen_rects() -> Array:
+	var out: Array = []
+	if not Tuning.trials_panel_surface_avoid or not (_runner is Node2D) or _root == null:
+		return out
+	var space: PhysicsDirectSpaceState2D = (_runner as Node2D).get_world_2d().direct_space_state
+	if space == null:
+		return out
+	var xf: Transform2D = _place_xf()
+	var inv: Transform2D = xf.affine_inverse()
+	var vs: Vector2 = _root.size
+	var w0: Vector2 = inv * Vector2.ZERO
+	var w1: Vector2 = inv * vs
+	var wr := Rect2(w0, w1 - w0).abs()
+	if not wr.has_area():
+		return out
+	var box := RectangleShape2D.new()
+	box.size = wr.size
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = box
+	q.transform = Transform2D(0.0, wr.get_center())
+	q.collision_mask = LevelLoader.LAYER_SURFACES
+	q.collide_with_bodies = true
+	q.collide_with_areas = false
+	var hits: Array = space.intersect_shape(q, Tuning.trials_panel_surface_max)
+	var decks: Array = []
+	if Tuning.trials_panel_spawn_avoid and _runner.has_method("_spawn_at"):
+		for i in range((_runner.players as Array).size()):
+			var d: Rect2 = _deck_world_rect(_runner._spawn_at(i))
+			if d.has_area():
+				decks.append(d)
+	var seen := {}
+	var cl: float = Tuning.trials_panel_surface_clear
+	for h in hits:
+		var body: Object = (h as Dictionary).get("collider")
+		if not (body is Node) or seen.has(body):
+			continue
+		seen[body] = true
+		if _freeing(body as Node):
+			continue   # the previous course's bodies are queue_free'd but still in the physics space at the stage-change pick
+		for c in (body as Node).get_children():
+			if not (c is CollisionShape2D) or (c as CollisionShape2D).disabled or not ((c as CollisionShape2D).shape is RectangleShape2D):
+				continue
+			var cs := c as CollisionShape2D
+			var half: Vector2 = (cs.shape as RectangleShape2D).size * 0.5
+			var gx: Transform2D = cs.global_transform
+			var p0: Vector2 = gx * (-half)
+			var p1: Vector2 = gx * half
+			var wrect := Rect2(p0, p1 - p0).abs()
+			var is_deck := false
+			for d in decks:
+				if (d as Rect2).is_equal_approx(wrect):
+					is_deck = true
+					break
+			if is_deck:
+				continue
+			var sa: Vector2 = xf * wrect.position
+			var sb: Vector2 = xf * wrect.end
+			out.append(Rect2(sa, sb - sa).abs().grow(cl))
+	return out
+
+## WK-234b: true when `n` or an ancestor is queued for deletion (PartyMatch._load_stage frees the old level's top nodes).
+static func _freeing(n: Node) -> bool:
+	while n != null:
+		if n.is_queued_for_deletion():
+			return true
+		n = n.get_parent()
+	return false
+
+## WK-234b: REACH_GOAL climb lanes in the settle frame. The seats heading for the same goal ring (the nearest to each spawn)
+## share ONE lane: a straight band from the seats' centre to that ring, Tuning.trials_panel_lane_half_w (world) wider than the
+## seat row on each side, + trials_panel_lane_clear screen px. Tiled along its major axis into non-overlapping rects (so a
+## diagonal lane is a staircase, not its bounding box), clipped to the screen. 4P SKY LADDER: four vertical lanes, one per ring.
+func _lane_screen_rects(mode) -> Array:
+	var out: Array = []
+	if not Tuning.trials_panel_lane_avoid or _runner == null or not _runner.has_method("_spawn_at") or _root == null:
+		return out
+	if mode == null or not mode.has_method("objective_type") or str(mode.objective_type()) != "REACH_GOAL":
+		return out
+	var rings: Array = []
+	for g in get_tree().get_nodes_in_group("goal_gate"):
+		if g is Node2D and not _freeing(g as Node):
+			rings.append((g as Node2D).global_position)
+	if rings.is_empty():
+		return out
+	var groups := {}   # ring index -> [seat spawn points]
+	for i in range((_runner.players as Array).size()):
+		var sp: Vector2 = _runner._spawn_at(i)
+		var best := 0
+		for k in range(rings.size()):
+			if sp.distance_squared_to(rings[k]) < sp.distance_squared_to(rings[best]):
+				best = k
+		if not groups.has(best):
+			groups[best] = []
+		(groups[best] as Array).append(sp)
+	var xf: Transform2D = _place_xf()
+	var zoom: float = xf.get_scale().x
+	var screen := Rect2(Vector2.ZERO, _root.size)
+	for k in groups:
+		var seats: Array = groups[k]
+		var mid := Vector2.ZERO
+		for s in seats:
+			mid += s as Vector2
+		mid /= float(seats.size())
+		var ring: Vector2 = rings[k]
+		var perp: Vector2 = (ring - mid).normalized().orthogonal()
+		var spread := 0.0   # the seat row's half-extent ACROSS the lane (a row heading up widens it; heading sideways it does not)
+		for s in seats:
+			spread = maxf(spread, absf(((s as Vector2) - mid).dot(perp)))
+		var a: Vector2 = xf * mid
+		var b: Vector2 = xf * ring
+		var d: Vector2 = b - a
+		var hs: float = (Tuning.trials_panel_lane_half_w + spread) * zoom + Tuning.trials_panel_lane_clear
+		var vertical: bool = absf(d.y) >= absf(d.x)
+		var major: float = absf(d.y) if vertical else absf(d.x)
+		if major < 1.0:
+			continue
+		var n: int = maxi(1, ceili(major / maxf(hs * 2.0, 8.0)))
+		var step: float = major / float(n)
+		for t in range(n):
+			var c: Vector2 = a + d * ((float(t) + 0.5) / float(n))
+			var r := Rect2(c - Vector2(hs, step * 0.5), Vector2(hs * 2.0, step)) if vertical \
+				else Rect2(c - Vector2(step * 0.5, hs), Vector2(step, hs * 2.0))
+			var clip: Rect2 = r.intersection(screen)
+			if clip.has_area():
+				out.append(clip)
+	return out
 
 ## WK-210b: screen rects of the off-screen goal markers (Root/GoalMarkers, scenes/ui/GoalMarkers.tscn) - [] if absent.
 func _wk210b_marker_rects() -> Array:
@@ -623,6 +773,7 @@ func _best_slot(mode, sz: Vector2) -> int:
 	for i in range(costs.size()):
 		if float(costs[i]) < float(costs[best]):
 			best = i
+	last_pick = {"slot": best, "costs": costs, "stage": _shown_stage, "terms": _last_terms}   # WK-234b QA read surface
 	return best
 
 func _place_home_panel(mode, delta: float) -> void:
@@ -634,14 +785,15 @@ func _place_home_panel(mode, delta: float) -> void:
 	var slots := _slot_rects(sz)
 	if _slot >= slots.size():
 		_slot = -1   # WK-202: the slot list shrank (trials_panel_more_slots flipped live) -> re-snap
-	var costs: Array = _slot_costs(mode, slots)
+	var snap := not _panel_was_visible or _slot < 0
+	# WK-234b: the sticky in-play branch never reads the costs (the surface query + lanes are per-frame work) -> skip them
+	var costs: Array = [] if (not snap and _play_sticky()) else _slot_costs(mode, slots)
 	var best := 0
 	var best_cost := INF
 	for i in range(costs.size()):
 		if float(costs[i]) < best_cost:
 			best_cost = float(costs[i])
 			best = i
-	var snap := not _panel_was_visible or _slot < 0
 	_panel_was_visible = true
 	if snap:
 		_slot = best
@@ -673,7 +825,8 @@ func _place_home_panel(mode, delta: float) -> void:
 ## QA read surface (gbplay eval / scratch tests): panel rect, chosen slot, goal footprints.
 func objective_panel_debug() -> Dictionary:
 	return {"panel": _home_panel.get_global_rect(), "visible": _home_panel.is_visible_in_tree(),
-		"slot": _slot, "goals": goal_screen_rects(), "spawns": _spawn_screen_rects(), "cards": _card_rects(), "fx": _stage_fx, "dimmed": _play_dimmed, "alpha": _home_panel.modulate.a}   # WK-202
+		"slot": _slot, "goals": goal_screen_rects(), "spawns": _spawn_screen_rects(), "cards": _card_rects(), "fx": _stage_fx, "dimmed": _play_dimmed, "alpha": _home_panel.modulate.a,
+		"surfaces": _surface_screen_rects(), "lanes": _lane_screen_rects(_runner._mode if _runner != null else null)}   # WK-202, WK-234b
 
 ## The HOME tracker: "n of N HOME" + one skin-colored pip per participant, filled by player_done
 ## (or SURVIVE progress) — MULTIPLAYER ONLY (owner 2026-07-17: solo showed a permanent "GO", which
