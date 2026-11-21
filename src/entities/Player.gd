@@ -275,6 +275,9 @@ var _anim_t := 0.0
 var _fire: CPUParticles2D
 var _smoke: CPUParticles2D
 var _fire_grad_normal: Gradient        # stock orange exhaust ramp
+var _wk239_core: CPUParticles2D = null   # WK-239: additive hot-core twin of _fire (then _fire itself draws MIX); null = WK-239 off
+var _wk239_src_ramp: Gradient = null     # WK-239: _fire ramp the core was last derived from
+var _wk239_src_life := -1.0              # WK-239: _fire lifetime the core was last derived from
 var _fire_grad_cyan: Gradient          # Unlimited Boost: cyan afterburner (spec 3.2)
 var _fire_cyan_now := false            # transition latch (lifetime writes restart the emitter)
 var _streak: Line2D                # §2: knockback jetstream ribbon (top_level, world-space points)
@@ -344,6 +347,13 @@ func _ready() -> void:
 	_fire = _make_exhaust(true)
 	add_child(_fire)
 	_fire_grad_normal = _fire.color_ramp
+	if Tuning.wk239_on:   # WK-239: additive only for a short hot core, drawn over a MIX tail (additive clipped to lemon on day skies)
+		_wk239_core = Juice.wk239_make_core(_fire, Tuning.wk239_core_s)   # WK-239
+		_wk239_core.name = "WK239Core"   # WK-239
+		_fire.material = null   # WK-239: the tail is normal (MIX) blend
+		add_child(_wk239_core)   # WK-239: after _fire -> draws on top of it
+		_wk239_src_ramp = _fire.color_ramp   # WK-239
+		_wk239_src_life = _fire.lifetime   # WK-239
 	_wk48_puff = _wk48_make_puff()   # WK-48 dry-tank soot puff (over the flame)
 	add_child(_wk48_puff)   # WK-48
 
@@ -589,6 +599,23 @@ func _make_exhaust(is_fire: bool) -> CPUParticles2D:
 	p.scale_amount_curve = grow
 	return p
 
+## WK-239: mirror _fire's live state onto its additive hot core (emitting / nozzle / direction / size / tint / speed); re-derive the
+## core's ramp when _fire's ramp (stock / cyan / flair) or lifetime (0.34 / 0.55 cyan) changed. The core's own lifetime never changes
+## (a CPUParticles2D lifetime write restarts emission).  # WK-239
+func _wk239_sync_core() -> void:   # WK-239
+	if _wk239_core == null or _fire == null:   # WK-239
+		return   # WK-239
+	_wk239_core.emitting = _fire.emitting   # WK-239
+	_wk239_core.position = _fire.position   # WK-239
+	_wk239_core.direction = _fire.direction   # WK-239
+	_wk239_core.scale = _fire.scale   # WK-239
+	_wk239_core.modulate = _fire.modulate   # WK-239
+	_wk239_core.initial_velocity_max = _fire.initial_velocity_max   # WK-239
+	if _fire.color_ramp != _wk239_src_ramp or not is_equal_approx(_fire.lifetime, _wk239_src_life):   # WK-239
+		_wk239_src_ramp = _fire.color_ramp   # WK-239
+		_wk239_src_life = _fire.lifetime   # WK-239
+		Juice.wk239_retarget_core(_wk239_core, _fire)   # WK-239
+
 ## WK-48: the dry-tank cough puff. Continuous emitter opened for WK48_PUFF_WINDOW per cough (toggling `emitting` keeps the previous
 ## cough's blobs alive; a one-shot restart() would cut them). World-space so the soot hangs where the goat coughed.  # WK-48
 func _wk48_make_puff() -> CPUParticles2D:  # WK-48
@@ -721,6 +748,7 @@ func _physics_process(delta: float) -> void:
 	if frozen:
 		velocity = Vector2.ZERO
 		if _fire: _fire.emitting = false
+		if _wk239_core: _wk239_core.emitting = false   # WK-239
 		if _smoke: _smoke.emitting = false
 		_wk48_stop()   # WK-48
 		_wk232b_pend = false   # WK-232b: a frozen goat's pending refused press is dropped, never cued
@@ -2435,6 +2463,7 @@ func _update_visual(aim_dir: Vector2, boosting: bool, aiming: bool, stunned: boo
 				var fs175c: float = 1.0 + (Tuning.wk175c_flare_scale - 1.0) * _wk175c_zoom_k()   # WK-175e: zoom-aware
 				_fire.scale *= lerpf(1.0, fs175c, k175c)   # WK-175c
 				_fire.modulate = Color(1, 1, 1, 1).lerp(Tuning.wk175c_flare_tint, k175c)   # WK-175c
+		_wk239_sync_core()   # WK-239: the hot core follows the flame's state
 	_wk175c_flare_t = maxf(0.0, _wk175c_flare_t - delta)   # WK-175c
 	if _wk48_puff:   # WK-48: the cough puff window (shows with the flame off too: the dry-tank cough)
 		_wk48_puff.emitting = _wk48_puff_t > 0.0 and _wk48_on and not stunned   # WK-48

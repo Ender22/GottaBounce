@@ -2163,6 +2163,17 @@ var wk48_sfx_cpu_shared_gap_s: float = 0.4    # min s between ANY two CPU coughs
 var wk48_sfx_max_voices: int = 2              # coughs ringing at once; past it a cough is dropped (never steals)  # WK-48
 var wk48_sfx_cue_holdoff_s: float = 0.3       # no cough for this long after the same goat's refuel ding / wall tok (cue owns the moment)  # WK-48
 
+# --- WK-239 additive VFX on bright day skies (AD WK-235 grade follow-up 1, docs/audit/2026-11-21_wk235_art.md). BLEND_MODE_ADD of a warm  # WK-239
+# stop over the day sky (~0.15, 0.81, 0.99) clips to lemon / white whatever the ramp says. So each warm emitter (thrust fire + its Unlimited  # WK-239
+# Boost cyan ramp, the super-launch cone, the paying-wall flare burst) is split: the emitter itself draws the authored ramp with normal (MIX)  # WK-239
+# blending (reads orange on any sky), and an ADDITIVE twin that lives only the first wk239_core_s of a particle's life shows the same ramp's  # WK-239
+# opening slice on top: the hot glowing core at the nozzle.  # WK-239
+var wk239_on: bool = true                     # false = pre-WK-239 (one additive emitter each)  # WK-239
+var wk239_core_s: float = 0.1                 # s the additive hot core lives: thrust fire (0.34 s tail; 0.55 s cyan) + paid flare burst  # WK-239
+var wk239_core_super_s: float = 0.2           # s the additive hot core lives in the super-launch cone (0.5 s tail). 0.12 lost the gold-white launch glow on dusk / night at 100-200 ms; 0.2 keeps it and day still turns orange from ~150 ms  # WK-239
+var wk239_core_density: float = 1.0           # core particles = tail amount x core_s / tail lifetime x this (1 = the tail's emission rate)  # WK-239
+var wk239_core_alpha: float = 1.0             # core alpha at birth (x the ramp's first stop); it fades to 0 by core end  # WK-239
+
 # --- WK-232b refused-super cue (CD9-01 b): a FRESH super press refused for fuel (< super_boost_min_fuel) and NOT rescued by the  # WK-232b
 # input buffer gets one low jetpack cough (jet_sputter.ogg's 3rd burst, played from 0.14 s) + a lumpy dark dud puff BEHIND the body,  # WK-232b
 # a double red engine-lamp blink at the nozzle and a small "nope" shake (art-director fixes: docs/audit/2026-11-21_wk232b_wk233_art.md §1).  # WK-232b

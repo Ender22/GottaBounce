@@ -447,7 +447,51 @@ func _on_super_refused(player, _airborne) -> void:   # WK-232b
 
 const WK232B_GLOW_TEX := "res://assets/particles/glow_01.png"   # WK-232b nozzle blink (Player's GLOW_TEX, the WK-175c flare glow)
 
-## WK-175c: the paying-wall flare burst - a quick tongue of warm fire out of the nozzle (opposite the aim), additive.
+## WK-239: build the ADDITIVE hot-core twin of a warm emitter `src` (Tuning block WK-239). Same emitter settings (direction, spread, speeds,
+## texture, one-shot / explosiveness), but it lives only `core_s`, shows the opening `core_s / src.lifetime` slice of src's ramp and size curve
+## (fading to 0 alpha), at src's emission rate x wk239_core_density. The caller sets src.material = null (MIX) and adds the core AFTER src so
+## it draws on top. Player re-syncs it each frame (wk239_retarget_core when src's ramp / lifetime changes).  # WK-239
+static func wk239_make_core(src: CPUParticles2D, core_s: float) -> CPUParticles2D:   # WK-239
+	var c := src.duplicate() as CPUParticles2D   # WK-239
+	var life: float = maxf(src.lifetime, 0.01)   # WK-239
+	c.lifetime = clampf(core_s, 0.02, life)   # WK-239
+	c.amount = maxi(1, int(round(float(src.amount) * c.lifetime / life * Tuning.wk239_core_density)))   # WK-239
+	var m := CanvasItemMaterial.new()   # WK-239
+	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD   # WK-239: the glow lives here only
+	c.material = m   # WK-239
+	wk239_retarget_core(c, src)   # WK-239
+	return c   # WK-239
+
+## WK-239: (re)derive the core's ramp + size curve from src's current ramp / curve / lifetime (cheap; call on change only).  # WK-239
+static func wk239_retarget_core(c: CPUParticles2D, src: CPUParticles2D) -> void:   # WK-239
+	var f: float = clampf(c.lifetime / maxf(src.lifetime, 0.01), 0.0, 1.0)   # WK-239: the slice of src's life the core shows
+	var g: Gradient = src.color_ramp   # WK-239
+	if g != null:   # WK-239
+		var c0: Color = g.sample(0.0)   # WK-239
+		var c1: Color = g.sample(f)   # WK-239
+		var cg := Gradient.new()   # WK-239: all stops at once (WK-235: add_point() re-sorts)
+		cg.offsets = PackedFloat32Array([0.0, 1.0])   # WK-239
+		cg.colors = PackedColorArray([Color(c0.r, c0.g, c0.b, c0.a * Tuning.wk239_core_alpha), Color(c1.r, c1.g, c1.b, 0.0)])   # WK-239
+		c.color_ramp = cg   # WK-239
+	var cv: Curve = src.scale_amount_curve   # WK-239
+	if cv != null:   # WK-239: e.g. the fire's 1 -> 0.15 shrink would otherwise run its whole course inside the 0.1 s core
+		var sc := Curve.new()   # WK-239
+		sc.add_point(Vector2(0.0, cv.sample(0.0)))   # WK-239
+		sc.add_point(Vector2(1.0, cv.sample(f)))   # WK-239
+		c.scale_amount_curve = sc   # WK-239
+
+## WK-239: split a one-shot warm emitter (not yet in the tree) into a MIX tail (p itself) + an additive core child. No-op when wk239_on is off.  # WK-239
+func _wk239_split(p: CPUParticles2D, core_s: float) -> void:   # WK-239
+	if not Tuning.wk239_on:   # WK-239
+		return   # WK-239
+	var c := wk239_make_core(p, core_s)   # WK-239
+	c.name = "WK239Core"   # WK-239
+	c.position = Vector2.ZERO   # WK-239: a child at the parent's origin (world-space particles: local_coords stays false)
+	c.z_index = 0   # WK-239: relative -> same z as the tail; drawn after it (child)
+	p.material = null   # WK-239: the tail is normal (MIX) blend
+	p.add_child(c)   # WK-239
+
+## WK-175c: the paying-wall flare burst - a quick tongue of warm fire out of the nozzle (opposite the aim). WK-239: MIX tail + additive hot core.
 func _wk175c_flare_burst(scene: Node, player, zk: float = 1.0) -> void:   # WK-175c
 	var aim := Vector2.UP
 	if player.has_method("get_aim"):
@@ -487,6 +531,7 @@ func _wk175c_flare_burst(scene: Node, player, zk: float = 1.0) -> void:   # WK-1
 	var m := CanvasItemMaterial.new()
 	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	p.material = m
+	_wk239_split(p, Tuning.wk239_core_s)   # WK-239: MIX tail + additive hot core (additive alone clipped to lemon on day skies)
 	scene.add_child(p)
 	scene.get_tree().create_timer(0.7).timeout.connect(p.queue_free)
 
@@ -538,6 +583,7 @@ func _super_blast(pos: Vector2, aim: Vector2) -> void:
 	var mat := CanvasItemMaterial.new()
 	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	p.material = mat
+	_wk239_split(p, Tuning.wk239_core_super_s)   # WK-239: MIX ember cone + additive hot core (additive alone clipped to lemon on day skies)
 	scene.add_child(p)
 	scene.get_tree().create_timer(1.0).timeout.connect(p.queue_free)
 	# bright muzzle flash at the nozzle (texture-only effect — returns with art)
