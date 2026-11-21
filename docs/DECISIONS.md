@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** NAME TAGS: v2 NOT SHIPPED, v3 "PINNED FLAGS" ADOPTED (director, spec 4d05548 §9). v2 (13e5f6b, OFF) solved flicker but
+  failed the overlap gates and lowered "sure without searching" in the blind test; my first blind scoring (5f79454) was invalid (label colour
+  gave the answer away) and is corrected in that audit. v3: always-opaque labels on a fixed 20 px pin on the goat's head; a flag never sits on
+  a goat / ball / flag - it rises on a stem into a row above the pile (humans lowest), soft return after 0.45 s clear; control strip + top
+  banners are off-limits; fallback OVERLAY (Smash-style, overlap accepted) built in the same batch and chosen by the test. PRIMARY bar =
+  mirror find test (same skin for all goats, point answers) >= 95 % @960 / 90 % @640, sure >= 85 %, strip same-goat >= 85 %, all >= OFF;
+  OFF values re-measured and frozen before the build. Lesson logged: a blind test must remove every cue except the one under test.
 - **2026-11-21** WK-201c v3 HELD; HEADLESS ORDER RE-RULED (director, on a92dd60 / spec §9.17 chance-fail check). The pre-data check shows
   the frozen v3 bars fail ~88 % of the time even at batch-1/2 effect sizes, driven by a REAL cost: HTF lowers bot goals/min on the long
   courts (HAMMER 0.82x, SCRAPHEAP 0.88x pooled; all-bot courts 0.90-1.00x) because L3 bots are slow to reach a resting kickoff ball (median

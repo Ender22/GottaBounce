@@ -500,3 +500,4 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   keystroke the script sends next (mode-select RIGHT / ENTER) lands in the lobby instead: goats change, a B tap leaves the seat (and its
   WK-244b seat memory with it). Have the script check the screen after each hold-out and abort, not carry on. Seat memory eval:
   `get_tree().current_scene._cur.seat_memory(i)` -> {goat shown, mem (session goat), team, kit, state}.
+- 2026-11-21 (WK-245): a blind identification test must remove every cue except the one under test - colour-filled labels on four differently coloured goats let the tester answer from the label colour alone, so my first "find P#" scores (88/80/44 %) measured nothing. Use mirror stills (same skin) and point answers.
