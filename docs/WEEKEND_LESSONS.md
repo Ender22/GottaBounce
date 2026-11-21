@@ -480,3 +480,14 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
 - WK-230 probe rig (scratchpad/WK-230/probe.gd): place a dead ball with PhysicsServer2D.body_set_state (TRANSFORM + LINEAR_VELOCITY, 3
   physics frames) while the CPUs keep playing; log role / cached aim / emitted aim (`provider._intent.aim`) / fuel / `_in_danger()`. The
   cached-vs-emitted aim split is what exposed the feeler steer and the danger reflex.
+- 2026-11-21 (WK-245): NEVER leave a parse error in src/ for even a minute while any recording / game may start: a Movie Maker run that
+  loads the broken script just sits at BOOT until its frame cap (360 s, no tags, no data) - and every other agent's launch and the owner's
+  bat break the same way. Parse-gate edits FIRST in a scratch project copy (project.godot + src/ + scenes/ copied into scratchpad/<item>/pc,
+  `--headless --editor --quit`, grep "Parse Error" minus "Preload file"), then copy into the tree. Also: don't change a script's behaviour
+  mid-batch (an A/B batch that loads the file per recording mixes arms).
+- WK-245: WK-186b-era recordings' "tg" rows have NO tag rect (only i/s/c/px/mv/a/arc/bl/w), so any metric that needs tag geometry (tag-on-tag
+  overlap, tag-to-goat association) cannot be recomputed from them. MatchRecorder now writes r (drawn rect, 1080p px), o / h / cv / sf / bu
+  / th (name tags v2) and tm / cp (team, cap side); meta "skins". Goat p[].sx/sy are WINDOW px (1280 wide): x 1.5 for the tag space.
+- WK-245: Rocketball "frame-exact per seed" is per run, not a law: the_box s11-13 OFF-rep at HEAD reproduced WK-186b's h1 run frame for
+  frame, but the first OFF run's s12 / s13 diverged (RB readable tag-over-goat 121 vs 85 on the same code). Tag alphas also differ run to run because
+  PlayerPips' intro / hold fades read Time.get_ticks_msec (wall clock), not game time.

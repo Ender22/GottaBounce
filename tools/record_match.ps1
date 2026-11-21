@@ -6,6 +6,7 @@
 #       [-Levels 3,3,3,3] [-Seconds 20] [-Fps 30] [-Seed 7] [-AimLegacy] [-HazardLegacy]
 #       [-PendulumTest 5] [-Every 10] [-Format avi|png] [-KeepPng] [-NoStamp] [-Force] [-Music 1..4] [-NoMusicTrim]
 #       [-Sfx old|new]   (AUD-3: sets env GB_SFX for the recording = the Options SFX SET; default = the saved/authored set)
+#       [-KeepHuman | -KeepHumans N]   (WK-220 / WK-245: seat 0 / seats 0..N-1 keep their persistent P# tags, bot-driven)
 #       [-DryPress]   (WK-232b: seat 0 = DryPressBot, scripted dry super presses; Trials SKY LADDER = -Mode trials -Circuit campaign -Course 2)
 #
 # -Format avi (default): Movie Maker writes MJPEG movie.avi (fast: JPEG per frame), rec_sheet.py splits it
@@ -40,6 +41,7 @@ param(
     [string]$BallShot = "",
     [int]$AimScrum = 0,
     [switch]$KeepHuman,
+    [int]$KeepHumans = 0,
     [switch]$Climb,
     [int]$Course = -1,
     [switch]$DryPress,
@@ -109,6 +111,7 @@ if ($LockPress -ne "") { $user += "lock_press=$LockPress" }   # WK-20e
 if ($BallShot -ne "") { $user += "ball_shot=$BallShot" }   # WK-159 QA fixture: x,y,vx,vy fired 1 s into each stage
 if ($AimScrum -gt 0) { $user += "aim_scrum=$AimScrum" }   # WK-204 QA fixture: 3 aimers ring seat 0 each stage
 if ($KeepHuman) { $user += "keep_human=1" }   # WK-220 QA: seat 0 keeps its persistent P1 tag (bot-driven)
+if ($KeepHumans -gt 0) { $user += "keep_humans=$KeepHumans" }   # WK-245 QA: seats 0..N-1 show bot-driven P1..PN tags (-KeepHuman = -KeepHumans 1)
 if ($Climb) { $user += "climb=1" }   # WK-210 QA fixture: seat 0 flies at the Trials goal (fly to 30 % tank, then super)
 if ($Course -ge 0) { $user += "course=$Course" }   # WK-210 QA fixture: start the Trials circuit on course index k
 if ($DryPress) { $user += "dry_press=1" }   # WK-232b QA fixture: seat 0 presses super on a dry tank (DryPressBot)

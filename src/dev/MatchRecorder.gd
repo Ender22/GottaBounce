@@ -80,8 +80,18 @@ func _hook(cs: Node) -> void:
 			p.set_provider(sb)
 		else:
 			p.set_provider(InputBot.new(p, cs, lvl))
-		if p.is_in_group("human") and not (i == 0 and bool(cfg.get("keep_human", false))):   # WK-220: keep_human=1 keeps seat 0's P1 tag
+		var kh: int = maxi(int(cfg.get("keep_humans", 0)), 1 if bool(cfg.get("keep_human", false)) else 0)   # WK-245
+		if p.is_in_group("human") and i >= kh:   # WK-220: keep_human=1 keeps seat 0's P1 tag; WK-245: keep_humans=N keeps seats 0..N-1
 			p.remove_from_group("human")
+		elif i < kh and not p.is_in_group("human"):   # WK-245: seats 1..N-1 join the "human" group (bot-driven P2..PN tags)
+			p.add_to_group("human")
+	var sk: Array = []   # WK-245 QA: each seat's goat skin (blind find-test answer key)
+	for p2 in players:
+		sk.append(str(p2.get("skin")) if is_instance_valid(p2) else "")
+	cfg["skins"] = sk   # WK-245
+	var pp0 = cs.get("_pips")   # WK-245: the tags were dressed before the seats changed group -> re-dress them (P# vs NAME CPU)
+	if int(cfg.get("keep_humans", 0)) > 1 and pp0 != null and is_instance_valid(pp0) and "_owners" in pp0:   # WK-245
+		pp0.set("_owners", [])   # WK-245: PlayerPips._sync_roster rebuilds every tag next frame
 	EventBus.super_fired.connect(_on_super_fired)
 	EventBus.smashed.connect(_on_smashed)
 	EventBus.hazard_shoved.connect(_on_hazard_shoved)
@@ -288,7 +298,9 @@ func _sample(players: Array, st: String) -> void:
 	if pp != null and is_instance_valid(pp) and pp.has_method("tag_qa"):
 		for t in pp.tag_qa():
 			tg.append({"i": t["i"], "s": 1 if bool(t["s"]) else 0, "c": t["c"], "px": t["px"], "mv": 1 if bool(t["mv"]) else 0,
-				"a": t["a"], "arc": t.get("arc", 0.0), "bl": t.get("bl", 0.0), "w": t.get("w", 0)})   # WK-186: px^2 over other goats' arcs / the ball
+				"a": t["a"], "arc": t.get("arc", 0.0), "bl": t.get("bl", 0.0), "w": t.get("w", 0),   # WK-186: px^2 over other goats' arcs / the ball
+				"r": _rect_row(t.get("r", Rect2())), "o": t.get("o", [0.0, 0.0]), "h": t.get("h", 0.0), "cv": t.get("cv", 0),   # WK-245: drawn rect (viewport px), v2 offset / tab h /
+				"sf": t.get("sf", 0), "bu": t.get("bu", 0), "th": t.get("th", 0.0), "tm": t.get("tm", -1), "cp": t.get("cp", 0), "lv": t.get("lv", -1.0)})   # WK-245: cover / soft / buried / orbit deg / team / cap side
 	var fr := {"f": Engine.get_frames_drawn(), "t": snappedf(_game_t, 0.001), "st": st, "p": rows, "hz": hz,
 		"gh": gh, "cl": cl, "tb": tb, "tg": tg}
 	var cam := vp.get_camera_2d()   # WK-210: camera centre + zoom per frame (motion checks: step / zoom-rate / pumping)
@@ -296,6 +308,13 @@ func _sample(players: Array, st: String) -> void:
 		fr["cam"] = [snappedf(cam.position.x, 0.1), snappedf(cam.position.y, 0.1), snappedf(cam.zoom.x, 0.0001)]   # WK-210
 	_sample_sports(players, rows, fr, fin)   # WK-164
 	_frames.append(fr)
+
+## WK-245: a tag_qa rect as [x, y, w, h] (viewport px, 1080p reference) for the recorder's "tg" rows.
+func _rect_row(rv: Variant) -> Array:
+	if not (rv is Rect2):
+		return []
+	var r: Rect2 = rv
+	return [snappedf(r.position.x, 0.1), snappedf(r.position.y, 0.1), snappedf(r.size.x, 0.1), snappedf(r.size.y, 0.1)]
 
 ## WK-164: sports rows (no-op outside SportsMode): ball per frame, each bot's role + brain path, stuck rising edges, and
 ## the ball's `touched` hook (re-bound when a new ball spawns each stage).

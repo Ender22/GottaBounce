@@ -28,6 +28,7 @@ extends Node
 ##   aim_scrum=1           WK-204 QA fixture: 2.5 s into each stage's COMBAT the other goats ring seat 0 and hold super aimed
 ##                         at it (staggered), so the recording shows 3 aimers on one target (the merged "!" + pips)
 ##   keep_human=1          WK-220 QA: seat 0 stays in the "human" group (bot-driven) so its persistent "P1" tag shows all match
+##   keep_humans=N         WK-245 QA: seats 0..N-1 are in the "human" group (bot-driven), so P1..PN tags show all match (N=1 = keep_human)
 ##   climb=1               WK-210 QA fixture: seat 0 is a ClimbBot that flies at the Trials goal (fly to 30 % tank, then super)
 ##   course=<k>            WK-210 QA fixture: a Trials recording starts on course index k of the circuit
 ##   dry_press=1           WK-232b QA fixture: seat 0 is a DryPressBot (Trials: scripted dry super presses A-E on SKY LADDER;
@@ -97,6 +98,7 @@ func _ready() -> void:
 		"ball_shot": Array(str(args.get("ball_shot", "")).split(",", false)).map(func(x): return float(x)),   # WK-159
 		"aim_scrum": int(args.get("aim_scrum", "0")),   # WK-204
 		"keep_human": str(args.get("keep_human", "0")) == "1",   # WK-220
+		"keep_humans": int(args.get("keep_humans", "0")),   # WK-245
 		"climb": str(args.get("climb", "0")) == "1",   # WK-210
 		"course": int(args.get("course", "-1")),   # WK-210
 		"dry_press": str(args.get("dry_press", "0")) == "1",   # WK-232b
