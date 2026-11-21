@@ -2,6 +2,11 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** AUD-4 / brightness rulings (director, on e6e19f4 + 6428792): the sports-only NEW bounce trim ships at **-6 dB** (my -2 dB
+  was a guess; the pre-set bar "clutter <= CLASSIC + 3 pts" is what binds: -2 / -4 dB gave 26.4 / 26.1 %, -6 dB 21.3 %, and the bounce still
+  stands out in its band more than CLASSIC's). Brightness bar re-baselined to CLASSIC's own non-KO value (~7 dB 2-5 kHz under mids): NEW
+  measures 3.8, so it still fails by ~3 dB - caused by the new smash/super takes, not the KO -> a darker smash take + super take go into
+  SFX batch 2 (AUD-5). Default stays CLASSIC until the owner's listen check.
 - **2026-11-21** AUD-3 SFX SWITCH RULINGS (director, on ba63b33; default stays CLASSIC until the owner's listen check): (1) the brawl
   "stage end" ordering failure on NEW is a measurement-window artifact - neither set HAS a stage-end sound; CLASSIC's reading was the old KO
   pop's 2 s tail. A real round-over sting is a MISSING sound -> SFX batch 2 (AUD-5). (2) The 2-5 kHz brightness bar is re-scoped to
