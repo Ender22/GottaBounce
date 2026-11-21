@@ -4213,7 +4213,7 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   padding hacks (IMP front pad, CHIVO bottom pad) are no longer needed for framing.
 - Evidence: tools/out/wk/WK-241h/ (WK-241h_wall_1/2, floor_1/2 before|after both facings; charge_wall_before, squash_floor,
   new4_default_framing, play). Parse gate clean; normal Brawl smoke run OK.
-- Status: DONE (commit below). Art-director look at the after sheets welcome (ZIGGY/PUFF still overhang most: size, not centre).
+- Status: DONE bc846e1. Art-director look at the after sheets welcome (ZIGGY/PUFF still overhang most: size, not centre).
 
 ### [ ] WK-242 [P3][S] Pause > Options panel is slightly see-through: a goat name tag shows through the focused row
 - Area: menus · Owner: ui-ux-designer -> gameplay-programmer · Source: AUD-2 (15e36c1) still tools/out/wk/AUD-2_pause_options_classic_kb.png

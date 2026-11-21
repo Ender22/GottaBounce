@@ -102,7 +102,7 @@ spawn_plan (seed rerolled on forward lobby entry only); title bobbers = per-boot
 SHIPPED ROSTER STAYS 6 (new art/names not in yet). QA-only env GB_QA_ROSTER10=1 adds TESTA-TESTD placeholders (borrowed art, test colours).
 Rendered 9102, 1080p + 720p, pad + kb, QA-10 and shipped-6: tools/out/wk/WK-241b/ (1080_* / 720_* / six_* / title_* / cpu_* / hud_* /
 sheet_*). CPU preview == match CPUs through match + 3 rematches + CHANGE SETUP; forward re-entry rerolls. ui-ux grade PENDING (spec §11).
-WK-241h DONE (AD "SPRITE_BALL_CENTER" code look): rendered per-goat measurement (hitbox drawn, both facings, wall + floor) put the six
+WK-241h DONE bc846e1 (AD "SPRITE_BALL_CENTER" code look): rendered per-goat measurement (hitbox drawn, both facings, wall + floor) put the six
 ball centres at x 0.583-0.634 / y 0.488-0.623 -> per-goat data PlayerIdentity.SKIN_FRAMING {ball_center, ball_frac} + framing_for(skin);
 Player idle pose + scale read it. Ball centre vs hitbox now within 1.2 px for all six (was up to +9.4 px forward, VEX +16 px low -> no
 longer sinks into floors). ball_frac kept 0.66 (no size change; remaining 2-12 px wall overlap = ball size, art call). Charge/squash poses
