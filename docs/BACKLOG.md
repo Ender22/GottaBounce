@@ -3673,6 +3673,8 @@ Don't let it drop." (stills
   blurb still says "Spike it over, keep it up." (levels/sports_courts.json; not in the spec's two strings, left for ui-ux).
   Re-rank #14: Next-10 #9.
 
+- Copy ux SHIP 5c0fb55 (tip + card as built; SUNSET BEACH blurb -> "The classic net court. Hop the net, smash their floor."). Owed: court-select
+  still with the new blurb (record only). If CD10 shows "which floor is theirs?" confusion, pull the team-coloured tile edge (WK-207b) forward.
 ### [x] WK-221 [P3][S] End-row secondary buttons get leading icons (CHANGE ARENA/COURT vs CHANGE SETUP differ by shape) — 2e31d2d
 - Source: WK-217 (3c5f226) part 3 not built: no icon art exists (map pin / net / door) and the end buttons are plain text buttons.
 - Do: art brief + generate 3-4 small icons (art pipeline, art-director grade), then add an icon slot to both end cards' buttons.
