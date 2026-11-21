@@ -2,6 +2,11 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-241d GRIT PICK (director, on 4014d9a sheet): GRIT takes beard edit 2 (body colour 43 %); his colour floor (R5, set by the
+  AD after the first intake) moves 45 -> 42 %. Why: the owner asked for "rugged bearded" and "much bolder"; the beard is also GRIT's
+  colourblind separator from IMP (AD grade 9e8d837), so a bigger beard is the design goal; edit 1 (36 %) was the boldest but let the beard
+  outweigh the identity colour. MOPE / IMP / CHIVO fixes accepted as committed. Next: process GRIT edit 2, then squash / charge / portraits
+  for all four, then the in-game C/D/E pass.
 - **2026-11-21** OWNER RULING: HERD GROWS TO 10 (docs/feedback/owner_2026-11-21_herd_expansion.md). Supersedes character_theme_bible.md §2
   ("6 heroes + 2 reserved recolour slots ... we do NOT invent two thin characters"): 4 NEW goats with much bolder designs (goth, devil,
   rugged bearded + 1), same body proportions / hitbox (BODY_RADIUS 44, same idle framing). The art bible's hard rules still apply unless the
