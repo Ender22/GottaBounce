@@ -4,13 +4,20 @@
 > Durable history/rationale lives in `docs/DECISIONS.md`, `docs/specs/`, `docs/briefs/`,
 > `docs/feedback/` — this file is a lean current-state snapshot, not a session log.
 
-**>>> RESUME HERE (2026-11-21, producer re-rank #14 after WK-CD9) <<<**
+**>>> RESUME HERE (2026-11-21, producer re-rank #15 after WK-CD10) <<<**
+WK-CD10 SHIP c80f2ec (docs/audit/2026-11-21_cd10_playthrough.md; no P0/P1/P2; Herd 10 reads in play on day / dusk / night; CD9 fixes hold:
+SKY LADDER 3/3 on the hint, courts match their cards, LAST PLAYED, FS5-9 hints, HIGH WIRE 0 uncredited top ring-outs, 0 FREE kickoff goals
+of 19). Director rulings e733392 (CD10 RULINGS). Re-rank #15 filed WK-244 (P2 owner intent: all 10 goats in sports + picks follow the
+seat between modes), WK-186b (sports tag blink: same-seed WK-186 ON/OFF, then a minimum hold), WK-241g (tritan + greyscale sims), WK-CD11;
+folded CD10-03/06 -> WK-206, CD10-04 -> WK-226b, CD10-05 -> WK-175 watch (T1 pooled 28.9 %, not triggered), CD10-07 -> AUD-6 sunset.
+IN FLIGHT NOW: WK-226 replication batch (headless #1, tools/out/wk/WK-226r_data/) · WK-230 build in the working tree (SportsMode.gd +
+Tuning.gd, switch OFF; its spec docs/specs/wk230_dead_ball_fetch_2026-11-21.md is cited but NOT committed: commit it + bars before data).
 2026-11-21 OWNER SESSION: (1) Herd 6 -> 10 SHIPPED in game (WK-241: MOPE goth / IMP devil / GRIT bearded / CHIVO luchador; brief a3afe3a,
 lobby select bar e8a7d98, art c845fef..c007ef2, wiring 3bdd9d8, own bleats eb391c7, per-goat hitbox framing bc846e1; AD in-game Ship 739e57d,
 blind read PASS beb3c0d). (2) ElevenLabs audio (owner's Starter plan, plan 31db8e1): music M1+M2 (0c1f763) + SFX batch 1 (a0cb525) behind
 Options MUSIC SET / SFX SET = CLASSIC default; owner listen check pending (listen list items 6-7); music batch 2 HELD until then; owner
-decision pending: ElevenLabs "share to Explore" toggle is On. Credits used 4,967 / 47,050. (3) In flight: WK-CD10 (9103), WK-243 (9102),
-WK-201c confirmatory HTF batch (headless; then WK-226 replication -> WK-109b -> WK-205b).
+decision pending: ElevenLabs "share to Explore" toggle is On. Credits used 4,967 / 47,050. (3) Since then: WK-CD10 done c80f2ec, WK-243 done
+ac14d06, WK-201c confirmatory NOT SHIPPED (dc41210; WK-230 first, then a third run). AUD-5 / music batch 2 stay HELD on the owner.
 SESSION 2026-11-20/21: repo moved to D:\Projects\GottaBounce (67718ac; the owner deletes the old Dropbox copy by hand). GPU FIXED 2026-11-20
 (AMD RX 6700S, Vulkan): perf, frame time and feel timing are valid with the screen on (2026-11-15..16 software-render numbers stay invalid).
 Three cold passes, all SHIP on every mode with no P0/P1: WK-CD7 (f97899d), WK-CD8 (4e931e6) and **WK-CD9 (bc5e9a3,
@@ -146,13 +153,14 @@ over-ball -33/-12 %, flip-backs +10 % pooled = inside noise, NOT shown no-worse)
 WK-218b re-measure (slot-filler: if the next item's deps are unmet, run the first whose deps are; WK-206 has none).
 Specs ready: WK-201c HIT TO OPEN (Phase 0 -> HTF, bars re-ruled pre-data); WK-109b HEAVY BALL (Phase 0 go 472c75f; ball constants
 loop-decidable 9e76a20). Filed at re-rank #14 (CD9): WK-232 (P2), WK-233, WK-217b, WK-234, WK-CD10.
-NEXT-10 (re-rank #14): 1 WK-232 SKY LADDER hint leads into a dead X press + refused super is silent (P2/S+S: a hint copy lane T, b cue
-lanes F+A) · 2 WK-201c HTF kickoff A/B (P3 now: CD9 0 FREE/17; headless #2, gates WK-109b) · 3 WK-109b HEAVY BALL A/B (P2/S, headless #3)
-· 4 WK-218b THE BOX court data (P2/S, design call now, edit after the BOX A/Bs) · 5 WK-234 FLIGHT SCHOOL 5-9 hints, PENDULUM PASS first (P3/S,
-with 232a) · 6 WK-217b Brawl arena select remembers the last circuit (P3/S) · 7 WK-206 + CD9-02 self-KO / top ring-outs < 4 s per arena
-(P3/S, headless slot-filler) · 8 WK-226b + CD9-03 golden far / hazard-sweep drops (P3/S) · 9 WK-205b Dropshot "invade" (P3/S, after WK-164b)
-· 10 WK-233 Rocketball court cards vs night stadium (P3, art-director call). Next cold pass: WK-CD10 (after 232 + 234 + 186/231 land and
-WK-201c is ruled, or ~6 deliverables).
+NEXT-10 (re-rank #15): 1 WK-244 all 10 goats in sports + seat goat memory (P2 owner intent; a design call now, c memory now lane L, b build
+sized by the call) · 2 WK-230 dead-ball fetch (P2/S, IN FLIGHT; commit spec + bars, then A/B headless #2) · 3 WK-186b sports tag blink
+same-seed check -> minimum hold (P3/S, lane H) · 4 WK-241g tritan + greyscale sims for 10 goats + team pairings (P3/S, art, no Godot; feeds
+244a) · 5 WK-226 replication -> WK-226b + CD10-04 (P3/S, headless #1 RUNNING) · 6 soak #3 after Herd 10 + ElevenLabs (P2/S check, next free
+rendered lane) · 7 WK-201c v3 HTF (P3/S, headless #3) · 8 WK-109b HEAVY BALL (P2/S, headless #4) · 9 WK-206 + CD10-03/06 (P3/S, slot-filler)
+· 10 WK-218b THE BOX (P2/S, edit after 201c v3 + 109b). Headless: 226 repl -> 230 -> 201c v3 -> 109b -> 205b -> 218b re-measure; 206 fills.
+Rendered-slot order: WK-244c -> WK-186b -> soak -> WK-244b. Next cold pass: WK-CD11 (after WK-244 a+c(+b) + WK-186b + the 226 replication
+are ruled, or ~6 deliverables).
 CD9 watch answers: WK-223 tags calm (WK-223b NOT pulled); WK-191 SD showdown stays ON; WK-227 heat mix stays; WR in sports: humans, not the
 CPU, sit below 10 fuel 25-29 % on LONG HAUL -> CD9-04 watch (no-batch analysis on deck); golden race: near-one-goat fixed, far / hazard drops
 -> WK-226b.
