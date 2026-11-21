@@ -21,8 +21,7 @@ Standard: `docs/COUCH_CONVENTIONS.md` (CC-x.y). Procedure: `docs/WEEKEND_LOOP.md
 Legend: `[ ]` open · `[~]` attempted · `[x]` done · `[>]` merged into another item · Size S = one pass, 1-2 files · M = one full slice · L = split it.
 
 ## In flight (do NOT reassign) — re-rank #14 (2026-11-21, after WK-CD9 SHIP)
-- **WK-164b** confirmatory G-vs-OFF batch on fresh seeds 121-128 (gameplay-programmer, lane B; holds the one headless batch slot). Prereg
-  11c21be, bar DECISIONS 2026-11-21 (Wilson upper <= pooled OFF + 3 pts, n >= 400 `hum` goals). Pass -> `wk108b_guard_turn_mult` 2.0, else 3.0.
+- ~~**WK-164b**~~ DONE c9a84fa: every frozen bar passed -> `wk108b_guard_turn_mult` = 2.0 (settled for WK-205b). Headless slot is FREE.
 - ~~**WK-186 + WK-231**~~ DONE fe39b9c + 3bef8d9; WK-231 ux fixes applied 5844779 (ux re-check pending).
 - Uncommitted working-tree files (`PlayerPips.gd`, `SportsFuelArc.gd`, `KickoffGate*.gd`, `Tuning.gd` hunks, `MatchRecorder.gd`,
   `WEEKEND_LESSONS.md`) belong to in-flight agents; the owner's untracked `PLAY GOTTABOUNCE.bat`: leave all of them.
@@ -40,11 +39,11 @@ Legend: `[ ]` open · `[~]` attempted · `[x]` done · `[>]` merged into another
   - **F** fuel / super press (`Player.gd` super-press + refund path, WK-175 block): WK-232b refused-super cue
   - **T** Trials (`TrialsHUD.gd`, Trials camera, `levels/courses/*`): WK-232a Sky Ladder hint + WK-234 FS5-9 hints (one pass)
   - **S** sports rules (`SportsMode.gd`, `Ball.gd`, sports `Tuning.gd` block): WK-201c (A/B) -> WK-109b (A/B) -> WK-112 -> WK-114
-  - **B** bots (`InputBot.gd`): WK-164b (in flight) -> WK-205b -> WK-230 -> WK-127b + WK-185 -> WK-161c
+  - **B** bots (`InputBot.gd`): WK-164b done c9a84fa -> WK-205b -> WK-230 -> WK-127b + WK-185 -> WK-161c
   - **A** audio (`AudioManager.gd`, `assets/sfx/`): WK-232b's cue (sound-designer, same agent as lane F or handed over)
   - **U** copy / static UI (`ArenaSelect`, `ControlsScreen`, strings): WK-217b
   - **Art (outside the cap):** WK-233 (art-director call first) -> WK-207
-- **Headless queue (one batch at a time):** 1. WK-164b (running) · 2. WK-201c A/B (HTF, 117 runs; bars pre-registered on today's ball) ·
+- **Headless queue (one batch at a time):** 1. ~~WK-164b~~ done c9a84fa · 2. WK-201c A/B (HTF, 117 runs; bars pre-registered on today's ball) ·
   3. WK-109b A/B (after WK-201c's ruling commits: one sports variable at a time) · 4. WK-206 brawl batch (+ CD9-02 top ring-outs) ·
   5. WK-226b batch re-analysis (after its build) · 6. WK-218b BOX re-measure on the 201a rig (after its build).
   **Slot-filler rule:** if the slot frees and the next item's deps are not met, run the first queued item whose deps are (WK-206 has none).
@@ -3893,7 +3892,7 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Watch (from the same soak, not items): W2 one 1.3 s slow patch at a brawl stage change in 239 (likely multi-Godot contention);
   W3 bot blocked-climb rate up vs WK-176 (brawl 0.61 vs 0.38/bot-min, rocketball 0.60 vs 0.26; <= 0.28 % of play) -> WK-164/218 + WK-127b.
 
-### [ ] WK-164b [P3][S] Re-rule WK-164 arm G (guard turn mult 2.0): motion win, failed only a noise-anchored couch own-goal bar
+### [x] WK-164b [P3][S] Re-rule WK-164 arm G (guard turn mult 2.0): motion win, failed only a noise-anchored couch own-goal bar — c9a84fa
 - Area: sports bots · Owner: game-designer (bar) -> gameplay-programmer (lane B) · Source: docs/specs/wk164_sports_bots_r3_2026-11-21.md section 6 (2dcbe04)
 - Evidence: G cut sharp guard turns 22.9 -> 3.6 per CPU-min (-84 %), `bot` CPU own goals 16.7 % = A0, all guardrails pass; P1h failed 7/143
   vs A0 0/138 (A0r 4/163, 201a/b OFF 31/910 = 3.4 %; A0r fails the same bar). Dropshot enemy-half share was not measured (harness bug).
