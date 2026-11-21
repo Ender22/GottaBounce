@@ -7,6 +7,10 @@ One line per significant/irreversible decision. Newest first.
   and BOX's best case (~1.7x stuck, ~4.5x underside) cannot pass. Ship bars are self-relative on the same rig: BOX total underside <= 0.85x
   its current value AND block underside <= 0.70x; guardrails per spec §. Primary arm R (blocks raised/flattened to the card's position,
   ceiling + upper posts + bounds +80 px, kickoff to mouth height); fallback B. Runs after the WK-201c and WK-109b A/Bs (BOX frozen until then).
+  AMENDMENT (WK-236, 2bb5ff1): the spec's "~4.8/min of BOX stuck is the kickoff hold" was a WK-93 RECORDER artefact - batch bars read
+  motion_health.stuck_episodes, which only counts live play. So WK-218b I2's OFF is 16.03 per CPU-min (not ~12.2), measured against the
+  batch's own control arm as written (no line change); the spec's stuck diagnosis classes must be re-derived from live-play events before
+  quoting; the predicted stuck drop (16.5 -> 15.5) is void. Lesson: verify a spec's diagnostic claim before filing items from it.
 - **2026-11-21** WK-205b PREREG RULINGS, BEFORE DATA (director, on 732afc7 spec §14): accepted - n 2 -> 6 seeds (resampling showed a no-effect
   build fails the spec-n bars 10-31 % of the time), G1 pooled per court over setups, G3 pooled with a per-court OFF - 20 pt guard, B5 as a
   pooled proportion (>= 12/18), B2 needs >= 1,200 CPU frames per court. Added: (a) **B2 compares like with like** - HumanSim F_follow uses
