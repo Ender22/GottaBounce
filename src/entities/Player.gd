@@ -231,6 +231,11 @@ func get_aim() -> Vector2:
 func is_super_aiming() -> bool:
 	return _sb_aiming
 
+## WK-232b (AD fix 1): the live THRUST direction the flame uses this frame (stick if held, else straight up). The flame's nozzle is
+## at -this * 44 (_update_visual). get_aim() is the LAST stick aim, which differs from the flame when the stick is neutral.  # WK-232b
+func wk232b_thrust_dir() -> Vector2:  # WK-232b
+	return _last_aim if _aim_active else Vector2.UP  # WK-232b
+
 ## WK-20e (LivingCues padlock badge): the super button is held right now (last polled intent; false through hitstun).
 func is_super_held() -> bool:  # WK-20e
 	return _sb_was_held

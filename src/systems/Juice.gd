@@ -50,7 +50,7 @@ func setup(cam: CameraController) -> void:
 	KillPipeline.killed.connect(_on_killed)
 	EventBus.ball_struck.connect(_on_ball_struck)   # WK-105 sports strike juice
 	EventBus.wall_refund_cue.connect(_on_wall_refund_cue)   # WK-175c blocked-wall dud puff
-	EventBus.super_refused.connect(_on_super_refused)   # WK-232b refused-super choke ring + red nozzle blink
+	EventBus.super_refused.connect(_on_super_refused)   # WK-232b refused-super dud puff + red engine-lamp blink
 
 ## WK-105 (SP-01): only the POWER SHOT (super-active / hitstun striker) gets a hit-stop beat (~60 ms at
 ## strength 0.45 via the shared _hitstop curve), a light camera kick and a rumble tap — normal touches
@@ -351,10 +351,12 @@ func _wk175c_sputter(scene: Node, player, zk: float = 1.0) -> void:   # WK-175c
 	scene.add_child(p)
 	scene.get_tree().create_timer(Tuning.wk175c_puff_s + 0.4).timeout.connect(p.queue_free)
 
-## WK-232b (spec docs/specs/wk232b_refused_super_cue_2026-11-21.md §3): a refused super press CHOKES the jetpack - a one-shot ring of
-## dark soot popping all round the nozzle (full 180 deg spread, damped hard so it pops and hangs; no ignition spark: nothing lit) plus a
-## short additive dull-red blink ON the nozzle (a child of the goat, so it rides along; carries the cue on night skies). The goat's own
-## nope-shake is Player-side. Sized by the WK-175e zoom factor. Nodes are named WK232bRing / WK232bGlow (QA counts).
+## WK-232b (spec docs/specs/wk232b_refused_super_cue_2026-11-21.md §3 + art-director fixes docs/audit/2026-11-21_wk232b_wk233_art.md §1):
+## a refused super press CHOKES the jetpack. (1) A lumpy dark DUD PUFF out of the flame's nozzle (Tuning.wk232b_nozzle_px opposite the
+## live thrust direction), drawn BEHIND the body: a child of the goat at index 0, z 0, particles in world space (local_coords false) so
+## they hang and droop (wk232b_ring_gravity) where the engine choked; no ignition spark (nothing lit). (2) A double red engine-lamp
+## blink ON the nozzle (additive, z 9, over the body; wk232b_glow_blinks pulses over wk232b_glow_s): the rhythm separates it from red team
+## colour. The nope-shake is Player-side. Sized by the WK-175e zoom factor. Nodes WK232bPuff / WK232bGlow (QA counts).
 func _on_super_refused(player, _airborne) -> void:   # WK-232b
 	if not Tuning.wk232b_on or not Tuning.wk232b_vfx_on:
 		return
@@ -363,26 +365,30 @@ func _on_super_refused(player, _airborne) -> void:   # WK-232b
 	var scene := get_tree().current_scene
 	if scene == null:
 		return
-	var aim := Vector2.UP
-	if player.has_method("get_aim"):
-		aim = player.get_aim()
-	if aim.length() < 0.1:
-		aim = Vector2.UP
-	var back: Vector2 = -aim.normalized()
+	var thrust := Vector2.UP
+	if player.has_method("wk232b_thrust_dir"):
+		thrust = player.wk232b_thrust_dir()
+	elif player.has_method("get_aim"):
+		thrust = player.get_aim()
+	if thrust.length() < 0.1:
+		thrust = Vector2.UP
+	var back: Vector2 = -thrust.normalized()
+	var noz: Vector2 = back * Tuning.wk232b_nozzle_px   # local to the goat (Player itself is never rotated / scaled - its _body is)
 	var zk: float = _wk175c_zoom_k()
-	# 1. choke ring (world space: it hangs where the engine choked)
+	# 1. dud puff: behind the body, world-space particles
 	var p := CPUParticles2D.new()
-	p.name = "WK232bRing"
-	p.global_position = (player as Node2D).global_position + back * 46.0
-	p.z_index = 9
+	p.name = "WK232bPuff"
+	p.local_coords = false
+	p.position = noz
+	p.z_index = 0
 	p.emitting = true
 	p.one_shot = true
 	p.explosiveness = 1.0
 	p.amount = maxi(1, Tuning.wk232b_ring_amount)
 	p.lifetime = Tuning.wk232b_ring_s
-	p.spread = 180.0   # a full ring
+	p.spread = 180.0   # all round the nozzle; heavy damping + small blobs = a lumpy puff, not a clean ring (a ring reads as "fired")
 	p.direction = back
-	p.gravity = Vector2(0, 60)   # a slight sag
+	p.gravity = Vector2(0, Tuning.wk232b_ring_gravity)   # droops: a fizzle
 	p.initial_velocity_min = Tuning.wk232b_ring_speed * 0.8
 	p.initial_velocity_max = Tuning.wk232b_ring_speed
 	p.damping_min = 260.0
@@ -395,32 +401,49 @@ func _on_super_refused(player, _airborne) -> void:   # WK-232b
 		p.scale_amount_max = Tuning.wk232b_ring_scale * zk
 	var c0: Color = Tuning.wk232b_ring_color
 	var grad := Gradient.new()
-	grad.set_color(0, c0)
-	grad.add_point(0.5, Color(c0.r, c0.g, c0.b, c0.a * 0.75))
-	grad.set_color(1, Color(c0.r, c0.g, c0.b, 0.0))
+	# set all three stops at once: add_point() re-sorts, so a later set_color(1, ...) hits the MID stop and the default end stays
+	# opaque WHITE (the v1 puff ended its life as a white blob)
+	grad.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	grad.colors = PackedColorArray([c0, Color(c0.r, c0.g, c0.b, c0.a * 0.75), Color(c0.r, c0.g, c0.b, 0.0)])
 	p.color_ramp = grad
 	var grow := Curve.new()
 	grow.add_point(Vector2(0.0, 0.6))
 	grow.add_point(Vector2(1.0, 1.0))
 	p.scale_amount_curve = grow
-	scene.add_child(p)
+	(player as Node).add_child(p)
+	(player as Node).move_child(p, 0)   # first child = drawn before the body sprite
 	scene.get_tree().create_timer(Tuning.wk232b_ring_s + 0.4).timeout.connect(p.queue_free)
-	# 2. dull-red nozzle blink (child of the goat at its nozzle; Player is never rotated / scaled - its _body is)
+	# 2. red engine-lamp blink (child of the goat at its nozzle, over the body)
 	if ResourceLoader.exists(WK232B_GLOW_TEX):
 		var g := Sprite2D.new()
 		g.name = "WK232bGlow"
 		g.texture = load(WK232B_GLOW_TEX)
-		g.position = back * 46.0
+		g.position = noz
 		g.z_index = 9
 		g.scale = Vector2.ONE * Tuning.wk232b_glow_scale * zk
-		g.modulate = Tuning.wk232b_glow_color
+		var gc: Color = Tuning.wk232b_glow_color
+		g.modulate = gc
 		var m := CanvasItemMaterial.new()
 		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		g.material = m
 		(player as Node).add_child(g)
 		var tw := g.create_tween()
-		var gc: Color = Tuning.wk232b_glow_color
-		tw.tween_property(g, "modulate", Color(gc.r, gc.g, gc.b, 0.0), maxf(Tuning.wk232b_glow_s, 0.01))
+		var off := Color(gc.r, gc.g, gc.b, 0.0)
+		var n: int = maxi(1, Tuning.wk232b_glow_blinks)
+		var total: float = maxf(Tuning.wk232b_glow_s, 0.01)
+		if n == 1:
+			tw.tween_property(g, "modulate", off, total)   # one fade (pre-AD behaviour)
+		else:
+			# on 0.05 / off 0.04 / ... / on 0.05 / fade 0.04 at glow_s 0.18 and 2 blinks; scaled to glow_s for other counts
+			var k: float = total / (0.09 * float(n))
+			for i in range(n):
+				tw.tween_callback(func() -> void: g.modulate = gc)
+				tw.tween_interval(0.05 * k)
+				if i < n - 1:
+					tw.tween_callback(func() -> void: g.modulate = off)
+					tw.tween_interval(0.04 * k)
+				else:
+					tw.tween_property(g, "modulate", off, 0.04 * k)
 		tw.tween_callback(g.queue_free)
 
 const WK232B_GLOW_TEX := "res://assets/particles/glow_01.png"   # WK-232b nozzle blink (Player's GLOW_TEX, the WK-175c flare glow)

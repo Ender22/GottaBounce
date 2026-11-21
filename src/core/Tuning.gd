@@ -2114,13 +2114,13 @@ var wk48_sfx_max_voices: int = 2              # coughs ringing at once; past it 
 var wk48_sfx_cue_holdoff_s: float = 0.3       # no cough for this long after the same goat's refuel ding / wall tok (cue owns the moment)  # WK-48
 
 # --- WK-232b refused-super cue (CD9-01 b): a FRESH super press refused for fuel (< super_boost_min_fuel) and NOT rescued by the  # WK-232b
-# input buffer gets one low jetpack cough (jet_sputter.ogg's 3rd burst, played from 0.14 s) + a dark choke ring, a dull-red  # WK-232b
-# nozzle blink and a small "nope" shake. Latched on the press edge, resolved when the buffer lapses (a rescued press never  # WK-232b
-# coughs). Presentation only. Never the WK-175c tok (wall did not pay) or the WK-20e lock click (rule lock). SFX bus, under stingers.  # WK-232b
+# input buffer gets one low jetpack cough (jet_sputter.ogg's 3rd burst, played from 0.14 s) + a lumpy dark dud puff BEHIND the body,  # WK-232b
+# a double red engine-lamp blink at the nozzle and a small "nope" shake (art-director fixes: docs/audit/2026-11-21_wk232b_wk233_art.md §1).  # WK-232b
+# Latched on the press edge, resolved when the buffer lapses (a rescued press never coughs). Presentation only. Never the WK-175c tok (wall did not pay) or the WK-20e lock click (rule lock). SFX bus, under stingers.  # WK-232b
 # Spec docs/specs/wk232b_refused_super_cue_2026-11-21.md. QA arm without an edit: env GB_WK232B = 0 (off) / 1 (on) / sfx (sound only) / vfx (visual only).  # WK-232b
 var wk232b_on: bool = true                    # master: false = refused presses silent and unmarked (pre-WK-232b)  # WK-232b
 var wk232b_sfx_on: bool = true                # false = visual only  # WK-232b
-var wk232b_vfx_on: bool = true                # false = sound only (ring + blink + shake off)  # WK-232b
+var wk232b_vfx_on: bool = true                # false = sound only (dud puff + blink + shake off)  # WK-232b
 var wk232b_hold_resolve_s: float = 0.25       # a still-HELD refused press resolves (coughs) this long after its edge  # WK-232b
 var wk232b_gap_s: float = 0.40                # min game s between two cues of the same goat (sound + visual; mash <= ~2.5/s)  # WK-232b
 var wk232b_air_contact_s: float = 0.15        # "airborne" log tag: no surface contact for this long (no behaviour)  # WK-232b
@@ -2131,15 +2131,18 @@ var wk232b_sfx_pitch: float = 0.78            # -4.3 st: centroid ~490 Hz, 85 % 
 var wk232b_sfx_pitch_var: float = 0.03        # rare event: tiny spread only  # WK-232b
 var wk232b_sfx_cpu_shared_gap_s: float = 0.5  # min s between any two CPU cues  # WK-232b
 var wk232b_sfx_max_voices: int = 2            # ringing cues; past it a cue is dropped (never steals)  # WK-232b
-var wk232b_ring_amount: int = 8               # soot blobs in the choke ring  # WK-232b
-var wk232b_ring_scale: float = 1.3            # puff_soft scale max (min 0.7 x), x zoom factor: under WK-48 2.4 / tok 2.8  # WK-232b
-var wk232b_ring_speed: float = 130.0          # px/s ring burst (damped hard: pops and hangs)  # WK-232b
-var wk232b_ring_s: float = 0.40               # s the ring lives  # WK-232b
+var wk232b_nozzle_px: float = 44.0            # px from the goat centre, opposite the aim, where the dud puff + blink sit (= Player's flame / WK-48 / WK-175c nozzle). AD 2026-11-21 fix 1 (was a hardcoded 46)  # WK-232b
+var wk232b_ring_amount: int = 8               # soot blobs in the dud puff  # WK-232b
+var wk232b_ring_scale: float = 0.8            # puff_soft scale max (min 0.7 x), x zoom factor. AD fix 2: 1.3 -> 0.8 (blob core ~29 px: the edge breaks into lumps)  # WK-232b
+var wk232b_ring_speed: float = 150.0          # px/s dud-puff burst (damped hard). AD fix 2: 130 -> 150 (~25-37 px travel = 3-5 lumps, ~100 px across)  # WK-232b
+var wk232b_ring_gravity: float = 140.0        # px/s^2 sag of the dud puff (a fizzle that droops, not a hover). AD fix 2 (was a hardcoded 60)  # WK-232b
+var wk232b_ring_s: float = 0.40               # s the dud puff lives  # WK-232b
 var wk232b_ring_color: Color = Color(0.16, 0.13, 0.12, 0.92)   # dark soot (no orange spark, never the tok's light grey)  # WK-232b
-var wk232b_glow_color: Color = Color(0.90, 0.16, 0.10, 1.0)    # additive dull-red nozzle blink (reads on night skies)  # WK-232b
-var wk232b_glow_scale: float = 1.6            # glow_01 scale at the blink's start, x zoom factor  # WK-232b
-var wk232b_glow_s: float = 0.16               # s the blink fades over  # WK-232b
-var wk232b_shake_px: float = 3.0              # "nope" shake amplitude (0 = off)  # WK-232b
+var wk232b_glow_color: Color = Color(1.0, 0.22, 0.10, 1.0)     # additive red engine-lamp blink (reads on night skies). AD fix 3: was (0.90, 0.16, 0.10)  # WK-232b
+var wk232b_glow_scale: float = 1.1            # glow_01 scale of the blink, x zoom factor. AD fix 3: 1.6 -> 1.1  # WK-232b
+var wk232b_glow_s: float = 0.18               # s the whole blink lasts. AD fix 3: 0.16 -> 0.18 (2 blinks: on .05 off .04 on .05 fade .04)  # WK-232b
+var wk232b_glow_blinks: int = 2               # lamp pulses (1 = a single fade over wk232b_glow_s): rhythm separates it from red team colour  # WK-232b
+var wk232b_shake_px: float = 6.0              # "nope" shake amplitude, world px (0 = off). AD fix 4: 3 -> 6 (~4 px on screen)  # WK-232b
 var wk232b_shake_s: float = 0.14              # s of shake (decaying)  # WK-232b
 var wk232b_shake_hz: float = 14.0             # shake frequency (2 swings in 0.14 s)  # WK-232b
 
