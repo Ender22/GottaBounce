@@ -14,7 +14,9 @@ Done since re-rank #13: WK-225 b2811a8, 222 b3d397f, 224 38ea607, 223 ruled 9fa3
 6395654, WK-CD9 bc5e9a3; WK-123b merged into WK-210 (CD9: co-op pass-through PASS). Ranked list: docs/BACKLOG.md.
 Done since re-rank #14: WK-232a + WK-234 7cae6fc (SKY LADDER hint "FLY HIGH, THEN PRESS X / K JUST BEFORE YOU SPUTTER", X window fuel
 40-10.5 measured; FS5-9 hints; PENDULUM PASS "WAIT FOR THE BALL TO SWING AWAY - THEN CHASE IT ACROSS"; ux nod pending; level note: PENDULUM
-PASS window is tight even when timed right, see WK-234). WK-232b (refused-super cue) still open.
+PASS window is tight even when timed right, see WK-234). ux FIX 4e8ab8b applied ae5fc28: FS3 now "FLY - TAP X / K JUST BEFORE YOU
+SPUTTER" (mixed 2P panel 715 -> 648 px; P1 clear of the panel mid-climb), FS6 "AIM A SUPER X / K ACROSS THE LAST GAP" (aimed right clears,
+unsteered X 0/6). WK-234 closed; WK-232 open for 232b (refused-super cue); WK-234b panel-vs-platform is its own item.
 IN FLIGHT: WK-164b confirmatory G-vs-OFF batch (headless slot; prereg 11c21be). WK-186 DONE fe39b9c (tags: arcs + ball as soft obstacles;
 over-ball -33/-12 %, flip-backs +10 % pooled = inside noise, NOT shown no-worse) + WK-231 DONE 3bef8d9 (OPEN! above the crossbar), ux Fix
 1ba5e16 applied 5844779 (also fades on name tags, 6 wpx pad, alpha 0.30; ux re-check pending): lane H free, port 9103 released. Headless queue: WK-164b -> WK-201c A/B -> WK-109b A/B -> WK-206 -> WK-226b ->

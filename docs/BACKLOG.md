@@ -3942,11 +3942,17 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   so the window is the last ~1 s before the sputter. Literal pilot (X at fuel 15, not sputtering) HOME on pad and on keyboard (Space/K/W).
   Stills: `tools/out/wk/WK-232a_{pad,kb}_fs3_1p.png`, `WK-232a_pad_fs3_{2p,4p}.png`, `WK-232a_mixed_fs3_2p.png`, climb
   `WK-232a_sky_{pad,kb}_{press,after}.png`. ux nod pending.
+- 232a ux fixes applied ae5fc28: hint now "FLY — TAP  X / K  JUST BEFORE YOU SPUTTER". The ux-suggested "FLY UP — PRESS ..." measured
+  715 px mixed 2P (bar <= 650, the doc estimated ~640); every variant keeping both "UP" and "PRESS" plus "JUST" stayed > 650, so "UP" and
+  PRESS->TAP went (TAP = FS2's verb; the glyph still follows a verb). Panel 568 px pad 1P/4P, 648 px mixed 2P. Window re-checked: X at 40 / 15
+  / 10.5 HOME, 45 short, 7.9 refused; a 4-frame tap at 15 and 10.5 HOME. Mixed 2P mid-climb still at P1's press
+  (`WK-232a_ux_mixed2p_climb_press.png`): panel x 77-725, P1 sprite + tag x ~790-855, clear; P1 HOME after the tap. Intro stills
+  `WK-232a_ux_{pad,kb}_fs3_1p.png`, `WK-232a_ux_mixed_fs3_2p.png`, `WK-232a_ux_pad_fs3_4p.png` (4P: P3's lane under the panel = WK-234b).
 
 - 232b spec ready f71ba32 (docs/specs/wk232b_refused_super_cue_2026-11-21.md): third burst of jet_sputter.ogg x0.78 on SFX bus, -10/-16 dB,
   soot ring + red nozzle blink + 3 px nope-shake, buffer-aware trigger; builder stops and reports if heard-vs-under-stingers bars conflict in
   -13..-8 dB. Build on the next free rendered slot. Parked: WK-232c fuel-notch blink (UI lane) only if CD10 still sees confusion.
-### [~] WK-234 [P3][S] (CD9-08) FLIGHT SCHOOL 5-9 have no hint line; PENDULUM PASS needs one most — 7cae6fc; ux FIX 4e8ab8b: FS6 -> "AIM A SUPER  X / K  ACROSS THE LAST GAP" (pilot proof + plain-tap control fails), FS3 (232a) -> "FLY UP — PRESS  X / K  JUST BEFORE YOU SPUTTER" (mixed 2P panel <= 650 px + mid-climb still); FS5/7/8/9 Ship
+### [x] WK-234 [P3][S] (CD9-08) FLIGHT SCHOOL 5-9 have no hint line; PENDULUM PASS needs one most — 7cae6fc; ux FIX 4e8ab8b: FS6 -> "AIM A SUPER  X / K  ACROSS THE LAST GAP" (pilot proof + plain-tap control fails), FS3 (232a) -> "FLY UP — PRESS  X / K  JUST BEFORE YOU SPUTTER" (mixed 2P panel <= 650 px + mid-climb still); FS5/7/8/9 Ship; ux fixes applied ae5fc28
 - Area: trials (teaching) · Owner: level-designer + ui-ux-designer · Source: WK-CD9 CD9-08
 - Evidence: FS5-9 panels show only "0 of 2 HOME" (`WK-CD9_31_fs5_intro.png`, `WK-CD9_34_fs8_intro.png`, `WK-CD9_35_fs9_intro.png`); none of
   `levels/courses/course_01_tank_run` .. `course_05_the_climb.json` has a `hint`. FS8 PENDULUM PASS, the circuit's first timing hazard, beat
@@ -3966,6 +3972,11 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   Level-design note for the producer (not fixed here): PENDULUM PASS's window is tight even when timed right. From 300 px back, a go
   0.12-0.25 s after the away swing was hit 4 of 4 (crossing ~1.65 s vs the ~1.7 s return), and waiting closer than ~250 px gets the goat hit
   by the toward swing at bounce apex. A human with reaction time needs a running start. Candidate CD10 watch / retune (period_s or arc_deg).
+- ux fixes applied ae5fc28 (verdict 4e8ab8b): FS6 now "AIM A SUPER  X / K  ACROSS THE LAST GAP" (553 px pad 1P, 633 px mixed 2P). Pilot on the
+  last pad (fuel 40, stick held, X 0.2 s): stick RIGHT reaches HOME when pressed on the rise / near the apex of the pad bounce, pad 5/5 and
+  keyboard (D+K) 5/5; pressed late in the fall (vy > ~250 down) it lands short (pad 0/2, kb 0/1). Unsteered X = straight up, 0/6 (pad 4, kb
+  2): the AIM word does work. Up-right mostly overshoots the gate (pad 4/8 HOME, several by a bounce off the goal pad), so the string stays
+  "ACROSS". Stills `WK-232a_ux_{pad,kb}_fs6_1p.png`, `WK-232a_ux_mixed_fs6_2p.png`. FS3 copy: see WK-232 (232a line).
 
 ### [x] WK-217b [P3][S] (CD9-07) Brawl arena select doesn't open on the last circuit (court select does) — ce6b171
 - Area: menus · Owner: ui-ux-designer -> gameplay-programmer · Source: WK-CD9 CD9-07 (follow-up to WK-217, 3c5f226)
