@@ -15,6 +15,12 @@ WK-244b SEAT MEMORY DONE 8657563 (spec wk244 §4 / §10 step 1; the BACKLOG's (c
 mode + its last sports team / goat; the WK-193 sports re-seat is gone. Sports still offers the 4 TEAM_SKINS, so MOPE & co. get a stand-in
 there (last sports goat -> first free goat of the remembered team -> balanced default) and come back in Brawl / Trials. CD10-01 repro and a
 2P kb + pad four-mode run pass rendered (tools/out/wk/WK-244b_*.png). Still open in WK-244: rim / TEAM row / all-10 sports roster / CPU picks.
+WK-244c BUILT BEHIND A SWITCH (c2267f1 + 3018117 + e18708d; Tuning.wk244c_on / GB_WK244C=1, default OFF): all 10 goats in Rocketball /
+Dropshot, team worn as a rim (+ home-side crescent) and on the lobby TEAM row / frame / bust / token / CPU chip; READY-only team seats (no
+2+2 deadlock); spec 5 CPU picks. Rendered A-checks all pass (A6c / rematch not driven); C1 DS inside noise, RB over-ball +13 % (noise
+by mechanism), C3 2.67 s, C4 no rim in Brawl / Trials, C5 +0.21 ms GPU. B blind sets READY for the orchestrator (tools/out/wk/WK-244c/
+blind + blind_keys; score non-side-separable frames separately). G-07 rim-vs-court fails (BLUE on LONG HAUL, RED deutan on BEACH / BOX)
+and the charge flame is rimmed: design calls. Switch stays OFF until B2 + ux grade + CD felt pass (BACKLOG WK-244 "244c built").
 WK-245 NAME TAGS V2 (2026-11-21 late): built behind a switch, NOT shipped. a59a421 = pre-build (record_match -KeepHumans N, recorder tag rect /
 v2 QA fields / skins, OFF values frozen in docs/specs/name_tags_v2_2026-11-21.md §8.6); 13e5f6b = build (Tuning.tag_v2_on false; QA env
 GB_WK245=0|1|lift, GB_WK245_TUNE). The motion half works (0 flips, 0 reversals < 6 f, M3 0-7 %, ball cover 0-5, cap side 0 wrong), but

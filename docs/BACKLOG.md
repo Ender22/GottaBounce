@@ -4412,6 +4412,50 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   `tools/out/wk/WK-244b_04/06/08/10/13-22*.png`, logs `WK-244b_run_b_part*.log`. Known gaps: the sports panel does not say "MOPE is kept"
   (the stand-in is unlabelled; ui-ux call if wanted before the all-10 build); leaving a seat (B tap) forgets it, as before. Open: 244a
   rim/TEAM row/CPU picks (lanes S / L / H), A1 / A3-A10 of the spec.
+- **244c built c2267f1 + 3018117 + e18708d, behind ONE switch, default OFF (Tuning.wk244c_on, env GB_WK244C=1; OFF = WK-27 / WK-244b
+  paths unchanged, rendered check c00_off_*).** Spec 30b58b6 + ux annex 560aa6e + WK-241g G-06/G-09. Team rim shader
+  (assets/shaders/team_rim.gdshader): band 3.5 + keyline 1.5 + home crescent +4 (RED left / BLUE right, world-fixed through flip /
+  squash / tumble), canvas-px constant, drawn behind the body in every pose in a grown quad (no clip), immune to hit flash / Star /
+  Black Hole tints; G-06 floor home >= band in the shader; suit-up stroke 0.18 s inside the kickoff pop. Lobby: 10-goat sports bar,
+  TEAM row (RED|BLUE switch in FLAIR's rect: slide / deny 30 % / edge nudge, one sound each), team seats exclusive on READY only, status
+  "SWITCH TO <team>", "<TEAM> IS FULL" / "MOVED TO <team>" chips, plate frame = team (home 12 px), bust rim (UI 6 / 2.5 / +6), dressed
+  tokens (70 x 54), CPU chip frames (home 10 px, RED first), footer GOAT / TEAM; join balance (tie by slot parity) + team default goats;
+  memory keeps goat + team. CPUs per spec 5 (seeded pools; step 1 dE >= 30 min over normal / deut / prot (G-09), then normal vs humans
+  (A8 needs it: G-09 is unreachable for 2 RED CPUs beside a human CHIVO), then pool, then any). Ball striker team now from the match
+  (SportsMode.team_of_player). QA fixture: SportsMode.wk244c_qa_kits / RecordBoot kits= / record_match -Kits.
+  - **A (rendered 9103, kb + 3 pads): ALL PASS** - A1 10 presses visit all 10 + wrap; A1b kb arrows / A / D, pad d-pad + left stick,
+    held RIGHT 1.2 s = one flip / one ui_value, pads drive only their own knob; A2 CD10-01 repro MOPE R / IMP B / GRIT R PICKING; A3 (Fix 1
+    form) incl. P1 READY into READY-full BLUE refused + "SWITCH TO RED", then RED READY; trials goats + Dropshot goats AND teams R / B / B
+    (Trials left by the lobby back-out, not a played course); A4 deny + ui_deny; A5 READY flip = ping, B then flip; A6 3 PICKING on RED,
+    third READY refused, band down; A6b 2+2 swap in 2 flips, 0 deny; A7 5 presses (title, card, READY, GO, court); A8 human CHIVO BLUE
+    2V2 -> RED IMP + POGO, BLUE GRIT, normal dE >= 30 (64-77, GRIT 30.0), tray == spawn; A9 cold boot POGO / BILLY vs BUTCH / ZIGGY;
+    A10 no plates / ribbons. Not run: A6c (1V1 swap; A6b covers the rule), REMATCH keeps CPU goats (seed path unchanged, not driven).
+    Stills tools/out/wk/WK-244c/a0*.png, b0*.png; logs a_lobby_log.txt, a_carry_log.txt.
+  - **C:** C1 same-seed WK-186b rig (rim off / off-rep / on): DS on inside the off spread on every metric (sw/s .562 vs .557-.581,
+    flip-backs 39 vs 40 / 40 %, <6f 19 vs 24 / 15, over-ball 433 vs 443 / 359, full 103 vs 102 / 89); RB on better or equal on sw/s,
+    flip-backs, <6f, over-goat, but over-ball 480 / full-alpha 135 vs 426-391 / 117-108 (+13 / +15 % over the off max). RB is not frame-
+    exact here (off vs off-rep diverge at f105 via the shake RNG) and tags read only _radius (no path from the rim), so read as noise; more
+    seeds would settle it. C3 goal -> GO 2.67 s in every arm (<= 2.8). C4 Brawl / Trials: no rim (eval + c4_*.png). C5 GPU render time,
+    in-situ toggle, 1080p 2V2: 24 rays +0.50 ms -> shipped 16 rays + march 1.5 = +0.21 ms (CPU 0), look unchanged (c5_quality_*.png).
+    C2 by construction (world-space rim under the HUD layer; legend / banner unchanged in long_haul_*_s0*_on.png). C6 (bot batch) not run
+    (headless slot held by WK-109b).
+  - **B prepared (orchestrator runs the blind agent):** 223 frames (4 courts LONG HAUL / THE BOX / SUNSET BEACH / MINEFIELD night x sets C,
+    M, Z, Zd(G-08); 10 scrum + 2 tumble + 2 charge each; minefield Z has 1 charge; tumbles partly forced via hitstun, flagged), 885 goat
+    instances, 960x540: tools/out/wk/WK-244c/blind/tags_{on,off}/{normal,grey,deutan,protan,tritan}/<id>.jpg + PROBES.json + README.txt;
+    keys tools/out/wk/WK-244c/blind_keys/KEY.json / KEY.csv (side_separable flag: 109 frames, incl. ALL of Dropshot, where screen side alone
+    gives the team - score B2 on the 114 others too). Raw 1080p + masks: tools/out/wk/WK-244c_data/b_raw. Captured at 24 rays / march 1.0
+    (shipped 16 / 1.5 looks the same).
+  - **Measured (B3 / B4 / B5, mask frames, 137 unoccluded goats):** rim extent 5.5 px median (5 +- 1), home 9.0 (p10 8, p90 10), crescent on
+    the home side 107 / 107 (6 auto-flags were neighbour artefacts, checked by eye b4_flagged_side_crops.png), rim area min 1,068 px2
+    (>= 400). RED vs BLUE rendered rim dE: normal 50.3-53.8, deutan 45-48, protan 33.5-35.8, tritan ~80 (all pass), grey 5.8-7.1.
+    **G-07 rim vs court (>= 15) FAILS:** BLUE on LONG HAUL normal 8.7 / deut 10.5 / prot 10.9 / trit 6.3; RED on SUNSET BEACH deut 4.3 /
+    prot 12.8; RED on THE BOX deut 5.6 (MINEFIELD passes all) -> design call per G-07 (accept keyline-hollow + crescent, or deepen RED).
+  - **Open / honest:** B6 charge pose: the flame trail IS rimmed (b6_charge_tumble_crops.png; spec asks the designer to judge); B6 damage /
+    Star / Black Hole / blink-trough / fuse-ring stills NOT reliably staged (my state-forcing harness stuck the hit flash; the rim does stay
+    team-coloured under the 2.6x white flash: b6_hitflash_stuck_sheet.png); R5: MINEFIELD's mine danger rings are red rings in sports
+    (pre-existing hazard telegraph vs the "team inks mean team only" rule); not built: SportsVictory head rims (should), sports-tray CPU
+    head swap pop (edge case 4), the jetpack fallback (kit 2 / 3), the TEAM_SKINS -> TEAM_DEFAULT_SKINS rename (cosmetic). ux grade + the
+    blind run (B2) + D (CD felt pass) owed before the switch can turn on.
 
 ### [x] WK-186b [P3][S] (CD10-02) Sports tags blink: same-seed WK-186 ON/OFF flip check, then a minimum hold on arc / ball moves — 0e0c341
 - Area: sports HUD · Owner: gameplay-programmer (+ ui-ux nod) · Source: WK-CD10 CD10-02; DECISIONS 2026-11-21 "CD10 RULINGS" (2): check
