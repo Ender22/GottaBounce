@@ -176,6 +176,10 @@ untouched kickoff > 8 s, no two-CPU swarm); WK-201c FREE goals if v3 ships HTF. 
   counted on READY seats only - the joined-count rule deadlocks 2V2/1V1; TEAM row = RED|BLUE switch in FLAIR's spot; panel frame wears
   the team; WK-27 rule restated as R1-R6 on team markers). Build order: WK-244b seat memory first (4-goat sports unchanged), then the
   10-goat sports roster + rim together after the §8 team-read bars pass.
+- WK-241g colour audit 2192b22 adds to the build spec (bars, set before data): G-06 the home-side crescent must be measurable (RED vs BLUE
+  greyscale dE only 6.5 - BLOCKING for any kit without it); G-07 §8 B3 also tests each rim colour against each court (RED on THE BOWL
+  deutan 1.2, BLUE on LONG HAUL tritan 2.9); G-08 add the deutan worst-case set (VEX+BUTCH on RED vs ZIGGY+BILLY on BLUE) to §8 B1;
+  G-09 CPU warm/cool pools use min dE across normal/deut/prot. Art watch (CD11): G-02 VEX-BILLY, G-03 MOPE-IMP greyscale at night, G-04.
 ### [x] WK-80 [P1][S] QA nits from WK-01 verification (focus restore, glyph unity, stray errors) — 5926f10
 - Source: qa-playtester WK-01 pass 2026-11-14. Owner: gameplay-programmer + ui-ux-designer.
 - (a) Backing out of a submenu must restore focus to the item that opened it: PauseMenu `_close_options` focuses
