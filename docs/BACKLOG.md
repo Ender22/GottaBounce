@@ -4117,7 +4117,7 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   re-grade each: tok puff+sputter, then WK-48 puff+thrust, then the rest.
 - Status: in progress (rendered 9103).
 
-### [ ] WK-236 [P2][S] Tooling: the stuck counter counts goats held still during the kickoff countdown (inflates fast-scoring courts)
+### [x] WK-236 [P2][S] Tooling: the stuck counter counts goats held still during the kickoff countdown (inflates fast-scoring courts) — 2bb5ff1
 - Area: QA tooling (harness/MatchRecorder) · Owner: gameplay-programmer · Source: WK-218b spec (5baa335): ~4.8/min of BOX's stuck count is
   goats frozen in kickoff slots. Affects every sports "stuck" bar (WK-164/164b/218/201c guardrails).
 - Do: exclude frames where the goat is input-locked (kickoff freeze / countdown) from stuck; re-derive the OFF values of open prereg'd bars
