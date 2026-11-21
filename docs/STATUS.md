@@ -5,6 +5,12 @@
 > `docs/feedback/` — this file is a lean current-state snapshot, not a session log.
 
 **>>> RESUME HERE (2026-11-21, producer re-rank #15 after WK-CD10) <<<**
+WK-245 NAME TAGS V2 (2026-11-21 late): built behind a switch, NOT shipped. a59a421 = pre-build (record_match -KeepHumans N, recorder tag rect /
+v2 QA fields / skins, OFF values frozen in docs/specs/name_tags_v2_2026-11-21.md §8.6); 13e5f6b = build (Tuning.tag_v2_on false; QA env
+GB_WK245=0|1|lift, GB_WK245_TUNE). The motion half works (0 flips, 0 reversals < 6 f, M3 0-7 %, ball cover 0-5, cap side 0 wrong), but
+readable tag-over-goat M4 (DS 89 vs <= 18, RB 137 vs <= 86), tag-on-tag M7 and association M8 fail in every mode; the tuning pass fixes
+RB M1 only; the lift fallback is worse (M4 593 / 780). Per spec §8.4: back to ui-ux with the data (BACKLOG WK-245 table). Blind find-test
+material ready, not run: tools/out/wk/WK-245_blind (README + key files). The default build is unchanged (old tag stack).
 WK-CD10 SHIP c80f2ec (docs/audit/2026-11-21_cd10_playthrough.md; no P0/P1/P2; Herd 10 reads in play on day / dusk / night; CD9 fixes hold:
 SKY LADDER 3/3 on the hint, courts match their cards, LAST PLAYED, FS5-9 hints, HIGH WIRE 0 uncredited top ring-outs, 0 FREE kickoff goals
 of 19). Director rulings e733392 (CD10 RULINGS). Re-rank #15 filed WK-244 (P2 owner intent: all 10 goats in sports + picks follow the
@@ -145,6 +151,7 @@ WK-241f DONE eb391c7: the four new goats speak with their own bleats (dd991ce fi
 Verified rendered: lobby READY stamp key per goat, keyboard J taunt (bleat_mope), bot taunts, ghost bleat_ghost_mope at x1.189.
 WK-241e F1 DONE eb391c7 (AD 739e57d): FIRST BLOOD! / MATCH POINT top band lifted to L* >= Tuning.herd_arena_text_min_l 62
 (tools/out/wk/WK-241e/F1_firstblood_sheet.png); centre + match-end text at 55. Empty-slot silhouettes F1_lobby_empty_silhouettes_new4.png.
+WK-201c v3 HELD PRE-DATA (spec §9.17): at the v3 n the frozen bars fail HTF ~88 % of the time even at its measured best case (single-court G2 on HAMMER/SCRAPHEAP bot = real -12..-18 % goals/min cost; primaries 0.34); batch NOT run, build 33de0a5 ready on D:, seeds 121-130/141-150 reserved; NEEDS director ruling (options a/b/c in §9.17). Headless slot FREE.
 WK-201c CONFIRMATORY TRIED (prereg b54217d, build 0296e79, 225 runs): NOT SHIPPED - P1 now passes (bot 3/842, Wilson upper 1.04 %; couch 0/446) but P2c "<= 1 lift over 8 s per arm" fails with 2 (dead balls 162-290 px from a mouth, inside the 600 px doorstep, untouched by L3 for 10.6-10.9 s = WK-230) and per-block G2 HAMMER bot goals/min (-22.5 %) is outside the noise rule; every other bar passes. Mode stays 0. Escalation in spec §9.13.2 (fix WK-230 + re-run P2c, or re-state P2c as a rate before data). Headless slot FREE -> WK-109b.
 WK-201c TRIED 09cd1fb (prereg a12ea69, build 0ba1be6, 117 runs): HTF NOT SHIPPED - P1 bot free goals 2/376 = 0.53 % vs the 0.49 % line (one goal, one run: BOWL bot seed 62, far-ball fallback lifts) + per-block G2 CENTER hum goals/min -24 % and G7 SCRAPHEAP bot underside outside the noise rule; everything else passed (couch F 3.3/4.3 % -> 0/328, all seats 3.4/4.1 % -> 0.28 %, lift p50 hum 0.28 s / bot 0.75 s, p90 <= 1.44 s, 0 lifts > 8 s, E <= 1.21, pooled guardrails all in). sports_gate_open_mode stays 0; HT/HTF behind GB_WK201C=ht|htf. NEXT for WK-201c = game-designer call (spec §9.13.1: confirmatory HTF re-run on fresh seeds vs HT). Headless slot FREE -> WK-109b A/B is unblocked. Data tools/out/wk/wk201c/.
 WK-164b DONE c9a84fa (G passed every pre-registered bar on fresh seeds: wk108b_guard_turn_mult 3.0 -> 2.0, couch own-goal Wilson upper 4.74 % <= 5.86 %, sharp guard turns -88 %; headless slot FREE). WK-186 DONE fe39b9c (tags: arcs + ball as soft obstacles;

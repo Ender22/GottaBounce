@@ -1470,3 +1470,66 @@ used before were 7, 21-26, 31-33, 41-45, 51-55, 61-65, 71-75 and 99 (a smoke).
   no per-block guardrail fails outside the noise rule. Then build 9.5 (art, audio, UI), run 9.10 (rendered Accept, port 9101), flip
   the default, and write the DECISIONS entry.
 - **Any fail:** mode stays 0; the result is recorded in §9.13.
+
+### 9.17 WK-201c v3: pre-data check at the actual n. BATCH HELD for a ruling (gameplay-programmer, 2026-11-21; no v3 data exists)
+Source: DECISIONS 2026-11-21 "WK-201c SECOND MISS - NO SHIP; PATH TO A THIRD RUN" (5fb6451). That entry freezes two rule changes:
+- P2c becomes a RATE: HTF lifts over 8 s must be ≤ the control arms' first-touch rate over 8 s.
+- A single-court guardrail fails only if the same court fails the noise rule in batch 3 AND in the pooled batches 2 + 3.
+All other bars stay as §9.16. The director also asked for every bar's OFF value and chance-fail to be re-derived at the actual n
+before running (WEEKEND_LESSONS). **This was done, and the result is that the frozen bars fail HTF ≈ 88 % of the time even if HTF
+behaves exactly as measured. The batch was NOT run;** this section is the evidence for a ruling.
+
+**Planned batch (ready to start on a ruling; nothing run):**
+- Build: **`33de0a5`** = the tree of HEAD `b85317e` exactly (temporary index → `git commit-tree` → `git archive`; D:
+  `tools/out/wk/wk201c/build3/proj`; 484 files hash-verified, 0 mismatches; the class cache lists all 49 `class_name` scripts).
+  HT / HTF are behind `GB_WK201C`; WK-230 is in HEAD with its switch OFF (b85317e), so bots are unchanged.
+- Layout: as §9.16 (225 runs: per arm 55 `bot` + 20 `hum`; 10 seeds on CENTER `hum` and SCRAPHEAP `bot`, 9 on the other 5 `bot`
+  courts, 5 on BOWL / BOX `hum`).
+- Fresh seeds: A0 / HTF 121-130, A0r 141-150 (used before: 7, 21-26, 31-33, 41-45, 51-55, 61-65, 71-75, 81-90, 99, 101-110).
+- Stats: `harness/wk201c_stats3.py` implements both new rules. On batch 2 standing in for batch 3 it reproduces §9.13.2, with P2c
+  now passing as a rate (0.149 % vs 0.243 %).
+
+**Method (`harness/wk201c_v3_chancefail.py`, 300 draws per run, three runs with seeds 11 / 12 / 21):**
+- A simulated batch 3 in the v3 layout, resampled run by run (with replacement) per seat type and court.
+- The control arms (A0 and A0r, drawn independently) come from batches 1 + 2's control runs. The HTF arm comes from batches 1 + 2's
+  HTF runs, so the best case is HTF as measured.
+- Batch 2 stays the real batch 2 for the cross-batch rule.
+- A null arm (a control draw in the HTF slot) shows each bar's false-alarm rate.
+- Caveat: when batch 2's runs are drawn into batch 3, the cross-batch rule is correlated. A batch-1-only source avoids that
+  correlation and gives the same picture (any-fail 0.95).
+
+| Fail class (binding) | HTF as measured (b1 + b2 source) | Null arm (control in the HTF slot) | HTF, b1-only source |
+|---|---|---|---|
+| **Any binding bar** | **0.88** (0.85 on a second seed) | 1.00 (P1 rejects OFF every time: correct) | 0.95 |
+| Primary bars | **0.34** | 1.00 | |
+| - P1 `bot` Wilson upper ≤ 1.5 % | 0.15-0.19 (pooled measured `bot` rate 5 / 1,218 = 0.41 %) | 1.00 | 0.30 |
+| - P2c lift-over-8 s rate ≤ control | 0.11-0.13 | 0 | 0 |
+| - P3 E | `hum` 0.07-0.08, `bot` ≤ 0.003 | ≤ 0.05 | `bot` 0.60 (batch 1's E was 1.21) |
+| Pooled guardrails | 0.05 | 0.15 | |
+| **Single-court guardrails (cross-batch rule)** | **0.82** | 0.20 | |
+| - G2 goals/min, HAMMER YARD `bot` | **0.51-0.54** | 0.02 | 0.38 |
+| - G2 goals/min, SCRAPHEAP `bot` | 0.26-0.33 | 0 | 0.24 |
+| - G3 own %, BOWL `hum` | 0.21-0.24 | 0.02 | 0.11 |
+| - G1 rally median, HAMMER YARD `bot` | 0.15-0.16 | 0 | 0.24 |
+| - G7 underside, BOWL `hum` | 0.10-0.12 | 0.06 | 0.04 |
+
+**Why the single-court guardrails fail: a real cost on the long `bot` courts, not seed noise.**
+
+| Block | A0 b1 / b2 | A0r b1 / b2 | HTF b1 / b2 | Pooled HTF ÷ pooled A0 (A0r) |
+|---|---|---|---|---|
+| HAMMER YARD `bot` goals/min | 3.50 / 4.56 | 4.19 / 3.97 | **3.31 / 3.53** | **0.82× (0.86×)** |
+| THE SCRAPHEAP `bot` goals/min | 3.75 / 3.93 | 4.00 / 3.93 | **3.44 / 3.40** | **0.88× (0.86×)** |
+
+- HTF is under every control block in both batches on these two courts.
+- This is the wait the rule adds: the `bot` lift median is 0.75 s (the far-ball fallback), on courts where L3 bots reach the ball slowly.
+- G2's 0.85× line sits on that effect, so more seeds sharpen the fail instead of clearing it.
+- Pooled over all `bot` courts, HTF goals/min is 0.90-1.00×, inside the line.
+
+**Ruling needed (director / designer). Nothing has been re-ruled here.** Options the numbers support:
+- (a) **Run as frozen anyway:** ≈ 0.85-0.95 chance-fail at the best case.
+- (b) **Treat the long-court goals/min cost as the price of the rule** (re-state G2 / G1 per block before data, e.g. against the
+  pooled `bot` rate, or ≥ 0.80×); primary chance-fail then ≈ 0.34.
+- (c) **Fix the cost first:** e.g. bots press the ball after the whistle (`gates_open_in()` currently tells them the gates are open
+  from T), or HTF's fallback earlier than 0.75 s on far balls. Either is a new spec or arm.
+- In any case P1 `bot` (0.15-0.30) and P2c (0.11-0.13) stay material. Two thirds of the measured `bot` free goals came from batch 1's
+  one BOWL run.
