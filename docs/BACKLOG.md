@@ -25,11 +25,8 @@ Legend: `[ ]` open · `[~]` attempted · `[x]` done · `[>]` merged into another
   `tools/out/wk/WK-226r_data/` (A/B main lane, B/C hazard lane, fresh seeds 81-90; 22 of ~120 run logs at 16:43). Bar 1 rules WK-226 itself;
   bar 2 rules WK-226b's hazard filter (`wk226b_far_cap` false). Lane G is held: nobody edits `ShowdownDirector.gd` or its Tuning block until
   it reports.
-- **WK-230** (lane S, gameplay-programmer): BUILT OFF + PREREG COMMITTED. Code ef660fc (`SportsMode.gd` / `InputBot.gd` / `Tuning.gd`
-  `# WK-230` hunks; `wk230_dead_ball_fetch` false, env GB_WK230=0/1), spec + frozen bars ccbc952
-  (`docs/specs/wk230_dead_ball_fetch_2026-11-21.md` §3-5). A/B build pinned and ready at `tools/out/wk/WK-230_data/` (commit-tree 1a2bcf0
-  of ccbc952's tree, hash-verified; harness + `jobs.txt` 168 runs, ~3 h on 2 lanes; NOTES.txt). Waits for the headless slot (#2 below);
-  run one 60 s ON smoke first (not run: it would have been a third headless process).
+- **WK-230** A/B DONE 2026-11-21: NOT SHIPPED (spec §6.1). P1 3 / 1,050 (line <= 2), P2 0.55x (line <= 0.3x); every guardrail passes;
+  `wk230_dead_ball_fetch` stays false. Headless slot FREE. Lane S free. Next for WK-230 is a designer call (floor balls), not a re-run.
 - The owner's untracked `PLAY GOTTABOUNCE.bat` and `tools/audio/__pycache__/`: leave them.
 - **Godot cap (WEEKEND_LOOP):** <= 3 agents running Godot, <= 1 headless batch of <= 2 processes, one rendered game per agent on its own port
   (9101+). Now: WK-226r's batch + WK-230's builder = two of three. CD10's 9103 and WK-243's 9102 are released, so **one rendered lane is
@@ -3905,7 +3902,7 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 
 - ux Final: **Ship** (6a5aade, docs/audit/2026-11-21_wk228_ux.md). Notes A (Sky Ladder hint vs "SPUTTERING? NO SUPER") and B (dry X press
   without flying gets no refusal cue) are CD9 watch items, filed only if seen.
-### [ ] WK-230 [P2][S] Rocketball L3 bots leave a dead ball untouched for 6-34 s (under the serve point / high on the court)
+### [~] WK-230 [P2][S] Rocketball L3 bots leave a dead ball untouched for 6-34 s (under the serve point / high on the court) — attempted: A/B NOT SHIPPED (spec 6.1): P1 3/1,050 vs <= 2, P2 stretches > 8 s 0.55x vs <= 0.3x; all guardrails pass; slot balls 7->1 but floor balls only -36 %; switch stays OFF
 - Area: sports bots · Owner: gameplay-programmer · Source: WK-201c Phase 0 (c8ed32e, scratchpad WK-201c/longwaits.py): 12 of 1,622 bot
   kickoffs on the 6 batch courts had no first touch for > 8 s (max 33.75 s, BOWL); most were a resting ball no L3 bot went to fetch.
 - Impact: in a CPU-heavy couch match the game stalls after a kickoff; HIT TO OPEN (WK-201c) would hold gates shut through it.
@@ -3921,6 +3918,11 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
   faster (BOX 16/47 -> 4/30 placements over 3 s); CENTER carom-top slots NOT improved (risk 1). Bars: P1 <= 2 per >= 1,000 bot kickoffs,
   P2 stretches > 8 s <= 0.3x OFF, G1-G8 (no-effect false-fail ~7 % family-wise, from WK-201c resampling). Next: the batch when the slot
   frees (build at `tools/out/wk/WK-230_data/`).
+- **A/B 2026-11-21: NOT SHIPPED** (spec §6.1; 168/168 runs, 0 errors). P1 OFF 8 / 1,030 -> ON 3 / 1,050 (line <= 2: FAIL by one); P2
+  stretches > 8 s 0.0466 -> 0.0257 per kickoff = 0.55x (line 0.3x: FAIL); G1-G8 + E pass (own 20.1 -> 18.3 %, rally 10.6 -> 11.0 s,
+  goals/min 4.04 -> 4.12, stuck 9.31 -> 9.06, underside 6.12 -> 6.15, couch CPU own 2.5 / 2.5 %, ladder 51.8 / 50.0 %). Longest wait
+  82.5 s -> 11.1 s; slot balls 7 -> 1 but floor balls only 36 -> 23. Designer call: lower idle time for floor balls, or fix M1 (line-up
+  orbit) for every chaser; new prereg either way.
 
 ### [x] WK-231 [P3][S] Rocketball goal "OPEN!" label over goats — built 3bef8d9; ux FIX 1ba5e16; ux fixes applied 5844779; ux ship condition (f151 right + f165 left words at 0.30, others opaque) verified by director on WK-231_uxfix_* stills
 - Area: sports HUD · Owner: ui-ux-designer -> gameplay-programmer · Source: WK-175e CD pass (19f9cc5), WR recording

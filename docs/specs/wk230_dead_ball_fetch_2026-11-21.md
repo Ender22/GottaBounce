@@ -180,5 +180,38 @@ per spot; time to the first touch after placement; 99 = untouched at 12 s). OFF 
 Reading: floor and doorstep balls (~45 of the 56 long WK-201c waits) get touched sooner; balls in CENTER's carom-top slots do not
 improve (both arms leave 1-2 of 12 untouched at 12 s). That is section 4's risk 1, and the reason P1 is a rate bar.
 
-### 6.1 A/B result (after the batch)
-(to be filled in; sections 1-5 frozen)
+### 6.1 A/B result (gameplay-programmer, 2026-11-21; build 1a2bcf0 = tree of ccbc952; sections 1-5 unchanged)
+- **Ran:** smoke 60 s CENTER `bot` per arm (seed 7, not counted): complete, 0 SCRIPT ERRORs, knob False / True, fetch ticks 0 / 26. Batch
+  168 / 168 runs, 19:02-21:52, 2 lanes, every run exit 0 and 0 SCRIPT ERRORs, 0 incomplete, 0 knob mismatches. ON `bot` kickoffs 1,050
+  (>= 1,000: no top-up). Arms read as independent samples (the headless sim is not deterministic run to run; nothing is paired).
+  Files: `tools/out/wk/WK-230_data/` (`raw/`, `harness/summary.txt`, `harness/batch.log`, `smoke/`).
+- **Verdict (section 5, applied as written): NOT SHIPPED.** P1 fails by one kickoff and P2 fails; every guardrail and E pass.
+  `wk230_dead_ball_fetch` stays **false**.
+
+| # | Bar | OFF | ON | Line | |
+|---|---|---|---|---|---|
+| P1 | kickoffs, first touch > 8 s after the whistle, pooled `bot` | 8 / 1,030 | **3 / 1,050** | ON <= 2 on >= 1,000 | **FAIL** |
+| P2 | untouched stretches > 8 s per kickoff, pooled `bot` | 0.0466 (48) | **0.0257 (27) = 0.55x** | ON <= 0.3 x OFF | **FAIL** |
+| G1 | own-goal share, `bot` | 20.1 % | 18.3 % | <= OFF + 4 pts | pass |
+| G2 | rally median, `bot` | 10.63 s | 11.00 s | OFF -1.5 .. +3.0 s | pass |
+| G3 | goals / min, `bot` | 4.04 | 4.12 | 0.90-1.15 x | pass |
+| G4 | CPU stuck / CPU-min, `bot` | 9.31 | 9.06 | <= 1.10 x | pass |
+| G5 | CPU underside / CPU-min, `bot` | 6.12 | 6.15 | <= 1.10 x | pass |
+| G6 | couch CPU own goals / goals, `hum` | 2.46 % (9/366) | 2.54 % (9/354) | Wilson upper <= OFF + 5 pts | pass |
+| G7 | goals / min, `hum` | 6.10 | 5.90 | 0.90-1.15 x | pass |
+| G8 | L4 team's goal share, `lad` | 51.8 % (141) | 50.0 % (170) | >= OFF - 10 pts | pass |
+| E | rig | | | errors 0, complete, knobs, ON `bot` eps 223 / fetch ticks 3,724, Dropshot smoke ON eps 0 | pass |
+
+- **Readings (none changes the verdict):**
+  1. **The tail moved, not enough.** Longest kickoff wait OFF 82.5 s (CENTER carom slot) / 18.3 s, ON 11.1 s. P1 OFF 8 = 3 slot + 4 floor +
+     1 mid; ON 3, all floor (BOWL 11.1, HAMMER 10.2, MINEFIELD 8.8 s). D8 by resting spot: slot 7 -> 1, mid 4 -> 3, floor 36 -> 23
+     (-36 %), stage end 1 -> 0.
+  2. **Opposite of the risk written in section 4:** slot balls were fixed in the batch (7 -> 1) while floor balls, the bulk, fell only a
+     third. Section 4 needed >= ~78 % of the floor / mid stretches gone for P2.
+  3. OFF's P1 (8 / 1,030 = 0.78 %) ran above the WK-201c baseline used in the prereg (0.36 %); ON 0.29 %.
+  4. Per court, D8 per kickoff fell on all six (CENTER 0.084 -> 0.043, BOWL 0.057 -> 0.021, BOX 0.009 -> 0, HAMMER 0.051 -> 0.035,
+     MINEFIELD 0.071 -> 0.053, SCRAPHEAP 0.020 -> 0.012). Couch `hum` runs: ON had 0 dead-ball windows (OFF 4): humans touch first.
+  5. Every guardrail is flat or better (own goals -1.8 pts, stuck -3 %).
+- **Next (designer's call; nothing re-ruled):** the floor-ball fetch is the gap. Candidates the data points to: a lower idle time than
+  1.5 s for floor balls, or making the WK-108 line-up close on a still ball (M1) for every chaser instead of one fetcher. A new run
+  needs a new prereg.

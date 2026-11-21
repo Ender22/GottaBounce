@@ -2,6 +2,10 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-230 DEAD-BALL FETCH NOT SHIPPED (gameplay-programmer, frozen bars ccbc952 applied as written; spec §6.1):
+  168/168 runs on build 1a2bcf0, 0 errors. P1 kickoffs untouched > 8 s after the whistle OFF 8/1,030 -> ON 3/1,050 (line <= 2: fail by
+  one); P2 untouched stretches > 8 s 0.55x OFF (line <= 0.3x: fail). Guardrails all pass. `wk230_dead_ball_fetch` stays false (code kept
+  behind GB_WK230). The rule fixed the carom-slot balls (7 -> 1) but not enough floor balls (36 -> 23); next step is a designer call.
 - **2026-11-21** NAME TAGS V2 ADOPTED (director, spec 54aa8b9; replaces the WK-150/220/223/186/186b rule stack): a tag always sits above its own
   goat, never flips; overlaps change transparency (35 % over a body, 60 % over ball/arc), not position; only sideways separation (<= 48 px)
   and a roll to the head's side at the top safe line / under a HUD card, eased by a critically-damped spring; human P# always on, sports CPU

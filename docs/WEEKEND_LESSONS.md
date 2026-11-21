@@ -491,3 +491,7 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
 - WK-245: Rocketball "frame-exact per seed" is per run, not a law: the_box s11-13 OFF-rep at HEAD reproduced WK-186b's h1 run frame for
   frame, but the first OFF run's s12 / s13 diverged (RB readable tag-over-goat 121 vs 85 on the same code). Tag alphas also differ run to run because
   PlayerPips' intro / hold fades read Time.get_ticks_msec (wall clock), not game time.
+- 2026-11-21 (WK-230 A/B): live dead-ball probes (6 hand-placed balls per spot) predicted the opposite of the batch: probes said floor balls
+  fixed / carom slots not; the batch fixed slots (7 -> 1 long stretches) and floor balls only -36 %. Hand placements while 4 CPUs play are
+  not the batch's resting-ball population (kickoff serve-point balls, balls after a clear). Before a prereg, sample the batch's own long
+  waits (positions + bot states from a pilot run) rather than trusting placement probes for the reachability estimate.
