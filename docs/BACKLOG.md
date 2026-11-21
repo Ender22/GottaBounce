@@ -172,6 +172,10 @@ untouched kickoff > 8 s, no two-CPU swarm); WK-201c FREE goals if v3 ships HTF. 
 
 ---
 
+- Design 30b58b6 (team rim; fallback team jetpacks) + ux FIX 560aa6e = the build spec together (ux doc is the lobby annex: team limits
+  counted on READY seats only - the joined-count rule deadlocks 2V2/1V1; TEAM row = RED|BLUE switch in FLAIR's spot; panel frame wears
+  the team; WK-27 rule restated as R1-R6 on team markers). Build order: WK-244b seat memory first (4-goat sports unchanged), then the
+  10-goat sports roster + rim together after the §8 team-read bars pass.
 ### [x] WK-80 [P1][S] QA nits from WK-01 verification (focus restore, glyph unity, stray errors) — 5926f10
 - Source: qa-playtester WK-01 pass 2026-11-14. Owner: gameplay-programmer + ui-ux-designer.
 - (a) Backing out of a submenu must restore focus to the item that opened it: PauseMenu `_close_options` focuses
