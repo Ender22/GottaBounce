@@ -5,6 +5,12 @@
 > `docs/feedback/` — this file is a lean current-state snapshot, not a session log.
 
 **>>> RESUME HERE (2026-11-21, producer re-rank #14 after WK-CD9) <<<**
+2026-11-21 OWNER SESSION: (1) Herd 6 -> 10 SHIPPED in game (WK-241: MOPE goth / IMP devil / GRIT bearded / CHIVO luchador; brief a3afe3a,
+lobby select bar e8a7d98, art c845fef..c007ef2, wiring 3bdd9d8, own bleats eb391c7, per-goat hitbox framing bc846e1; AD in-game Ship 739e57d,
+blind read PASS beb3c0d). (2) ElevenLabs audio (owner's Starter plan, plan 31db8e1): music M1+M2 (0c1f763) + SFX batch 1 (a0cb525) behind
+Options MUSIC SET / SFX SET = CLASSIC default; owner listen check pending (listen list items 6-7); music batch 2 HELD until then; owner
+decision pending: ElevenLabs "share to Explore" toggle is On. Credits used 4,967 / 47,050. (3) In flight: WK-CD10 (9103), WK-243 (9102),
+WK-201c confirmatory HTF batch (headless; then WK-226 replication -> WK-109b -> WK-205b).
 SESSION 2026-11-20/21: repo moved to D:\Projects\GottaBounce (67718ac; the owner deletes the old Dropbox copy by hand). GPU FIXED 2026-11-20
 (AMD RX 6700S, Vulkan): perf, frame time and feel timing are valid with the screen on (2026-11-15..16 software-render numbers stay invalid).
 Three cold passes, all SHIP on every mode with no P0/P1: WK-CD7 (f97899d), WK-CD8 (4e931e6) and **WK-CD9 (bc5e9a3,
