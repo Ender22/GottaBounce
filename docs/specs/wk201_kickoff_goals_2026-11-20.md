@@ -1173,6 +1173,67 @@ measured along the mouth normal at the lift)
   that ball clonks and stays in play, so the real untouched tail may be a little heavier than Kaplan-Meier assumes. The censoring is
   not independent of "nobody is near the ball".
 
+#### 9.13.1 A/B result (gameplay-programmer, 2026-11-21; prereg §9.15 a12ea69, build `0ba1be6`)
+- **Ran:** 117 / 117 runs complete, 0 SCRIPT ERRORs, every run's meta mode as pre-registered (A0 / A0r 0, HTF 3), 09:13-11:04.
+  Goals: A0 377 `bot` + 361 `hum`; A0r 437 + 372; HTF 376 + 328. Files: `tools/out/wk/wk201c/` (`summary.txt`, `summary.json`,
+  `raw/`, `harness/`, `build/BUILD.txt`, G9 smokes `dropshot_htf.json` / `match_htf.json`).
+- **Verdict (9.9, applied verbatim): NOT SHIPPED.** Rule 1 fails on **P1 `bot` pooled: 2 F in 376 goals = 0.53 % against the 0.49 %
+  line** (one goal over; §9.15 risk 3 put P(≥ 2) at 0.18). Two per-block guardrails also fail outside the noise rule (rule 4).
+  `sports_gate_open_mode` stays **0**. The HT / HTF code is committed behind the switch (`GB_WK201C=ht|htf`), default byte-identical.
+
+| Bar | Scope | A0 | A0r | HTF | Line | |
+|---|---|---|---|---|---|---|
+| P1 F % | pooled `bot` | 3.45 (13/377) | 3.89 (17/437) | **0.53 (2/376)** | ≤ 0.49 | **FAIL** |
+| P1 F % | pooled `hum` | 3.32 (12/361) | 4.30 (16/372) | **0.00 (0/328)** | ≤ 0.65 | pass |
+| P1 F goals | `hum` CENTER / BOWL / BOX | 5 / 4 / 3 | 5 / 5 / 6 | 0 / 0 / 0 | ≤ 1 each | pass |
+| P1 lift cause of F | HTF | | | fallback, fallback | safety / fallback | pass |
+| P2a lift p50 (s) | pooled `hum` / `bot` | cf 0.34 / 0.92 | cf 0.26 / 0.91 | 0.28 / 0.75 | ≤ 0.6 / ≤ 1.2 | pass |
+| P2b lift p90 (s) | `bot` pooled | cf 2.93 | cf 3.30 | 1.44 | ≤ 3.5 and ≤ 3.22 | pass |
+| P2b lift p90 (s) | `hum` CENTER / BOWL / BOX | cf 1.93 / 1.67 / 1.02 | cf 1.59 / 1.98 / 0.71 | 1.09 / 1.15 / 0.79 | ≤ 2.5 and ≤ 2.23 / 1.97 / 1.32 | pass |
+| P2c wait > 3 s + tick | `bot` pooled | cf 8.3 % | cf 11.0 % | 2.6 % | ≤ 15 % | pass |
+| P2c wait > 3 s + tick | `hum` CENTER / BOWL / BOX | cf 3.1 / 2.7 / 0 % | cf 1.2 / 6.5 / 0 % | 0 / 0 / 0 % | ≤ 5 % each | pass |
+| P2c lift > 8 s | whole arm | cf 2 | cf 1 | 0 (max 5.0 s) | ≤ 1 | pass |
+| P3 E (p) | pooled `bot` / `hum` | 0.76 (.95) / 0.92 (.74) | 0.92 (.73) / 1.03 (.44) | 1.21 (.12) / 1.07 (.35) | ≤ 1.3, p ≥ .05 | pass |
+| G1 rally median (s) | pooled `bot` / `hum` | 10.78 / 8.09 | 10.57 / 7.71 | 11.62 / 8.75 | ≥ 8.00 ≤ 13.78 / ≥ 7.59 ≤ 11.09 | pass |
+| G2 goals/min | pooled `bot` / `hum` | 3.93 / 6.02 | 4.55 / 6.20 | 3.92 / 5.47 | 0.85-1.10 × A0 | pass (1.00× / 0.91×) |
+| G3 own-goal % | pooled `bot` / `hum` | 18.3 / 26.9 | 19.2 / 27.4 | 17.0 / 27.1 | ≤ 24.2 / ≤ 32.4 | pass |
+| G4 restart max (s) | all | 2.667 | 2.671 | 2.667 | ≤ 2.8 | pass |
+| G5 pre-lift goals / leak / park | all | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | pass |
+| G6 human touches/stage; boost % | pooled `hum` | 21.9; 73.8 | 21.1; 73.4 | 23.3; 73.2 | ≥ 19.75; ± 5 pts | pass |
+| G7 CPU stuck; underside /min | pooled `bot` | 8.94; 5.88 | 9.28; 6.20 | 9.41; 6.11 | ≤ 10.28; ≤ 6.77 | pass |
+| G7 CPU stuck; underside /min | pooled `hum` | 10.42; 13.18 | 10.77; 13.08 | 10.70; 12.57 | ≤ 11.98; ≤ 15.16 | pass |
+| G8 pressure steps before the lift | all | 0 | 0 | 0 | 0 | pass |
+| G9 Dropshot BEACH + HTF match | `GB_WK201C=htf` | | | Dropshot 0 gate nodes, no WK-201c keys, MATCH_END 2-5; BOWL soccer MATCH_END 6-2 (cap 6); 0 errors | | pass |
+| G2 goals/min, block | `hum` CENTER | 5.80 | 5.05 | **4.40 (−24 %)** | noise rule | **FAIL** |
+| G7 underside /min, block | `bot` SCRAPHEAP | 1.17 | 1.38 | **1.56** | noise rule | **FAIL** |
+
+- **Readings (none changes the verdict):**
+  1. **HTF removes about 92 % of free goals.** All seats: A0 25/738 = 3.39 %, A0r 33/809 = 4.08 %, HTF 2/704 = 0.28 %. `hum` went to 0
+     on all three couch courts (CD7 / CD8's complaint). Touch lifts made 0 F in 526 (B2: 0 in about 476).
+  2. **Both F goals are one run** (`htfbot.bowl.62`, stages 5 and 13): far-ball fallback lifts at 4.250 s with the ball ≥ 600 px out,
+     scored 0.63 s and 0.84 s later. That is the case 0.3 predicted (ceiling `bot` 0.19 %); the line allowed 1.
+  3. **Lift causes:** `bot` touch 238 / fallback 151 / safety 3 (39 % non-touch); `hum` touch 288 / fallback 50 (15 %). On `hum`
+     the lifting touch was a human's 251 times and the CPU's 37.
+  4. **§9.15 risks 1, 2, 4 did not materialise:** 0 park episodes, 0 pressure steps before a lift, 0 lifts over 8 s (max 5.0 s).
+  5. **Reported, not gated:** gate hits per kickoff `bot` 0.65 / 0.65 / 0.71, `hum` 1.03 / 0.98 / 1.20 (carried shots now clonk);
+     smashes + supers per kickoff in [T, lift + 1 s] `bot` 0.15 / 0.13 / 0.19, `hum` 0.27 / 0.31 / 0.39 (the whistle race adds
+     contact); G1 `bot` 7.96 / 8.92 / 11.44 %, `hum` 14.4 / 15.6 / 13.7 %; G0.4 `bot` 9 / 13 / 15, `hum` 19 / 26 / 18 goals.
+  6. **CENTER `hum` pace:** 88 goals vs 116 / 101, rally median 8.57 → 10.16 s. Pooled `hum` goals/min is 0.91× (inside the band);
+     the CENTER block alone is −24 % with A0r at −13 %. SCRAPHEAP `bot` underside is +0.4 /min on a 1.2 /min base.
+- **Escalation (designer's call; nothing re-ruled, nothing built):** the arm misses one bar by one goal and every couch bar passes
+  cleanly. Options the data supports: a confirmatory HTF re-run on fresh seeds with the same frozen bars; or HT (safety lift only,
+  +3.0 s), whose free-goal path is rarer, now that this batch measured the `bot` touch tail with the rule on (p90 1.44 s, > 3 s 2.6 %
+  under HTF; HT's own tail is unmeasured). The CENTER `hum` pace drop needs a look either way. 9.5 art / audio / UI were not built
+  (a HIT-badge composite draft exists only in the agent scratchpad).
+
+> **2026-11-21** WK-201c HIT TO OPEN (HTF arm) **NOT SHIPPED** (spec `docs/specs/wk201_kickoff_goals_2026-11-20.md` §9.13.1).
+> - Measured (117 runs, build 0ba1be6; HumanSim3 couch on CENTER / BOWL / BOX + L3 bots on 6 courts; A0 / A0r / HTF):
+>   F `hum` 3.32 / 4.30 % → 0.00 %, `bot` 3.45 / 3.89 % → 0.53 % (line 0.49 %: FAIL by one goal); lift p50 / p90 `hum` 0.28 / ≤ 1.15 s,
+>   `bot` 0.75 / 1.44 s; E 1.07 / 1.21; pooled guardrails all pass; per-block G2 CENTER `hum` and G7 SCRAPHEAP `bot` fail the noise rule.
+> - `sports_gate_open_mode` stays 0; HT / HTF stay behind `GB_WK201C`. Next step is the designer's call (§9.13.1 escalation).
+
+Ship template (unused: the arm did not ship):
+
 > **2026-11-xx** WK-201c HIT TO OPEN [SHIPPED | NOT SHIPPED] (spec `docs/specs/wk201_kickoff_goals_2026-11-20.md` §9).
 > - Rule: Rocketball kickoff gates whistle at 3.5 s and hand the key to the ball (gold halo). The bars lift on the first goat hit at or
 >   after the whistle. Far-ball safety at +3.0 s (ball ≥ 600 px from both mouths). No timed lift onto an untouched ball.

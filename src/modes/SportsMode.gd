@@ -103,7 +103,11 @@ var _ko_spit: bool = false             # WK-131
 var _ko_runner = null                  # WK-131: the runner (stage-1 rule-row swap at the open)
 var _gate_b2: bool = false             # WK-201b: B2 whistle-then-first-touch latched at stage start (rule 1 + Tuning.sports_gate_open_mode 1)
 var _ko_unlock_s: float = INF          # WK-201b: ball clock of the whistle (the bars unlock; a touch from here lifts them)
-var _ko_lift_cause: String = ""        # WK-201b QA: "touch" | "fallback" ("" before the lift / not B2)
+var _ko_lift_cause: String = ""        # WK-201b QA: "touch" | "fallback" ("" before the lift / not B2); WK-201c adds "safety"
+var _gate_hit: bool = false            # WK-201c: HIT TO OPEN latched at stage start (rule 1 + Tuning.sports_gate_open_mode 2 or 3)
+var _gate_htf: bool = false            # WK-201c: mode 3 (HTF): the far-ball lift may fire from T + sports_gate_touch_fallback_s
+var _ko_whistle_t: float = -1.0        # WK-201c: ball clock of the whistle TICK (the first tick >= T; = A0's open tick)
+var _ko_lift_idx: int = -1             # WK-201c QA: player index of the lifting touch (-1 = not a touch lift / none yet)
 var _wk135_fuel_t: Dictionary = {}     # WK-135 S1: player instance id -> ball clock of its last PAYING touch (per stage)
 
 # --- WK-116 PRESSURE NETS (docs/specs/wk116_long_rally_2026-11-15.md). Tuning.sports_pressure_rule: 0 = OFF (no node is ever made:
@@ -836,6 +840,11 @@ func _spawn_kickoff_gates(runner) -> void:
 	_gate_b2 = _gate_rule == 1 and int(Tuning.sports_gate_open_mode) == 1   # WK-201
 	_ko_unlock_s = INF   # WK-201
 	_ko_lift_cause = ""   # WK-201
+	var om: int = int(Tuning.sports_gate_open_mode)   # WK-201c
+	_gate_hit = _gate_rule == 1 and (om == 2 or om == 3)   # WK-201c
+	_gate_htf = _gate_hit and om == 3   # WK-201c
+	_ko_whistle_t = -1.0   # WK-201c
+	_ko_lift_idx = -1   # WK-201c
 	if _gate_rule == 0:
 		return
 	var lead := true
@@ -849,6 +858,7 @@ func _spawn_kickoff_gates(runner) -> void:
 		z.call("set_gated", true)
 		g.connect("hit", _on_gate_hit)
 		g.connect("opened", _on_gate_opened)
+		g.connect("unlocked", _on_gate_unlocked)   # WK-201c
 		_gates.append(g)
 
 ## H2 (on_combat_start, after go_live): the gates run on the ball's live clock.
@@ -862,12 +872,22 @@ func _start_kickoff_gates() -> void:
 			if is_instance_valid(g):
 				g.call("start", _ball, t, maxf(0.0, Tuning.sports_gate_touch_fallback_s))
 		return
+	if _gate_hit:   # WK-201c HIT TO OPEN: whistle at t, lift on the first touch or the far-ball check (lead gate ticks it)
+		_ko_unlock_s = t
+		var first := true
+		for g in _gates:
+			if is_instance_valid(g):
+				g.call("start", _ball, t, -1.0, true)
+				if first:
+					g.call("set_lift_check", _wk201c_lift_check)
+					first = false
+		return
 	for g in _gates:
 		if is_instance_valid(g):
 			g.call("start", _ball, t)
 
 ## H3 (_on_ball_touched): first-touch time + teams touched; rule 2 opens the gates once BOTH teams have touched.
-func _kickoff_touch(team: int) -> void:
+func _kickoff_touch(team: int, idx: int = -1) -> void:
 	if not is_instance_valid(_ball):
 		return
 	if _ko_first_touch_t < 0.0:
@@ -875,8 +895,10 @@ func _kickoff_touch(team: int) -> void:
 	if team >= 0 and team < 2:
 		_ko_teams_touched[team] = true
 	# WK-201 B2: the first goat touch at or after the whistle lifts both gates (a defender's clear counts: the clear is play)
-	if _gate_b2 and _ko_lift_cause == "" and _ball.ball_clock() >= _ko_unlock_s - 0.0001:
+	# WK-201c HIT TO OPEN: same test, same tick (spec §9.3 step 4)
+	if (_gate_b2 or _gate_hit) and _ko_lift_cause == "" and _ball.ball_clock() >= _ko_unlock_s - 0.0001:
 		_ko_lift_cause = "touch"
+		_ko_lift_idx = idx   # WK-201c
 		for g in _gates:
 			if is_instance_valid(g):
 				g.call("lift_now", "touch")
@@ -885,6 +907,33 @@ func _kickoff_touch(team: int) -> void:
 		for g in _gates:
 			if is_instance_valid(g):
 				g.call("open_now")
+
+## WK-201c: the whistle tick (the first gate's unlock); gates_open_in() counts from it, exactly as A0 counts from its open tick.
+func _on_gate_unlocked() -> void:
+	if _ko_whistle_t < 0.0 and is_instance_valid(_ball):
+		_ko_whistle_t = _ball.ball_clock()
+
+## WK-201c far-ball lift (spec §9.3 step 5 / §9.4), ticked by the lead gate each physics tick while it waits (ball clock `c`).
+## HT (mode 2): from the whistle + sports_gate_safety_s. HTF (mode 3): from the whistle + sports_gate_touch_fallback_s. Either
+## way it lifts only on a tick where the ball centre is >= sports_gate_doorstep_px from BOTH mouth planes (along each mouth
+## normal). Cause "fallback" before the safety time (HTF only), "safety" from it. No spit, no hit-stop (nobody hit it).
+func _wk201c_lift_check(c: float) -> void:
+	if not _gate_hit or _ko_lift_cause != "" or not is_instance_valid(_ball) or _ko_unlock_s == INF:
+		return
+	var safety_t: float = _ko_unlock_s + maxf(0.0, Tuning.sports_gate_safety_s)
+	var from_t: float = _ko_unlock_s + maxf(0.0, Tuning.sports_gate_touch_fallback_s) if _gate_htf else safety_t
+	if c < from_t - 0.0001:
+		return
+	var bp: Vector2 = (_ball as Node2D).global_position
+	for g in _gates:
+		if is_instance_valid(g) and float(g.call("mouth_distance", bp)) < Tuning.sports_gate_doorstep_px:
+			return
+	var cause: String = "safety" if c >= safety_t - 0.0001 else "fallback"
+	_ko_lift_cause = cause
+	_ko_lift_idx = -1
+	for g in _gates:
+		if is_instance_valid(g):
+			g.call("lift_now", cause)
 
 func _on_gate_hit(speed) -> void:
 	_ko_gate_hits += 1
@@ -917,6 +966,8 @@ func gates_open_in() -> float:
 	if _gates.is_empty() or not is_instance_valid(_ball):
 		return INF
 	var t: float = _ball.ball_clock()
+	if _gate_hit:   # WK-201c (spec §9.3 "Bots"): the whistle all stage long, so the WK-131 keeper window is A0's
+		return (_ko_whistle_t if _ko_whistle_t >= 0.0 else Tuning.sports_gate_open_s) - t
 	if _ko_open_t >= 0.0:
 		return _ko_open_t - t
 	var g = _gates[0]
@@ -938,6 +989,12 @@ func kickoff_stats() -> Dictionary:
 	if _gate_b2:   # WK-201 QA: B2 only (the timed rule's dict is unchanged). unlock_t = the whistle; lift = touch | fallback
 		d["unlock_t"] = _ko_unlock_s if _ko_unlock_s != INF else -1.0
 		d["lift"] = _ko_lift_cause
+	if _gate_hit:   # WK-201c QA (modes 2 / 3 only): lift = touch | safety | fallback; lift_idx = the lifting toucher (-1 otherwise)
+		d["unlock_t"] = _ko_unlock_s if _ko_unlock_s != INF else -1.0
+		d["whistle_t"] = _ko_whistle_t
+		d["lift"] = _ko_lift_cause
+		d["lift_idx"] = _ko_lift_idx
+		d["open_mode"] = 3 if _gate_htf else 2
 	return d
 
 ## H4: the latched zone's ball clock at the latch (GoalZone.scored_ball_t), else the ball clock now.
@@ -1005,7 +1062,7 @@ func _on_ball_touched(p, is_power, runner) -> void:
 		s["power"] = int(s["power"]) + 1
 	_stage_touches += 1
 	_wk135_touch_refuel(p)   # WK-135 S1
-	_kickoff_touch(int(_teams[idx]))   # WK-131 H3
+	_kickoff_touch(int(_teams[idx]), idx)   # WK-131 H3 (WK-201c: + the toucher for lift_idx)
 	if _sport != "soccer" or not is_instance_valid(_ball):
 		return
 	var tl: Array = _ball.touch_log()

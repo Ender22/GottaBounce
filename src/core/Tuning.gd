@@ -1222,6 +1222,9 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w201: String = OS.get_environment("GB_WK201").strip_edges()  # WK-201: QA arm override for sports_gate_open_mode ("1" B2, "0" timed)
 	if w201 != "":  # WK-201
 		sports_gate_open_mode = 1 if w201 == "1" else 0  # WK-201
+	var w201c: String = OS.get_environment("GB_WK201C").strip_edges().to_lower()  # WK-201c: "0" timed, "ht" HIT TO OPEN, "htf" + far-ball fallback
+	if w201c != "":  # WK-201c
+		sports_gate_open_mode = 2 if w201c == "ht" else (3 if w201c == "htf" else 0)  # WK-201c
 	if g == "1" and OS.get_environment("GB_WK175").strip_edges() == "":  # WK-175: the old phase-3 arm keeps meaning "gates on every face" (FULL)
 		wk175_gate_set = 3  # WK-175
 	_wk175_env(OS.get_environment("GB_WK175"))  # WK-175: wins over GB_WK135_GATES (see the WK-175 block at the end of the file)
@@ -1307,8 +1310,21 @@ var sports_gate_pop_wpx: float = 34.0         # wpx cap height of the "NOT YET!"
 # collider stays until the first goat touch of the ball at or after that time (or sports_gate_touch_fallback_s later, whichever  # WK-201
 # comes first), then lifts. A carried shot still clonks; hazards are not touches. gates_open_in() reports T + fallback until the  # WK-201
 # lift. Read by src/modes/SportsMode.gd + src/entities/KickoffGate.gd. QA arm without an edit: env GB_WK201=1 / 0.  # WK-201
-var sports_gate_open_mode: int = 0            # 0 = timed (WK-131, byte-identical), 1 = B2 whistle-then-first-touch  # WK-201
+var sports_gate_open_mode: int = 0            # 0 = timed (WK-131, byte-identical), 1 = B2 whistle-then-first-touch, 2 = HT, 3 = HTF (WK-201c block below)  # WK-201 # WK-201c
 var sports_gate_touch_fallback_s: float = 0.75  # s after the whistle the bars lift anyway (2.4 x the max observed post-open first touch 0.31 s)  # WK-201
+# --- WK-201c HIT TO OPEN (spec docs/specs/wk201_kickoff_goals_2026-11-20.md §9.3 / §9.4 / §9.11). Rule 1 only, soccer only.  # WK-201c
+# sports_gate_open_mode 2 = HT: at sports_gate_open_s the whistle hands the key to the ball; the bars stay DOWN and lift only on  # WK-201c
+# the first goat touch at or after it, or (safety) on the first tick from T + sports_gate_safety_s with the ball centre  # WK-201c
+# >= sports_gate_doorstep_px from BOTH mouth planes (along the mouth normal). Mode 3 = HTF: as HT, plus the same far-ball lift from  # WK-201c
+# T + sports_gate_touch_fallback_s. No timed lift onto an untouched ball near a mouth. gates_open_in() reports the whistle (bots  # WK-201c
+# unchanged). Read by src/modes/SportsMode.gd + src/entities/KickoffGate.gd. QA arm without an edit: env GB_WK201C = 0 / ht / htf  # WK-201c
+# (applied after GB_WK201, so it wins when both are set).  # WK-201c
+var sports_gate_safety_s: float = 3.0         # s after the whistle before HT's far-ball safety lift may fire (~p95 of the first-touch wait)  # WK-201c
+var sports_gate_doorstep_px: float = 600.0    # px: no non-touch lift while the ball centre is this close to either mouth plane (>= 0.35 s at 1690 px/s)  # WK-201c
+var sports_gate_halo_scale: float = 1.6       # key-halo radius / ball radius while waiting (R2: >= 1.6 x the ball's drawn diameter)  # WK-201c
+var sports_gate_halo_hz: float = 2.5          # Hz the waiting halo pulses (under the 3-8 Hz warning swing, so waiting != about to open)  # WK-201c
+var sports_gate_wait_tremble: float = 1.5     # wpx idle tremble of the bars while waiting (the warning shake is 3)  # WK-201c
+var sports_gate_lift_hitstop: float = 0.03    # s micro-freeze on a TOUCH lift (FEEL_REFERENCE §5.1 light bump); 0 = off  # WK-201c
 
 # --- WK-136 near-empty re-light (CD3-04a, docs/audit/2026-11-15_cd3_playthrough.md §5 G2). A billed mid-air re-light (WK-128 R2)  # WK-136
 # always leaves at least this much THRUST TIME in the tank: fuel = max(fuel - bill, min(fuel, max(boost_relight_min_left,  # WK-136

@@ -11,6 +11,9 @@ extends Node2D
 ## EventBus.kickoff_gates_open. open_now() is the LIVE BALL (rule 2) early open.
 ## WK-201b B2 (Tuning.sports_gate_open_mode 1, start(..., fallback)): at T the gate only UNLOCKS (whistle, open padlock on
 ## rattling bars, no "NOT YET!"); the collider drops at lift_now() (SportsMode: first goat touch) or T + fallback.
+## WK-201c HIT TO OPEN (modes 2 / 3, start(..., hit_mode = true)): at T the bars stay DOWN (no half-lift) and only a goat
+## touch (lift_now("touch")) or SportsMode's far-ball check (lift_now("safety" | "fallback"), ticked by the lead gate through
+## set_lift_check) lifts them. There is no gate-local timer lift. The double whistle plays at the lift.
 ##
 ## LOOK (brief §2-§7): a fat cream/gold candy-stripe pole (goal_frame.png's tube run through kickoff_gate.gdshader) with a
 ## padlock badge inside a draining gold ring. The pole's ends tuck under duplicates of the cage's own post-cap knobs
@@ -21,6 +24,7 @@ extends Node2D
 
 signal hit(speed)          # one per new ball contact >= Tuning.sports_gate_fx_min_speed (SportsMode counts kickoff_stats)
 signal opened(spit)        # the collider dropped; spit = this gate popped a resting ball
+signal unlocked()          # WK-201b/c: the whistle tick (touch modes only)
 
 const TUBE_TEX: Texture2D = preload("res://assets/world/sports/goal_frame.png")
 const BADGE_LOCKED: Texture2D = preload("res://assets/world/sports/gate_badge_locked.png")
@@ -121,7 +125,10 @@ var hit_speeds: Array = []          # QA
 var _touch_mode: bool = false       # WK-201
 var _fallback_t: float = INF        # WK-201: ball clock of the fallback lift
 var _unlocked: bool = false         # WK-201: past the whistle, bars still in (waiting for a touch)
-var lift_cause: String = ""         # WK-201 QA: "touch" | "fallback" ("" = timed / rule 2)
+var lift_cause: String = ""         # WK-201 QA: "touch" | "fallback" ("" = timed / rule 2); WK-201c adds "safety"
+var _hit_mode: bool = false         # WK-201c: HIT TO OPEN (modes 2 / 3): bars stay down at the whistle, no gate-local timer lift
+var _lift_check: Callable = Callable()   # WK-201c: SportsMode's far-ball lift test, ticked by the LEAD gate while waiting
+var _mouth_n: Vector2 = Vector2.RIGHT    # WK-201c: mouth normal (toward the court) for mouth_distance()
 
 func _ready() -> void:
 	_body = $Body
@@ -150,6 +157,7 @@ func setup(zone: Node, is_lead: bool) -> void:
 	var w: float = float(zone.get("w"))
 	_h = float(zone.get("h"))
 	var mdir: Vector2 = zone.call("_mouth_dir")
+	_mouth_n = mdir.normalized() if mdir.length() > 0.0 else Vector2.RIGHT   # WK-201c
 	_horizontal_mouth = absf(mdir.x) < 0.5
 	if _horizontal_mouth:
 		# up/down mouth (spec §4.1): the gate spans the zone's WIDTH at the mouth-side edge. No cage art exists for
@@ -279,16 +287,25 @@ func _make_socket(cap: Sprite2D, knob_src: Vector2, frame: Node2D) -> Node2D:
 
 ## GO: run the gate on `ball`'s live clock; the collider drops at `open_s`. WK-201b: touch_fallback_s >= 0 = B2, the gate
 ## only UNLOCKS at `open_s` and lifts at lift_now() or `open_s + touch_fallback_s`.
-func start(ball: Node, open_s: float, touch_fallback_s: float = -1.0) -> void:
+func start(ball: Node, open_s: float, touch_fallback_s: float = -1.0, hit_mode: bool = false) -> void:
 	_ball = ball
 	_started = true
 	_T = maxf(0.0, open_s)
 	_retract_s = Tuning.sports_gate_retract_s
 	_retract_start = _T - _retract_s - RETRACT_LEAD
-	_touch_mode = touch_fallback_s >= 0.0   # WK-201
+	_hit_mode = hit_mode   # WK-201c
+	_touch_mode = touch_fallback_s >= 0.0 or hit_mode   # WK-201 # WK-201c
 	if _touch_mode:   # WK-201: no timed retract; the bars lift at the touch (event retract) or the fallback
-		_fallback_t = _T + touch_fallback_s
+		_fallback_t = INF if hit_mode else _T + touch_fallback_s   # WK-201c: HIT TO OPEN has no gate-local timer lift
 		_retract_start = INF
+
+## WK-201c: the lead gate ticks SportsMode's far-ball lift test (it needs both mouths) once per physics tick while waiting.
+func set_lift_check(cb: Callable) -> void:
+	_lift_check = cb
+
+## WK-201c: distance of `p` from this gate's mouth plane, measured along the mouth normal (up/down mouths too).
+func mouth_distance(p: Vector2) -> float:
+	return absf((p - global_position).dot(_mouth_n))
 
 ## WK-201b B2: lift NOW (the first goat touch after the whistle, or the fallback). Idempotent; unlocks first if the touch
 ## landed on the whistle tick before this gate's own _physics_process. 0.08 s event retract after the collider drops.
@@ -306,8 +323,9 @@ func lift_now(cause: String) -> void:
 ## stays. The lead gate voices the double whistle here (spec 6.1), not at the lift.
 func _unlock() -> void:
 	_unlocked = true
-	if lead:
+	if lead and not _hit_mode:   # WK-201c: HIT TO OPEN keeps the double whistle for the lift ("goals are open now")
 		EventBus.kickoff_gates_open.emit()
+	unlocked.emit()   # WK-201c
 
 func is_unlocked() -> bool:   # WK-201
 	return _unlocked
@@ -353,6 +371,8 @@ func _physics_process(_delta: float) -> void:
 			_unlock()
 		if c >= _fallback_t:
 			lift_now("fallback")
+		elif _hit_mode and lead and _unlocked and _lift_check.is_valid():   # WK-201c: far-ball safety / fallback test
+			_lift_check.call(c)
 	elif c >= _T:
 		_open()
 
@@ -365,7 +385,7 @@ func _open() -> void:
 	if _zone != null and is_instance_valid(_zone) and _zone.has_method("set_gated"):
 		_zone.call("set_gated", false)
 	_try_spit()
-	if lead and not _touch_mode:   # WK-201: B2 whistles at the unlock, not the lift
+	if lead and (not _touch_mode or _hit_mode):   # WK-201: B2 whistles at the unlock, not the lift; WK-201c whistles at the lift
 		EventBus.kickoff_gates_open.emit()
 	_open_call()   # WK-155 (a)
 	opened.emit(_spit)
@@ -510,7 +530,11 @@ func _apply_visuals(t: float) -> void:
 		off = -lift + WARN_TREMBLE * sin(TAU * WARN_TREMBLE_HZ * tau) * clampf(tau / WARN_LIFT_T, 0.0, 1.0)
 	# WK-201 B2: unlocked, waiting for a touch: the bars stay lifted out of the bottom socket and keep the warning's tremble
 	var waiting: bool = _touch_mode and _started and not _opened and t >= T
-	if waiting:
+	if waiting and _hit_mode:
+		# WK-201c: the bars settle back DOWN into the bottom socket at the whistle (no "almost open" half-lift) and idle-tremble
+		var settle: float = clampf((t - T) / WARN_LIFT_T, 0.0, 1.0)
+		off = -lift * (1.0 - settle) + Tuning.sports_gate_wait_tremble * sin(TAU * WARN_TREMBLE_HZ * (t - (T - wdur)))
+	elif waiting:
 		off = -lift + WARN_TREMBLE * sin(TAU * WARN_TREMBLE_HZ * (t - (T - wdur)))
 	var rs: float = _retract_start
 	if _started and t >= rs:
