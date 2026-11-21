@@ -3937,7 +3937,7 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 - Accept: (a) SKY LADDER start still at 1080p with the new hint, kb + pad glyphs, ui-ux nod. (b) a WK-93 strip of an airborne dry press showing
   the cue, the SfxLog entry, and no cue on a buffered press that fires; `measure_run.py` level under the stingers. Unheard by a human.
 - Status: open (232b). Next-10 #1.
-- 232a done 7cae6fc: hint "FLY HIGH, THEN PRESS  X / K  JUST BEFORE YOU SPUTTER" (glyph row, one line; panel 717 px pad / 797 px mixed, was
+- 232a built 7cae6fc, ux FIX 4e8ab8b (shorter line, see WK-234): hint "FLY HIGH, THEN PRESS  X / K  JUST BEFORE YOU SPUTTER" (glyph row, one line; panel 717 px pad / 797 px mixed, was
   629). Re-measured in-engine (1P pad, hold FLY + up from GO, X at fuel F): HOME for F 40 down to 10.5, short for F >= 45, refused below 10,
   so the window is the last ~1 s before the sputter. Literal pilot (X at fuel 15, not sputtering) HOME on pad and on keyboard (Space/K/W).
   Stills: `tools/out/wk/WK-232a_{pad,kb}_fs3_1p.png`, `WK-232a_pad_fs3_{2p,4p}.png`, `WK-232a_mixed_fs3_2p.png`, climb
@@ -3946,7 +3946,7 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 - 232b spec ready f71ba32 (docs/specs/wk232b_refused_super_cue_2026-11-21.md): third burst of jet_sputter.ogg x0.78 on SFX bus, -10/-16 dB,
   soot ring + red nozzle blink + 3 px nope-shake, buffer-aware trigger; builder stops and reports if heard-vs-under-stingers bars conflict in
   -13..-8 dB. Build on the next free rendered slot. Parked: WK-232c fuel-notch blink (UI lane) only if CD10 still sees confusion.
-### [x] WK-234 [P3][S] (CD9-08) FLIGHT SCHOOL 5-9 have no hint line; PENDULUM PASS needs one most — 7cae6fc
+### [~] WK-234 [P3][S] (CD9-08) FLIGHT SCHOOL 5-9 have no hint line; PENDULUM PASS needs one most — 7cae6fc; ux FIX 4e8ab8b: FS6 -> "AIM A SUPER  X / K  ACROSS THE LAST GAP" (pilot proof + plain-tap control fails), FS3 (232a) -> "FLY UP — PRESS  X / K  JUST BEFORE YOU SPUTTER" (mixed 2P panel <= 650 px + mid-climb still); FS5/7/8/9 Ship
 - Area: trials (teaching) · Owner: level-designer + ui-ux-designer · Source: WK-CD9 CD9-08
 - Evidence: FS5-9 panels show only "0 of 2 HOME" (`WK-CD9_31_fs5_intro.png`, `WK-CD9_34_fs8_intro.png`, `WK-CD9_35_fs9_intro.png`); none of
   `levels/courses/course_01_tank_run` .. `course_05_the_climb.json` has a `hint`. FS8 PENDULUM PASS, the circuit's first timing hazard, beat
@@ -3988,6 +3988,12 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   (c) a painted backdrop per court (**L: split before pulling**; scope-check, it is new content). May ride WK-207.
 - Accept: per the call; at minimum a card-vs-play still pair per court that reads as the same place; art-director Ship.
 - Status: open. Next-10 #10 (the call only).
+
+### [ ] WK-234b [P3][S] Trials objective panel ignores platforms: covers FS9 left-column pads (2P) and P3's lane in 4P Sky Ladder
+- Area: trials UI · Owner: gameplay-programmer · Source: ux verdict docs/audit/2026-11-21_wk232a_ux.md item 3 (4e8ab8b)
+- Do: add `Tuning.trials_panel_surface_cost = 8.0` per px² of course surface covered (switch), so the dock chooser avoids platforms.
+- Accept: FS9 2P panel in the mid-left slot clear of the climb; 4P Sky Ladder P3 lane clear; 1P layouts unchanged; stills.
+- Status: open. On deck (lane T).
 
 ### [ ] WK-CD10 [P1][M] Creative-director cold playthrough #10 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #15 · Area: all
