@@ -495,3 +495,8 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   fixed / carom slots not; the batch fixed slots (7 -> 1 long stretches) and floor balls only -36 %. Hand placements while 4 CPUs play are
   not the batch's resting-ball population (kickoff serve-point balls, balls after a clear). Before a prereg, sample the batch's own long
   waits (positions + bot states from a pilot run) rather than trusting placement probes for the reachability estimate.
+- 2026-11-21 (WK-244b): to drive "hold B out of the lobby" in a QA script, un-ready every READY seat FIRST (one B each). A READY seat's
+  B / Esc un-readies on the press and never arms the hold ring (WK-225), so a held Esc from a READY keyboard seat just un-readies, and every
+  keystroke the script sends next (mode-select RIGHT / ENTER) lands in the lobby instead: goats change, a B tap leaves the seat (and its
+  WK-244b seat memory with it). Have the script check the screen after each hold-out and abort, not carry on. Seat memory eval:
+  `get_tree().current_scene._cur.seat_memory(i)` -> {goat shown, mem (session goat), team, kit, state}.

@@ -33,7 +33,7 @@ Legend: `[ ]` open · `[~]` attempted · `[x]` done · `[>]` merged into another
   free** -> WK-244c, then WK-186b, then the soak. Never no-arg `stop_game.ps1` / `run_game.ps1 -KillAll` while other lanes run. Batches build
   from a pinned commit (archive / temp index), never the shared working tree. Commit with pathspecs (shared-index race).
 - **Lanes (hot files; one item per lane until it commits; `Tuning.gd` / `EventBus.gd`: your own block, your own hunks):**
-  - **L** lobby (`HerdLobby.gd`, `LobbySlot.gd`, `GameConfig` seat memory): WK-244c (now) -> WK-244b's lobby half -> WK-209 (unverified)
+  - **L** lobby (`HerdLobby.gd`, `LobbySlot.gd`, `GameConfig` seat memory): WK-244 seat memory DONE 8657563 -> WK-244 build's lobby half (TEAM row etc.) -> WK-209 (unverified)
   - **S** sports rules (`SportsMode.gd`, `Ball.gd`, sports `Tuning.gd` block): WK-230 (in flight) -> WK-244b's `TEAM_SKINS` half (staged
     hunks, after WK-230 commits) -> WK-112 -> WK-114. A/B arms build from pinned commits, so a later lane-S edit does not move a queued batch.
   - **H** tags / sports HUD (`PlayerPips.gd`, `SportsHUD.gd`): WK-186b (now) -> WK-244b's team marker, if the call puts team identity on the
@@ -4395,6 +4395,19 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   at play zoom with all four new goats seated, on LONG HAUL (day), THE BOWL (sunset), THE BOX and SUNSET BEACH; team readable in a blind read
   (ui-ux + art-director); the end card adds up; the sports lobby select bar shows what the call allows. WK-CD11 watch (1).
 - Status: open. Next-10 #1.
+- **244b built 8657563 (seat memory = spec wk244 §4 / §10 step 1; this is the (c) split above, briefed as "WK-244b").** Each seat keeps
+  ONE goat for the session in every mode (`GameConfig.lobby[i].goat` = the session goat) plus its last sports team / goat (`team` /
+  `kit`, -1 = never). WK-193 sports re-seat deleted. Sports still offers only the 4 TEAM_SKINS, so a seat whose goat sports can't offer
+  gets a **stand-in** there without losing its goat: (a) its last sports goat if free and its team has a seat, (b) else the first free
+  goat of its remembered team, (c) else the balanced default (fewer seats so far, tie RED, slot order). READY survives a restore only on
+  the very kit it locked (back from court select / CHANGE SETUP). A pick in sports becomes the session goat only when the session goat is
+  itself a sports goat. Title / cold boot clears it. Rendered 1080p (9103): CD10-01 repro (kb + 2 pads) MOPE / IMP / GRIT -> Rocketball
+  POGO R / BUTCH B / BILLY R (A2 teams) -> P3 to ZIGGY -> Trials MOPE / IMP / GRIT -> Dropshot POGO R / BUTCH B / ZIGGY B -> Brawl
+  restored; 2P kb + pad CHIVO / BUTCH through all four modes (sports pick BUTCH -> BILLY carries to Brawl; CHIVO's ZIGGY kit + BLUE carry
+  Rocketball -> Dropshot; READY kept back from court select and on CHANGE SETUP); title -> cold defaults. Stills
+  `tools/out/wk/WK-244b_04/06/08/10/13-22*.png`, logs `WK-244b_run_b_part*.log`. Known gaps: the sports panel does not say "MOPE is kept"
+  (the stand-in is unlabelled; ui-ux call if wanted before the all-10 build); leaving a seat (B tap) forgets it, as before. Open: 244a
+  rim/TEAM row/CPU picks (lanes S / L / H), A1 / A3-A10 of the spec.
 
 ### [x] WK-186b [P3][S] (CD10-02) Sports tags blink: same-seed WK-186 ON/OFF flip check, then a minimum hold on arc / ball moves — 0e0c341
 - Area: sports HUD · Owner: gameplay-programmer (+ ui-ux nod) · Source: WK-CD10 CD10-02; DECISIONS 2026-11-21 "CD10 RULINGS" (2): check

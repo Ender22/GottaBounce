@@ -5,6 +5,10 @@
 > `docs/feedback/` — this file is a lean current-state snapshot, not a session log.
 
 **>>> RESUME HERE (2026-11-21, producer re-rank #15 after WK-CD10) <<<**
+WK-244b SEAT MEMORY DONE 8657563 (spec wk244 §4 / §10 step 1; the BACKLOG's (c) split): each seat keeps ONE goat for the session in every
+mode + its last sports team / goat; the WK-193 sports re-seat is gone. Sports still offers the 4 TEAM_SKINS, so MOPE & co. get a stand-in
+there (last sports goat -> first free goat of the remembered team -> balanced default) and come back in Brawl / Trials. CD10-01 repro and a
+2P kb + pad four-mode run pass rendered (tools/out/wk/WK-244b_*.png). Still open in WK-244: rim / TEAM row / all-10 sports roster / CPU picks.
 WK-245 NAME TAGS V2 (2026-11-21 late): built behind a switch, NOT shipped. a59a421 = pre-build (record_match -KeepHumans N, recorder tag rect /
 v2 QA fields / skins, OFF values frozen in docs/specs/name_tags_v2_2026-11-21.md §8.6); 13e5f6b = build (Tuning.tag_v2_on false; QA env
 GB_WK245=0|1|lift, GB_WK245_TUNE). The motion half works (0 flips, 0 reversals < 6 f, M3 0-7 %, ball cover 0-5, cap side 0 wrong), but
