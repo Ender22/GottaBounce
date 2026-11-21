@@ -5,6 +5,12 @@ Five minutes with headphones is enough; any "too loud / too quiet / annoying" no
    RULES card flip, pause/resume, lobby "that's me" ping. Kenney CC0. Knobs: AudioManager UI_SFX table.
 2. **Jetpack sputter (WK-48):** "pt-pt-pfff" when you thrust below the super minimum or hold boost on an empty tank. Human -18 dB,
    CPUs -24 dB. If you can't hear it in a brawl, Tuning.wk48_sfx_db -> -16.
+   **2b. Refused super press (WK-232b, 2026-11-21):** press X / K with too little fuel (under the super notch) and the jetpack gives ONE
+   low dry cough "phhh" (the sputter file's last burst, pitched down), a dark soot ring + dull-red blink at the nozzle and a tiny shake.
+   Try it on FLIGHT SCHOOL 3 SKY LADDER: fly straight up until you sputter, then press X. Human -10 dB, CPUs -16 dB, SFX bus (under the KO /
+   super stings). Listen for: is it clearly "nothing lit" and not the wall "tok"; too loud / annoying when mashed (max ~2.5 / s)?
+   Measured only at -10: in the Trials mix the cough peaks ~4 dB over the 200-900 Hz bed (thin; -8 would give ~6 dB), and sits ~13-15
+   dB under the brawl KO / super windows. Knobs: Tuning.wk232b_sfx_db (spec range -13..-8), wk232b_on = false turns the whole cue off.
 3. **Sports end card / court art changes are visual only** — nothing to hear there.
 4. **B on the title (WK-211, 2026-11-21):** pressing B / Esc on the bare title now gives the low "deny" buzz (ui_deny) and stays put,
    instead of the "back" boop that went nowhere. B inside the QUIT dialog still closes it with the back boop. Knob: MainMenu.back_sfx().

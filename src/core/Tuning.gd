@@ -1197,6 +1197,7 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	if w161b != "":  # WK-161b
 		wk161b_chase_route = w161b == "1"  # WK-161b
 	_wk169_env(OS.get_environment("GB_WK169"))  # WK-169: SHOWDOWN QA arms (see the WK-169 block at the end of the file)
+	_wk232b_env(OS.get_environment("GB_WK232B"))  # WK-232b: refused-super cue QA arms (see the WK-232b block)
 	var w189: String = OS.get_environment("GB_WK189").strip_edges().to_lower()  # WK-189: QA arms. "0" both OFF, "a" fair point only, "b" near latch only, "1" both
 	if w189 != "":  # WK-189
 		showdown_drop_fairpoint = w189 == "1" or w189 == "a"  # WK-189
@@ -2069,6 +2070,54 @@ var wk48_sfx_cpu_gap_s: float = 0.9           # same, per CPU goat  # WK-48
 var wk48_sfx_cpu_shared_gap_s: float = 0.4    # min s between ANY two CPU coughs (3 dry bots stay <= 2.5 coughs / s together)  # WK-48
 var wk48_sfx_max_voices: int = 2              # coughs ringing at once; past it a cough is dropped (never steals)  # WK-48
 var wk48_sfx_cue_holdoff_s: float = 0.3       # no cough for this long after the same goat's refuel ding / wall tok (cue owns the moment)  # WK-48
+
+# --- WK-232b refused-super cue (CD9-01 b): a FRESH super press refused for fuel (< super_boost_min_fuel) and NOT rescued by the  # WK-232b
+# input buffer gets one low jetpack cough (jet_sputter.ogg's 3rd burst, played from 0.14 s) + a dark choke ring, a dull-red  # WK-232b
+# nozzle blink and a small "nope" shake. Latched on the press edge, resolved when the buffer lapses (a rescued press never  # WK-232b
+# coughs). Presentation only. Never the WK-175c tok (wall did not pay) or the WK-20e lock click (rule lock). SFX bus, under stingers.  # WK-232b
+# Spec docs/specs/wk232b_refused_super_cue_2026-11-21.md. QA arm without an edit: env GB_WK232B = 0 (off) / 1 (on) / sfx (sound only) / vfx (visual only).  # WK-232b
+var wk232b_on: bool = true                    # master: false = refused presses silent and unmarked (pre-WK-232b)  # WK-232b
+var wk232b_sfx_on: bool = true                # false = visual only  # WK-232b
+var wk232b_vfx_on: bool = true                # false = sound only (ring + blink + shake off)  # WK-232b
+var wk232b_hold_resolve_s: float = 0.25       # a still-HELD refused press resolves (coughs) this long after its edge  # WK-232b
+var wk232b_gap_s: float = 0.40                # min game s between two cues of the same goat (sound + visual; mash <= ~2.5/s)  # WK-232b
+var wk232b_air_contact_s: float = 0.15        # "airborne" log tag: no surface contact for this long (no behaviour)  # WK-232b
+var wk232b_sfx_from_s: float = 0.14           # play jet_sputter.ogg from here = its 3rd burst only (one cough, not the triplet)  # WK-232b
+var wk232b_sfx_db: float = -10.0              # HUMAN cue volume_db (~8 dB over the WK-48 cough; >= 8 dB under every stinger peak)  # WK-232b
+var wk232b_sfx_cpu_db: float = -16.0          # CPU cue: 6 dB under (wk48 / wk183 pattern)  # WK-232b
+var wk232b_sfx_pitch: float = 0.78            # -4.3 st: centroid ~490 Hz, 85 % of energy 250 Hz-1 kHz (tok: 98 % < 250 Hz)  # WK-232b
+var wk232b_sfx_pitch_var: float = 0.03        # rare event: tiny spread only  # WK-232b
+var wk232b_sfx_cpu_shared_gap_s: float = 0.5  # min s between any two CPU cues  # WK-232b
+var wk232b_sfx_max_voices: int = 2            # ringing cues; past it a cue is dropped (never steals)  # WK-232b
+var wk232b_ring_amount: int = 8               # soot blobs in the choke ring  # WK-232b
+var wk232b_ring_scale: float = 1.3            # puff_soft scale max (min 0.7 x), x zoom factor: under WK-48 2.4 / tok 2.8  # WK-232b
+var wk232b_ring_speed: float = 130.0          # px/s ring burst (damped hard: pops and hangs)  # WK-232b
+var wk232b_ring_s: float = 0.40               # s the ring lives  # WK-232b
+var wk232b_ring_color: Color = Color(0.16, 0.13, 0.12, 0.92)   # dark soot (no orange spark, never the tok's light grey)  # WK-232b
+var wk232b_glow_color: Color = Color(0.90, 0.16, 0.10, 1.0)    # additive dull-red nozzle blink (reads on night skies)  # WK-232b
+var wk232b_glow_scale: float = 1.6            # glow_01 scale at the blink's start, x zoom factor  # WK-232b
+var wk232b_glow_s: float = 0.16               # s the blink fades over  # WK-232b
+var wk232b_shake_px: float = 3.0              # "nope" shake amplitude (0 = off)  # WK-232b
+var wk232b_shake_s: float = 0.14              # s of shake (decaying)  # WK-232b
+var wk232b_shake_hz: float = 14.0             # shake frequency (2 swings in 0.14 s)  # WK-232b
+
+## WK-232b: apply a GB_WK232B arm string. "0" master off, "1" all on, "sfx" sound only (visual off), "vfx" visual only (sound off).  # WK-232b
+func _wk232b_env(v: String) -> void:  # WK-232b
+	match v.strip_edges().to_lower():  # WK-232b
+		"0":  # WK-232b
+			wk232b_on = false  # WK-232b
+		"1":  # WK-232b
+			wk232b_on = true  # WK-232b
+			wk232b_sfx_on = true  # WK-232b
+			wk232b_vfx_on = true  # WK-232b
+		"sfx":  # WK-232b
+			wk232b_on = true  # WK-232b
+			wk232b_sfx_on = true  # WK-232b
+			wk232b_vfx_on = false  # WK-232b
+		"vfx":  # WK-232b
+			wk232b_on = true  # WK-232b
+			wk232b_sfx_on = false  # WK-232b
+			wk232b_vfx_on = true  # WK-232b
 
 ## WK-175e: size factor for the wall cue VFX at camera zoom `zoom`: 1 at / below wk175c_zoom_ref (brawl), smaller when the camera is  # WK-175c
 ## tighter, never below wk175c_zoom_k_min. (The CD's clamp(0.85 / zoom, 1, 1.6) x old sizes, re-based on the new brawl-zoom values.)  # WK-175c

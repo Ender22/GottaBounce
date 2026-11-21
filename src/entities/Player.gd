@@ -183,6 +183,12 @@ var _wk48_puff_t := 0.0         # s the puff emitter stays open  # WK-48
 var _wk48_puff: CPUParticles2D  # soot puff out of the nozzle, one short window per cough  # WK-48
 var _wk48_rng := RandomNumberGenerator.new()   # WK-48: private jitter RNG, so the tell never shifts the global RNG the bots / sim draw from
 var wk48_stats := {"coughs": 0, "dry_coughs": 0, "frames": 0}   # QA counters (gbplay eval): coughs emitted, of them dry, physics frames sputtering  # WK-48
+# WK-232b refused-super cue (Tuning WK-232b block): a fresh dry super press is latched, then resolved once the buffer had its chance.  # WK-232b
+var _wk232b_pend := false        # a refused fresh press is waiting to resolve (rescued / cancelled / emitted)  # WK-232b
+var _wk232b_age := 0.0           # s since that press edge  # WK-232b
+var _wk232b_gap_t := 0.0         # s left before this goat may cue again (Tuning.wk232b_gap_s)  # WK-232b
+var _wk232b_shake_t := 0.0       # s left on the visual "nope" shake (sprite position only)  # WK-232b
+var wk232b_stats := {"pressed_dry": 0, "rescued": 0, "cancelled": 0, "gapped": 0, "emitted": 0, "air": 0}   # QA counters (gbplay eval)  # WK-232b
 
 ## WK-48: true while this goat's jetpack is sputtering (the dry-tank tell is showing).  # WK-48
 func is_sputtering() -> bool:  # WK-48
@@ -648,6 +654,49 @@ func _wk48_stop() -> void:  # WK-48
 	if _wk48_puff:  # WK-48
 		_wk48_puff.emitting = false  # WK-48
 
+## WK-232b (spec docs/specs/wk232b_refused_super_cue_2026-11-21.md §1): latch a FRESH super press the tank refuses (fuel <  # WK-232b
+## super_boost_min_fuel), then resolve it once the input buffer had its chance: armed meanwhile = rescued (silent); a lock / stun /  # WK-232b
+## Unlimited Boost / channel = cancelled (another cue owns it); released with the buffer lapsed, or held wk232b_hold_resolve_s =  # WK-232b
+## EventBus.super_refused (unless inside this goat's wk232b_gap_s). Reads sim state only; writes _wk232b_* and the QA stats.  # WK-232b
+func _wk232b_tick(sh: bool, fresh: bool, locked: bool, stunned: bool, delta: float) -> void:  # WK-232b
+	_wk232b_gap_t = maxf(0.0, _wk232b_gap_t - delta)  # WK-232b
+	if not Tuning.wk232b_on:  # WK-232b
+		_wk232b_pend = false  # WK-232b
+		return  # WK-232b
+	if _wk232b_pend:  # WK-232b
+		if _sb_aiming:  # WK-232b: the buffer / a refuel armed it -> rescued, silent
+			_wk232b_pend = false  # WK-232b
+			wk232b_stats["rescued"] = int(wk232b_stats["rescued"]) + 1  # WK-232b
+		elif locked or stunned or fuel_locked or _channel_timer > 0.0:  # WK-232b: another cue / state owns the moment
+			_wk232b_pend = false  # WK-232b
+			wk232b_stats["cancelled"] = int(wk232b_stats["cancelled"]) + 1  # WK-232b
+		else:  # WK-232b
+			_wk232b_age += delta  # WK-232b
+			if (not sh and _sb_buffer <= 0.0) or _wk232b_age >= Tuning.wk232b_hold_resolve_s - 0.0001:  # WK-232b (float guard: 30 ticks = 0.25 s)
+				_wk232b_pend = false  # WK-232b
+				if _wk232b_gap_t > 0.0:  # WK-232b
+					wk232b_stats["gapped"] = int(wk232b_stats["gapped"]) + 1  # WK-232b
+				else:  # WK-232b
+					_wk232b_emit()  # WK-232b
+	elif fresh and not locked and not stunned and not _sb_aiming and not fuel_locked \
+			and _sb_lockout <= 0.0 and _super_recent <= 0.0 and _channel_timer <= 0.0 \
+			and fuel < Tuning.super_boost_min_fuel:  # WK-232b
+		_wk232b_pend = true  # WK-232b
+		_wk232b_age = 0.0  # WK-232b
+		wk232b_stats["pressed_dry"] = int(wk232b_stats["pressed_dry"]) + 1  # WK-232b
+
+## WK-232b: the refused press resolved unrescued: tell presentation (sound: AudioManager, ring + blink: Juice), start the goat's own  # WK-232b
+## nope-shake, open the per-goat gap.  # WK-232b
+func _wk232b_emit() -> void:  # WK-232b
+	var airborne: bool = (_wk135_clock - _last_contact_t) > Tuning.wk232b_air_contact_s  # WK-232b: log tag only
+	_wk232b_gap_t = Tuning.wk232b_gap_s  # WK-232b
+	wk232b_stats["emitted"] = int(wk232b_stats["emitted"]) + 1  # WK-232b
+	if airborne:  # WK-232b
+		wk232b_stats["air"] = int(wk232b_stats["air"]) + 1  # WK-232b
+	if Tuning.wk232b_vfx_on and Tuning.wk232b_shake_px > 0.0:  # WK-232b
+		_wk232b_shake_t = Tuning.wk232b_shake_s  # WK-232b
+	EventBus.super_refused.emit(self, airborne)  # WK-232b
+
 func set_provider(p) -> void:
 	provider = p
 
@@ -672,6 +721,7 @@ func _physics_process(delta: float) -> void:
 		if _fire: _fire.emitting = false
 		if _smoke: _smoke.emitting = false
 		_wk48_stop()   # WK-48
+		_wk232b_pend = false   # WK-232b: a frozen goat's pending refused press is dropped, never cued
 		_hide_touch_ring()   # WK-24: no last-touch ring through a KO freeze / intro / revive lock
 		_frozen_preaim()
 		return
@@ -714,6 +764,9 @@ func _physics_process(delta: float) -> void:
 				o.velocity += pull.normalized() * Tuning.pu_black_hole_pull * delta
 				o._pulled = 0.1   # dragged bodies don't auto-brake (drift) — boost still fights out
 		_wk48_stop()   # WK-48: channelling = input locked, no tell
+		if _wk232b_pend:   # WK-232b: the channel owns the moment (excluded): drop a pending refused press, never cue it
+			_wk232b_pend = false   # WK-232b
+			wk232b_stats["cancelled"] = int(wk232b_stats["cancelled"]) + 1   # WK-232b
 		_update_visual(_last_aim, false, false, false, delta)
 		return
 
@@ -783,6 +836,7 @@ func _physics_process(delta: float) -> void:
 		if (not sh) or _sb_aim_t >= Tuning.super_aim_max:
 			_fire_super(_sb_aim_t >= Tuning.super_aim_max)
 	_sb_was_held = sh
+	_wk232b_tick(sh, wk20d_fresh, wk20d_lock, stunned, delta)   # WK-232b refused-super cue (presentation only, reads sim state)
 
 	var boosting := intent.boost and fuel > 0.0 and not _sb_aiming   # no normal thrust while aiming
 	_boosting_now = boosting
@@ -2101,6 +2155,7 @@ func mark_dead() -> void:
 	_dead = true
 	visible = false
 	_wk48_stop()   # WK-48: a dead goat never reads as sputtering
+	_wk232b_pend = false   # WK-232b: a dead goat never coughs a refused press
 	if _hit_area:
 		_hit_area.monitoring = false
 	_streak_pts.clear()               # §2: drop the jetstream ribbon on death (no stale trail)
@@ -2136,6 +2191,9 @@ func respawn(pos: Vector2) -> void:
 	_sb_aim_dir = Vector2.UP
 	_sb_lockout = 0.0
 	_sb_buffer = 0.0
+	_wk232b_pend = false   # WK-232b: a fresh life has no pending refused press, gap or shake
+	_wk232b_gap_t = 0.0   # WK-232b
+	_wk232b_shake_t = 0.0   # WK-232b
 	_sb_was_held = false
 	_boost_was_held = false
 	_wk128_reset_relight()          # WK-128 E2: respawn clears relight state and face memory
@@ -2256,6 +2314,16 @@ func _update_visual(aim_dir: Vector2, boosting: bool, aiming: bool, stunned: boo
 						_apply_charge_sprite()
 					_:
 						_apply_idle_sprite()
+			# WK-232b "nope" shake: a decaying horizontal sway of the body sprite POSITION (never .offset, which texture swaps
+			# rewrite; never global_position / physics). The damage overlay copies _sprite.position below. Skipped while stunned.
+			var shake_x: float = 0.0   # WK-232b
+			if _wk232b_shake_t > 0.0:   # WK-232b
+				_wk232b_shake_t = maxf(0.0, _wk232b_shake_t - delta)   # WK-232b
+				if not stunned:   # WK-232b: the tumble owns the body
+					var st232: float = Tuning.wk232b_shake_s - _wk232b_shake_t   # WK-232b: s since the cue
+					shake_x = Tuning.wk232b_shake_px * sin(TAU * Tuning.wk232b_shake_hz * st232) \
+							* (1.0 - st232 / maxf(Tuning.wk232b_shake_s, 0.001))   # WK-232b
+			_sprite.position = Vector2(shake_x, 0.0)   # WK-232b
 			# hit flash (FEEL §5.2) > Star rainbow (spec 3.3) > Black Hole silhouette (spec 3.6) >
 			# damage flush (docs/briefs/damage_pulse_visual.md: crimson overlay lerps body toward red).
 			if _flash_timer > 0.0:

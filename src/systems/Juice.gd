@@ -50,6 +50,7 @@ func setup(cam: CameraController) -> void:
 	KillPipeline.killed.connect(_on_killed)
 	EventBus.ball_struck.connect(_on_ball_struck)   # WK-105 sports strike juice
 	EventBus.wall_refund_cue.connect(_on_wall_refund_cue)   # WK-175c blocked-wall dud puff
+	EventBus.super_refused.connect(_on_super_refused)   # WK-232b refused-super choke ring + red nozzle blink
 
 ## WK-105 (SP-01): only the POWER SHOT (super-active / hitstun striker) gets a hit-stop beat (~60 ms at
 ## strength 0.45 via the shared _hitstop curve), a light camera kick and a rumble tap — normal touches
@@ -349,6 +350,80 @@ func _wk175c_sputter(scene: Node, player, zk: float = 1.0) -> void:   # WK-175c
 	p.scale_amount_curve = grow
 	scene.add_child(p)
 	scene.get_tree().create_timer(Tuning.wk175c_puff_s + 0.4).timeout.connect(p.queue_free)
+
+## WK-232b (spec docs/specs/wk232b_refused_super_cue_2026-11-21.md §3): a refused super press CHOKES the jetpack - a one-shot ring of
+## dark soot popping all round the nozzle (full 180 deg spread, damped hard so it pops and hangs; no ignition spark: nothing lit) plus a
+## short additive dull-red blink ON the nozzle (a child of the goat, so it rides along; carries the cue on night skies). The goat's own
+## nope-shake is Player-side. Sized by the WK-175e zoom factor. Nodes are named WK232bRing / WK232bGlow (QA counts).
+func _on_super_refused(player, _airborne) -> void:   # WK-232b
+	if not Tuning.wk232b_on or not Tuning.wk232b_vfx_on:
+		return
+	if player == null or not is_instance_valid(player) or not (player is Node2D):
+		return
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var aim := Vector2.UP
+	if player.has_method("get_aim"):
+		aim = player.get_aim()
+	if aim.length() < 0.1:
+		aim = Vector2.UP
+	var back: Vector2 = -aim.normalized()
+	var zk: float = _wk175c_zoom_k()
+	# 1. choke ring (world space: it hangs where the engine choked)
+	var p := CPUParticles2D.new()
+	p.name = "WK232bRing"
+	p.global_position = (player as Node2D).global_position + back * 46.0
+	p.z_index = 9
+	p.emitting = true
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.amount = maxi(1, Tuning.wk232b_ring_amount)
+	p.lifetime = Tuning.wk232b_ring_s
+	p.spread = 180.0   # a full ring
+	p.direction = back
+	p.gravity = Vector2(0, 60)   # a slight sag
+	p.initial_velocity_min = Tuning.wk232b_ring_speed * 0.8
+	p.initial_velocity_max = Tuning.wk232b_ring_speed
+	p.damping_min = 260.0
+	p.damping_max = 320.0
+	p.scale_amount_min = 2.0
+	p.scale_amount_max = 3.0
+	if ResourceLoader.exists(GLOW_TEX_175C):
+		p.texture = load(GLOW_TEX_175C)
+		p.scale_amount_min = Tuning.wk232b_ring_scale * zk * 0.7
+		p.scale_amount_max = Tuning.wk232b_ring_scale * zk
+	var c0: Color = Tuning.wk232b_ring_color
+	var grad := Gradient.new()
+	grad.set_color(0, c0)
+	grad.add_point(0.5, Color(c0.r, c0.g, c0.b, c0.a * 0.75))
+	grad.set_color(1, Color(c0.r, c0.g, c0.b, 0.0))
+	p.color_ramp = grad
+	var grow := Curve.new()
+	grow.add_point(Vector2(0.0, 0.6))
+	grow.add_point(Vector2(1.0, 1.0))
+	p.scale_amount_curve = grow
+	scene.add_child(p)
+	scene.get_tree().create_timer(Tuning.wk232b_ring_s + 0.4).timeout.connect(p.queue_free)
+	# 2. dull-red nozzle blink (child of the goat at its nozzle; Player is never rotated / scaled - its _body is)
+	if ResourceLoader.exists(WK232B_GLOW_TEX):
+		var g := Sprite2D.new()
+		g.name = "WK232bGlow"
+		g.texture = load(WK232B_GLOW_TEX)
+		g.position = back * 46.0
+		g.z_index = 9
+		g.scale = Vector2.ONE * Tuning.wk232b_glow_scale * zk
+		g.modulate = Tuning.wk232b_glow_color
+		var m := CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		g.material = m
+		(player as Node).add_child(g)
+		var tw := g.create_tween()
+		var gc: Color = Tuning.wk232b_glow_color
+		tw.tween_property(g, "modulate", Color(gc.r, gc.g, gc.b, 0.0), maxf(Tuning.wk232b_glow_s, 0.01))
+		tw.tween_callback(g.queue_free)
+
+const WK232B_GLOW_TEX := "res://assets/particles/glow_01.png"   # WK-232b nozzle blink (Player's GLOW_TEX, the WK-175c flare glow)
 
 ## WK-175c: the paying-wall flare burst - a quick tongue of warm fire out of the nozzle (opposite the aim), additive.
 func _wk175c_flare_burst(scene: Node, player, zk: float = 1.0) -> void:   # WK-175c

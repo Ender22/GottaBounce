@@ -105,6 +105,12 @@ signal wall_refund_cue(player, paid, amount, contact_point, normal)   # WK-175c
 # boost on an empty tank (dry = true). AudioManager plays the "jet_sputter" cough (rate-limited, voice-capped). The flicker is the goat's own.  # WK-48
 signal jet_sputtered(player, dry)   # WK-48
 
+# --- WK-232b refused super press. Player emits once when a FRESH super press refused for fuel (< Tuning.super_boost_min_fuel) resolves  # WK-232b
+# without the input buffer rescuing it (latched on the press edge; tap: when the buffer lapses, held: Tuning.wk232b_hold_resolve_s),  # WK-232b
+# per-goat gap Tuning.wk232b_gap_s. airborne = no surface contact for Tuning.wk232b_air_contact_s (log tag only). AudioManager plays  # WK-232b
+# the "super_refused" cough, Juice the choke ring + red nozzle blink; the nope-shake is the goat's own.  # WK-232b
+signal super_refused(player, airborne)   # WK-232b
+
 # --- WK-169c SHOWDOWN presentation (docs/specs/wk169c_showdown_polish_2026-11-16.md §2.1). ShowdownDirector / PowerupSystem emit;  # WK-169c
 # AudioManager (hush + stings) and MatchHUD (gold card frame) listen and never call back into gameplay.  # WK-169c
 signal showdown_entered(fighters)      # fighters = the two showdown fighters' player indices  # WK-169c

@@ -67,6 +67,10 @@ func _hook(cs: Node) -> void:
 		var lvl: int = int(levels[i]) if i < levels.size() else 3
 		if bool(cfg.get("climb", false)) and i == 0:   # WK-210 QA fixture: seat 0 flies at the Trials goal
 			p.set_provider(ClimbBot.new(p, cs, lvl))
+		elif bool(cfg.get("dry_press", false)) and i == 0:   # WK-232b QA fixture: seat 0 presses super on a dry tank
+			var dp := DryPressBot.new(p, cs, lvl)
+			dp.rec = self
+			p.set_provider(dp)
 		elif (cfg.get("lock_press", []) as Array).has(i):   # WK-20e QA fixture: super presses during the spawn blink
 			p.set_provider(LockPressBot.new(p, cs, lvl))
 		elif int(cfg.get("aim_scrum", 0)) > 0 and i > 0:   # WK-204 QA fixture: 3 aimers on seat 0
@@ -89,6 +93,10 @@ func _hook(cs: Node) -> void:
 		EventBus.wall_refund_cue.connect(_on_wall_refund_cue)   # WK-175c: ding / tok cue rate per recording
 	if not EventBus.jet_sputtered.is_connected(_on_jet_sputtered):   # WK-48
 		EventBus.jet_sputtered.connect(_on_jet_sputtered)   # WK-48: every cough + whether AudioManager played it
+	if not EventBus.super_refused.is_connected(_on_super_refused):   # WK-232b
+		EventBus.super_refused.connect(_on_super_refused)   # WK-232b: every refused-press cue + whether AudioManager played it
+	if not EventBus.super_aim_started.is_connected(_on_wk232b_arm):   # WK-232b
+		EventBus.super_aim_started.connect(_on_wk232b_arm)   # WK-232b: late_rescue (an arm within 0.5 s after the goat's own cue)
 	if not EventBus.goal_scored.is_connected(_on_goal_scored):   # WK-164
 		EventBus.goal_scored.connect(_on_goal_scored)   # WK-164: own goals + who touched last (role / path)
 	if not EventBus.surface_bounced.is_connected(_on_surface_bounced):   # WK-164
@@ -558,6 +566,149 @@ class ClimbBot extends InputBot:
 			it.boost = true
 		return it
 
+## WK-232b QA fixture bot (`dry_press=1`, seat 0; spec docs/specs/wk232b_refused_super_cue_2026-11-21.md §5). Every fixture press logs a
+## `dry_press` event {phase, fuel, air, x, y} at its edge (the OFF arm has no cue events, so the sound windows key off these).
+## TRIALS (SKY LADDER), a loop of 4 flights from the spring deck, tank topped up at each climb start:
+##   A+B: hold FLY straight up; at fuel < 8 tap X 0.06 s still holding FLY (CD9's press); at 0 keep FLY held dry, tap X at +0.8 s.
+##   C:   fly up to empty, release, hold X 0.5 s in free fall.     D: fly up to empty, release, 5 taps of 0.06 s in 1.0 s.
+##   E:   on the deck, when falling and < 60 px over it: fuel = 4, tap X 0.06 s (the floor bounce refuels, the buffer arms: rescued).
+## BRAWL: every 4 s, once seat 0 has had no contact for >= 0.3 s (and is free: not aiming / stunned / in a super): fuel = 5, tap X
+## 0.06 s; otherwise exactly the InputBot. Use with -KeepHuman so seat 0 plays at the human level.
+class DryPressBot extends InputBot:
+	var rec = null
+	var _t := 0.0             # s of polls (physics time)
+	var _phase := "start"     # trials state
+	var _ph_t := 0.0          # s in the current state
+	var _tap_left := 0.0      # s of super_hold left on the current tap / hold
+	var _flight := 0          # 0 = A+B, 1 = C, 2 = D, 3 = E (cycles)
+	var _b_t := -1.0          # s since the tank hit 0 in flight A+B (-1 = not yet)
+	var _taps := 0
+	var _a_done := false
+	var _b_done := false
+	var _next_brawl := 4.0
+	func _log(phase: String) -> void:
+		if rec != null and me != null and is_instance_valid(me):
+			var air: bool = (me._wk135_clock - me._last_contact_t) > Tuning.wk232b_air_contact_s
+			rec._ev("dry_press", {"who": 0, "phase": phase, "fuel": snappedf(float(me.fuel), 0.1), "air": air,
+				"x": roundi(me.global_position.x), "y": roundi(me.global_position.y)})
+	func _deck_gap() -> float:
+		var space := me.get_world_2d().direct_space_state
+		var q := PhysicsRayQueryParameters2D.create(me.global_position, me.global_position + Vector2(0, 400))
+		q.exclude = [me.get_rid()]
+		var hit: Dictionary = space.intersect_ray(q)
+		if hit.is_empty():
+			return INF
+		return float((hit["position"] as Vector2).y - me.global_position.y) - float(me._radius)
+	func _free() -> bool:
+		return not me.is_super_aiming() and not me.is_super_active() and me._stun_timer <= 0.0 and not me.frozen
+	func poll() -> InputIntent:
+		var dt: float = me.get_physics_process_delta_time() if me != null and is_instance_valid(me) else 0.0
+		_t += dt
+		var trials: bool = me != null and is_instance_valid(me) and me._wk175c_mode() == &"trials"
+		if not trials:
+			return _poll_brawl(dt)
+		return _poll_trials(dt)
+	func _poll_brawl(dt: float) -> InputIntent:
+		var it: InputIntent = super.poll()
+		if me == null or not is_instance_valid(me) or me.is_dead():
+			_tap_left = 0.0
+			return it
+		if _tap_left > 0.0:
+			_tap_left -= dt
+			it.super_hold = true
+			return it
+		if _t >= _next_brawl and _free() and not it.super_hold and (me._wk135_clock - me._last_contact_t) >= 0.3:
+			_next_brawl = _t + 4.0
+			me.fuel = 5.0
+			_log("brawl")
+			_tap_left = 0.06 - dt
+			it.super_hold = true
+		return it
+	func _poll_trials(dt: float) -> InputIntent:
+		var it := InputIntent.new()
+		if me == null or not is_instance_valid(me) or me.is_dead() or me.frozen:
+			return it
+		_ph_t += dt
+		var f: float = float(me.fuel)
+		match _phase:
+			"start":   # settle on the deck first
+				if _ph_t >= 1.5:
+					_go("climb")
+			"climb":
+				if _ph_t <= dt * 1.5:
+					me.fuel = Tuning.fuel_max
+					f = Tuning.fuel_max
+					_a_done = false
+					_b_done = false
+					_b_t = -1.0
+				it.aim = Vector2.UP
+				it.boost = true
+				if _flight == 0:
+					if not _a_done and f < 8.0 and f > 0.0:
+						_a_done = true
+						_log("A")
+						_tap_left = 0.06
+					if f <= 0.0 and _b_t < 0.0:
+						_b_t = 0.0
+					if _b_t >= 0.0:
+						_b_t += dt
+						if not _b_done and _b_t >= 0.8:
+							_b_done = true
+							_log("B")
+							_tap_left = 0.06
+					if _b_done and _tap_left <= 0.0:
+						_go("land")
+				elif f <= 0.0:
+					_go("fall")
+			"fall":   # tank empty, FLY released
+				if _flight == 1:
+					if _ph_t >= 0.15 and _taps == 0:
+						_taps = 1
+						_log("C")
+						_tap_left = 0.5
+					if _taps == 1 and _tap_left <= 0.0:
+						_go("land")
+				else:
+					var k: int = int(floor(maxf(0.0, _ph_t - 0.15) / 0.2))
+					if _ph_t >= 0.15 and k < 5 and k >= _taps and _tap_left <= 0.0:
+						_taps = k + 1
+						_log("D%d" % _taps)
+						_tap_left = 0.06
+					if _taps >= 5 and _tap_left <= 0.0:
+						_go("land")
+			"land":   # back on the deck and bouncing (the spring floor refuels)
+				if (me._wk135_clock - me._last_contact_t) < 0.05 and _ph_t >= 0.5:
+					_go("settle")
+			"settle":
+				if _ph_t >= 1.0:
+					_flight = (_flight + 1) % 4
+					_go("e" if _flight == 3 else "climb")
+			"e":
+				if _tap_left <= 0.0 and _free() and float(me.velocity.y) > 50.0 and _deck_gap() < 60.0 and _ph_t >= 0.3:
+					me.fuel = 4.0
+					_log("E")
+					_tap_left = 0.06
+					_go("e_wait")
+				elif _ph_t >= 6.0:
+					_flight = 0
+					_go("climb")
+			"e_wait":   # the rescued super flies; wait for it to land again
+				if _ph_t >= 1.0 and not me.is_super_aiming() and (me._wk135_clock - me._last_contact_t) < 0.05:
+					_go("settle2")
+			"settle2":
+				if _ph_t >= 1.0:
+					_flight = 0
+					_go("climb")
+		if _tap_left > 0.0:
+			_tap_left -= dt
+			it.super_hold = true
+		return it
+	func _go(ph: String) -> void:
+		_phase = ph
+		_ph_t = 0.0
+		if ph == "fall" or ph == "climb":
+			_taps = 0
+
 func _ev(type: String, d: Dictionary) -> void:
 	d["type"] = type
 	d["f"] = Engine.get_frames_drawn()
@@ -603,6 +754,22 @@ func _on_jet_sputtered(player, dry) -> void:   # WK-48
 	var heard_now: int = int(AudioManager.get("wk48_coughs_heard"))   # WK-48
 	_ev("sputter", {"who": _idx(player), "dry": bool(dry), "heard": heard_now > _wk48_heard_seen})   # WK-48
 	_wk48_heard_seen = heard_now   # WK-48
+
+## WK-232b: a refused super press resolved (cue). AudioManager (autoload, connected first) has already judged it: a rise in its heard
+## counter = played. fuel = the goat's tank at the cue.  # WK-232b
+var _wk232b_heard_seen := 0   # WK-232b
+var _wk232b_cue_t := {}       # WK-232b: player idx -> recorder _game_t of its last cue (late_rescue)
+func _on_super_refused(player, airborne) -> void:   # WK-232b
+	var heard_now: int = int(AudioManager.get("wk232b_heard"))   # WK-232b
+	var fu: float = float(player.fuel) if is_instance_valid(player) else -1.0   # WK-232b
+	var i: int = _idx(player)   # WK-232b
+	_ev("super_refused", {"who": i, "air": bool(airborne), "fuel": snappedf(fu, 0.1), "heard": heard_now > _wk232b_heard_seen})   # WK-232b
+	_wk232b_heard_seen = heard_now   # WK-232b
+	_wk232b_cue_t[i] = _game_t   # WK-232b
+func _on_wk232b_arm(player) -> void:   # WK-232b
+	var i: int = _idx(player)   # WK-232b
+	if _wk232b_cue_t.has(i) and _game_t - float(_wk232b_cue_t[i]) <= 0.5:   # WK-232b
+		_ev("late_rescue", {"who": i, "after_s": snappedf(_game_t - float(_wk232b_cue_t[i]), 0.001)})   # WK-232b
 
 func _on_killed(victim, cause, attacker) -> void:
 	_ev("killed", {"victim": _idx(victim), "cause": str(cause), "attacker": _idx(attacker) if attacker != null else -1})

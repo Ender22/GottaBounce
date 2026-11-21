@@ -113,6 +113,9 @@ const SFX := {
 	# WK-48 dry-tank sputter "pt-pt-pfff": the thrust loop (coke_blast, owner library) chopped + band-passed 260 Hz-1.1 kHz,  # WK-48
 	# tools/audio/render_wk48_sputter.py (LICENSES.md). FILLER tier + its own caps (_on_jet_sputtered): it never steals a cue's voice.  # WK-48
 	"jet_sputter":       ["res://assets/sfx/jet_sputter.ogg"],   # WK-48
+	# WK-232b refused super press: the SAME file, played from its 3rd burst (Tuning.wk232b_sfx_from_s) and pitched down x0.78 = one low  # WK-232b
+	# empty "phhh" (not the pt-pt-pfff triplet). NORMAL tier, SFX bus: it answers a button, never a stinger (_on_super_refused).  # WK-232b
+	"super_refused":     ["res://assets/sfx/jet_sputter.ogg"],   # WK-232b
 	# --- WK-45 distinct UI sounds (CC-9.1). Kenney Interface Sounds / Music Jingles (CC0), rendered by tools/audio/render_wk45_ui.py
 	# (trim + peak -1 dBFS); provenance in assets/sfx/LICENSES.md. Play these through play_ui() (levels in UI_SFX below). ---  # WK-45
 	"ui_move":           ["res://assets/sfx/kenney_ui_select_002.ogg"],        # WK-45 soft woody tock (focus / carousel step)
@@ -183,7 +186,7 @@ const FILLER_SFX := {"bounce": true}
 # Per-sound voice caps: past the cap the sound recycles its OWN oldest voice. "countdown" doubles as the Bomb.gd
 # telegraph beep (4 -> 14 Hz, 0.22-0.32 s each): Everything Yard fired 556 in 89 s and held the pool at 14/14 for
 # 85 of 1574 samples. The match 3-2-1 (1 Hz) never reaches the cap.
-const SFX_VOICE_CAP := {"countdown": 3, "super_aim": 3, "refuel_ding": 2, "wall_tok": 2,
+const SFX_VOICE_CAP := {"countdown": 3, "super_aim": 3, "refuel_ding": 2, "wall_tok": 2, "super_refused": 2,   # WK-232b: super_refused <= 2
 	"ui_move": 2, "ui_value": 2, "ui_hold_tick": 2, "ui_deny": 2, "ui_ping": 2}   # WK-45: held-nav repeat / mashing can't stack UI voices   # WK-175c: wall_tok <= 2   # WK-183: refuel_ding <= 2 (4 goats refuelling at once stay a tick, not a chord)   # WK-26: <= 3 wind-ups at once (a 4th recycles the oldest)
 # WK-79b (was -7; audit docs/audit/2026-11-15_audio_measure.md §2): the one looped jetpack voice was 38-65 % of all combat
 # sound, 5-9 dB over the music, masking bounce/KO/aim in 0.5-1.5 kHz. With the SFX makeup gone this is -9 dB effective.
@@ -348,6 +351,8 @@ func _ready() -> void:
 	EventBus.refuel_ticked.connect(_on_refuel_ticked)     # WK-183 sports fuel-arc refuel ding
 	EventBus.wall_refund_cue.connect(_on_wall_refund_cue)   # WK-175c wall ding / tok (WR walls)
 	EventBus.jet_sputtered.connect(_on_jet_sputtered)   # WK-48 dry-tank cough
+	EventBus.super_refused.connect(_on_super_refused)   # WK-232b refused super press cough
+	EventBus.wall_refund_cue.connect(_wk232b_note_tok)  # WK-232b QA: near_tok count (cue + tok of one goat within 0.3 s)
 	EventBus.wall_refund_cue.connect(_wk48_note_cue)    # WK-48: the goat's ding / tok owns the next wk48_sfx_cue_holdoff_s
 	EventBus.refuel_ticked.connect(_wk48_note_cue_tick) # WK-48: same for the sports fuel-arc ding
 	EventBus.showdown_entered.connect(_on_showdown_entered)   # WK-169c hush + ka-CHUNK
@@ -364,7 +369,8 @@ func _ready() -> void:
 ## Fire a one-shot SFX by event key. opts: {pitch: float, pitch_var: float, volume_db: float,
 ## path: String (force a specific stream), protect: bool (WK-105: never voice-stolen while playing), bus: String (WK-163;
 ## default "SFX" - payoffs pass the resolved stinger bus),
-## tier: int (WK-132 override; default from PRIORITY_SFX / FILLER_SFX / "bleat_*", else NORMAL), tag: String (QA)}.
+## tier: int (WK-132 override; default from PRIORITY_SFX / FILLER_SFX / "bleat_*", else NORMAL), tag: String (QA),
+## from: float (WK-232b: start position in s; default 0.0)}.
 func play_sfx(name: String, opts: Dictionary = {}) -> void:
 	var path: String = str(opts.get("path", ""))
 	if path == "":
@@ -399,7 +405,7 @@ func play_sfx(name: String, opts: Dictionary = {}) -> void:
 	var pvar: float = float(opts.get("pitch_var", 0.06))
 	pl.pitch_scale = clampf(pitch + randf_range(-pvar, pvar), 0.4, 2.5)
 	pl.volume_db = float(opts.get("volume_db", 0.0))
-	pl.play()
+	pl.play(float(opts.get("from", 0.0)))   # WK-232b: `from` opt (start position, s); 0.0 = every other call unchanged
 	sfx_fired += 1
 	last_sfx = name
 	sfx_counts[name] = int(sfx_counts.get(name, 0)) + 1
@@ -1240,6 +1246,59 @@ func _on_jet_sputtered(player, dry) -> void:   # WK-48
 	wk48_log.append({"ms": now, "player": str((player as Node).name), "dry": bool(dry), "db": db, "cpu": not human})
 	if wk48_log.size() > 32:
 		wk48_log.pop_front()
+
+# --------------------------------------------------------------------- WK-232b refused super press
+
+var wk232b_seen := 0           # WK-232b QA: every EventBus.super_refused received
+var wk232b_heard := 0          # WK-232b QA: cues that played
+var wk232b_skips := {"off": 0, "cpu_shared": 0, "voices": 0}   # WK-232b QA: why the rest stayed silent
+var wk232b_near_tok := 0       # WK-232b QA: a cue and a wall tok of the same goat within 0.3 s of each other (both play)
+var wk232b_log: Array = []     # WK-232b QA: last 32 heard {ms, player, air, db, cpu}
+var _wk232b_cpu_last := -100000   # WK-232b: _wk48_ms of the last heard CPU cue (any CPU)
+var _wk232b_last := {}         # WK-232b: player instance id -> _wk48_ms of its last heard cue (near_tok)
+var _wk232b_tok_last := {}     # WK-232b: player instance id -> _wk48_ms of its last wall tok (near_tok)
+const WK232B_NEAR_TOK_MS := 300   # WK-232b QA window (spec: "a tok from the same goat within 0.3 s")
+## WK-232b: Player resolved a refused super press (already per-goat gapped). One "super_refused" cough through three gates: the sound
+## switch, a shared CPU gap (bots never chorus), and wk232b_sfx_max_voices ringing cues (dropped, never stolen). SFX bus, never the
+## Stingers. Then the goat's own WK-48 sputter holds off for wk48_sfx_cue_holdoff_s, so the cough stands alone in a short hush. No hold-off
+## against the tok: the cue answers the player's own button.
+func _on_super_refused(player, airborne) -> void:   # WK-232b
+	wk232b_seen += 1
+	if not Tuning.wk232b_sfx_on or player == null or not is_instance_valid(player):
+		wk232b_skips["off"] = int(wk232b_skips["off"]) + 1
+		return
+	var human: bool = (player as Node).is_in_group("human")
+	var id: int = (player as Object).get_instance_id()
+	var now: int = _wk48_ms()
+	if not human and now - _wk232b_cpu_last < int(Tuning.wk232b_sfx_cpu_shared_gap_s * 1000.0):
+		wk232b_skips["cpu_shared"] = int(wk232b_skips["cpu_shared"]) + 1
+		return
+	if voices_named("super_refused") >= Tuning.wk232b_sfx_max_voices:
+		wk232b_skips["voices"] = int(wk232b_skips["voices"]) + 1
+		return
+	var db: float = Tuning.wk232b_sfx_db if human else Tuning.wk232b_sfx_cpu_db
+	play_sfx("super_refused", {"volume_db": db, "pitch": Tuning.wk232b_sfx_pitch, "pitch_var": Tuning.wk232b_sfx_pitch_var,
+		"from": Tuning.wk232b_sfx_from_s, "tag": "wk232b"})
+	_wk48_cue_last[id] = now   # WK-232b: reuse the WK-48 hold-off - no sputter cough from this goat for wk48_sfx_cue_holdoff_s
+	_wk232b_last[id] = now
+	if not human:
+		_wk232b_cpu_last = now
+	if now - int(_wk232b_tok_last.get(id, -100000)) <= WK232B_NEAR_TOK_MS:
+		wk232b_near_tok += 1
+	wk232b_heard += 1
+	wk232b_log.append({"ms": now, "player": str((player as Node).name), "air": bool(airborne), "db": db, "cpu": not human})
+	if wk232b_log.size() > 32:
+		wk232b_log.pop_front()
+
+## WK-232b QA: remember each goat's blocked-wall tok (near_tok: a tok within 0.3 s AFTER that goat's cue also counts).
+func _wk232b_note_tok(player, paid, _amount, _contact, _normal) -> void:   # WK-232b
+	if bool(paid) or player == null or not is_instance_valid(player):
+		return
+	var id: int = (player as Object).get_instance_id()
+	var now: int = _wk48_ms()
+	_wk232b_tok_last[id] = now
+	if now - int(_wk232b_last.get(id, -100000)) <= WK232B_NEAR_TOK_MS:
+		wk232b_near_tok += 1
 
 func _sports_active() -> bool:
 	return not get_tree().get_nodes_in_group("sports_ball").is_empty()

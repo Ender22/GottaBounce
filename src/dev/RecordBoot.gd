@@ -30,6 +30,8 @@ extends Node
 ##   keep_human=1          WK-220 QA: seat 0 stays in the "human" group (bot-driven) so its persistent "P1" tag shows all match
 ##   climb=1               WK-210 QA fixture: seat 0 is a ClimbBot that flies at the Trials goal (fly to 30 % tank, then super)
 ##   course=<k>            WK-210 QA fixture: a Trials recording starts on course index k of the circuit
+##   dry_press=1           WK-232b QA fixture: seat 0 is a DryPressBot (Trials: scripted dry super presses A-E on SKY LADDER;
+##                         Brawl: every 4 s airborne, fuel set to 5 + a 0.06 s super tap, else the InputBot)
 
 const MATCH_SCENE := "res://scenes/Arena.tscn"
 const RECORDER_SCENE := "res://scenes/dev/MatchRecorder.tscn"
@@ -97,6 +99,7 @@ func _ready() -> void:
 		"keep_human": str(args.get("keep_human", "0")) == "1",   # WK-220
 		"climb": str(args.get("climb", "0")) == "1",   # WK-210
 		"course": int(args.get("course", "-1")),   # WK-210
+		"dry_press": str(args.get("dry_press", "0")) == "1",   # WK-232b
 	})
 	get_tree().root.add_child.call_deferred(rec)
 	get_tree().change_scene_to_file.call_deferred(MATCH_SCENE)
