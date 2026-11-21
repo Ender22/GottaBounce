@@ -329,11 +329,14 @@ match are summed per seat before any ratio.
 - **S_seat** = `enemy / alive` per seat per match. **B1** = the unweighted mean over the CPU seat-matches of a court (`bot`: 4 x 6 = 24).
 - **F_follow** = Σ `r0_ball_enemy_in` / Σ `r0_ball_enemy` (rank 0 = SportsMode `_ball_chase_rank`, humans counted; both counts are per
   seat per frame). **B2** pools CPU seats vs HumanSim seats in the `hum` ON matches of a court. Pass if CPU ≥ HumanSim − 15 pts and the CPU
-  denominator ≥ 1 200.
+  denominator ≥ 1 200. **Like for like (ruling 14.8 a):** the CPU and HumanSim ratios are the same keys under the same condition (that
+  seat is its team's ball-nearest AND the ball is on its enemy half). The unconditional HumanSim enemy-half share (mean S_seat) is
+  reported only, never in the bar.
 - **Rally** = `last_goal.ball_t` of every point (ball clock). **B3** = median per court per setup.
 - **H_empty** = Σ `own_empty` / Σ `own_ball` over CPU-only teams, `bot` setup, per court.
 - **B5**: a `hum` ON match passes if the CPU seat's earliest stage with a first unforced crossing (`first_unforced_rc ≥ 0`; unforced =
-  not `in_hitstun()`, not `is_super_active()`, fuel > 0) is stage 1 or 2.
+  not `in_hitstun()`, not `is_super_active()`, fuel > 0) is stage 1 or 2. **B5 passes** if ON ≥ 12 / 18 (2/3) **AND** the ON share is
+  strictly above the OFF share of the same 18 seed-matched `hum` OFF matches (ruling 14.8 b).
 - **G1**: Σ `motion_health.stuck_episodes` and Σ `underside_bounces` over CPU players (human seats excluded) / CPU-minutes
   (combat_s x CPUs / 60), both setups pooled per court.
 - **G3**: BLUE points / all points (`meta.team_scores`) in `hum` matches.
@@ -348,7 +351,7 @@ match are summed per seat before any ratio.
 | **B2** | CPU F_follow ≥ HumanSim F_follow − 15 pts, `hum`, per court | CPU ≈ 0 (K5 clamps the chaser's target at the net) | **unknown**: no per-frame data exists (CD7 SideProbe was unconditional 29-51 %) | **gap ≤ 15 pts**, CPU den ≥ 1 200 | Measured in the OFF arm. Risk: a HumanSim that follows ≈ 100 % leaves 15 pts for the CPU's climb over the 490 px net |
 | **B3** | rally median, per court + setup | `bot` 16.1 / 12.6 / **10.8 s** (WK-164b G); `hum` 13.6 s (CD7 BEACH, 1 match) | unchanged by K5 (§1) | **8-20 s and ON ≥ OFF − 4 s** | **DOME `bot` sits 2.8 s above the 8 s floor**, and §10 predicts −0 to −3 s, so the low end lands under 8 s. That is the §12 tripwire working as designed, not a broken bar. Flagged |
 | **B4** | H_empty, `bot`, per court | ≈ 0 by construction (measured in OFF) | REF measures it | **≤ 15 %** | Rendered ON 2v2 30 s BEACH: 0 / 2 816 frames (§14.6) |
-| **B5** | `hum` ON matches with the first unforced CPU crossing in point 1-2 | 0 / 6 claimed (CD7: CPU 0 % across). K5's residual crossings at fuel 1-19 count as "unforced" under this definition, so OFF may be > 0 | 6 / 6 | **≥ 12 / 18** | If OFF also reaches 12 / 18, B5 is reported **non-discriminating** (flag in `wk205b_stats.py`), the ON verdict stands as written, and it goes to the designer |
+| **B5** | `hum` ON matches with the first unforced CPU crossing in point 1-2 | 0 / 6 claimed (CD7: CPU 0 % across). K5's residual crossings at fuel 1-19 count as "unforced" under this definition, so OFF may be > 0 | 6 / 6 | **≥ 12 / 18 AND ON share > OFF share** | If OFF also reaches 12 / 18, B5 is reported **non-discriminating** (flag in `wk205b_stats.py`), the ON verdict stands as written, and it goes to the designer |
 | **G1** | CPU stuck / underside per CPU-min, per court, setups pooled | stuck **11.1 / 10.2 / 12.2**, underside **1.69 / 1.53 / 3.03** (WK-164b G `bot`, round_stats motion_health) | — | **ON ≤ OFF x 1.25**, both | Rendered ON shows one underside of a type K5 already makes: a non-chaser flying home "up and over" brushes the ceiling at the net (§14.6) |
 | **G3** | BLUE point share, `hum` | unknown for this build (measured in OFF). CD7 BEACH BLUE 6-4 | — | **pooled ON ≥ OFF − 10 pts; each court ON ≥ OFF − 20 pts** | §14.1 |
 
@@ -384,6 +387,21 @@ Not started. The headless slot is queued: WK-201c (running), WK-226b, then WK-10
   HumanSim teammate is the chaser most of the time, so the CPU is rank 0 with the ball across mostly in short transients (stage 1: 65
   frames) and its F_follow read **34 % (552 frames) vs HumanSim 68 %**. HumanSims chase regardless of rank. B2 may therefore fail by
   construction rather than by behaviour. n = 1 and 45 s; no bar or code was changed on it.
+  *Clarification (14.8):* both figures were already like for like. Per seat, HumanSim F_follow 782/1 300, 818/1 212 and 1 518/2 092
+  (pooled 67.7 %, 4 604 frames) count only frames where that HumanSim was its team's ball-nearest with the ball across, the same keys
+  as the CPU's 190/552. The unconditional HumanSim share is 43.7 % (CPU 14.1 %). The gap is behaviour, not a mix of two definitions.
+
+### 14.8 Director rulings applied before data (DECISIONS 2026-11-21 "WK-205b PREREG RULINGS", 2200fc5) — re-frozen at this commit
+- Accepted as written: n = 6 seeds, G1 pooled over setups, G3 pooled + per-court −20 guard, B5 as a pooled proportion, B2 1 200-frame floor.
+- (a) **B2 like for like.** Already the §14.3 definition (one probe loop, `SportsMode.combat_tick`, increments `r0_ball_enemy` /
+  `r0_ball_enemy_in` for every seat under the same test). Made explicit in §14.3 and in `wk205b_stats.py`. B2 rows now also print
+  `hum_den` and the report-only `hum_S_uncond_report`.
+- (b) **B5 also needs ON > OFF** (share of `hum` matches, ON vs OFF). Added to §14.3 / §14.4 and to the script.
+- (c) B3 DOME `bot` stays as written (it guards "rallies stay rallies").
+- SUNSET BEACH court blurb ("Spike it over, keep it up.") goes to ui-ux with the copy nod. Not part of this A/B.
+- The game code under test is unchanged (`7bb349a`). The A/B build is re-made from this commit's tree + the unchanged harness
+  (§14.2), and the object id is in `build/BUILD.txt` and the BACKLOG line. The stats script was re-checked on the smoke run and on a
+  scratch fixture (the smoke file copied into all 12 OFF/ON cells; B5 ON = OFF → FAIL as intended).
 
 ---
 
