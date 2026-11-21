@@ -284,7 +284,7 @@ func _drive_from(p: Player) -> void:
 		is_power = p.is_super_active() or p.in_hitstun()  # WK-109 (declared above)
 	# WK-105 (SP-01): announce the strike (audio/juice subscribe) + local hit reaction. Presentation only.
 	var impact: float = (linear_velocity - v_before).length()
-	last_striker_team = SportsMode.team_for_skin(str(p.skin))
+	last_striker_team = SportsMode.team_of_player(p)   # WK-244c: the player's team (== team_for_skin while the switch is OFF)
 	_hit_reaction(strike_dir, impact, is_power, p)
 	EventBus.ball_struck.emit(self, p, impact, is_power)
 	if wk109_on and is_power:  # WK-109

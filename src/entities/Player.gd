@@ -78,6 +78,12 @@ const WINGS_FLAP_IMPULSE := 540.0
 var _down_angle := PI * 0.5    # local-gravity direction angle (for body orientation, P8)
 var last_attacker = null       # for kill credit (P9); cleared after a couple seconds
 var skin := "pink"             # character sprite color (set by the mode before add_child)
+## WK-244c: the sports team whose TEAM RIM this goat wears (-1 = none) and its colour. Set by PartyMatch before add_child, only
+## in a sports mode with Tuning.wk244c_rim_on(). Presentation only: no collider, physics or feel change.  # WK-244c
+var wk244c_team: int = -1  # WK-244c
+var wk244c_team_color: Color = Color.WHITE  # WK-244c
+var _wk244c_rim: Sprite2D = null  # WK-244c: behind the body sprite (its child, show_behind_parent), same texture in a grown quad
+var _wk244c_tw: Tween = null  # WK-244c: the kickoff suit-up stroke
 # v2 character feel deltas (docs/specs/v2_character_feel_deltas.md): the thin additive multiplier
 # layer. Set by the mode BEFORE add_child so _ready() can size the collider from it. Defaults to a
 # Standard (all-identity) profile so a Player built without one (dev/test) behaves exactly as today.
@@ -435,6 +441,7 @@ func _ready() -> void:
 	_sprite_scale = (2.2 * _radius) / (_idle_tex.get_width() * ball_frac)   # WK-241h
 	_apply_idle_sprite()
 	_skin_flip.add_child(_sprite)
+	_wk244c_make_rim()  # WK-244c
 	# Cross-skin damage flush (docs/briefs/damage_pulse_visual.md): a crimson overlay of the same
 	# silhouette, drawn on top at normal (alpha) blend, lerps the body toward red on ANY skin.
 	# Kept a pixel-exact copy of _sprite's draw params each frame in _update_visual.
@@ -1049,6 +1056,7 @@ func play_pop_in() -> void:
 	var tw := create_tween()
 	tw.tween_property(_body, "scale", Vector2(1.15, 1.15), 0.17).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_body, "scale", Vector2.ONE, 0.08)
+	_wk244c_suit_up()  # WK-244c: the rim strokes on inside the pop (adds 0 s to goal -> GO)
 
 ## MATCH_END winner celebration: the win pop (scale 1.3 -> 1.0, twice — FEEL §5.3).
 func play_win_pop() -> void:
@@ -2372,6 +2380,7 @@ func _update_visual(aim_dir: Vector2, boosting: bool, aiming: bool, stunned: boo
 					shake_x = Tuning.wk232b_shake_px * sin(TAU * Tuning.wk232b_shake_hz * st232) \
 							* (1.0 - st232 / maxf(Tuning.wk232b_shake_s, 0.001))   # WK-232b
 			_sprite.position = Vector2(shake_x, 0.0)   # WK-232b
+			_wk244c_sync_rim()  # WK-244c: follows the pose swap (texture / offset); flip, squash, tumble and shake ride the parent
 			# hit flash (FEEL §5.2) > Star rainbow (spec 3.3) > Black Hole silhouette (spec 3.6) >
 			# damage flush (docs/briefs/damage_pulse_visual.md: crimson overlay lerps body toward red).
 			if _flash_timer > 0.0:
@@ -2693,3 +2702,75 @@ func _update_contact_shadow() -> void:
 	_shadow.rotation = 0.0
 	_shadow.scale = Vector2.ONE * lerpf(0.55, 1.0, k)
 	_shadow.color.a = 0.30 * k
+
+# ------------------------------------------------------------------ WK-244c team rim
+## WK-244c (spec wk244 §3.1): build the TEAM RIM node when this goat is on a sports team with the rim switched on. A Sprite2D child
+## of the body sprite drawn BEHIND it (show_behind_parent), so it inherits the flip, squash, tumble, shake and the whole-creature
+## blink alpha (the sports blink floor keeps it >= wk196_sports_blink_floor), but never the body's self_modulate (hit flash,
+## Star, Black Hole), so the team never vanishes. The shader paints only outside the silhouette.  # WK-244c
+func _wk244c_make_rim() -> void:  # WK-244c
+	if wk244c_team < 0 or _sprite == null or not Tuning.wk244c_rim_on():  # WK-244c
+		return  # WK-244c
+	_wk244c_rim = Sprite2D.new()  # WK-244c
+	_wk244c_rim.name = "TeamRim"  # WK-244c
+	_wk244c_rim.show_behind_parent = true  # WK-244c
+	_wk244c_rim.region_enabled = true  # WK-244c: the grown quad (texture uv runs past 0..1; the shader reads that as empty)
+	var mat := ShaderMaterial.new()  # WK-244c
+	mat.shader = load("res://assets/shaders/team_rim.gdshader")  # WK-244c
+	mat.set_shader_parameter("team_color", wk244c_team_color)  # WK-244c
+	mat.set_shader_parameter("keyline_color", Tuning.wk244_rim_keyline_color)  # WK-244c
+	mat.set_shader_parameter("rim_px", Tuning.wk244_rim_px)  # WK-244c
+	mat.set_shader_parameter("keyline_px", Tuning.wk244_rim_keyline_px)  # WK-244c
+	mat.set_shader_parameter("home_px", Tuning.wk244_rim_home_px)  # WK-244c
+	mat.set_shader_parameter("home_spread_deg", Tuning.wk244_rim_home_spread_deg)  # WK-244c
+	mat.set_shader_parameter("home_sign", -1.0 if wk244c_team == 0 else 1.0)  # WK-244c: RED home = left, BLUE = right
+	mat.set_shader_parameter("alpha_cut", Tuning.wk244_rim_alpha_cut)  # WK-244c
+	mat.set_shader_parameter("dirs", Tuning.wk244_rim_dirs)  # WK-244c
+	mat.set_shader_parameter("reveal", 1.0)  # WK-244c
+	_wk244c_rim.material = mat  # WK-244c
+	_sprite.add_child(_wk244c_rim)  # WK-244c
+	_wk244c_sync_rim()  # WK-244c
+
+## WK-244c: mirror the body sprite's texture / offset and grow the quad so the ring never clips at the trimmed PNG edge (horn tips,
+## jetpack): the margin is the ring's widest canvas extent divided by the live canvas px per texture px (camera zoom x squash).  # WK-244c
+func _wk244c_sync_rim() -> void:  # WK-244c
+	if _wk244c_rim == null or _sprite == null or _sprite.texture == null:  # WK-244c
+		return  # WK-244c
+	var tex: Texture2D = _sprite.texture  # WK-244c
+	if _wk244c_rim.texture != tex:  # WK-244c
+		_wk244c_rim.texture = tex  # WK-244c
+	var sz: Vector2 = tex.get_size()  # WK-244c
+	var sc: Vector2 = _sprite.get_global_transform_with_canvas().get_scale()  # WK-244c
+	var k: float = maxf(minf(absf(sc.x), absf(sc.y)), 0.001)  # WK-244c: canvas px per texture px
+	var ext: float = Tuning.wk244_rim_px + maxf(Tuning.wk244_rim_home_px, Tuning.wk244_rim_px) + Tuning.wk244_rim_keyline_px + 3.0  # WK-244c
+	var m: float = ceilf(ext / k)  # WK-244c
+	var r := Rect2(-m, -m, sz.x + 2.0 * m, sz.y + 2.0 * m)  # WK-244c
+	if _wk244c_rim.region_rect != r:  # WK-244c
+		_wk244c_rim.region_rect = r  # WK-244c
+	if _wk244c_rim.offset != _sprite.offset:  # WK-244c
+		_wk244c_rim.offset = _sprite.offset  # WK-244c
+		var mat := _wk244c_rim.material as ShaderMaterial  # WK-244c
+		if mat != null:  # WK-244c
+			mat.set_shader_parameter("center_uv", (sz * 0.5 - _sprite.offset) / sz)  # WK-244c: the collider centre in texture uv
+
+## WK-244c: the "suit-up" stroke during the kickoff pop-in: the rim draws on around the silhouette from the home side, both ways
+## at once, over Tuning.wk244_suitup_s (inside sports_intro_pop_window: adds 0 s to goal -> GO).  # WK-244c
+func _wk244c_suit_up() -> void:  # WK-244c
+	if _wk244c_rim == null:  # WK-244c
+		return  # WK-244c
+	var mat := _wk244c_rim.material as ShaderMaterial  # WK-244c
+	if mat == null:  # WK-244c
+		return  # WK-244c
+	if _wk244c_tw != null and _wk244c_tw.is_valid():  # WK-244c
+		_wk244c_tw.kill()  # WK-244c
+	mat.set_shader_parameter("reveal", 0.0)  # WK-244c
+	_wk244c_tw = create_tween()  # WK-244c
+	_wk244c_tw.tween_method(func(v: float) -> void: mat.set_shader_parameter("reveal", v), 0.0, 1.0, maxf(Tuning.wk244_suitup_s, 0.01)) 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)  # WK-244c
+
+## QA (eval, WK-244c): this goat's rim state ({} = no rim).  # WK-244c
+func wk244c_rim_state() -> Dictionary:  # WK-244c
+	if _wk244c_rim == null:  # WK-244c
+		return {}  # WK-244c
+	var mat := _wk244c_rim.material as ShaderMaterial  # WK-244c
+	return {"team": wk244c_team, "visible": _wk244c_rim.is_visible_in_tree(), "region": _wk244c_rim.region_rect,  # WK-244c
+		"reveal": mat.get_shader_parameter("reveal") if mat != null else -1.0}  # WK-244c

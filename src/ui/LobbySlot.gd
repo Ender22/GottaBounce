@@ -67,6 +67,13 @@ const WELL := Color("#3b241b")          # WK-81 F4: EMPTY = dark slot well (Smas
 @onready var _rules_undo_glyph: Control = $RulesFace/Footer/UndoGlyph
 # WK-28a (CC-3.5): the DISCONNECTED face — greyed bust, red chip, reconnect countdown, takeover prompt
 @onready var _disc_face: Control = $DiscFace
+# WK-244c (spec wk244 §2.3, ux annex Fix 2 / 3 / 7 / 8): the sports TEAM row (a RED | BLUE switch in FLAIR's rect), the bust rim
+@onready var _team_row: Panel = $TeamRow  # WK-244c
+@onready var _team_track: Panel = $TeamRow/Track  # WK-244c
+@onready var _team_knob: Panel = $TeamRow/Track/Knob  # WK-244c
+@onready var _team_knob_label: Label = $TeamRow/Track/Knob/KnobLabel  # WK-244c
+@onready var _team_words: Array = [$TeamRow/Track/WordRed, $TeamRow/Track/WordBlue]  # WK-244c
+@onready var _bust_rim: TextureRect = $BustWell/Bust/BustRim  # WK-244c
 @onready var _disc_chip: Label = $DiscFace/DiscChip
 @onready var _disc_hint: Label = $DiscFace/DiscHint
 @onready var _take_glyph: Control = $DiscFace/TakeRow/TakeGlyph
@@ -104,8 +111,18 @@ var _device_key := ""
 var device_label := ""                  # eval-readable ("KEYBOARD" / "XBOX" / "PLAYSTATION" / "SWITCH" / "GAMEPAD")
 var disconnected := false               # WK-28a: eval-readable — the DISCONNECTED face is up
 var _disc_tw: Tween
+var _wk244c := false                    # WK-244c: sports with the WK-244c switch: TEAM row + team frame + bust rim (no ribbon)
+var kit_team := -1                      # WK-244c: the team this panel wears (0 RED / 1 BLUE, -1 none). Eval-readable
+var _team_block := ""                   # WK-244c: "SWITCH TO RED" while this seat's team is READY-full ("" = not blocked)
+var _knob_tw: Tween                     # WK-244c
+var _word_tw: Tween                     # WK-244c
+var _rim_tw: Tween                      # WK-244c
+const TEAM_COLORS_244 := [Color("#ff4b6a"), Color("#3fa9ff")]   # WK-244c: = SportsMode.TEAM_COLORS (R1: the one team ink set)
+const TEAM_NAMES_244 := ["RED", "BLUE"]  # WK-244c
 
 func _ready() -> void:
+	if _bust_rim.material != null:   # WK-244c: the scene's rim material is one sub-resource shared by the 4 panels: own a copy
+		_bust_rim.material = _bust_rim.material.duplicate()
 	_bust_rest = _bust.position
 	_blurb.set_meta("rest_top", _blurb.offset_top)
 	_blurb.set_meta("rest_bottom", _blurb.offset_bottom)
@@ -125,10 +142,12 @@ func setup_slot(idx: int, silhouette: Texture2D) -> void:
 ## WK-27 (audit §E.6/§E.9 "SPORTS adds a team ribbon"): SPORTS panels show a RED/BLUE team ribbon under the
 ## goat's name, and drop the FLAIR row (flair is never worn in Sports — team-read is sacred, PartyMatch
 ## suppresses it), so the blurb slides down into the freed space. Called once by the lobby.
-func set_sports_layout(on: bool) -> void:
+func set_sports_layout(on: bool, wk244c: bool = false) -> void:
 	_sports = on
-	_blurb.offset_top = (408.0 if on else float(_blurb.get_meta("rest_top", 354.0)))
-	_blurb.offset_bottom = (474.0 if on else float(_blurb.get_meta("rest_bottom", 418.0)))
+	_wk244c = on and wk244c  # WK-244c: the Brawl layout unchanged (bust / name / blurb / TEAM row / status), no ribbon
+	var lowered: bool = on and not _wk244c  # WK-244c
+	_blurb.offset_top = (408.0 if lowered else float(_blurb.get_meta("rest_top", 354.0)))
+	_blurb.offset_bottom = (474.0 if lowered else float(_blurb.get_meta("rest_bottom", 418.0)))
 	_apply_mode_rows(_joined and not _on_back)
 
 # ------------------------------------------------------------------ states
@@ -166,8 +185,11 @@ func _apply_empty_visibility() -> void:
 	_bust.modulate.a = 1.0
 	_sil.visible = true
 	_disc.visible = false
-	for n in [_chev_l, _chev_r, _taken, _banner, _blurb, _flair_row, _ribbon, _status, _stamp, _dev_name, _dev_icon]:
+	for n in [_chev_l, _chev_r, _taken, _banner, _blurb, _flair_row, _ribbon, _status, _stamp, _dev_name, _dev_icon, _team_row]:
 		(n as Control).visible = false
+	_bust_rim.visible = false  # WK-244c
+	kit_team = -1  # WK-244c
+	_team_block = ""  # WK-244c
 	_header.modulate.a = 1.0
 	_join.visible = true
 	_start_breathe()
@@ -279,6 +301,7 @@ func _apply_hero(hero: Dictionary, tex: Texture2D) -> void:
 	_set_badge(_color, Color.WHITE)
 	_set_joined_plate()
 	_apply_team(int(hero.get("team", -1)), str(hero.get("team_name", "")), hero.get("team_color", Color.WHITE))
+	_layout_bust_rim()  # WK-244c
 
 ## WK-27 team ribbon: "RED TEAM" / "BLUE TEAM" on the team colour. Cycling across the RED/BLUE boundary pops
 ## it (1.25 -> 1.0, TRANS_BACK) so "you just switched sides" reads at a glance from the couch.
@@ -303,14 +326,20 @@ func _apply_team(team: int, team_name: String, team_color: Color) -> void:
 		t.tween_property(_ribbon, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 ## Front-face rows that depend on the mode: FLAIR row (not in SPORTS) vs team ribbon (SPORTS only).
+## WK-244c: the sports panel shows the TEAM row in FLAIR's rect and retires the ribbon (ux annex Fix 2).
 func _apply_mode_rows(front: bool) -> void:
 	_flair_row.visible = front and not _sports
-	_ribbon.visible = front and _sports and _team >= 0
+	_ribbon.visible = front and _sports and _team >= 0 and not _wk244c
+	_team_row.visible = front and _wk244c and kit_team >= 0  # WK-244c
 
 ## Which row the panel's stick drives: 0 = GOAT (chevrons bright), 1 = FLAIR (6 px gold ring on the row).
 func set_row(row: int) -> void:
 	_row = row
 	var on_flair: bool = row == 1
+	if _wk244c:  # WK-244c: the TEAM row takes FLAIR's focus look (ux annex §3 LobbyRow / LobbyRowFocus)
+		_team_row.theme_type_variation = &"LobbyRowFocus" if on_flair else &"LobbyRow"
+		_apply_chev_alpha(false)
+		return
 	var rs := StyleBoxFlat.new()
 	rs.bg_color = Color(GOLD.r, GOLD.g, GOLD.b, 0.30) if on_flair else Color(CHOCO.r, CHOCO.g, CHOCO.b, 0.08)
 	rs.border_color = GOLD if on_flair else Color(CHOCO.r, CHOCO.g, CHOCO.b, 0.0)
@@ -383,6 +412,7 @@ func set_ready(on: bool, animate: bool) -> void:
 	if on == _ready_on and animate:
 		return
 	_ready_on = on
+	_fade_team_words(animate)  # WK-244c (Fix 7): READY fades the unchosen word 0.45 -> 0.20
 	_kill(_stamp_tw)
 	_apply_chev_alpha(animate)
 	_rules_check.visible = on
@@ -458,7 +488,7 @@ func set_band_lift(on: bool, animate: bool) -> void:
 		return
 	_band_lifted = on
 	_kill(_band_tw)
-	var tags: Array = [_ribbon, _blurb] if _sports else [_blurb]
+	var tags: Array = [_ribbon, _blurb] if (_sports and not _wk244c) else [_blurb]   # WK-244c: the frame + bust rim carry the team
 	var y_to: float = BAND_LIFT_TOP if on else _status_rest_y
 	if not animate:
 		for tag in tags:
@@ -537,7 +567,7 @@ func show_disconnected(kb_free: bool, animate: bool = true) -> void:
 	if _on_back:
 		_set_face(false)   # an open RULES flip closes (the lobby keeps the values)
 	_kill(_idle)
-	for n in [_chev_l, _chev_r, _taken, _blurb, _flair_row, _ribbon, _status, _stamp, _join]:
+	for n in [_chev_l, _chev_r, _taken, _blurb, _flair_row, _ribbon, _status, _stamp, _join, _team_row]:
 		(n as Control).visible = false
 	_bust.visible = true
 	_bust.position = _bust_rest
@@ -613,6 +643,12 @@ func _set_disc_plate() -> void:
 	sb.bg_color = Color(WELL.r, WELL.g, WELL.b, Tuning.lobby_empty_well_alpha)
 	sb.border_color = Color(_color.r, _color.g, _color.b, 0.85)
 	sb.set_border_width_all(6)
+	if _wk244c and kit_team >= 0:  # WK-244c (ux Fix 3): the held team frame at 0.45, same per-side widths (home thicker)
+		var tc: Color = TEAM_COLORS_244[kit_team]
+		sb.border_color = Color(tc.r, tc.g, tc.b, Tuning.wk244_lobby_frame_disc_alpha)
+		var home_w: int = int(Tuning.wk244_lobby_frame_home_px)
+		sb.border_width_left = home_w if kit_team == 0 else int(Tuning.wk244_lobby_frame_px)
+		sb.border_width_right = home_w if kit_team == 1 else int(Tuning.wk244_lobby_frame_px)
 	sb.set_corner_radius_all(22)
 	sb.shadow_size = 0
 	_plate.add_theme_stylebox_override("panel", sb)
@@ -804,6 +840,11 @@ func _set_status_picking() -> void:
 	_status_glyph.visible = not blocked
 	_status_text.text = "LOCK IN" if not blocked else ("TAKEN" if _taken_text.begins_with("TAKEN") else "TEAM FULL")
 	_status_text.modulate.a = 0.5 if blocked else 1.0
+	if not blocked and _team_block != "":  # WK-244c (ux Fix 1): the team is READY-full -> say what to do, with the move glyph
+		(_status_glyph as Object).call("setup", "stick")
+		_status_glyph.visible = true
+		_status_text.text = _team_block
+		_status_text.modulate.a = 1.0
 
 func _set_status_ready() -> void:
 	(_status_glyph as Object).call("setup", "key:ESC" if _device_key == "kb" else "B")
@@ -815,6 +856,12 @@ func _set_status_ready() -> void:
 func _set_joined_plate() -> void:
 	if not _joined or disconnected:
 		return
+	if _wk244c and kit_team >= 0:  # WK-244c (ux Fix 3): the frame is the team (home side thicker), the fill is the goat elsewhere
+		_plate.remove_theme_stylebox_override("panel")
+		var rdy: bool = _ready_on or _on_back
+		_plate.theme_type_variation = StringName(("LobbyPlateRed" if kit_team == 0 else "LobbyPlateBlue") + ("Ready" if rdy else ""))
+		return
+	_plate.theme_type_variation = &""  # WK-244c
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(CREAM.r, CREAM.g, CREAM.b, 0.96 if (_ready_on or _on_back) else 0.92)
 	sb.border_color = _color
@@ -833,6 +880,7 @@ func _set_joined_plate() -> void:
 ## painted goats never ghost through, and joined panels pop by contrast. Alpha is Tuning.lobby_empty_well_alpha:
 ## the review's 0.72 (and 0.86) still let the backdrop bobbers (BILLY behind P4) show at 1080p, so it is 0.94.
 func _set_empty_plate() -> void:
+	_plate.theme_type_variation = &""  # WK-244c
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(WELL.r, WELL.g, WELL.b, Tuning.lobby_empty_well_alpha)
 	sb.border_color = Color(CREAM.r, CREAM.g, CREAM.b, 0.35)
@@ -878,3 +926,151 @@ func _start_idle() -> void:
 func _kill(t: Tween) -> void:
 	if t != null and t.is_valid():
 		t.kill()
+
+# ------------------------------------------------------------------ WK-244c TEAM kit (sports, switch on)
+## WK-244c (spec wk244 §2.3, ux annex Fix 2 / 3 / 6 / 7 / 8): wear team `team` (0 RED / 1 BLUE). `how`:
+##   "rest" restored / first frame (knob, frame, rim at rest: no slide, pop or sound) · "join" first join (knob at its side, the
+##   join bounce is the panel's) · "flip" the player flipped (knob slides 0.14 s; at mid-slide the frame + bust rim recolour and the
+##   rim pops) · "move" a FORMAT / entry move (= flip + the join bounce; the lobby adds the MOVED TO chip and the sound).
+func set_team_kit(team: int, how: String = "rest") -> void:  # WK-244c
+	if not _wk244c:  # WK-244c
+		return  # WK-244c
+	var prev: int = kit_team  # WK-244c
+	kit_team = clampi(team, -1, 1)  # WK-244c
+	_apply_mode_rows(_joined and not _on_back and not disconnected)  # WK-244c
+	if kit_team < 0:  # WK-244c
+		_bust_rim.visible = false  # WK-244c
+		return  # WK-244c
+	var to_x: float = _knob_x(kit_team)  # WK-244c
+	_kill(_knob_tw)  # WK-244c
+	var slide: bool = (how == "flip" or how == "move") and prev >= 0 and prev != kit_team  # WK-244c
+	if not slide:  # WK-244c
+		_team_knob.position.x = to_x  # WK-244c
+		_apply_kit_look()  # WK-244c
+	else:  # WK-244c: kill-and-retarget from the current x (never queue)
+		var half: float = Tuning.wk244_team_knob_t * 0.5  # WK-244c
+		_knob_tw = _team_knob.create_tween()  # WK-244c
+		_knob_tw.tween_property(_team_knob, "position:x", to_x, Tuning.wk244_team_knob_t).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)  # WK-244c
+		_knob_tw.parallel().tween_callback(func() -> void:  # WK-244c: mid-slide = the frame / rim swap
+			_apply_kit_look()  # WK-244c
+			_pop_rim()).set_delay(half)  # WK-244c
+		_knob_tw.tween_callback(func() -> void:  # WK-244c
+			MenuFX.value_pop(_team_knob_label, 1.12))  # WK-244c
+	if how == "move":  # WK-244c (Fix 6): the panel's join bounce explains a change the player did not make
+		pivot_offset = size * 0.5  # WK-244c
+		scale = Vector2(0.94, 0.94)  # WK-244c
+		var t := create_tween()  # WK-244c
+		t.tween_property(self, "scale", Vector2(1.04, 1.04), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)  # WK-244c
+		t.tween_property(self, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)  # WK-244c
+
+func _knob_x(team: int) -> float:  # WK-244c: RED = the left half, BLUE = the right half (the home sides)
+	return 0.0 if team <= 0 else _team_track.size.x * 0.5  # WK-244c
+
+## WK-244c: knob style + word, plate frame, bust rim colour / home side for kit_team.  # WK-244c
+func _apply_kit_look() -> void:  # WK-244c
+	if kit_team < 0:  # WK-244c
+		return  # WK-244c
+	_team_knob.theme_type_variation = &"TeamKnobRed" if kit_team == 0 else &"TeamKnobBlue"  # WK-244c
+	_team_knob_label.text = TEAM_NAMES_244[kit_team]  # WK-244c
+	for w in range(2):  # WK-244c: the chosen word sits under the knob
+		(_team_words[w] as Control).visible = w != kit_team  # WK-244c
+	_fade_team_words(false)  # WK-244c
+	if disconnected:  # WK-244c
+		_set_disc_plate()  # WK-244c
+	else:  # WK-244c
+		_set_joined_plate()  # WK-244c
+	var mat := _bust_rim.material as ShaderMaterial  # WK-244c
+	if mat != null:  # WK-244c
+		mat.set_shader_parameter("team_color", TEAM_COLORS_244[kit_team])  # WK-244c
+		mat.set_shader_parameter("home_sign", -1.0 if kit_team == 0 else 1.0)  # WK-244c: screen-fixed (Fix 8)
+	_layout_bust_rim()  # WK-244c
+
+func _fade_team_words(animate: bool) -> void:  # WK-244c (Fix 7): READY -> the unchosen word 0.45 -> 0.20 (theme alpha x 0.44)
+	var a: float = 0.44 if _ready_on else 1.0  # WK-244c
+	_kill(_word_tw)  # WK-244c
+	if not animate:  # WK-244c
+		for w in _team_words:  # WK-244c
+			(w as Control).modulate.a = a  # WK-244c
+		return  # WK-244c
+	_word_tw = create_tween().set_parallel(true)  # WK-244c
+	for w in _team_words:  # WK-244c
+		_word_tw.tween_property(w, "modulate:a", a, 0.12)  # WK-244c
+
+func _pop_rim() -> void:  # WK-244c (spec §2.3): the suit-up pop 1.0 -> 1.10 -> 1.0, TRANS_BACK
+	if not _bust_rim.visible:  # WK-244c
+		return  # WK-244c
+	_kill(_rim_tw)  # WK-244c
+	_bust_rim.pivot_offset = _bust_rim.size * 0.5  # WK-244c
+	var h: float = Tuning.wk244_suitup_pop_t * 0.5  # WK-244c
+	_rim_tw = _bust_rim.create_tween()  # WK-244c
+	_rim_tw.tween_property(_bust_rim, "scale", Vector2.ONE * Tuning.wk244_suitup_pop, h).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)  # WK-244c
+	_rim_tw.tween_property(_bust_rim, "scale", Vector2.ONE, h).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)  # WK-244c
+
+## WK-244c (ux Fix 8): the bust rim's rect = the bust's DRAWN texture rect (keep-aspect-centred) grown by the ring's widest extent,
+## so horn tips never clip; uv_xform maps the grown rect back onto the texture. Re-run on every texture change.  # WK-244c
+func _layout_bust_rim() -> void:  # WK-244c
+	var on: bool = _wk244c and kit_team >= 0 and _joined and _bust.texture != null  # WK-244c
+	_bust_rim.visible = on  # WK-244c
+	if not on:  # WK-244c
+		return  # WK-244c
+	var tex: Texture2D = _bust.texture  # WK-244c
+	_bust_rim.texture = tex  # WK-244c
+	var ts: Vector2 = tex.get_size()  # WK-244c
+	var bs: Vector2 = _bust.size  # WK-244c
+	var k: float = minf(bs.x / maxf(ts.x, 1.0), bs.y / maxf(ts.y, 1.0))  # WK-244c
+	var dw: Vector2 = ts * k  # WK-244c
+	var pos: Vector2 = (bs - dw) * 0.5  # WK-244c
+	var m: float = ceilf(Tuning.wk244_rim_ui_px + maxf(Tuning.wk244_rim_ui_home_px, Tuning.wk244_rim_ui_px) + Tuning.wk244_rim_ui_keyline_px + 3.0)  # WK-244c
+	_bust_rim.position = pos - Vector2(m, m)  # WK-244c
+	_bust_rim.size = dw + Vector2(2.0 * m, 2.0 * m)  # WK-244c
+	var mat := _bust_rim.material as ShaderMaterial  # WK-244c
+	if mat != null:  # WK-244c
+		var g: Vector2 = dw + Vector2(2.0 * m, 2.0 * m)  # WK-244c
+		mat.set_shader_parameter("uv_xform", Vector4(g.x / dw.x, g.y / dw.y, -m / dw.x, -m / dw.y))  # WK-244c
+		mat.set_shader_parameter("rim_px", Tuning.wk244_rim_ui_px)  # WK-244c
+		mat.set_shader_parameter("keyline_px", Tuning.wk244_rim_ui_keyline_px)  # WK-244c
+		mat.set_shader_parameter("home_px", Tuning.wk244_rim_ui_home_px)  # WK-244c
+		mat.set_shader_parameter("home_spread_deg", Tuning.wk244_rim_home_spread_deg)  # WK-244c
+		mat.set_shader_parameter("keyline_color", Tuning.wk244_rim_keyline_color)  # WK-244c
+		mat.set_shader_parameter("alpha_cut", Tuning.wk244_rim_alpha_cut)  # WK-244c (Fix 8: threshold the soft portrait halo at 0.5)
+		mat.set_shader_parameter("dirs", Tuning.wk244_rim_dirs)  # WK-244c
+		mat.set_shader_parameter("team_color", TEAM_COLORS_244[kit_team])  # WK-244c
+		mat.set_shader_parameter("home_sign", -1.0 if kit_team == 0 else 1.0)  # WK-244c
+
+## WK-244c (Fix 7): a refused flip into a READY-full team: the knob travels 30 % of the way and springs back.  # WK-244c
+func team_deny(dir: int) -> void:  # WK-244c
+	if kit_team < 0:  # WK-244c
+		return  # WK-244c
+	_kill(_knob_tw)  # WK-244c
+	var home_x: float = _knob_x(kit_team)  # WK-244c
+	_team_knob.position.x = home_x  # WK-244c
+	var out_x: float = home_x + float(signi(dir)) * _team_track.size.x * 0.5 * Tuning.wk244_team_deny_frac  # WK-244c
+	_knob_tw = _team_knob.create_tween()  # WK-244c
+	_knob_tw.tween_property(_team_knob, "position:x", out_x, Tuning.wk244_team_deny_out_t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)  # WK-244c
+	_knob_tw.tween_property(_team_knob, "position:x", home_x, Tuning.wk244_team_deny_back_t).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)  # WK-244c
+	deny()  # WK-244c
+
+## WK-244c (Fix 7, CC-5.2): a press toward the team you are already on: the knob nudges into the track wall (never silently dead).
+func team_nudge(dir: int) -> void:  # WK-244c
+	if kit_team < 0:  # WK-244c
+		return  # WK-244c
+	_kill(_knob_tw)  # WK-244c
+	var home_x: float = _knob_x(kit_team)  # WK-244c
+	_team_knob.position.x = home_x  # WK-244c
+	_knob_tw = _team_knob.create_tween()  # WK-244c
+	_knob_tw.tween_property(_team_knob, "position:x", home_x + float(signi(dir)) * Tuning.wk244_team_edge_nudge_px, 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)  # WK-244c
+	_knob_tw.tween_property(_team_knob, "position:x", home_x, 0.07).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)  # WK-244c
+
+## WK-244c (Fix 1): "SWITCH TO RED" on the status row while this seat's team has every seat held by READY humans ("" = clear).
+func set_team_block(text: String) -> void:  # WK-244c
+	if text == _team_block:  # WK-244c
+		return  # WK-244c
+	_team_block = text  # WK-244c
+	if _joined and not _ready_on and not disconnected:  # WK-244c
+		_set_status_picking()  # WK-244c
+
+## QA (eval, WK-244c): the TEAM row / frame / rim as drawn.  # WK-244c
+func qa_kit() -> Dictionary:  # WK-244c
+	return {"team": kit_team, "row_visible": _team_row.visible, "knob_x": _team_knob.position.x,  # WK-244c
+		"plate": str(_plate.theme_type_variation), "rim": _bust_rim.visible, "ribbon": _ribbon.visible,  # WK-244c
+		"status": _status_text.text, "block": _team_block}  # WK-244c

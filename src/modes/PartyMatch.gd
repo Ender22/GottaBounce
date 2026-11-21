@@ -402,6 +402,12 @@ func _spawn_player(i: int, desc: Dictionary) -> void:
 	# and off-stage state. The last-touch ring is a kill-credit cue -> BRAWL only (not SPORTS/TRIALS).
 	p.identity_resolver = self
 	p.show_last_touch = _attribution_mode()
+	# WK-244c (spec wk244 §3.1): in sports with the WK-244c switch on, every goat wears its team as a rim (body = goat colour).
+	if Tuning.wk244c_rim_on() and _config != null and SportsMode.is_sports_mode(_config.mode_id):  # WK-244c
+		var t244: int = int(desc.get("team", -1))  # WK-244c
+		if t244 >= 0 and t244 < SportsMode.TEAM_COLORS.size():  # WK-244c
+			p.wk244c_team = t244  # WK-244c
+			p.wk244c_team_color = SportsMode.TEAM_COLORS[t244]  # WK-244c
 	add_child(p)
 	p.global_position = _spawn_at(i)
 	players.append(p)

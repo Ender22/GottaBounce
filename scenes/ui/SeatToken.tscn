@@ -14,6 +14,16 @@ pivot_offset = Vector2(25, 22)
 mouse_filter = 2
 script = ExtResource("1_tok")
 
+[node name="Dress" type="Panel" parent="."]
+visible = false
+layout_mode = 0
+offset_left = -15.0
+offset_top = -5.0
+offset_right = 55.0
+offset_bottom = 49.0
+mouse_filter = 2
+theme_type_variation = &"SeatTokenTeamRed"
+
 [node name="Pill" type="PanelContainer" parent="."]
 custom_minimum_size = Vector2(50, 44)
 layout_mode = 1

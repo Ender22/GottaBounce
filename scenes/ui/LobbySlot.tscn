@@ -1,10 +1,11 @@
-[gd_scene load_steps=15 format=3 uid="uid://lobbyslot0001"]
+[gd_scene load_steps=23 format=3 uid="uid://lobbyslot0001"]
 
 [ext_resource type="Script" path="res://src/ui/LobbySlot.gd" id="1_slot"]
 [ext_resource type="Script" path="res://src/ui/PadGlyph.gd" id="2_glyph"]
 [ext_resource type="Script" path="res://src/ui/Chevron.gd" id="3_chev"]
 [ext_resource type="Shader" path="res://assets/shaders/flat_tint.gdshader" id="4_tint"]
 [ext_resource type="FontFile" uid="uid://ddt1gwlfsoby1" path="res://assets/fonts/fredoka/Fredoka-Variable.ttf" id="5_fredoka"]
+[ext_resource type="Shader" path="res://assets/shaders/team_rim.gdshader" id="6_rim"]
 
 [sub_resource type="FontVariation" id="flair_condensed"]
 base_font = ExtResource("5_fredoka")
@@ -12,6 +13,9 @@ variation_opentype = {
 2003072104: 88,
 2003265652: 600
 }
+
+[sub_resource type="ShaderMaterial" id="bust_rim_mat"]
+shader = ExtResource("6_rim")
 
 [sub_resource type="StyleBoxFlat" id="plate"]
 bg_color = Color(1, 0.968627, 0.921569, 0.92)
@@ -239,6 +243,16 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
+[node name="BustRim" type="TextureRect" parent="BustWell/Bust"]
+visible = false
+show_behind_parent = true
+material = SubResource("bust_rim_mat")
+layout_mode = 0
+offset_right = 260.0
+offset_bottom = 230.0
+mouse_filter = 2
+expand_mode = 1
+
 [node name="ChevL" type="Control" parent="BustWell"]
 layout_mode = 0
 offset_left = 18.0
@@ -432,6 +446,76 @@ offset_right = 374.0
 offset_bottom = 40.0
 mouse_filter = 2
 script = ExtResource("3_chev")
+
+[node name="TeamRow" type="Panel" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 20.0
+offset_top = 422.0
+offset_right = 400.0
+offset_bottom = 474.0
+mouse_filter = 2
+theme_type_variation = &"LobbyRow"
+
+[node name="TeamCaption" type="Label" parent="TeamRow"]
+theme_type_variation = &"TextDark"
+layout_mode = 0
+offset_left = 14.0
+offset_right = 96.0
+offset_bottom = 52.0
+theme_override_colors/font_color = Color(0.231373, 0.141176, 0.105882, 0.72)
+theme_override_font_sizes/font_size = 28
+text = "TEAM"
+vertical_alignment = 1
+
+[node name="Track" type="Panel" parent="TeamRow"]
+layout_mode = 0
+offset_left = 100.0
+offset_top = 6.0
+offset_right = 366.0
+offset_bottom = 46.0
+mouse_filter = 2
+theme_type_variation = &"TeamSwitchTrack"
+
+[node name="WordRed" type="Label" parent="TeamRow/Track"]
+layout_mode = 0
+offset_right = 133.0
+offset_bottom = 40.0
+theme_type_variation = &"TeamSwitchWord"
+text = "RED"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="WordBlue" type="Label" parent="TeamRow/Track"]
+layout_mode = 0
+offset_left = 133.0
+offset_right = 266.0
+offset_bottom = 40.0
+theme_type_variation = &"TeamSwitchWord"
+text = "BLUE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Knob" type="Panel" parent="TeamRow/Track"]
+layout_mode = 0
+offset_right = 133.0
+offset_bottom = 40.0
+pivot_offset = Vector2(66.5, 20)
+mouse_filter = 2
+theme_type_variation = &"TeamKnobRed"
+
+[node name="KnobLabel" type="Label" parent="TeamRow/Track/Knob"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(66.5, 20)
+theme_type_variation = &"TeamKnobLabel"
+text = "RED"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="WaitFlash" type="Panel" parent="."]
 modulate = Color(1, 1, 1, 0)

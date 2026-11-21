@@ -266,12 +266,32 @@ static func team_for_skin(skin: String) -> int:
 			return t
 	return -1
 
+## WK-244c: the team of player `p` in its match: the mode's spawn-order _teams (the truth once the goat no longer IS the team),
+## falling back to the WK-27 colourway map. With the WK-244c switch OFF this is exactly team_for_skin (byte-identical).  # WK-244c
+static func team_of_player(p) -> int:  # WK-244c
+	if p == null or not is_instance_valid(p):  # WK-244c
+		return -1  # WK-244c
+	if Tuning.wk244c_on:  # WK-244c
+		var r = p.get("identity_resolver")  # WK-244c
+		if r != null and is_instance_valid(r):  # WK-244c
+			var m = r.get("_mode")  # WK-244c
+			var pl = r.get("players")  # WK-244c
+			if m != null and pl is Array:  # WK-244c
+				var ts = m.get("_teams")  # WK-244c
+				var i: int = (pl as Array).find(p)  # WK-244c
+				if ts is Array and i >= 0 and i < (ts as Array).size():  # WK-244c
+					return int((ts as Array)[i])  # WK-244c
+	return team_for_skin(str(p.skin))  # WK-244c
+
 ## WK-27 team fill: the ONE rule both the Herd Lobby's CPU preview and spawn_plan use, so the lobby shows
 ## exactly the CPUs the match spawns. `human_skins` / `human_teams` are per human (already validated),
 ## `total` is the even seat count (2 = 1V1, 4 = 2V2). Returns [{team, skin, bot_level}] in spawn order
 ## (RED's CPUs, then BLUE's). Each team's empty seats take that team's UNUSED colourway; the k-th CPU on
 ## RED and the k-th CPU on BLUE draw the same level (bot-level mirroring, the 2026-07-19 fairness fix).
-static func team_fill(human_skins: Array, human_teams: Array, total: int, bot_difficulty: int) -> Array:
+## WK-244c: with the switch on, CPU goats follow spec wk244 §5 instead (wk244c_team_fill, seeded by `seed` = the cpu_seed).
+static func team_fill(human_skins: Array, human_teams: Array, total: int, bot_difficulty: int, seed: int = 0) -> Array:
+	if Tuning.wk244c_on:  # WK-244c
+		return wk244c_team_fill(human_skins, human_teams, total, bot_difficulty, seed)  # WK-244c
 	var seats: int = maxi(1, total / 2)
 	var levels: Array = Tuning.bot_levels
 	var out: Array = []
@@ -292,6 +312,119 @@ static func team_fill(human_skins: Array, human_teams: Array, total: int, bot_di
 			var lvl: int = clampi(bot_difficulty, 1, 5) if bot_difficulty > 0 else int(levels[k % levels.size()])
 			out.append({"team": t, "skin": str(pool[k % pool.size()]), "bot_level": lvl})
 	return out
+
+## WK-244c (spec wk244 §5 + WK-241g G-09): the CPU fill with all 10 goats in sports. Same seats, order and bot levels as
+## team_fill (RED's CPUs, then BLUE's; the k-th CPU on each team draws the same level); goats from wk244c_cpu_goats.  # WK-244c
+static func wk244c_team_fill(human_skins: Array, human_teams: Array, total: int, bot_difficulty: int, seed: int) -> Array:  # WK-244c
+	var seats: int = maxi(1, total / 2)  # WK-244c
+	var levels: Array = Tuning.bot_levels  # WK-244c
+	var need: Array = [seats, seats]  # WK-244c
+	for h in range(mini(human_skins.size(), human_teams.size())):  # WK-244c
+		var t: int = clampi(int(human_teams[h]), 0, 1)  # WK-244c
+		need[t] = maxi(0, int(need[t]) - 1)  # WK-244c
+	var goats: Array = wk244c_cpu_goats(human_skins, human_teams, int(need[0]), int(need[1]), seed)  # WK-244c
+	var out: Array = []  # WK-244c
+	for t in range(2):  # WK-244c
+		var mine: Array = goats[t]  # WK-244c
+		for k in range(mine.size()):  # WK-244c
+			var lvl: int = clampi(bot_difficulty, 1, 5) if bot_difficulty > 0 else int(levels[k % levels.size()])  # WK-244c
+			out.append({"team": t, "skin": str(mine[k]), "bot_level": lvl})  # WK-244c
+	return out  # WK-244c
+
+## WK-244c (spec wk244 §5): which goats `n_red` / `n_blue` CPUs wear, given the humans' goats and teams. ONE pure function (the
+## lobby tray and spawn_plan both reach it through team_fill, so the tray never lies). Order = the WK-241b seeded shuffle of the
+## roster (BrawlMode.bot_skins' order, `seed` = GameConfig.cpu_seed) minus every human goat and every CPU goat already placed.
+## CPUs are placed alternately (RED 1, BLUE 1, RED 2, ...). For each, the first goat in seeded order that passes:
+##   1. its team's temperature pool (Tuning.wk244_red_pool / wk244_blue_pool) AND >= wk244_cpu_min_de from every human goat and
+##      every goat already on the other team, dE = the MINIMUM over normal / deutan / protan vision (WK-241g G-09);
+##   2. its pool AND >= wk244_cpu_min_de (normal vision) from every human goat (the spec's §8 A8 bar: the G-09 colourblind min is
+##      unreachable for a 2-CPU RED next to a human CHIVO, whose deutan / protan near-twins are POGO / PUFF / BILLY);
+##   3. its pool, ignoring dE;
+##   4. any free goat (VEX only ever lands here), the one with the largest min dE to the other team.
+## Returns [red_skins, blue_skins].  # WK-244c
+static func wk244c_cpu_goats(human_skins: Array, human_teams: Array, n_red: int, n_blue: int, seed: int) -> Array:  # WK-244c
+	var order: Array = PlayerIdentity.roster_skins()  # WK-244c
+	var rng := RandomNumberGenerator.new()  # WK-244c
+	rng.seed = seed  # WK-244c
+	for i in range(order.size() - 1, 0, -1):  # WK-244c: the same Fisher-Yates as BrawlMode.bot_skins
+		var j: int = rng.randi_range(0, i)  # WK-244c
+		var tmp: Variant = order[i]  # WK-244c
+		order[i] = order[j]  # WK-244c
+		order[j] = tmp  # WK-244c
+	var used: Array = []  # WK-244c
+	var on_team: Array = [[], []]  # WK-244c: goats (human + CPU) on each team so far
+	for h in range(mini(human_skins.size(), human_teams.size())):  # WK-244c
+		used.append(str(human_skins[h]))  # WK-244c
+		(on_team[clampi(int(human_teams[h]), 0, 1)] as Array).append(str(human_skins[h]))  # WK-244c
+	var out: Array = [[], []]  # WK-244c
+	var want: Array = [maxi(0, n_red), maxi(0, n_blue)]  # WK-244c
+	var guard: int = 0  # WK-244c
+	while int(want[0]) + int(want[1]) > 0 and guard < 16:  # WK-244c
+		for t in range(2):  # WK-244c
+			if int(want[t]) <= 0:  # WK-244c
+				continue  # WK-244c
+			var g: String = _wk244c_pick(order, used, human_skins, on_team[1 - t], t)  # WK-244c
+			used.append(g)  # WK-244c
+			(on_team[t] as Array).append(g)  # WK-244c
+			(out[t] as Array).append(g)  # WK-244c
+			want[t] = int(want[t]) - 1  # WK-244c
+		guard += 1  # WK-244c
+	return out  # WK-244c
+
+static func _wk244c_pick(order: Array, used: Array, humans: Array, other: Array, t: int) -> String:  # WK-244c
+	var temp: Array = Tuning.wk244_red_pool if t == 0 else Tuning.wk244_blue_pool  # WK-244c
+	var free: Array = []  # WK-244c
+	for sk in order:  # WK-244c
+		if not used.has(str(sk)):  # WK-244c
+			free.append(str(sk))  # WK-244c
+	if free.is_empty():  # WK-244c: unreachable (<= 4 fighters < 10 goats); defensive
+		return str(order[0]) if not order.is_empty() else "pink"  # WK-244c
+	var thr: float = Tuning.wk244_cpu_min_de  # WK-244c
+	for sk in free:  # WK-244c: step 1
+		if temp.has(sk) and _wk244c_min_de(str(sk), humans + other, true) >= thr:  # WK-244c
+			return str(sk)  # WK-244c
+	for sk in free:  # WK-244c: step 2
+		if temp.has(sk) and _wk244c_min_de(str(sk), humans, false) >= thr:  # WK-244c
+			return str(sk)  # WK-244c
+	for sk in free:  # WK-244c: step 3
+		if temp.has(sk):  # WK-244c
+			return str(sk)  # WK-244c
+	var best: String = str(free[0])  # WK-244c: step 4
+	var best_de: float = -1.0  # WK-244c
+	for sk in free:  # WK-244c
+		var d: float = _wk244c_min_de(str(sk), other, true)  # WK-244c
+		if d > best_de:  # WK-244c
+			best_de = d  # WK-244c
+			best = str(sk)  # WK-244c
+	return best  # WK-244c
+
+## WK-244c: min CIEDE2000 from goat `sk` to every goat in `others` (1e9 when empty); `cvd` = the min over normal / deutan / protan
+## (Machado 2009 severity 1.0 in linear sRGB: the WK-241g matrices), else normal vision only.  # WK-244c
+static func _wk244c_min_de(sk: String, others: Array, cvd: bool) -> float:  # WK-244c
+	var c: Color = PlayerIdentity.color_for_skin(sk)  # WK-244c
+	var m: float = 1e9  # WK-244c
+	for o in others:  # WK-244c
+		var oc: Color = PlayerIdentity.color_for_skin(str(o))  # WK-244c
+		var d: float = PlayerIdentity.delta_e(c, oc)  # WK-244c
+		if cvd:  # WK-244c
+			d = minf(d, PlayerIdentity.delta_e(_wk244c_cvd(c, 0), _wk244c_cvd(oc, 0)))  # WK-244c: deutan
+			d = minf(d, PlayerIdentity.delta_e(_wk244c_cvd(c, 1), _wk244c_cvd(oc, 1)))  # WK-244c: protan
+		m = minf(m, d)  # WK-244c
+	return m  # WK-244c
+
+## WK-244c: Machado 2009 severity 1.0 (row-major 3x3), deutan then protan (WK-241g scripts/cvd.py).  # WK-244c
+const WK244C_CVD := [  # WK-244c
+	[0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.011820, 0.042940, 0.968881],  # WK-244c
+	[0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998],  # WK-244c
+]  # WK-244c
+
+static func _wk244c_cvd(c: Color, kind: int) -> Color:  # WK-244c
+	var m: Array = WK244C_CVD[kind]  # WK-244c
+	var l: Color = c.srgb_to_linear()  # WK-244c
+	var r: float = float(m[0]) * l.r + float(m[1]) * l.g + float(m[2]) * l.b  # WK-244c
+	var g: float = float(m[3]) * l.r + float(m[4]) * l.g + float(m[5]) * l.b  # WK-244c
+	var b: float = float(m[6]) * l.r + float(m[7]) * l.g + float(m[8]) * l.b  # WK-244c
+	return Color(clampf(r, 0.0, 1.0), clampf(g, 0.0, 1.0), clampf(b, 0.0, 1.0), 1.0).linear_to_srgb()  # WK-244c
 
 func id() -> StringName:
 	return _mode_key
@@ -572,6 +705,18 @@ func _team_plan(config: MatchConfig, humans: int, total: int) -> Array:
 		for o in range(h):
 			if int(teams[o]) == t and str(skins[o]) == str(skins[h]):
 				clash = true
+		if Tuning.wk244c_on:  # WK-244c: the goat is not the team; a human keeps any goat (a duplicate takes the first free one)
+			var dup: bool = false  # WK-244c
+			for o2 in range(h):  # WK-244c: goats are exclusive across BOTH teams (CC-4.2)
+				if str(skins[o2]) == str(skins[h]):  # WK-244c
+					dup = true  # WK-244c
+			if not dup and PlayerIdentity.has_skin(str(skins[h])):  # WK-244c
+				continue  # WK-244c
+			for c244 in PlayerIdentity.roster_skins():  # WK-244c
+				if not skins.has(str(c244)):  # WK-244c
+					skins[h] = str(c244)  # WK-244c
+					break  # WK-244c
+			continue  # WK-244c
 		if team_for_skin(str(skins[h])) == t and not clash:
 			continue
 		for c in (TEAM_SKINS[t] as Array):
@@ -590,7 +735,7 @@ func _team_plan(config: MatchConfig, humans: int, total: int) -> Array:
 		_teams.append(int(teams[h]))
 		out.append({"human": true, "skin": str(skins[h]), "character": config.character_for(h),
 			"bot_level": 0, "seed_damage": 0, "team": int(teams[h])})
-	var fill: Array = team_fill(skins, teams, total, config.bot_difficulty)
+	var fill: Array = team_fill(skins, teams, total, config.bot_difficulty, config.cpu_skin_seed)   # WK-244c: + the tray's seed
 	for b in range(fill.size()):
 		var d: Dictionary = fill[b]
 		_teams.append(int(d["team"]))

@@ -27,11 +27,12 @@ var _shown: Array = []       # seat -> {state, goat}: what the token shows now
 var _pending: Dictionary = {}   # seat -> how ("rest" | "hop" | "pop" | "auto")
 var _flush_queued := false
 var _revealed := false
+var _dressed := false        # WK-244c: sports with the WK-244c switch: tokens wear the team dress, laid out by dressed width
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in range(MAX_SEATS):
-		_seats.append({"state": S_EMPTY, "goat": -1, "color": Color.WHITE, "label": "P%d" % (i + 1)})
+		_seats.append({"state": S_EMPTY, "goat": -1, "color": Color.WHITE, "label": "P%d" % (i + 1), "team": -1})
 		_shown.append({"state": S_EMPTY, "goat": -1})
 		var t: Control = _toks[i]
 		t.set("base_y", Tuning.herd_bar_token_top)
@@ -52,10 +53,10 @@ func setup(medals: Array) -> void:
 ## Push one seat. state = EMPTY / PICKING / READY / DISCONNECTED; how = "rest" (no motion: restored lobby, first
 ## frame), "hop" (step), "pop" (wrap, random spin, far jump) or "auto" (motion picked from the change: join, leave,
 ## lock stamp, un-ready, disconnect, reclaim, re-centre).
-func set_seat(seat: int, state: String, goat: int, color: Color, label: String, how: String = "auto") -> void:
+func set_seat(seat: int, state: String, goat: int, color: Color, label: String, how: String = "auto", team: int = -1) -> void:
 	if seat < 0 or seat >= MAX_SEATS:
 		return
-	_seats[seat] = {"state": state, "goat": goat, "color": color, "label": label}
+	_seats[seat] = {"state": state, "goat": goat, "color": color, "label": label, "team": team}   # WK-244c: + team (dress)
 	var prev: String = str(_pending.get(seat, ""))
 	if prev == "" or prev == "auto" or how != "auto":
 		_pending[seat] = how
@@ -75,6 +76,15 @@ func end_nudge(seat: int, dir: int) -> void:
 func layout_now() -> void:
 	_relayout()
 	_flush()
+
+## WK-244c (ux Fix 4): dressed tokens (sports, switch on). The token row moves up wk244_token_row_lift_px so the dress clears the
+## panel P-badge.
+func set_dressed(on: bool) -> void:
+	_dressed = on
+	for t in _toks:
+		(t as Control).set("base_y", Tuning.herd_bar_token_top - (Tuning.wk244_token_row_lift_px if on else 0.0))
+		if not on:
+			(t as Object).call("set_dress", -1)
 
 ## Hide every token until reveal() (the lobby calls this on enter, before its entrance stagger).
 func hide_tokens() -> void:
@@ -138,10 +148,14 @@ func _targets() -> Array:
 			continue
 		var seats: Array = by_goat[g]
 		var w: float = (_toks[0] as Control).custom_minimum_size.x
-		var total: float = w * seats.size() + Tuning.herd_bar_token_gap * (seats.size() - 1)
+		var dw: float = w + (Tuning.wk244_token_dress_px + Tuning.wk244_token_dress_home_px if _dressed else 0.0)   # WK-244c: dressed width
+		var total: float = dw * seats.size() + Tuning.herd_bar_token_gap * (seats.size() - 1)
 		var left: float = c.x - total * 0.5
 		for k in range(seats.size()):
-			out[int(seats[k])] = left + k * (w + Tuning.herd_bar_token_gap)
+			var lead: float = 0.0   # WK-244c: the pill sits inside its dress (home side wider)
+			if _dressed:
+				lead = Tuning.wk244_token_dress_home_px if int(_seats[int(seats[k])].get("team", 0)) == 0 else Tuning.wk244_token_dress_px
+			out[int(seats[k])] = left + k * (dw + Tuning.herd_bar_token_gap) + lead
 	return out
 
 ## The tray hugs the visible medallion row (any roster size). Hidden in SPORTS (the team plates are the grouping).
@@ -204,6 +218,8 @@ func _flush() -> void:
 			_shown[i] = {"state": S_EMPTY, "goat": -1}
 			continue
 		var x: float = float(tg[i])
+		if _dressed:   # WK-244c: dress first (the look picks the no-shadow pill when dressed)
+			tok.call("set_dress", int(want.get("team", -1)))
 		tok.call("set_look", _look_for(st), want["color"], str(want["label"]))
 		if not _revealed or is_nan(x):
 			tok.visible = false
@@ -225,6 +241,8 @@ func _flush() -> void:
 				tok.call("hop_to" if mv == "hop" else "pop_to", x)
 			elif absf(float(tok.get("target_x")) - x) > 0.5:
 				tok.call("slide_to", x)
+			if how == "team":   # WK-244c: a team flip / move restyles the token and pops it
+				tok.call("team_pop")
 			if st != hst:
 				if st == S_READY and hst == S_PICKING:
 					tok.call("stamp")

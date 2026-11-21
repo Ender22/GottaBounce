@@ -19,6 +19,11 @@ extends MenuScreen
 ## ribbon, a full team's goats are skipped (1V1 = 1 seat a side, 2V2 = 2), the CPU tray previews the exact
 ## team-fill CPUs, and proceed writes MatchConfig.team_ids so the match spawns the picked goats on their teams.
 ##
+## WK-244c (spec wk244 §2 / ux annex docs/audit/2026-11-21_wk244_ux.md), behind Tuning.wk244c_on (GB_WK244C): SPORTS offers all 10
+## goats; a seat's TEAM is its own ("team", picked on the TEAM row in FLAIR's spot, auto-balanced on join), worn as the panel frame,
+## the bust rim, the dressed bar token and the CPU chip frame. Team seats are exclusive on READY only (Fix 1: browse is free, the
+## lock is exclusive), so 2 + 2 can swap sides without a deadlock. _k244() gates every branch; OFF = the WK-27 / WK-244b lobby.
+##
 ## SEAT MEMORY (WK-244b, spec wk244 §4 / §10 step 1): each seat has ONE goat for the session ("mem"; GameConfig.lobby
 ## "goat") and remembers its last sports team / goat ("team" / "kit"). A sports lobby that can't seat the session goat
 ## shows a stand-in (_seat_stand_ins) without overwriting it, so Brawl -> Rocketball -> Trials gives MOPE back.
@@ -154,6 +159,7 @@ var _rules_defs: Array = []
 var _rules_snapshot: Dictionary = {}
 var _rules_key := ""          # GameConfig.mode_rules key for this mode ("" = TRIALS, no rules)
 var _edit_tw: Tween
+var _k244_moved: Dictionary = {}   # WK-244c: slot -> team it was MOVED to on entry / FORMAT shrink (chip after the views exist)
 
 ## WK-241b: the roster, in select-bar order. SeatedStrip reads it too.
 static func heroes() -> Array:
@@ -180,13 +186,14 @@ func _ready() -> void:
 		_roster.add_child(m)
 		(m as Object).call("setup", g, _hero(g)["color"], _portrait(g))
 		_medals.append(m)
-	if _mode == "sports":
+	if _mode == "sports" and not _k244():   # WK-244c: the RED / VS / BLUE plates are retired with the 10-goat sports bar
 		_group_sports_roster()
 	_bar.call("setup", _medals)   # WK-241b
+	_bar.call("set_dressed", _k244())   # WK-244c: tokens wear the team dress (ux Fix 4)
 	for i in range(MAX_SLOTS):
 		var sil_g: int = int(_pool[i % _pool.size()])
 		(_slot_views[i] as Object).call("setup_slot", i, _idle_tex(str((_heroes[sil_g] as Dictionary)["skin"])))
-		(_slot_views[i] as Object).call("set_sports_layout", _mode == "sports")
+		(_slot_views[i] as Object).call("set_sports_layout", _mode == "sports", _k244())   # WK-244c
 	_hint_default = _hint_text.text
 	_build_flair_vals()
 	# WK-52: flair is never worn in SPORTS (no FLAIR row), so a sports lobby leaves the one-shot celebration
@@ -239,7 +246,7 @@ func _assert_roster() -> void:
 
 func stagger_items() -> Array:
 	# roster ribbon pops in; panels animate themselves (join motion) so they aren't staggered
-	if _mode == "sports":
+	if _mode == "sports" and not _k244():   # WK-244c: the 10-goat sports bar staggers its medallions like Brawl
 		return [_red_group, _team_vs, _blue_group]   # WK-27: the two team plates + VS, not hidden medallions
 	return _medals
 
@@ -327,18 +334,23 @@ func _restore_lobby() -> void:
 	# wherever this lobby offers it; a seat whose goat this lobby does not offer (MOPE in the 4-goat sports roster) is
 	# shown a STAND-IN for this lobby only (_seat_stand_ins) and its remembered goat ("mem") is never overwritten.
 	_seat_stand_ins()
+	if _k244():
+		_k244_restore_teams()   # WK-244c (spec §4): remembered team, else the balanced default; an overfull team moves its last seat
 	for i in range(MAX_SLOTS):
 		var s: Dictionary = slots[i]
 		if s["state"] == S_EMPTY:
 			(_slot_views[i] as Object).call("show_empty", true, false)
 		elif s["state"] == S_DISC:
 			# WK-166: restored DISCONNECTED (no join motion, no shake: the screen is sliding in)
+			(_slot_views[i] as Object).call("set_team_kit", _seat_team(i), "rest")   # WK-244c (before the disc face: it reads the team)
 			(_slot_views[i] as Object).call("show_disconnected_seat", str(s["device"]), _hero(int(s["goat"])),
 				_portrait(int(s["goat"])), not _kb_joined())
+			(_slot_views[i] as Object).call("set_team_kit", _seat_team(i), "rest")   # WK-244c
 			(_slot_views[i] as Object).call("set_disc_remaining", 1.0, ceili(Tuning.lobby_disconnect_grace))
 		else:
 			# WK-193: restored seats arrive with the screen (no join motion, no chime: nobody pressed anything)
 			(_slot_views[i] as Object).call("show_join", str(s["device"]), _hero(int(s["goat"])), _portrait(int(s["goat"])), false)
+			(_slot_views[i] as Object).call("set_team_kit", _seat_team(i), "rest")   # WK-244c: at rest on the first frame (Fix 6)
 			(_slot_views[i] as Object).call("set_ready", s["state"] == S_READY, false)
 			_push_flair_view(i)
 			(_slot_views[i] as Object).call("set_row", 0)
@@ -352,6 +364,7 @@ func _restore_lobby() -> void:
 	# WK-244b: persisting a stand-in is harmless (the session goat is written, never the stand-in), so no crossing case
 	if any_gone:
 		_persist()
+	_k244_flush_moves()   # WK-244c (Fix 6): a seat moved on entry says so ("MOVED TO BLUE")
 
 ## WK-244b (spec wk244 §4 / §10 step 1; ux annex 2026-11-21_wk244_ux.md): seat memory across modes.
 ## Pass 1: a seat whose session goat ("mem") this lobby offers sits on it (Brawl / Trials: always; sports: POGO / BILLY /
@@ -426,7 +439,7 @@ func seat_memory(i: int) -> Dictionary:
 	if i < 0 or i >= MAX_SLOTS or slots[i]["state"] == S_EMPTY:
 		return {}
 	var s: Dictionary = slots[i]
-	var team: int = _goat_team(int(s["goat"])) if _mode == "sports" else int(s.get("team", -1))
+	var team: int = _seat_team(i) if _mode == "sports" else int(s.get("team", -1))   # WK-244c: the seat's own team when on
 	var kit: int = int(s["goat"]) if _mode == "sports" else int(s.get("kit", -1))
 	return {"goat": int(s["goat"]), "mem": _session_goat(s), "team": team, "kit": kit, "state": str(s["state"])}
 
@@ -449,7 +462,7 @@ func _persist() -> void:
 		var team: int = int(s.get("team", -1))
 		var kit: int = int(s.get("kit", -1))
 		if _mode == "sports" and s["state"] != S_EMPTY:
-			team = _goat_team(int(s["goat"]))
+			team = int(s.get("team", -1)) if _k244() else _goat_team(int(s["goat"]))   # WK-244c: the TEAM row's team
 			kit = int(s["goat"])
 		out.append({"state": s["state"], "device": s["device"], "goat": _session_goat(s), "flair": s["flair"],
 			"team": team, "kit": kit})
@@ -505,7 +518,7 @@ func _hero(g: int) -> Dictionary:
 ## (RED: POGO, BILLY · BLUE: BUTCH, ZIGGY) straight from SportsMode.TEAM_SKINS, the one mapping.
 func _build_pool() -> void:
 	_pool = []
-	if _mode == "sports":
+	if _mode == "sports" and not _k244():   # WK-244c: all 10 in sports when on
 		for t in range(SportsMode.TEAM_SKINS.size()):
 			for sk in (SportsMode.TEAM_SKINS[t] as Array):
 				var g: int = _goat_for_skin(str(sk))
@@ -522,16 +535,29 @@ func _goat_for_skin(sk: String) -> int:
 	return -1
 
 ## Team of goat `g` in this lobby: 0 RED / 1 BLUE in SPORTS, -1 elsewhere (and for non-sports goats).
+## WK-244c: -1 always when on (the goat is not the team; read a seat's team with _seat_team).
 func _goat_team(g: int) -> int:
-	if _mode != "sports" or g < 0 or g >= _heroes.size():
+	if _mode != "sports" or g < 0 or g >= _heroes.size() or _k244():
 		return -1
 	return SportsMode.team_for_skin(str((_heroes[g] as Dictionary)["skin"]))
+
+## WK-244c: SPORTS with the WK-244c switch (10 goats, TEAM row, team kit).
+func _k244() -> bool:
+	return _mode == "sports" and Tuning.wk244c_on
+
+## WK-244c: the team seat `i` plays on: its own "team" when on, else its goat's colourway team. -1 = EMPTY / not sports.
+func _seat_team(i: int) -> int:
+	if i < 0 or i >= MAX_SLOTS or slots[i]["state"] == S_EMPTY:
+		return -1
+	if _k244():
+		return clampi(int(slots[i].get("team", -1)), -1, 1)
+	return _goat_team(int(slots[i]["goat"]))
 
 ## Eval-readable (QA): the team slot `i` is on, -1 if EMPTY / not sports.
 func slot_team(i: int) -> int:
 	if i < 0 or i >= MAX_SLOTS or slots[i]["state"] == S_EMPTY:
 		return -1
-	return _goat_team(int(slots[i]["goat"]))
+	return _seat_team(i)   # WK-244c (== _goat_team(goat) while off)
 
 ## The FORMAT in effect (2 = 1V1, 4 = 2V2). WK-120: until a player sets FORMAT in RULES (_sports_total 0 = AUTO)
 ## it follows the couch: 2+ joined humans (Tuning.sports_auto_2v2_humans) -> 2V2 with a CPU each side, a lone
@@ -553,7 +579,7 @@ func _team_seats() -> int:
 func _team_ready_count(t: int, except_si: int) -> int:
 	var n := 0
 	for i in range(MAX_SLOTS):
-		if i != except_si and _holds_lock(i) and _goat_team(int(slots[i]["goat"])) == t:
+		if i != except_si and _holds_lock(i) and _seat_team(i) == t:   # WK-244c (== the goat's team while off)
 			n += 1
 	return n
 
@@ -572,6 +598,8 @@ func _blocked(g: int, si: int) -> bool:
 ## the team with FEWER joined humans (tie -> RED), never on a blocked goat — so two friends who just mash A
 ## land on opposite sides, the Rocket League / Strikers default. Teammates are one cycle away.
 func _default_goat(si: int) -> int:
+	if _k244():
+		return _k244_default_goat(si)   # WK-244c (spec §2.2): the seat's team default list, then any free goat
 	var used: Array = []
 	var per_team: Array = [0, 0]
 	for i in range(MAX_SLOTS):
@@ -621,12 +649,13 @@ func _group_sports_roster() -> void:
 func sports_fill() -> Array:
 	var skins: Array = []
 	var teams: Array = []
-	for s in slots:
+	for i in range(MAX_SLOTS):   # WK-244c: by index (the seat's own team when on)
+		var s: Dictionary = slots[i]
 		if s["state"] == S_EMPTY:
 			continue
 		skins.append(str((_heroes[int(s["goat"])] as Dictionary)["skin"]))
-		teams.append(_goat_team(int(s["goat"])))
-	return SportsMode.team_fill(skins, teams, _sports_seats_total(), GameConfig.match_config.bot_difficulty)
+		teams.append(_seat_team(i))
+	return SportsMode.team_fill(skins, teams, _sports_seats_total(), GameConfig.match_config.bot_difficulty, GameConfig.cpu_seed)   # WK-244c: + seed
 
 ## The team that has more joined humans than seats (-1 = none). Only reachable by a format change or a
 ## leave shrinking the seats under READY players; roster_state turns it into the amber hint.
@@ -634,8 +663,8 @@ func _overfull_team() -> int:
 	var seats: int = _team_seats()
 	for t in range(2):
 		var n := 0
-		for s in slots:
-			if s["state"] != S_EMPTY and _goat_team(int(s["goat"])) == t:
+		for i in range(MAX_SLOTS):   # WK-244c: by index (the seat's own team when on)
+			if slots[i]["state"] != S_EMPTY and _seat_team(i) == t:
 				n += 1
 		if n > seats:
 			return t
@@ -877,12 +906,15 @@ func _join(key: String, sound: bool, takeover_first: bool = true) -> void:
 	if si == 0 and Settings.equipped_flair != "" and _flair_vals.has(Settings.equipped_flair):
 		fl = Settings.equipped_flair   # P-slot 0's flair persists to Settings (E.2)
 	slots[si] = {"state": S_PICKING, "device": key, "goat": 0, "flair": fl, "row": 0, "mem": -1, "team": -1, "kit": -1}
+	if _k244():
+		slots[si]["team"] = _k244_join_team(si)   # WK-244c (spec §2.2): fewer humans, tie by slot parity
 	var g: int = _default_goat(si)   # computed with this slot joined, so SPORTS seats count it (3rd human -> 2V2)
 	slots[si]["goat"] = g
 	InputRouter.join(key, si)
 	_clear_device_input(key)
 	var v: Object = _slot_views[si]
 	v.call("show_join", key, _hero(g), _portrait(g))
+	v.call("set_team_kit", _seat_team(si), "join")   # WK-244c (Fix 6): the knob appears at its side with the join bounce
 	_push_flair_view(si)
 	v.call("set_row", 0)
 	if sound:
@@ -947,12 +979,13 @@ func _reclaim(si: int, key: String) -> void:
 	var g: int = int(s["goat"])
 	slots[si] = {"state": S_PICKING, "device": key, "goat": g, "flair": str(s.get("flair", "")), "row": 0,
 		"mem": int(s.get("mem", -1)), "team": int(s.get("team", -1)), "kit": int(s.get("kit", -1))}   # WK-244b: memory held too
-	if back_ready and not _blocked(g, si):
+	if back_ready and not _blocked(g, si) and not _k244_team_locked(_seat_team(si), si):   # WK-244c: its team seat too
 		slots[si]["state"] = S_READY
 	InputRouter.join(key, si)
 	_clear_device_input(key)
 	var v: Object = _slot_views[si]
 	v.call("show_join", key, _hero(g), _portrait(g))
+	v.call("set_team_kit", _seat_team(si), "rest")   # WK-244c: goat + team come back at rest (Fix 6)
 	v.call("set_ready", slots[si]["state"] == S_READY, false)
 	_push_flair_view(si)
 	v.call("set_row", 0)
@@ -1011,7 +1044,13 @@ func _resolve_locks() -> void:
 			(_medals[g] as Object).call("wiggle")
 			_deny_sound()
 			continue
+		if _k244_team_locked(_seat_team(si), si):   # WK-244c (Fix 1): every seat of this team is held by a READY human
+			_k244_deny_team(si, _seat_team(si))
+			continue
 		s["state"] = S_READY
+		if _k244() and int(s["row"]) != 0:   # WK-244c (Fix 2): LOCK from either row; focus returns to GOAT
+			s["row"] = 0
+			(_slot_views[si] as Object).call("set_row", 0)
 		(_slot_views[si] as Object).call("set_ready", true, true)
 		AudioManager.play_ui("ui_ready", {"skin": str((_heroes[g] as Dictionary)["skin"])})   # WK-45: stamp + that goat's bleat (CC-9.1)
 	_after_change()
@@ -1149,7 +1188,7 @@ func _step_dir(key: String, axis: String, dir: int, rep := false) -> void:
 			_ping(si)   # READY / spinning: the stick does nothing, so it says "that's you"
 		return
 	if axis == "v":
-		if _mode == "sports":
+		if _mode == "sports" and not _k244():   # WK-244c: the TEAM row sits where FLAIR is (same up / down muscle memory)
 			if not rep:   # WK-46
 				_ping(si)   # WK-27: no FLAIR row in SPORTS (flair is never worn there) — the stick only picks goats
 			return
@@ -1163,6 +1202,8 @@ func _step_dir(key: String, axis: String, dir: int, rep := false) -> void:
 		return
 	if int(s["row"]) == 0:
 		_cycle_goat(si, dir, rep)
+	elif _k244():
+		_k244_team_press(si, dir, rep)   # WK-244c
 	else:
 		_cycle_flair(si, dir, rep)
 
@@ -1415,7 +1456,7 @@ func _proceed() -> void:
 		if s["state"] == S_EMPTY or s["state"] == S_DISC:
 			continue
 		if _mode == "sports":
-			teams.append(maxi(0, _goat_team(int(s["goat"]))))
+			teams.append(maxi(0, _seat_team(i)))   # WK-244c: the seat's TEAM row team when on (== the goat's team while off)
 		devs.append(str(s["device"]))
 		labels.append(i + 1)
 		skins.append(str((_heroes[int(s["goat"])] as Dictionary)["skin"]))
@@ -1630,6 +1671,10 @@ func _rules_step(axis: String, dir: int, rep := false) -> void:
 	_refresh_rules_bar()
 	_refresh_cpu_tray()
 	_refresh_taken()   # WK-27: 2V2 -> 1V1 can fill a team under a browsing player ("RED IS FULL" chip)
+	if f == "sports_total" and _k244():   # WK-244c (spec §2.2 / Fix 6): a FORMAT shrink that overfills a team moves its last seat
+		_k244_fix_overfill()
+		_k244_flush_moves()
+		_refresh_all(true)
 	var popped: Label = _help_text if _help_text.visible else _rules_text   # WK-171: pop whatever the bar shows
 	popped.pivot_offset = popped.size * 0.5
 	MenuFX.value_pop(popped, 1.06)
@@ -1700,6 +1745,12 @@ func _refresh_taken() -> void:
 			elif _team_full_for(int(s["goat"]), i):
 				txt = "%s IS FULL" % SportsMode.TEAM_NAMES[_goat_team(int(s["goat"]))]
 		(_slot_views[i] as Object).call("set_taken_text", txt)
+		if _k244():   # WK-244c (Fix 1): no TakenChip, no dim: the status row says what to do
+			var blk := ""
+			var t: int = _seat_team(i)
+			if s["state"] == S_PICKING and t >= 0 and _k244_team_locked(t, i):
+				blk = "SWITCH TO %s" % SportsMode.TEAM_NAMES[1 - t]
+			(_slot_views[i] as Object).call("set_team_block", blk)
 
 ## WK-241b (spec §10.6): push every seat to the SELECT BAR. Medallions first (locked = desaturate + check: READY, or a
 ## READY seat whose pad dropped), then each seat's (state, goat, colour, P-label) with this change's motion hint.
@@ -1716,7 +1767,7 @@ func _refresh_bar(animate: bool) -> void:
 		var g: int = int(s["goat"])
 		var how: String = str(_bar_how.get(i, "auto")) if animate else "rest"
 		var col: Color = _hero(g)["color"] if s["state"] != S_EMPTY else Color.WHITE
-		_bar.call("set_seat", i, str(s["state"]), g, col, "P%d" % (i + 1), how)
+		_bar.call("set_seat", i, str(s["state"]), g, col, "P%d" % (i + 1), how, _seat_team(i) if _k244() else -1)   # WK-244c
 	_bar_how.clear()
 
 ## "ENTER = KEYBOARD" key-cap hint: only while the keyboard is unjoined, and only on the panel it would
@@ -1781,6 +1832,10 @@ func _refresh_sports_tray() -> void:
 		var d: Dictionary = fill[b]
 		(chip.get_node("Box/Head") as TextureRect).texture = _idle_tex(str(d["skin"]))
 		(chip.get_node("Box/Tag") as Label).text = "CPU L%d" % int(d["bot_level"])
+		if _k244():   # WK-244c (Fix 5): the chip frame is the team dress (home side 10 px), from the theme
+			chip.remove_theme_stylebox_override("panel")
+			chip.theme_type_variation = &"CpuChipRed" if int(d["team"]) == 0 else &"CpuChipBlue"
+			continue
 		var base: StyleBoxFlat = chip.get_theme_stylebox("panel") as StyleBoxFlat
 		var sb: StyleBoxFlat = base.duplicate() as StyleBoxFlat if base != null else StyleBoxFlat.new()
 		var tc: Color = SportsMode.TEAM_COLORS[int(d["team"])]
@@ -1938,7 +1993,7 @@ func _apply_mode_chrome() -> void:
 			_banner_text.text = "READY TO FIGHT!"
 	(get_node("Footer/HintRow/GJoin/Label") as Label).text = "JOIN / READY"
 	if _mode == "sports":
-		(get_node("Footer/HintRow/GFlair/Label") as Label).text = "GOAT = TEAM"   # no FLAIR row in SPORTS
+		(get_node("Footer/HintRow/GFlair/Label") as Label).text = "GOAT / TEAM" if _k244() else "GOAT = TEAM"   # WK-244c (Fix 2)
 
 ## Shared-chrome glyphs — CC-1.6 as amended by the lobby review (WK-81 F2):
 ##  - any JOINED pad -> pad glyphs; only the keyboard joined -> key caps; nobody joined -> the last device.
@@ -2138,3 +2193,127 @@ func _unlock_goat() -> int:
 		if s["state"] != S_EMPTY:
 			return int(s["goat"])
 	return 0
+
+# ================================================================== WK-244c TEAM row / team kit (sports, switch on)
+## WK-244c (spec §2.2): a new seat's team: the team with fewer joined humans; a tie goes by slot parity (P1 / P3 RED, P2 / P4 BLUE).
+func _k244_join_team(si: int) -> int:
+	var n: Array = [0, 0]
+	for i in range(MAX_SLOTS):
+		if i == si or slots[i]["state"] == S_EMPTY:
+			continue
+		var t: int = _seat_team(i)
+		if t >= 0:
+			n[t] = int(n[t]) + 1
+	if int(n[0]) != int(n[1]):
+		return 0 if int(n[0]) < int(n[1]) else 1
+	return si % 2
+
+## WK-244c (spec §2.2): the seat's team default list (RED: POGO, BILLY, IMP, PUFF · BLUE: BUTCH, ZIGGY, CHIVO, GRIT), first goat no
+## other joined human is on and nobody locked; then any free goat (roster order).
+func _k244_default_goat(si: int) -> int:
+	var used: Array = []
+	for i in range(MAX_SLOTS):
+		if i != si and slots[i]["state"] != S_EMPTY:
+			used.append(int(slots[i]["goat"]))
+	var t: int = maxi(0, int(slots[si].get("team", 0)))
+	var lst: Array = Tuning.wk244_red_pool if t == 0 else Tuning.wk244_blue_pool
+	var order: Array = []
+	for k in range(mini(4, lst.size())):
+		var g: int = _goat_for_skin(str(lst[k]))
+		if g >= 0:
+			order.append(g)
+	for g in _pool:
+		if not order.has(int(g)):
+			order.append(int(g))
+	for g in order:
+		if not used.has(int(g)) and not _blocked(int(g), si):
+			return int(g)
+	for g in order:
+		if not _blocked(int(g), si):
+			return int(g)
+	return int(order[0]) if not order.is_empty() else 0
+
+## WK-244c (Fix 1): every seat of team `t` is held by a READY human other than `si` (a DISCONNECTED seat that was READY still holds).
+func _k244_team_locked(t: int, si: int) -> bool:
+	return t >= 0 and _team_ready_count(t, si) >= _team_seats()
+
+## WK-244c (spec §4): on entry each seat takes its remembered team (or the balanced default in slot order: fewer so far, tie by slot
+## parity), then an overfull team (more joined humans than seats) moves its highest-slot human across, un-readied (§7.3, Fix 6).
+func _k244_restore_teams() -> void:
+	var n: Array = [0, 0]
+	for i in range(MAX_SLOTS):
+		if slots[i]["state"] == S_EMPTY:
+			continue
+		var t: int = int(slots[i].get("team", -1))
+		if t < 0 or t > 1:
+			t = (0 if int(n[0]) < int(n[1]) else 1) if int(n[0]) != int(n[1]) else i % 2
+			slots[i]["team"] = t
+		n[t] = int(n[t]) + 1
+	_k244_fix_overfill()
+
+## WK-244c: move the highest-slot human of an overfull team to the other team (if it has room), un-readied; remember it for the chip.
+func _k244_fix_overfill() -> void:
+	var seats: int = _team_seats()
+	for _pass in range(4):
+		var full: int = _overfull_team()
+		if full < 0:
+			return
+		var other: int = 1 - full
+		var n_other := 0
+		for i in range(MAX_SLOTS):
+			if slots[i]["state"] != S_EMPTY and _seat_team(i) == other:
+				n_other += 1
+		if n_other >= seats:
+			return   # both teams at capacity: nothing to move to (4 humans can't overfill 2V2 both ways)
+		for i in range(MAX_SLOTS - 1, -1, -1):
+			if slots[i]["state"] != S_EMPTY and _seat_team(i) == full:
+				slots[i]["team"] = other
+				if slots[i]["state"] == S_READY:
+					slots[i]["state"] = S_PICKING
+				elif slots[i]["state"] == S_DISC:
+					slots[i]["prev"] = S_PICKING
+				_k244_moved[i] = other
+				break
+
+## WK-244c (Fix 6): the seats moved since the last flush slide their knob, bounce, flash "MOVED TO BLUE" and sound once.
+func _k244_flush_moves() -> void:
+	if _k244_moved.is_empty():
+		return
+	for i in _k244_moved.keys():
+		var v: Object = _slot_views[int(i)]
+		var t: int = int(_k244_moved[i])
+		v.call("set_ready", slots[int(i)]["state"] == S_READY, true)
+		v.call("set_team_kit", t, "move")
+		v.call("flash_chip", "MOVED TO %s" % SportsMode.TEAM_NAMES[t], Tuning.wk244_team_chip_s)
+		_bar_how[int(i)] = "team"
+	_k244_moved.clear()
+	AudioManager.play_ui("ui_value")
+
+## WK-244c (ux Fix 1 / 2 / 7): LEFT = RED, RIGHT = BLUE on the TEAM row. A held repeat is idempotent (no flicker, no sound).
+func _k244_team_press(si: int, dir: int, rep: bool) -> void:
+	if rep:
+		return
+	var cur: int = _seat_team(si)
+	var want: int = 0 if dir < 0 else 1
+	var v: Object = _slot_views[si]
+	if want == cur:
+		v.call("team_nudge", dir)   # toward the team you are on: never silently dead, never an error sound (CC-5.2)
+		AudioManager.play_ui("ui_move", {"pitch": 0.8})
+		return
+	if _k244_team_locked(want, si):
+		_k244_deny_team(si, want)
+		v.call("team_deny", dir)
+		return
+	slots[si]["team"] = want
+	v.call("set_team_kit", want, "flip")
+	_bar_how[si] = "team"   # the bar token restyles + pops
+	AudioManager.play_ui("ui_value")   # one sound per action
+	_after_change()
+
+## WK-244c (Fix 1): a flip / READY into team `t` that is full of READY seats: panel shake, "BLUE IS FULL" chip, ui_deny.
+func _k244_deny_team(si: int, t: int) -> void:
+	var v: Object = _slot_views[si]
+	v.call("deny")
+	v.call("flash_chip", "%s IS FULL" % SportsMode.TEAM_NAMES[clampi(t, 0, 1)], Tuning.wk244_team_chip_s)
+	_deny_sound()
+	_refresh_taken()

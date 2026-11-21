@@ -11,8 +11,11 @@ extends Control
 @onready var _pill: PanelContainer = $Pill
 @onready var _label: Label = $Pill/Label
 @onready var _notch: Control = $Notch
+@onready var _dress: Panel = $Dress   # WK-244c (ux Fix 4): the team dress behind the pill (sports, switch on)
 
 var look := ""            # "browse" | "locked" | "disc" ("" = never styled)
+var dress_team := -1      # WK-244c: 0 RED / 1 BLUE dress (home side thicker), -1 = undressed
+var _notch_rest := Vector2(-9.0, 4.0)   # WK-244c: the notch's authored offset_top / offset_bottom
 var target_x := 0.0       # rest x (left edge) the token is at / heading to
 var base_y := 0.0         # rest y (top edge)
 var _fill := Color.WHITE
@@ -28,15 +31,16 @@ func set_look(l: String, fill: Color, text: String) -> void:
 	_label.text = text
 	_notch.visible = l == "browse"
 	modulate.a = 0.85 if l == "disc" else 1.0
+	var dressed: bool = dress_team >= 0   # WK-244c: the shadow moves to the dress (no double shadow)
 	match l:
 		"locked":
-			_pill.theme_type_variation = &"SeatTokenLocked"
+			_pill.theme_type_variation = &"SeatTokenLockedDressed" if dressed else &"SeatTokenLocked"
 			_label.theme_type_variation = &"SeatTokenLabel"
 		"disc":
 			_pill.theme_type_variation = &"SeatTokenDisc"
 			_label.theme_type_variation = &"SeatTokenLabelDisc"
 		_:
-			_pill.theme_type_variation = &"SeatToken"
+			_pill.theme_type_variation = &"SeatTokenDressed" if dressed else &"SeatToken"
 			_label.theme_type_variation = &"SeatTokenLabel"
 	_pill.remove_theme_stylebox_override("panel")
 	if l == "browse" or l == "disc":
@@ -167,3 +171,25 @@ func nudge(dir: int) -> void:
 	_x_tw = create_tween()
 	_x_tw.tween_property(self, "position:x", target_x + Tuning.herd_bar_nudge_px * float(signi(dir)), Tuning.herd_bar_nudge_out_t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_x_tw.tween_property(self, "position:x", target_x, Tuning.herd_bar_nudge_back_t).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## WK-244c (ux annex Fix 4): wear team `team`'s dress behind the pill: + 5 px top / bottom / away and + 15 px on the home side (RED
+## left, BLUE right) = 70 x 54; team fill, 2 px chocolate. The notch sits on the dress top. -1 = undressed (Brawl / Trials / OFF).
+func set_dress(team: int) -> void:  # WK-244c
+	dress_team = clampi(team, -1, 1)  # WK-244c
+	_dress.visible = dress_team >= 0  # WK-244c
+	var d: float = Tuning.wk244_token_dress_px  # WK-244c
+	var h: float = Tuning.wk244_token_dress_home_px  # WK-244c
+	if dress_team >= 0:  # WK-244c
+		_dress.theme_type_variation = &"SeatTokenTeamRed" if dress_team == 0 else &"SeatTokenTeamBlue"  # WK-244c
+		_dress.offset_left = -(h if dress_team == 0 else d)  # WK-244c
+		_dress.offset_right = size.x + (d if dress_team == 0 else h)  # WK-244c
+		_dress.offset_top = -d  # WK-244c
+		_dress.offset_bottom = size.y + d  # WK-244c
+	_notch.offset_top = _notch_rest.x - (d if dress_team >= 0 else 0.0)  # WK-244c
+	_notch.offset_bottom = _notch_rest.y - (d if dress_team >= 0 else 0.0)  # WK-244c
+	if look != "":  # WK-244c: re-apply the pill look (dressed pills drop their shadow)
+		set_look(look, _fill, _label.text)  # WK-244c
+
+## WK-244c (Fix 7): a team flip restyles the token and pops it to herd_bar_pop_peak.  # WK-244c
+func team_pop() -> void:  # WK-244c
+	bump()  # WK-244c
