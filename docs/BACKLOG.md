@@ -112,7 +112,7 @@ WK-201c: 0 FREE kickoff goals of 17 (every window goal had a goat touch after th
 | 3 | **WK-109b** HEAVY BALL power shot A/B (touch mass 1.0, floor 500, power shot constant 2800) | P2/S | S + headless #3 | game-designer -> gameplay-programmer | after WK-201c's ruling commits |
 | 4 | **WK-218b** THE BOX court data (mid-height blocks + ceiling + post bars drive the CPU stuck / underside excess) | P2/S | Lv + headless #6 | level-designer + game-designer | design call now; edit the court after WK-201c's (and WK-109b's, if it uses BOX) A/B |
 | 5 | ~~**WK-234**~~ DONE 7cae6fc (CD9-08) FLIGHT SCHOOL 5-9 hint lines, PENDULUM PASS first | P3/S | T (with WK-232a) | level-designer + ui-ux-designer | now, bundled with WK-232a |
-| 6 | **WK-217b** (CD9-07) Brawl arena select opens on the last circuit with LAST PLAYED, like court select | P3/S | U | ui-ux-designer -> gameplay-programmer | now (needs a rendered slot: after #1a) |
+| 6 | ~~**WK-217b**~~ DONE ce6b171 (CD9-07) Brawl arena select opens on the last circuit with LAST PLAYED, like court select | P3/S | U | ui-ux-designer -> gameplay-programmer | now (needs a rendered slot: after #1a) |
 | 7 | **WK-206** (+ CD9-02) self-KO causes + uncredited top ring-outs < 4 s per arena; SD end-by-self; waits on the 3 circuits CD9 did not play | P3/S | headless #4 (slot-filler) | qa-playtester -> game-designer -> level-designer | slot-filler whenever the next sports A/B is waiting on a ruling |
 | 8 | **WK-226b** (+ CD9-03) golden fallback capped + no drop inside a moving-hazard sweep; banner vs top-edge goat | P3/S | G + headless #5 | gameplay-programmer | build now (lane G free; rendered slot needed for the banner still) |
 | 9 | **WK-205b** Dropshot teaches + plays "invade" (copy still says "SPIKE IT OVER THE NET") | P3/S | B | gameplay-programmer | after WK-164b commits |
@@ -3967,7 +3967,7 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   0.12-0.25 s after the away swing was hit 4 of 4 (crossing ~1.65 s vs the ~1.7 s return), and waiting closer than ~250 px gets the goat hit
   by the toward swing at bounce apex. A human with reaction time needs a running start. Candidate CD10 watch / retune (period_s or arc_deg).
 
-### [ ] WK-217b [P3][S] (CD9-07) Brawl arena select doesn't open on the last circuit (court select does)
+### [x] WK-217b [P3][S] (CD9-07) Brawl arena select doesn't open on the last circuit (court select does) — ce6b171
 - Area: menus · Owner: ui-ux-designer -> gameplay-programmer · Source: WK-CD9 CD9-07 (follow-up to WK-217, 3c5f226)
 - Evidence: after a full SCRAPWORKS match and QUIT TO MENU, re-entering Brawl -> arena select opened on MEADOW MILE with no LAST PLAYED tag
   (CD9 watch log, `CD9_data/`); Rocketball court select in the same session opened on LONG HAUL with its tag (`WK-CD9_19b_longhaul_focus.png`).
@@ -3975,7 +3975,12 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 - Do: apply WK-217's LAST PLAYED focus + tag to every arena-select entry in the session, not just CHANGE ARENA from the end row.
 - Accept: 1080p stills: fresh Brawl entry after a played circuit lands on it with the tag (pad + keyboard); a cold session still opens on the
   first card with no tag; ui-ux nod.
-- Status: open. Next-10 #6.
+- Status: DONE ce6b171. Root cause: MatchConfig's arena fields are shared by every mode, so CD9's Rocketball / Trials / Dropshot picks
+  overwrote SCRAPWORKS before step 9's Brawl entry (a same-mode lobby re-entry already worked; reproduced pre-fix: Dropshot between ->
+  MEADOW MILE, no chip). Fix: GameConfig.arena_memory per mode_id (ArenaSelect.activate + Trials NEXT CIRCUIT write it), last_played_card
+  reads it. 1080p stills `tools/out/wk/WK-217b_*`: 01 cold = MEADOW MILE no chip; 04 pad after Rocketball + 09 kb after Dropshot =
+  SCRAPWORKS + LAST PLAYED; 05 Rocketball re-entry = THE BOX + chip; 10 CHANGE ARENA (signal emitted, not a real end-card press) = HIGH
+  WIRE + chip. ui-ux nod not given (author self-check only).
 
 ### [ ] WK-233 [P3][S call] (CD9-06) Rocketball court cards promise looks the courts don't have in play
 - Area: art (sports) · Owner: art-director (call) -> art pipeline / level-designer · Source: WK-CD9 CD9-06
