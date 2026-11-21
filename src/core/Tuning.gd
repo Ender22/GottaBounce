@@ -1258,10 +1258,11 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w226: String = OS.get_environment("GB_WK226").strip_edges()  # WK-226: QA A/B override of wk226_fair_gap ("0" = HEAD 189c rule, "1" = arm A)
 	if w226 != "":  # WK-226
 		wk226_fair_gap = w226 == "1"  # WK-226
-	var w226b: String = OS.get_environment("GB_WK226B").strip_edges()  # WK-226b: QA arm ("0" = the WK-226 rule + centred banner, "1" = WK-226b)
+	var w226b: String = OS.get_environment("GB_WK226B").strip_edges().to_lower()  # WK-226b: QA arm ("0" = the WK-226 rule + centred banner, "1" = WK-226b, "sweep" = hazard-sweep filter only)
 	if w226b != "":  # WK-226b
-		wk226b_on = w226b == "1"  # WK-226b
-		wk226b_banner_dodge = w226b == "1"  # WK-226b
+		wk226b_on = w226b == "1" or w226b == "sweep"  # WK-226b
+		wk226b_far_cap = w226b == "1"  # WK-226b
+		wk226b_banner_dodge = w226b != "0"  # WK-226b
 	var w201: String = OS.get_environment("GB_WK201").strip_edges()  # WK-201: QA arm override for sports_gate_open_mode ("1" B2, "0" timed)
 	if w201 != "":  # WK-201
 		sports_gate_open_mode = 1 if w201 == "1" else 0  # WK-201
@@ -2127,8 +2128,9 @@ var wk226_tie_px: float = 25.0                # WORLD px: gaps this close are a 
 # inside a hazard_body's whole sweep (hammer / pendulum sector pivot -> head, a sweep's segment, a crusher's open lane; + golden  # WK-226b
 # radius + sweep_pad) are never drop candidates.  # WK-226b
 # (3) Every MatchHUD top-band banner (SHOWDOWN!, TWO LEFT!, ...) slides sideways off an on-screen goat (else sits lower, else dims).  # WK-226b
-# QA arm without an edit: env GB_WK226B = 0 / 1 (all three halves).  # WK-226b
+# QA arm without an edit: env GB_WK226B = 0 (all off) / 1 (all three halves) / sweep (the hazard filter (2) only, no far cap; banner on).  # WK-226b
 var wk226b_on: bool = false                   # WK-226b switch for (1) + (2). false = the WK-226 rule byte for byte. OFF until the pre-registered A/B (tools/out/wk/WK-226b_data/PREREG_226b.json) passes  # WK-226b
+var wk226b_far_cap: bool = true               # WK-226b (1) sub-switch, read only with wk226b_on: false = the hazard-sweep filter (2) alone (WK-226 replication arm C)  # WK-226b
 var wk226b_fallback_near_max_px: float = 1000.0  # WORLD px: a fallback farther than this from BOTH goats is capped (1.25 s at 800 px/s: the near goat is >= 0.25 s late to live)  # WK-226b
 var wk226b_fallback_in_view: bool = true      # WK-226b: a fallback spawner outside the camera's view inset (no clear spawner in frame) is capped the same way  # WK-226b
 var wk226b_sweep_pad_px: float = 60.0         # WORLD px added to the golden radius around a hazard sweep (room for the grabbing goat)  # WK-226b

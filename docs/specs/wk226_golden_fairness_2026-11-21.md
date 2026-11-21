@@ -296,3 +296,43 @@ counterfactual pick (kind `synth_gap` or a changed spawner). Stills at `t_tel` a
   - the synth's valid rate on gap-triggered drops is far below 0.80 (check R5);
   - next step is to widen `showdown_drop_fair_search_r` with its own pre-registration;
   - do not loosen the bar.
+
+## 9. WK-226 replication + hazard-filter-only arm (FROZEN 2026-11-21, before any data)
+
+Ruling: DECISIONS 2026-11-21 "WK-226b NOT SHIPPED + WK-226 REPLICATION QUEUED" (7b153a0). Written by the gameplay-programmer before the batch;
+nothing below changes after data. Evidence folder `tools/out/wk/WK-226r_data/` (PREREG_226r.json mirrors this section).
+
+**Arms** (one build, env only): **A** `GB_WK226=0 GB_WK226B=0` (pre-226 placement) · **B** `GB_WK226=1 GB_WK226B=0` (HEAD: WK-226 on) ·
+**C** `GB_WK226=1 GB_WK226B=sweep` (WK-226 + the WK-226b hazard-sweep filter only: new sub-switch `wk226b_far_cap = false`, no far cap).
+
+**Rig:** WK-226's rig unchanged (RecordBoot headless --fixed-fps 30, brawl single arena, L3 x4, lives 1, eliminate=2,3, 300 s COMBAT).
+FRESH seeds 81-90 (never used on this rig).
+- **Main lane** (WK-226 confirmation): the_cliff, river_split, high_pasture x 81-90 = 30 runs per arm, arms **A and B**.
+- **Hazard lane** (filter): first_hammer (hammer), single_stomp (crusher), pendulum_heights (pendulum) x 81-90 = 30 runs per arm, arms
+  **B and C**.
+- C is not run on the main lane: those arenas have no hazard_body, so C's path is B's byte for byte (no candidate filtered, `base` = today's
+  pick, no cap). Checked by one paired smoke (the_cliff seed 99, B vs C): identical drop records required, else C also runs the main lane.
+- Max 2 Godot processes. About 120 runs x ~1.8 min / 2 = ~110 min.
+
+**Bars**
+1. **WK-226 confirmed** iff, pooled over the main lane: B decided share <= 0.75 x A decided share AND one-sided two-proportion p < 0.05,
+   with >= 200 drops per arm (remedy if short, once: seeds 91-92 both arms). "Decided" = §3.1 (far > max(near, 800) + 300), every drop.
+2. **Hazard filter ships** iff, on the hazard lane: (a) C has 0 drops with `sweep == true` (and 0 by the offline level-JSON check, 0 records
+   missing the field); (b) C decided share <= B decided share + 3 pts; (c) G1 0 `SCRIPT ERROR` in every run log of the batch; G2 self-KO share
+   C <= B + 0.10; G3 collected share C >= B - 0.05; G4 P(tail t2 > 15 s) C <= B + 5 pts. Gated on the hazard lane because that is the only
+   place C can differ (pooling with identical main-lane drops would dilute (b) by about 2x). The pooled (b) is reported.
+- Not confirmed -> report only; the producer re-ranks WK-226 (no revert now). C passes -> `wk226b_on = true` with `wk226b_far_cap = false`,
+  DECISIONS entry. C fails -> filter stays off, DECISIONS entry.
+
+**Re-derived at the actual n** (WEEKEND_LESSONS 2026-11-21: re-derive count-type bars when n changes). Expected ~16 drops per run -> ~470 per
+arm on the main lane, ~390 per arm on the hazard lane (WK-226b: 158 drops / 12 hazard-lane runs incl. pinball_pit).
+| Bar | A / B today (existing data) | Best case | P(pass), binomial sim at n = 470 / 390 |
+|---|---|---|---|
+| 1 (B <= 0.75 A, p < .05) | A 25.6 % (61-65, n 227), 20.2 % (71-75, n 242); B 10.1 % (61-65), 15.7 % (71-75, paired plain-226 picks) | ratio ~0.4 | ship-seed effect 1.00; pooled estimate (A 22.8 / B 12.9 %) 0.97; the 71-75 effect (20.2 / 15.7) 0.40; null 0.01 |
+| 2a (C sweep = 0) | B in a sweep: 17 / 111 hazard-arena drops in WK-226b's paired data (plain WK-226); OFF 21 % | 0 by construction | ~1.0 (deterministic filter) |
+| 2b (C <= B + 3 pts) | WK-226b hazard arenas: 226b 26 / 111 = 23.4 % vs paired plain WK-226 13 / 111 = 11.7 % (cap moved 4 drops; the filter removes the fair spot under the hammer / crusher / pendulum) | C = B | null 0.88; +2 pts true 0.64; **expected (+11.7 pts) 0.001** |
+| 2c G1-G4 | WK-226 guardrails | - | rates; G1 deterministic |
+- Caveat: drops cluster within a run, so the binomial p is anti-conservative; the run-level spread is reported next to it.
+- **Prediction (stated before data): bar 1 likely passes (~0.97 on the pooled estimate, ~0.4 if 71-75 was the truth); bar 2b very likely
+  FAILS** - on these arenas the fairest spot is usually inside the hazard, so removing it trades fairness for safety. That is a design call
+  (game-designer), not something this batch can settle; the batch measures the trade (paired C vs its `c226` pick, reported).

@@ -694,7 +694,7 @@ func _wk226_fair(old: Dictionary, base: Dictionary, cand: Array, pts: Array, a, 
 			kind = "fallback"   # WK-226
 			var near: float = minf(sp_pos.distance_to(pa), sp_pos.distance_to(pb))   # WK-226b (1)
 			var off_view: bool = view_r.size.x > 0.0 and not view_r.has_point(sp_pos)   # WK-226b (1): no clear spawner in the camera frame
-			if b_on and (near > Tuning.wk226b_fallback_near_max_px or (Tuning.wk226b_fallback_in_view and off_view)):   # WK-226b (1): capped
+			if b_on and Tuning.wk226b_far_cap and (near > Tuning.wk226b_fallback_near_max_px or (Tuning.wk226b_fallback_in_view and off_view)):   # WK-226b (1): capped
 				rec["cap_near"] = snappedf(near, 0.1)   # WK-226b
 				rec["cap_off_view"] = off_view   # WK-226b
 				var sp_far: float = maxf(sp_pos.distance_to(pa), sp_pos.distance_to(pb))   # WK-226b
