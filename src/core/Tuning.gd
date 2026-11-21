@@ -1236,6 +1236,9 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w109: String = OS.get_environment("GB_WK109")  # WK-109: QA arm override for wk109_power_shot (record_match.ps1 inherits the env)
 	if w109 != "":  # WK-109
 		wk109_power_shot = w109 == "1"  # WK-109
+	var w109b: String = OS.get_environment("GB_WK109B").strip_edges().to_lower()  # WK-109b: "0" A0 (all WK-109 path values at the authored defaults, master OFF) | "hb" | "hbl"; read AFTER GB_WK109 so it wins
+	if w109b != "":  # WK-109b
+		wk109b_apply_arm(w109b)  # WK-109b
 	var w205: String = OS.get_environment("GB_WK205").strip_edges().to_lower()  # WK-205b: "1" ON, "0" OFF (K5 as shipped), "ref" K5 fully off
 	if w205 != "":  # WK-205b
 		wk205_chaser_crosses = w205 == "1"  # WK-205b
@@ -1384,7 +1387,7 @@ var sports_gate_open_s: float = 3.5           # s of live ball after GO when bot
 var sports_gate_warn_s: float = 0.6           # s of warning before the open (badge/ring swing, pole lift, wind-up ticks)  # WK-131
 var sports_gate_retract_s: float = 0.2        # s the pole slides up into the top socket, ENDING at the open (visual; collision drops at the open)  # WK-131
 var sports_gate_bounce: float = 0.6           # ball-vs-gate restitution (a dead thud keeps a blocked shot in the attacking third)  # WK-131
-var sports_gate_spit_speed: float = 450.0     # px/s outward pop for a ball resting on the gate at the open (< the 833 px/s touch floor, 583 with WK-109 ON; not a touch)  # WK-131 # WK-109
+var sports_gate_spit_speed: float = 450.0     # px/s outward pop for a ball resting on the gate at the open (< the 833 px/s touch floor, 583 with WK-109 ON, 500 with WK-109b; not a touch)  # WK-131 # WK-109 # WK-109b
 var sports_gate_spit_reach: float = 40.0      # px ball surface to gate face that counts as "resting on it" at the open  # WK-131
 var sports_gate_thickness: float = 48.0       # px gate collider thickness (> 2 ticks of ball travel at the 2400 cap; CCD is the main guard)  # WK-131
 var sports_gate_pop_cooldown: float = 0.5     # s between "NOT YET!" pops on one gate  # WK-131
@@ -1773,6 +1776,41 @@ var wk109_trail_len_s: float = 0.06           # s of travel the streak covers (l
 var wk109_trail_fade_s: float = 0.1           # s the streak fades when it switches off on its own (a blunting touch kills it on the frame)  # WK-109
 var wk109_power_duck_db: float = -3.0         # dB SFX-bed duck under the power cue (KO duck is -4 for 0.3 s)  # WK-109
 var wk109_power_duck_s: float = 0.15          # s the power duck holds  # WK-109
+# --- WK-109b HEAVY BALL (spec docs/specs/wk109b_power_shot_2026-11-21.md §3, §7). Read ONLY by src/entities/Ball.gd  # WK-109b
+# (_drive_from, and only on the WK-109 path: the soccer ball with wk109_on). A goat's touch divides 500 + 0.9 x |v_goat| by  # WK-109b
+# this TOUCH mass instead of the body mass Ball.BALL_MASS 0.6; hazard punts (receive_hazard_impulse) and the body keep 0.6.  # WK-109b
+# Default 0.6 keeps "WK-109 ON" byte-identical to the measured WK-109 A2 arm. Invariant: wk109_touch_impulse / wk109b_touch_mass  # WK-109b
+# >= 500 px/s (v5 PROTECT: a slow touch moves a resting ball at >= 500; also written in Ball._drive_from).  # WK-109b
+# QA arm without a Tuning edit: env GB_WK109B=0|hb|hbl (read in _ready after GB_WK109; record_match.ps1 inherits it).  # WK-109b
+var wk109b_touch_mass: float = 0.6            # divisor for goat touches on the WK-109 path only (= Ball.BALL_MASS by default)  # WK-109b
+var wk109b_hb_touch_mass: float = 1.0         # HEAVY BALL preset: touch mass (500 / 1.0 = 500 px/s from rest; boost-cap header 1220)  # WK-109b
+var wk109b_hb_knee: float = 1400.0            # HEAVY BALL preset: soft-knee start (WK-109's pre-registered continuation step)  # WK-109b
+var wk109b_hbl_touch_mass: float = 0.85       # HB-L preset (spec §3.4, the single continuation step only)  # WK-109b
+var wk109b_hbl_knee: float = 1200.0           # HB-L preset  # WK-109b
+var wk109b_arm: String = ""                   # QA: the GB_WK109B arm applied ("" = none, values as authored)  # WK-109b
+
+## WK-109b (spec §7): apply a GB_WK109B arm. "0" = every WK-109 / WK-109b path value at its authored default with the master  # WK-109b
+## OFF (A0, A0r); "hb" / "hbl" = master ON, floor 500, the preset knee + touch mass. Anything else leaves the values as authored.  # WK-109b
+func wk109b_apply_arm(arm: String) -> void:  # WK-109b
+	if arm == "0":  # WK-109b
+		wk109_power_shot = false  # WK-109b
+		wk109_touch_impulse = 350.0  # WK-109b (authored WK-109 default; unused with the master OFF)
+		wk109_touch_knee = 1600.0  # WK-109b (authored WK-109 default; unused with the master OFF)
+		wk109b_touch_mass = 0.6  # WK-109b
+	elif arm == "hb" or arm == "hbl":  # WK-109b
+		wk109_power_shot = true  # WK-109b
+		wk109_touch_impulse = 500.0  # WK-109b (floor restored: 500 / touch mass >= 500 px/s)
+		wk109_touch_knee = wk109b_hb_knee if arm == "hb" else wk109b_hbl_knee  # WK-109b
+		wk109b_touch_mass = wk109b_hb_touch_mass if arm == "hb" else wk109b_hbl_touch_mass  # WK-109b
+	else:  # WK-109b
+		push_warning("GB_WK109B: unknown arm '%s' (0 | hb | hbl); values left as authored" % arm)  # WK-109b
+		return  # WK-109b
+	wk109b_arm = arm  # WK-109b
+
+## WK-109b QA: the five live values every A/B run logs (spec §7 / §11).  # WK-109b
+func wk109b_meta() -> Dictionary:  # WK-109b
+	return {"arm": wk109b_arm, "wk109_power_shot": wk109_power_shot, "wk109_touch_impulse": wk109_touch_impulse,  # WK-109b
+		"wk109_touch_knee": wk109_touch_knee, "wk109b_touch_mass": wk109b_touch_mass, "wk109_power_speed": wk109_power_speed}  # WK-109b
 # --- WK-166 disconnect follow-ups (docs/audit/2026-11-16_wk160_recheck.md). Read by src/systems/Juice.gd (bounce  # WK-166
 # rumble) and src/ui/DeviceToast.gd (lobby toast placement).  # WK-166
 var wk166_bounce_rumble_min_speed: float = 1100.0   # px/s launch a bounce needs before it rumbles the bouncer's pad (was 310 = t > 0.25 of 1240; idle floor bounces launch 758-929)  # WK-166

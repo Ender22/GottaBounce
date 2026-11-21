@@ -269,7 +269,11 @@ func _drive_from(p: Player) -> void:
 		mag *= BALL_SMASH_MULT   # the power shot: a fired-super / knocked-flying body
 	# StormBall's receive_smash form (impulse / mass), then re-cap.
 	var v_before: Vector2 = linear_velocity
-	linear_velocity += strike_dir * mag / maxf(mass, 0.01)
+	# WK-109b HEAVY BALL: on the WK-109 path a goat's touch divides by the TOUCH mass (Tuning.wk109b_touch_mass; default 0.6 =  # WK-109b
+	# BALL_MASS, so WK-109 ON stays the measured A2 arm). The body mass (hazard punts, physics) is untouched. Invariant:  # WK-109b
+	# Tuning.wk109_touch_impulse / Tuning.wk109b_touch_mass >= 500 px/s (v5 PROTECT: a slow touch moves a resting ball at >= 500).  # WK-109b
+	var touch_mass: float = Tuning.wk109b_touch_mass if wk109_on else mass  # WK-109b
+	linear_velocity += strike_dir * mag / maxf(touch_mass, 0.01)  # WK-109b
 	var is_power: bool  # WK-109
 	if wk109_on:  # WK-109: POWER = constant exit + window; anything else = knee + normal cap (and blunts a window)
 		is_power = _wk109_is_power(p)  # WK-109
