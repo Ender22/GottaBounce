@@ -830,6 +830,8 @@ func _on_surface_bounced(surface, player, _normal, _contact) -> void:
 		return
 	_bounce_last_t = now
 	var db: float = BOUNCE_DB_SPORTS if _sports_active() else BOUNCE_DB_BRAWL   # WK-79b
+	if _sports_active() and sfx_key_is_new("bounce"):   # AUD-4: the new el_bounce takes crowd 1.0-1.6 kHz on a court
+		db += Tuning.aud4_new_bounce_sports_db   # AUD-4
 	play_sfx("bounce", {"pitch": pitch, "pitch_var": 0.08, "volume_db": db, "tag": "bounce"})
 
 func _on_smashed(_attacker, _victim, impulse) -> void:

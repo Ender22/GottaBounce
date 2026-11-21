@@ -1900,6 +1900,13 @@ var aud3_new_loops: Dictionary = {  # AUD-3: WK-116 pressure-net loops (AudioMan
 	"bed":   ["res://assets/sfx/el_crowd_murmur_loop.ogg", 0.0],   # M -13.2 -> -13.2 (crowd_murmur_loop)  # AUD-3
 	"chant": ["res://assets/sfx/el_crowd_chant_loop.ogg", 0.2],    # M -13.0 -> -12.8 (crowd_clap_loop)  # AUD-3
 }  # AUD-3
+# --- AUD-4: sports-only trim on the NEW bounce (DECISIONS 2026-11-21 "AUD-3 SFX SWITCH RULINGS" (3)). The el_bounce takes crowd  # AUD-4
+# 1.0-1.6 kHz on a court: Rocketball band-dominated frames 22.2 / 22.0 % CLASSIC -> 29.8 % NEW (bar <= CLASSIC + 3). Added to the sports  # AUD-4
+# bounce level (AudioManager.BOUNCE_DB_SPORTS) only when the new set plays el_bounce; brawl and the old set unchanged. 0.0 = AUD-3.  # AUD-4
+# Sweep (WK-93 sports_court s71, tools/out/rec/AUD-4_rb_new_*): -2 -> 26.4 / 26.3 %, -4 -> 26.1, -6 -> 21.3, -8 -> 17.1 (the metric is  # AUD-4
+# per-frame relative: a bounce still dominates its own frame until it sinks under the bed). -6: bounce-band p90 +9.0 dB (CLASSIC +6.0,  # AUD-4
+# AUD-3 NEW +12.4), ball touch rise +6.3 LU (CLASSIC +6.4, AUD-3 NEW +5.6). The ruled -2 missed the bar, so -6 = the smallest swept pass.  # AUD-4
+var aud4_new_bounce_sports_db: float = -6.0   # dB  # AUD-4
 # --- WK-46 menu auto-repeat on a held D-pad / left stick / arrow-or-WASD key (CC-5.3), for every focus-driven menu (title, mode  # WK-46
 # select, arena select, Options, pause, disconnect overlay). src/core/InputRouter.gd sends the repeats as synthetic copies of  # WK-46
 # the held press (same device, tagged); the Herd Lobby keeps its own per-device repeat (lobby_repeat_*). Auto-repeat never wraps  # WK-46
