@@ -4451,6 +4451,14 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Accept: sim sheets + pair table, AD + ui-ux verdict; any fix is its own item.
 - Status: open. Next-10 #4.
 
+### [ ] WK-226c [P3][S] Hazard arenas: author a hazard-clear centre golden spawner (first_hammer, pendulum_heights, single_stomp, ...)
+- Owner: level-designer -> gameplay-programmer (re-test) · Source: WK-226 replication 6586109: WK-226 CONFIRMED (decided 25.4 -> 12.2 %);
+  the hazard-sweep filter alone fails (decided 18.0 -> 31.8 % on hazard arenas) because the fair spot IS the hazard path; today ~1/3 of
+  golden drops on hazard arenas land in a hammer / crusher / pendulum path (B: 126/372).
+- Do: add a fair, hazard-clear spawner near each hazard arena's centre line (level JSON); then re-run the filter arm (GB_WK226B=sweep) on
+  the hazard lane. Accept: 0 drops in a sweep AND decided <= B + 3 pts.
+- Status: open. On deck (lane Lv + headless).
+
 ### [ ] WK-245 [P2][M] Name tags v2: tags never flip; overlap fades, not moves (spec docs/specs/name_tags_v2_2026-11-21.md, 54aa8b9)
 - Owner: gameplay-programmer (build) -> ui-ux (grade) · Source: WK-186b same-seed check (0e0c341, 2f763c8): remaining flicker starts from
   body avoidance in every arm; director ruled a design pass, not a sixth rule (DECISIONS RE-RANK #15 item 6, "NAME TAGS V2 ADOPTED").
