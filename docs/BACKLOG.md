@@ -4515,7 +4515,8 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   Blind find test (§8.3): NOT run here (no sub-agent tool in this lane). Material ready for a no-context tester:
   tools/out/wk/WK-245_blind/ (README.txt, T1_960 + T2_640 stills, T3_strips, questions_T1.txt / questions_T3.txt, key_rb.json / key_ds.json
   = answers, never shown to the tester). Rig -KeepHumans 4 (P1-P4 tags, bot-driven): RB the_box s11-13 (same frame numbers both arms),
-  DS beach s83-85. See the counts in the README header.
+  DS beach s83-85. RB: 30 OFF + 30 ON stills (same frame numbers), 20 + 20 strips. DS: only 32 scrum frames per arm meet the §8.3 rule,
+  so 16 + 16 stills and 4 + 5 strips (needs ~3 more -KeepHumans 4 seeds per arm for the full set).
   LOOKED at: tools/out/wk/WK-245_rb_s11_p3_f782_off_on_lift.png (same frames, OFF hops above -> below -> above in 10 frames; ON stays
   above, dimmed ~13 frames; lift rises on a stem and stacks on the other tags), WK-245_ds_s83_on_p1_cover_f166.png (P1 dims under BILLY,
   never moves, back in ~.3 s), WK-245_ds_s83_on_orbit_f70.png (ZIGGY's tag rolls round the head under the score bug and back),
