@@ -3904,6 +3904,9 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   the cue, the SfxLog entry, and no cue on a buffered press that fires; `measure_run.py` level under the stingers. Unheard by a human.
 - Status: open. Next-10 #1.
 
+- 232b spec ready f71ba32 (docs/specs/wk232b_refused_super_cue_2026-11-21.md): third burst of jet_sputter.ogg x0.78 on SFX bus, -10/-16 dB,
+  soot ring + red nozzle blink + 3 px nope-shake, buffer-aware trigger; builder stops and reports if heard-vs-under-stingers bars conflict in
+  -13..-8 dB. Build on the next free rendered slot. Parked: WK-232c fuel-notch blink (UI lane) only if CD10 still sees confusion.
 ### [ ] WK-234 [P3][S] (CD9-08) FLIGHT SCHOOL 5-9 have no hint line; PENDULUM PASS needs one most
 - Area: trials (teaching) · Owner: level-designer + ui-ux-designer · Source: WK-CD9 CD9-08
 - Evidence: FS5-9 panels show only "0 of 2 HOME" (`WK-CD9_31_fs5_intro.png`, `WK-CD9_34_fs8_intro.png`, `WK-CD9_35_fs9_intro.png`); none of
