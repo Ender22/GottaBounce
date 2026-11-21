@@ -34,6 +34,14 @@ white; now offsets + colors at once, authored stops. B1 6e31acf tok puff + sputt
 WK-232b day_freefall white disc is gone), B3 eea780c streak, flare, super blast, KO sparks, Ring of Fire, black hole, spawn + golden
 telegraphs. Visible look changes for the AD: tok puff, sputter, WK-48 soot, thrust fire, super cone, Ring of Fire, golden telegraph.
 Strips tools/out/wk/WK-235_* (BEFORE/AFTER rows); details in BACKLOG WK-235.
+AUD-1 DONE bf7a1de (ElevenLabs soundtrack prerequisite, audit docs/audit/2026-11-21_audio_inventory_elevenlabs.md §3): play_music loops
+.ogg; Tuning.music_set "old" (default, unchanged) | "new", env GB_MUSIC=old|new; Tuning.aud1_new_music slot -> file (M1 menu
+m1_toybox_lobby.ogg, M2/M3/M4 brawl rotation, M5 sports, M6 trials, M7 scoreboard, J1 win jingle -> M7, J2 unlock, J3 reserved), trims
+aud1_new_music_db (0 dB). New set: brawl rotates M2 -> M3 -> M4 (no back-to-back), each missing/unimported file falls back silently to its
+old file. Rendered on 9102: old = title.wav -4 / gameplay_N + WK-208 trim (brawl, rocketball, trials) / scoreboard.mp3; new = all fallbacks
++ stand-in oggs proved new-file pick, trim, Ogg loop wrap (3 wraps, loop=false control stops), J1 -> M7 hand-off, J2, hush, stage 1 -> 2
+music runs on. M1/M2 not delivered yet at commit time: once dropped in assets/music/, run `--headless --editor --quit` to import them.
+QA: AudioManager.music_state(). Owner toggle on the listen list (#6).
 WK-201c TRIED 09cd1fb (prereg a12ea69, build 0ba1be6, 117 runs): HTF NOT SHIPPED - P1 bot free goals 2/376 = 0.53 % vs the 0.49 % line (one goal, one run: BOWL bot seed 62, far-ball fallback lifts) + per-block G2 CENTER hum goals/min -24 % and G7 SCRAPHEAP bot underside outside the noise rule; everything else passed (couch F 3.3/4.3 % -> 0/328, all seats 3.4/4.1 % -> 0.28 %, lift p50 hum 0.28 s / bot 0.75 s, p90 <= 1.44 s, 0 lifts > 8 s, E <= 1.21, pooled guardrails all in). sports_gate_open_mode stays 0; HT/HTF behind GB_WK201C=ht|htf. NEXT for WK-201c = game-designer call (spec §9.13.1: confirmatory HTF re-run on fresh seeds vs HT). Headless slot FREE -> WK-109b A/B is unblocked. Data tools/out/wk/wk201c/.
 WK-164b DONE c9a84fa (G passed every pre-registered bar on fresh seeds: wk108b_guard_turn_mult 3.0 -> 2.0, couch own-goal Wilson upper 4.74 % <= 5.86 %, sharp guard turns -88 %; headless slot FREE). WK-186 DONE fe39b9c (tags: arcs + ball as soft obstacles;
 over-ball -33/-12 %, flip-backs +10 % pooled = inside noise, NOT shown no-worse) + WK-231 DONE 3bef8d9 (OPEN! above the crossbar), ux Fix
