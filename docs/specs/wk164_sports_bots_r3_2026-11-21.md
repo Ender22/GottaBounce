@@ -143,3 +143,39 @@ runs stay in the scratchpad).
 - **WK-218b**, level-designer + game-designer: the BOX excess is court data. Candidates are raising or shrinking the mid-height blocks,
   or matching CENTER's block height ratio. The evidence: the blockless courts run 1.4-2.4 underside/min, and BOX blocks + ceiling + post
   bars run 2.5-4x CENTER's per-surface rates. Accept as written in WK-218.
+
+## 7. WK-164b prereg (2026-11-21, written BEFORE any WK-164b data; sections 1-6 unchanged)
+Question: does arm G (`wk108b_guard_turn_mult` 2.0) pass the director's re-ruled couch bar (DECISIONS 2026-11-21 "WK-164b BAR
+PRE-REGISTERED") on fresh seeds, and still pass every other section 4 G bar / guardrail?
+- **Arms:** OFF (`GB_WK164R3=0`: knobs (False, 3.0, 0.30)) and G (`GB_WK164R3=g`: (False, 2.0, 0.30)). Nothing else varies.
+- **Build:** HEAD at launch (= this prereg commit) via temporary index + `git commit-tree` + `git archive`, hash-verified scratch copy.
+  No working-tree changes from any agent. Rig = the WK-164 harness (`tools/out/wk/wk164/harness`), all other `GB_` env arms unset,
+  headless, `--fixed-fps 120`, 240 s combat, goal cap 999, 2 lanes, arms interleaved per seed.
+- **Rig fix (section 6 reading 5a):** the Dropshot enemy-half counter reads the `goal_zone` group directly (both floor strips are
+  `hidden`); net line = midpoint of the team-0 / team-1 strip centres (the line `SportsMode._wk108b_net_x` uses). It also counts
+  crossings (a CPU entering the enemy half) and logs the zone count. One smoke run on seed 7 (never counted) checks it before the batch.
+- **Seeds (fresh; not used by 201a/b, 164, 226 or the brawl batches):**
+  `hum` (3 HumanSim3 + CPU L2) seeds 121-128 x CENTER / BOWL / BOX = 24 runs per arm; `bot` (2v2 L3) seeds 121-122 x 8 courts = 16;
+  ladder CENTER / BOX, L4 L4 v L2 L2 seed 123 + L2 L2 v L4 L4 seed 124 = 4; Dropshot BEACH / REEF / DOME seeds 121-122 = 6.
+  100 jobs.
+- **n:** expected ~570 G `hum` goals (WK-164 G: 143 in 6 runs). Top-up rule: if G has < 400 `hum` goals, seeds 129, 130, ... are added
+  to BOTH arms' `hum` set (3 courts each) until G >= 400. Nothing else is added; no run is dropped or re-run.
+- **Frozen bars (G vs this batch's OFF unless stated):**
+
+| # | Bar | Rule |
+|---|---|---|
+| P1h-b | Couch CPU own-goal share, `hum` | Wilson 95 % upper bound of G <= pooled OFF + 3 pts; pooled OFF = (31 + OFF k) / (910 + OFF n) (201a/b OFF + this batch's OFF `hum`); G `hum` goals >= 400 |
+| G-P | Sharp guard turns (>= 35 deg per 1/30 s while boosting) per CPU-min, `bot` | G <= 0.6 x OFF |
+| G-own | CPU own-goal share, `bot` | G <= OFF + 3 pts |
+| R | Rally median, `bot` | 8-20 s and OFF - 1 .. OFF + 3 s |
+| GPM | Goals/min `bot` and `hum` | -10 / +15 % of OFF |
+| M | Stuck/min and underside/min, `bot` pooled | <= 1.10 x OFF |
+| L | Ladder: L4 team's goal share | >= OFF - 10 pts |
+| DS | Dropshot: CPU enemy-half frame share; points/min; stuck and underside | <= OFF + 1 pt; -10/+15 %; <= 1.10 x |
+| E | Rig | 0 SCRIPT ERRORs, every run complete, the arm's knob triple in every run's meta, 2 zones seen in every Dropshot run |
+
+  W1/W2 (BOX) are reported only, as in section 5. Crossings per CPU-min are reported, not gated.
+- **Predictions:** OFF `hum` ~3 % (pooled ~3.3 %, bar ~6.3 %). G's point estimate 3-5 %; at n ~570 the Wilson upper sits ~1.8-2 pts
+  above it, so G passes only if its point estimate is <= ~4.5 %. G-P passes (-80 %). Dropshot enemy-half share < 2 % in both arms (K5).
+- **Decision:** every bar passes -> `wk108b_guard_turn_mult` = 2.0 (that Tuning hunk only), DECISIONS entry, one WK-93 Rocketball
+  recording looked at for bot motion. Any bar fails -> 3.0 stays, WK-164b marked tried.
