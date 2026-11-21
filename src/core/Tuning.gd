@@ -1168,6 +1168,31 @@ var tag_v2_alpha_step_max: float = 0.2          # and never more than this in ON
 var tag_v2_sports_cpu_moments: bool = false     # spec §4.3 sports CPU moment tags: NOT BUILT (gated on WK-244's rim bars); must stay false  # WK-245
 var tag_v2_lift_gap_px: float = 6.0             # fallback §7: px between the lifted tab's bottom and the covered goat's body keep-out  # WK-245
 var tag_v2_lift_max_px: float = 120.0           # fallback §7: px max lift above home (more needed -> capped there and dimmed)  # WK-245
+# --- WK-245v3 name tags v3 "pinned flags" (spec docs/specs/name_tags_v2_2026-11-21.md §9): every living label is OPAQUE and rides  # WK-245v3
+# a 20 px pin head on its goat's head; a flag never sits on another goat / the ball / another flag: when something takes the slot  # WK-245v3
+# above the head it rises on a stem into the pile's header row (quick rise, soft return after the slot has been clear 0.45 s).  # WK-245v3
+# Reuses the v2 spring / row slide / ceiling orbit (tag_v2_* above). tag_v3_mode 0 = OFF (tag_v2_on decides: the rule stack or v2),  # WK-245v3
+# 1 = HEADER, 2 = OVERLAY fallback (§9.3: overlap accepted, draw order only; the ball still lifts). QA env GB_WK245 = 3 / hdr  # WK-245v3
+# (HEADER) or ov / ovl / 4 (OVERLAY); 0 / 1 / lift stay the OFF and v2 arms.  # WK-245v3
+var tag_v3_mode: int = 0                        # 0 = OFF, 1 = HEADER (pinned flags), 2 = OVERLAY (spec §9.3)  # WK-245v3
+var tag_v3_alpha: float = 1.0                   # living flag / pin / stem alpha (appear / disappear transitions keep their timing)  # WK-245v3
+var tag_v3_pin_px: float = 20.0                 # pin head diameter (px, 1080p reference); its bottom sits on the head clearance line  # WK-245v3
+var tag_v3_pin_outline_px: float = 3.0          # pin head chocolate outline (px)  # WK-245v3
+var tag_v3_stem_px: float = 6.0                 # stem width (chocolate, px)  # WK-245v3
+var tag_v3_stem_core_px: float = 2.0            # stem colour core (goat colour; team colour in sports), px  # WK-245v3
+var tag_v3_tail_len_px: float = 12.0            # tail triangle length (tab edge -> pin top at home); a longer gap is drawn as a stem  # WK-245v3
+var tag_v3_join_grow_px: float = 6.0            # home rect growth for PILED entry  # WK-245v3
+var tag_v3_join_lookahead_s: float = 0.15       # s sweep of approaching obstacles (entry only)  # WK-245v3
+var tag_v3_leave_clear_px: float = 16.0         # the home rect, grown by this, must be clear...  # WK-245v3
+var tag_v3_leave_s: float = 0.45                # ...for this long before a flag returns (also the hold on a lowered header / overflow row)  # WK-245v3
+var tag_v3_ball_grow_px: float = 12.0           # the ball rect grown by this is a flag obstacle (sports)  # WK-245v3
+var tag_v3_header_gap_px: float = 8.0           # tab bottom above the highest obstacle in its column  # WK-245v3
+var tag_v3_header_slide_max_px: float = 140.0   # row-solve slide limit for PILED flags (home flags keep the v2 limit)  # WK-245v3
+var tag_v3_row_gap_px: float = 6.0              # gap between header overflow rows  # WK-245v3
+var tag_v3_row_max: int = 3                     # header rows; past that the lowest-priority CPU flag hides (its pin stays; never a human)  # WK-245v3
+var tag_v3_spring_up_w: float = 30.0            # rad/s critically damped, rising targets (95 % in ~0.16 s)  # WK-245v3
+var tag_v3_spring_down_w: float = 16.0          # rad/s falling / return (~0.30 s); lateral uses tag_v2_spring_w  # WK-245v3
+var tag_v3_max_speed_tabs: float = 24.0         # max drawn-flag speed in tab heights per second (0.8 h per 30 fps frame): keeps M9 (no 1-frame move >= h) on big rises  # WK-245v3
 
 # --- WK-135 phase 1: bumpers kick, never cradle (docs/specs/wk135_bumper_min_bounce_2026-11-15.md §4.1/§4.4). INV-11 on  # WK-135
 # EVERY surface: a bumper contact leaves at >= max(sqrt(2|g| x bumper_min_rebound_height), bumper_min_rebound_floor) along  # WK-135
@@ -1294,6 +1319,7 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	if w245 != "":  # WK-245
 		tag_v2_on = w245 != "0"  # WK-245
 		tag_v2_cover_mode = 1 if (w245 == "lift" or w245 == "2") else 0  # WK-245
+		tag_v3_mode = 1 if (w245 == "3" or w245 == "hdr" or w245 == "header") else (2 if (w245 == "4" or w245 == "ov" or w245 == "ovl" or w245 == "overlay") else 0)  # WK-245v3
 	var w245t: PackedStringArray = OS.get_environment("GB_WK245_TUNE").strip_edges().split(",", false)  # WK-245: QA "spring_w,slide_max_px,order_deadband_px" (the spec §8.4 tuning pass)
 	if w245t.size() == 3:  # WK-245
 		tag_v2_spring_w = clampf(float(w245t[0]), 4.0, 60.0)  # WK-245

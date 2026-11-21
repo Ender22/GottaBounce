@@ -40,6 +40,15 @@ extends Control
 ##     both through a critically damped offset spring. Tags that still overlap after the slide: the lower priority one is buried
 ##     (0.4, behind). Credit (goal scorer / Brawl KO) and the return from an off-screen bubble make the tag LOUD. The old stack
 ##     stays reachable (tag_v2_on = false) for the A/B. Fallback "lift" (tag_v2_cover_mode 1): a covering tag rises on a stem.
+##   - WK-245v3 NAME TAGS V3 "PINNED FLAGS" (spec §9; Tuning.tag_v3_mode, QA env GB_WK245 = 3 / hdr | ov): every living label is OPAQUE
+##     and rides a 20 px pin head that sits on its goat's head (drawn with the stems on an under-layer, below every flag). HEADER (1):
+##     a flag never sits on another goat or the ball - when one takes (or is about to take) the slot above the head the flag is PILED
+##     and rises on a stem above the goats / ball in its slot (quick rise, soft return after the slot has been clear tag_v3_leave_s);
+##     flags in one row slide apart (140 px when lifted), and a flag that still overlaps another rises one row (humans keep the
+##     lowest rows; past tag_v3_row_max rows the lowest CPU flag hides, its pin stays). OVERLAY (2): the same opaque flag + pin,
+##     overlap with goats / flags accepted (draw order: humans over CPUs, P1 on top); only the ball lifts a flag.
+##     HUD keep-outs (cards, score bug, legend strip + gold rule row, top / centre banners) act as the ceiling (v2 orbit, capped so a
+##     flag never drops below its pin) or push the flag sideways. v2 and the rule stack stay reachable for the A/B.
 ##
 ## Screen space under a CanvasLayer (constant ~30 px type at every camera zoom; immune to the body's
 ## tumble rotation / spawn-blink modulate). Pure presentation: polls the runner, never feeds back.
@@ -92,13 +101,23 @@ var tag_moves := 0              # WK-220 QA: side changes of a tag drawn on both
 var _v2s: Array = []            # WK-245: per tag v2 state {o, ov, th, thv, live, dir, ldir, cv, cvt, cvk, sf, sft, sfk, bu, buk, loud, louda, hid, lift}
 var _v2_order: Array = []       # WK-245: left-to-right tag order (player idx), kept unless two goats' x order reverses by > the dead-band
 var _v2_kills: Array = []       # WK-245: PartyMatch.raw_kills seen last frame (a rise = a credited Brawl KO -> credit pop)
+var _v3_under: Control = null   # WK-245v3: stems + pin heads, drawn below every living flag (spec §9.2 draw order)
+var _v3_draws: Array = []       # WK-245v3: this frame's under-layer items [{pc: pin centre, a, col, s0, s1 (stem; s0 == s1 = none), core}]
+var _v3_hud: Array = []         # WK-245v3: this frame's HUD keep-outs (cards, score bug, legend chips, top / centre banners), screen px
 
 func setup(match_ref) -> void:
 	_match = match_ref
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if Tuning.tag_v2_on and not EventBus.goal_scored.is_connected(_v2_on_goal):   # WK-245: the goal scorer's credit pop
+	if (Tuning.tag_v2_on or Tuning.tag_v3_mode > 0) and not EventBus.goal_scored.is_connected(_v2_on_goal):   # WK-245: the goal scorer's credit pop
 		EventBus.goal_scored.connect(_v2_on_goal)
+	if Tuning.tag_v3_mode > 0 and _v3_under == null:   # WK-245v3: one drawing layer for every stem + pin (z 0: ghosts -1 < it < flags)
+		_v3_under = Control.new()
+		_v3_under.name = "V3Under"
+		_v3_under.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_v3_under.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(_v3_under)
+		_v3_under.draw.connect(_v3_draw_under)
 
 ## QA readout (gbplay eval): per-player {tag, visible, alpha, pos, font_px}.
 func debug_state() -> Array:
@@ -156,6 +175,7 @@ func _sync_roster() -> void:
 		# WK-88 (CC-8.5): the NAME everywhere; only the CPU intro pip carries the sub-tag
 		pip.setup(_match.player_name(i), _match.player_color(i), cpu, "CPU" if cpu else "")
 		pip.set_v2(Tuning.tag_v2_on)   # WK-245
+		pip.set_v3(Tuning.tag_v3_mode > 0)   # WK-245v3
 		pip.visible = false
 		_pips.append(pip)
 		_shown.append(false)
@@ -251,7 +271,11 @@ func _process(delta: float) -> void:
 				if arc != null and float(arc.shown()) > Tuning.pip_tag_arc_min_alpha:   # WK-186
 					_arcs_now[bi] = arc.band_rect_screen(bc, z)   # WK-186
 		_ball_screen(cam_center, z, vp)   # WK-186
+	if Tuning.tag_v3_mode > 0:   # WK-245v3: name tags v3 pinned flags (HEADER / OVERLAY)
+		_v3_frame(tdelta, active, vp, frame, cam_center, z, since_go, intro, fight, banner)
+		return
 	if Tuning.tag_v2_on:   # WK-245: name tags v2 (head-locked; the rule stack below is the A/B OFF arm)
+
 		_v2_frame(rdelta, tdelta, active, vp, frame, cam_center, z, since_go, intro, fight, banner)
 		return
 	for i in range(_pips.size()):
@@ -1365,3 +1389,618 @@ func _v2_place_ghost(i: int, pip, g, cam_center: Vector2, z: float, vp: Vector2,
 		_ghost_tag_rects.append(r_fin)
 	pip.modulate.a = move_toward(pip.modulate.a if pip.visible else 0.0, a, 0.08)
 	pip.visible = true
+
+# ------------------------------------------------------------------ WK-245v3 name tags v3 (pinned flags, spec §9)
+
+## WK-245v3: one frame of v3 flags. Pass 1 = per living flag: level alpha (opaque), pin-top anchor, home + capped ceiling orbit.
+## Pass 2 = PILED state (HEADER: other goats + the ball; OVERLAY: the ball only) and the wanted header lift. Pass 3 = row slide +
+## overflow rows (HEADER), then the return hold (a lowered flag waits tag_v3_leave_s). Pass 4 = springs, pose, under-layer, QA.
+func _v3_frame(tdelta: float, active: bool, vp: Vector2, frame: Rect2, cam_center: Vector2, z: float,
+		since_go: float, intro: bool, fight: bool, banner: Rect2) -> void:
+	for ki in range(mini(_v2_kills.size(), _pips.size())):   # Brawl KO credit: PartyMatch.raw_kills rose
+		var kc: int = _v2_kill_count(ki)
+		if kc > int(_v2_kills[ki]):
+			_v2_credit(ki)
+		_v2_kills[ki] = kc
+	_v3_hud = _v3_hud_rects(vp, banner) if active else []
+	_v3_draws = []
+	var top_rects: Array = []   # ghost tags keep the v2 ceiling (top-half keep-outs)
+	for hr in _v3_hud:
+		if (hr as Rect2).get_center().y < vp.y * 0.5:
+			top_rects.append(hr)
+	var ents: Array = []
+	for i in range(_pips.size()):
+		var pip = _pips[i]
+		var p = _owners[i]
+		var st: Dictionary = _v2s[i]
+		var alive: bool = active and is_instance_valid(p) and not p.is_dead() and p.is_visible_in_tree()
+		if not alive:
+			if bool(_shown[i]):   # the frame it died: a respawned goat's flag starts fresh at its target (no slide-in)
+				_v2s[i] = _v2_fresh()
+				st = _v2s[i]
+			_shown[i] = false
+			var g = _ghost_of(i) if active and fight else null
+			if g != null and not g.frozen:
+				_set_ghost_mode(i, pip, true)
+				_v2_place_ghost(i, pip, g, cam_center, z, vp, frame, tdelta, top_rects)   # ghosts: v2 head-lock, no pin, no pile
+			else:
+				pip.visible = false
+			continue
+		_set_ghost_mode(i, pip, false)
+		var human: bool = _match.is_human_player(i)
+		var persist: bool = human or (int(_teams[i]) >= 0 and Tuning.sports_cpu_pip_persist)
+		if not _shown[i]:
+			_shown[i] = true
+			_hold[i] = Tuning.pip_full_hold + Tuning.pip_fade
+			pip.pop()
+			st["live"] = false
+			st["hid"] = false
+		_hold[i] = maxf(0.0, float(_hold[i]) - tdelta)
+		st["loud"] = maxf(0.0, float(st["loud"]) - tdelta)
+		var centre: Vector2 = (p.global_position - cam_center) * z + vp * 0.5
+		var edge_ind = _match.get("_edge_indicators")
+		var bubbled: bool = edge_ind != null and is_instance_valid(edge_ind) and edge_ind.has_method("is_bubbled") and edge_ind.is_bubbled(p)
+		if not frame.has_point(centre) or bubbled:
+			pip.visible = false   # off-screen: the edge chevron / bubble is the cue (one cue at a time)
+			st["hid"] = true
+			st["live"] = false
+			continue
+		st["hid"] = false
+		# opaque (spec §9.2): persistent flags (humans; sports CPUs) at tag_v3_alpha whenever drawn; a Brawl / Trials CPU keeps its intro
+		# fade-out (a disappear transition) and its credit pop (LOUD) brings it back
+		var a: float = Tuning.tag_v3_alpha
+		if not persist:
+			a = _alpha(false, intro, fight, since_go, 0.0, 0.0) * Tuning.tag_v3_alpha
+			var boost: float = clampf(float(st["loud"]) / maxf(Tuning.pip_fade, 0.01), 0.0, 1.0)
+			st["louda"] = move_toward(float(st["louda"]), boost, tdelta * Tuning.tag_v2_alpha_slew)
+			a = maxf(a, float(st["louda"]) * Tuning.tag_v3_alpha)
+		if a <= 0.01:
+			pip.visible = false
+			st["live"] = false
+			continue
+		var rv: Variant = p.get("_radius")
+		var r_s: float = (float(rv) if rv != null else 44.0) * z
+		# the pin head sits on the head clearance line; the flag's home tip (the pip origin) is the pin top
+		var t0: Vector2 = centre - Vector2(0.0, r_s * Tuning.pip_head_clearance + Tuning.pip_screen_gap + Tuning.tag_v3_pin_px)
+		var w: float = pip.tab_width()
+		var th: float = pip.tab_height()
+		var home_c: Vector2 = t0 + Vector2(0.0, PIP_SCRIPT.TAB_BOTTOM - th * 0.5)
+		var orb: Array = _v3_orbit(st, centre, r_s, t0, home_c, w, th, vp)
+		var tgt0: Vector2 = _v3_hud_push(orb[0], w, th, vp, centre)
+		ents.append({"i": i, "c": centre, "t0": t0, "home": home_c, "tgt0": tgt0, "tgt": tgt0, "theta": float(orb[1]), "w": w, "h": th,
+			"human": human, "a": a, "r_s": r_s, "pl": false, "want": 0.0, "bump": 0, "hid": false, "p": p})
+	var obs: Array = _v3_obstacles()
+	for e in ents:
+		_v3_pile(e, obs, tdelta)
+	_v3_solve(ents, obs, vp)
+	_v3_hold(ents, obs, tdelta)
+	for e in ents:
+		_v3_draw(e, tdelta, vp, banner)
+	if _v3_under != null:
+		_v3_under.queue_redraw()
+
+## WK-245v3: flag obstacles this frame: every living goat's body keep-out (with its screen velocity, k = player idx) and, in sports,
+## the ball rect grown by tag_v3_ball_grow_px (k = -1). OVERLAY keeps the ball only (spec §9.3).
+func _v3_obstacles() -> Array:
+	var out: Array = []
+	if Tuning.tag_v3_mode == 1:
+		for k in _bodies_now:
+			out.append({"k": int(k), "r": _bodies_now[k], "v": _vel_now.get(k, Vector2.ZERO)})
+	if _ball_rect.has_area():
+		out.append({"k": -1, "r": _ball_rect.grow(Tuning.tag_v3_ball_grow_px), "v": _ball_vel})
+	return out
+
+## WK-245v3 (spec §9.2 PILED): enter when the home rect grown by tag_v3_join_grow_px meets another goat / the ball now, or one closing
+## on it over tag_v3_join_lookahead_s; leave once the home rect grown by tag_v3_leave_clear_px has met none (unswept) for
+## tag_v3_leave_s. A PILED flag wants its tab bottom tag_v3_header_gap_px above the pile in its slot: the goats / ball (swept when
+## closing) its home rect meets, then whatever the raised rect meets (<= 3 passes): e["want"] = that lift above home / orbit (>= 0).
+func _v3_pile(e: Dictionary, obs: Array, tdelta: float) -> void:
+	var i: int = int(e["i"])
+	var st: Dictionary = _v2s[i]
+	var w: float = float(e["w"])
+	var th: float = float(e["h"])
+	var tgt0: Vector2 = e["tgt0"]
+	var hr: Rect2 = _v2_rect(tgt0, w, th)
+	var join: Rect2 = hr.grow(Tuning.tag_v3_join_grow_px)
+	var leave: Rect2 = hr.grow(Tuning.tag_v3_leave_clear_px)
+	if bool(st.get("live", false)):   # the way back counts too: the column from the drawn flag down to home must be clear
+		var dr: Rect2 = _v2_rect((e["home"] as Vector2) + (st["o"] as Vector2), w, th)
+		leave = leave.merge(Rect2(hr.position.x, dr.position.y, w, maxf(hr.end.y - dr.position.y, 0.0)).grow(Tuning.tag_v3_leave_clear_px))
+	var v_own: Vector2 = _vel_now.get(i, Vector2.ZERO)
+	var la: float = Tuning.tag_v3_join_lookahead_s
+	var hit := false
+	var clear := true
+	var cur: Array = []     # obstacle rects now
+	var first: Array = []   # pass-1 rects: now, or swept over the look-ahead for one closing on the home slot
+	for ob in obs:
+		if int(ob["k"]) == i:
+			continue
+		var r: Rect2 = ob["r"]
+		var dv: Vector2 = (ob["v"] as Vector2) - v_own
+		var sr: Rect2 = r
+		if dv.dot(hr.get_center() - r.get_center()) > 0.0:   # closing on the home slot: its path over the look-ahead counts
+			var sv: Vector2 = dv * la
+			sv.y = clampf(sv.y, -th, 0.0)   # sideways in full; rising from below <= one tab height ahead; one dropping onto the head is not
+			# anticipated (the flag cannot get above a goat coming down through it: the header follows that goat's top once it is in the slot)
+			sr = r.merge(Rect2(r.position + sv, r.size))
+		cur.append(r)
+		first.append(sr)
+		if join.intersects(sr):
+			hit = true
+		if leave.intersects(r):
+			clear = false
+	if not bool(st.get("pl", false)):
+		if hit:
+			st["pl"] = true
+			st["plt"] = 0.0
+	elif clear:
+		st["plt"] = float(st.get("plt", 0.0)) + tdelta
+		if float(st["plt"]) >= Tuning.tag_v3_leave_s:
+			st["pl"] = false
+	else:
+		st["plt"] = 0.0
+	e["pl"] = bool(st.get("pl", false))
+	if not bool(e["pl"]):
+		return
+	var x0: float = tgt0.x - w * 0.5
+	var yb0: float = tgt0.y + th * 0.5
+	var yb: float = yb0
+	for k in range(3):   # the pile: the goats / ball in the slot, then whatever the raised tab meets, <= 3 passes
+		var r: Rect2 = Rect2(x0, yb - th, w, th).grow(Tuning.tag_v3_join_grow_px if k == 0 else 0.0)
+		var top := INF
+		for sr2 in (first if k == 0 else cur):   # only the slot's first contact is anticipated; the pile above is where it is now
+			if r.intersects(sr2 as Rect2):
+				top = minf(top, (sr2 as Rect2).position.y)
+		if top == INF:
+			break
+		yb = minf(yb, top - Tuning.tag_v3_header_gap_px)
+	e["want"] = maxf(yb0 - yb, 0.0)
+
+## WK-245v3: row slide + overflow rows. Targets = home / orbit minus the wanted lift; the v2 row solve runs with
+## tag_v3_header_slide_max_px for lifted flags (v2 limit at home); a lifted flag the slide pushed onto a goat / the ball rises again
+## (<= 3 passes; across the ceiling it goes beside the pile, towards screen centre). HEADER: a flag still overlapping a higher-priority
+## flag rises one row (tab_h + tag_v3_row_gap_px) above it, up to tag_v3_row_max rows; past that a CPU flag hides (a human never does).
+func _v3_solve(ents: Array, obs: Array, vp: Vector2) -> void:
+	for e in ents:
+		e["tgt"] = (e["tgt0"] as Vector2) - Vector2(0.0, float(e["want"]))
+		e["bump"] = 0
+		e["hid"] = false
+	for _it in range(2 + Tuning.tag_v3_row_max * 2):
+		var live: Array = []
+		for e in ents:
+			e["lim"] = Tuning.tag_v3_header_slide_max_px if (float(e["want"]) > 0.5 or int(e["bump"]) > 0) \
+				else minf(Tuning.tag_v2_slide_max_px, maxf(float(e["w"]) * 0.5 - Tuning.tag_v2_tail_inset_px, 0.0))
+			if not bool(e["hid"]):
+				live.append(e)
+		_v3_rows(live)
+		for e in live:
+			if Tuning.tag_v3_mode == 1 and (float(e["want"]) > 0.5 or int(e["bump"]) > 0):
+				_v3_reraise(e, obs, vp)
+			e["tgt"] = _v3_hud_push(e["tgt"], float(e["w"]), float(e["h"]), vp, e["c"])
+		if Tuning.tag_v3_mode != 1:
+			break   # OVERLAY: overlap between flags is resolved by draw order only
+		var changed := false
+		var gap: float = Tuning.tag_v2_tag_gap_px * 0.5
+		for m1 in range(live.size()):
+			for m2 in range(m1 + 1, live.size()):
+				var ea: Dictionary = live[m1]
+				var eb: Dictionary = live[m2]
+				if bool(ea["hid"]) or bool(eb["hid"]):
+					continue
+				var ra: Rect2 = _v2_rect(ea["tgt"], float(ea["w"]), float(ea["h"])).grow(gap)
+				var rb: Rect2 = _v2_rect(eb["tgt"], float(eb["w"]), float(eb["h"])).grow(gap)
+				if ra.intersection(rb).get_area() <= 0.0:
+					continue
+				var hi: Dictionary = ea if _v2_prio(ea) > _v2_prio(eb) else eb
+				var lo: Dictionary = eb if hi == ea else ea
+				if int(lo["bump"]) < Tuning.tag_v3_row_max - 1:
+					var hr: Rect2 = _v2_rect(hi["tgt"], float(hi["w"]), float(hi["h"]))
+					var lt: Vector2 = lo["tgt"]
+					lo["tgt"] = Vector2(lt.x, minf(lt.y, hr.position.y - Tuning.tag_v3_row_gap_px - float(lo["h"]) * 0.5))
+					lo["bump"] = int(lo["bump"]) + 1
+					changed = true
+				elif not bool(lo["human"]):
+					lo["hid"] = true
+					changed = true
+		if not changed:
+			break
+
+## WK-245v3: a lifted flag that meets a goat / the ball rises above it (<= 3 passes). Across the ceiling C(x) it sits on C beside the
+## pile instead: slid towards screen centre (the latched orbit side) until clear, <= 320 px.
+func _v3_reraise(e: Dictionary, obs: Array, vp: Vector2) -> void:
+	var i: int = int(e["i"])
+	var w: float = float(e["w"])
+	var th: float = float(e["h"])
+	var t: Vector2 = e["tgt"]
+	for _pass in range(3):
+		var r: Rect2 = _v2_rect(t, w, th)
+		var top := INF
+		for ob in obs:
+			if int(ob["k"]) != i and r.intersects(ob["r"] as Rect2):
+				top = minf(top, (ob["r"] as Rect2).position.y)
+		if top == INF:
+			break
+		t.y = minf(t.y, top - Tuning.tag_v3_header_gap_px - th * 0.5)
+	var c: Vector2 = e["c"]
+	var cy: float = _v3_ceiling(t.x - w * 0.5, t.x + w * 0.5, c.y)
+	if t.y - th * 0.5 < cy:
+		t.y = cy + th * 0.5
+		var d: float = 1.0 if c.x <= vp.x * 0.5 else -1.0
+		var x0: float = t.x
+		for k in range(41):
+			var tx: float = x0 + d * 8.0 * float(k)
+			var r2: Rect2 = _v2_rect(Vector2(tx, t.y), w, th)
+			var ok := true
+			for ob in obs:
+				if int(ob["k"]) != i and r2.intersects(ob["r"] as Rect2):
+					ok = false
+					break
+			if ok:
+				t.x = tx
+				break
+	e["tgt"] = t
+
+## WK-245v3: the return hold. The lift a flag ends up with (header + overflow rows) rises at once; a lower one is taken only after it
+## has been wanted for tag_v3_leave_s continuously (the slot-clear wait, also for a header that dropped or an overflow row that
+## emptied). A held flag that would now sit on another flag / goat / the ball is released at once (never covers to wait).
+func _v3_hold(ents: Array, obs: Array, tdelta: float) -> void:
+	for e in ents:
+		var st: Dictionary = _v2s[int(e["i"])]
+		var f: float = maxf((e["tgt0"] as Vector2).y - (e["tgt"] as Vector2).y, 0.0)
+		var hl: float = float(st.get("hl", 0.0))
+		if f >= hl - 0.5:
+			st["hl"] = f
+			st["hlt"] = 0.0
+		else:
+			st["hlt"] = float(st.get("hlt", 0.0)) + tdelta
+			if float(st["hlt"]) >= Tuning.tag_v3_leave_s:
+				st["hl"] = f
+				st["hlt"] = 0.0
+		e["held"] = float(st["hl"]) > f + 0.5
+		if bool(e["held"]):
+			var t: Vector2 = e["tgt"]
+			e["tgt_w"] = t
+			e["tgt"] = Vector2(t.x, (e["tgt0"] as Vector2).y - float(st["hl"]))
+	for e in ents:
+		if not bool(e["held"]) or bool(e["hid"]):
+			continue
+		var r: Rect2 = _v2_rect(e["tgt"], float(e["w"]), float(e["h"]))
+		var bad := false
+		for o in ents:
+			if o != e and not bool(o["hid"]) and r.intersects(_v2_rect(o["tgt"], float(o["w"]), float(o["h"]))):
+				bad = true
+				break
+		if not bad and Tuning.tag_v3_mode == 1:
+			for ob in obs:
+				if int(ob["k"]) != int(e["i"]) and r.intersects(ob["r"] as Rect2):
+					bad = true
+					break
+		if bad:
+			e["tgt"] = e["tgt_w"]
+			e["held"] = false
+			var st2: Dictionary = _v2s[int(e["i"])]
+			st2["hl"] = maxf((e["tgt0"] as Vector2).y - (e["tgt"] as Vector2).y, 0.0)
+			st2["hlt"] = 0.0
+
+## WK-245v3: the v2 ceiling orbit (spec §4.2.2) with two changes: the ceiling counts only HUD keep-outs above the goat's centre (a
+## mid-screen banner is not a ceiling for a goat above it), and the angle is capped so the tab top never drops below the pin top
+## (spec §9.2: a flag never goes below its pin). Returns [target centre, θ rad].
+func _v3_orbit(st: Dictionary, c: Vector2, r_s: float, t0: Vector2, home_c: Vector2, w: float, th: float, vp: Vector2) -> Array:
+	var ry: float = maxf(c.y - home_c.y, 1.0)
+	var rx: float = r_s * 1.1 + Tuning.tag_v2_orbit_gap_px + w * 0.5
+	var hx: float = clampf(home_c.x, _safe.x + w * 0.5 + 4.0, vp.x - _safe.x - w * 0.5 - 4.0)
+	var ceil_y: float = _v3_ceiling(hx - w * 0.5, hx + w * 0.5, c.y)
+	var q: float = (c.y - th * 0.5 - ceil_y) / ry
+	var theta: float = acos(clampf(q, 0.0, 1.0))
+	theta = minf(theta, acos(clampf((c.y - t0.y - th * 0.5) / ry, 0.0, 1.0)))
+	var rel: float = deg_to_rad(Tuning.tag_v2_orbit_release_deg)
+	var dir: int = int(st["dir"])
+	if dir == 0 and theta > 0.0001:
+		dir = 1 if c.x <= vp.x * 0.5 else -1
+	elif dir != 0 and theta < rel:
+		dir = 0
+	st["dir"] = dir
+	var d: int = dir if dir != 0 else (1 if c.x <= vp.x * 0.5 else -1)
+	if theta > 0.0001:
+		st["ldir"] = d
+	var tc := Vector2(c.x + float(d) * rx * sin(theta), c.y - ry * cos(theta))
+	if theta > 0.0001:   # a wide tab's inner corner must clear the head art (v2 fix)
+		var rb: float = r_s * 1.1 + Tuning.tag_v2_orbit_gap_px
+		var y0: float = tc.y - th * 0.5
+		var y1: float = tc.y + th * 0.5
+		var dy: float = 0.0 if (c.y >= y0 and c.y <= y1) else minf(absf(c.y - y0), absf(c.y - y1))
+		if dy < rb:
+			var bx: float = sqrt(rb * rb - dy * dy)
+			if d < 0:
+				tc.x = minf(tc.x, c.x - bx - w * 0.5)
+			else:
+				tc.x = maxf(tc.x, c.x + bx + w * 0.5)
+		if tc.y + th * 0.5 > c.y - r_s and tc.y - th * 0.5 < c.y + r_s:   # and clear of the body core square's corners (QA M11)
+			if d < 0:
+				tc.x = minf(tc.x, c.x - r_s - 2.0 - w * 0.5)
+			else:
+				tc.x = maxf(tc.x, c.x + r_s + 2.0 + w * 0.5)
+	return [tc, theta]
+
+## WK-245v3: the ceiling over [x0, x1] for a goat whose centre is at y `cy`: the TV safe line and the bottom (+ gap) of every HUD
+## keep-out above that goat's centre.
+func _v3_ceiling(x0: float, x1: float, cy: float) -> float:
+	var c: float = _safe.y
+	for r in _v3_hud:
+		var cr: Rect2 = r
+		if cr.position.x < x1 and cr.end.x > x0 and cr.end.y <= cy:
+			c = maxf(c, cr.end.y)
+	return c
+
+## WK-245v3: side safe lines, then a HUD corner card the tab still meets pushes it out towards screen centre (v2's card clamp: one
+## fixed direction per card, so it never flips side). The other keep-outs (score bug, legend, banners) act through the ceiling only:
+## pushing a flag sideways out of a 900 px legend strip threw it 200+ px and back as goats crossed the strip's middle.
+func _v3_hud_push(tc: Vector2, w: float, h: float, vp: Vector2, _c: Vector2) -> Vector2:
+	tc.x = clampf(tc.x, _safe.x + w * 0.5 + 4.0, vp.x - _safe.x - w * 0.5 - 4.0)
+	for cc in _cards_now:
+		var cr: Rect2 = cc
+		if _v2_rect(tc, w, h).intersects(cr):
+			tc.x = (cr.end.x + w * 0.5) if cr.get_center().x < vp.x * 0.5 else (cr.position.x - w * 0.5)
+	return tc
+
+## WK-245v3 (spec §9.2 "Clear of the HUD"): this frame's HUD keep-outs, grown by pip_card_gap: the corner cards, the sports score bug,
+## the top-band banner + tension plate, the centre banner box (not at STAGE_END, where a flag under it hides, unchanged) and the
+## controls legend chips + gold rule row while they show.
+func _v3_hud_rects(vp: Vector2, banner: Rect2) -> Array:
+	var out: Array = _cards_now.duplicate()
+	var g: float = Tuning.pip_card_gap
+	var hud = _match.get("_hud")
+	if hud != null and is_instance_valid(hud) and hud is Node:
+		for nm in ["_chip", "_top_label", "_tension_plate"]:
+			var n: Variant = (hud as Node).get(nm)
+			if n is Control and is_instance_valid(n) and (n as Control).is_visible_in_tree() and (n as Control).modulate.a > 0.05:
+				var rr: Rect2 = (n as Control).get_global_rect()
+				if rr.has_area():
+					out.append(rr.grow(g))
+	if not banner.has_area():
+		var bn: Rect2 = _banner_rect()
+		if bn.has_area():
+			out.append(bn)
+	var lg = _match.get("_legend")
+	if lg != null and is_instance_valid(lg) and lg.has_method("wk243_block_rects"):
+		for lr in lg.wk243_block_rects():
+			out.append((lr as Rect2).grow(g))
+	var vr := Rect2(Vector2.ZERO, vp)
+	var keep: Array = []
+	for r in out:
+		if (r as Rect2).intersects(vr):
+			keep.append(r)
+	return keep
+
+## WK-245v3: springs (lateral tag_v2_spring_w; rising tag_v3_spring_up_w, falling tag_v3_spring_down_w), pose, under-layer item, QA.
+func _v3_draw(e: Dictionary, tdelta: float, vp: Vector2, banner: Rect2) -> void:
+	var i: int = int(e["i"])
+	var pip = _pips[i]
+	var st: Dictionary = _v2s[i]
+	var w: float = float(e["w"])
+	var th: float = float(e["h"])
+	var home_c: Vector2 = e["home"]
+	var t0: Vector2 = e["t0"]
+	var c: Vector2 = e["c"]
+	var r_s: float = float(e["r_s"])
+	var a: float = float(e["a"])
+	var pin_r: float = Tuning.tag_v3_pin_px * 0.5
+	var pin_c: Vector2 = t0 + Vector2(0.0, pin_r)
+	var p = e["p"]
+	var body_a: float = clampf(float(p.modulate.a), 0.0, 1.0) if is_instance_valid(p) else 1.0   # the pin belongs to the body (spawn blink)
+	var col: Color = _match.player_color(i)
+	var core: Color = SportsMode.TEAM_COLORS[int(_teams[i]) % SportsMode.TEAM_COLORS.size()] if int(_teams[i]) >= 0 else col
+	if bool(e["hid"]):   # overflow past tag_v3_row_max rows: this CPU flag hides, its pin stays
+		pip.visible = false
+		st["live"] = false
+		_v3_draws.append({"pc": pin_c, "a": a * body_a, "col": col, "s0": pin_c, "s1": pin_c, "core": core})
+		_tag_qa.append({"i": i, "s": false, "r": Rect2(), "c": 0.0, "px": 0.0, "mv": false, "a": 0.0, "hid": 1, "h": th, "pl": 1 if bool(e["pl"]) else 0,
+			"pin": Rect2(pin_c - Vector2(pin_r, pin_r), Vector2(pin_r, pin_r) * 2.0), "tm": int(_teams[i]), "cp": int(pip.cap_side())})
+		return
+	var tgt: Vector2 = e["tgt"]
+	var o_t: Vector2 = tgt - home_c
+	var dt: float = minf(tdelta, Tuning.pip_tag_timer_max_step)
+	if not bool(st["live"]) or not pip.visible:
+		st["live"] = true
+		st["o"] = o_t
+		st["ov"] = Vector2.ZERO
+	else:
+		var o: Vector2 = st["o"]
+		var ov: Vector2 = st["ov"]
+		var sx: Array = _v2_crit(o.x, ov.x, o_t.x, Tuning.tag_v2_spring_w, dt)
+		var wy: float = Tuning.tag_v3_spring_up_w if o_t.y < o.y else Tuning.tag_v3_spring_down_w
+		var sy: Array = _v2_crit(o.y, ov.y, o_t.y, wy, dt)
+		var o2 := Vector2(float(sx[0]), float(sy[0]))
+		var ov2 := Vector2(float(sx[1]), float(sy[1]))
+		# speed cap (spec §9.5 M9: no 1-frame move >= a tab height): a critically damped step peaks at ~0.37 x its size per 1 / ω, so a
+		# 200 px rise at ω 30 would jump ~70 px in one 30 fps frame. Small steps keep the pure spring.
+		var mx: float = th * Tuning.tag_v3_max_speed_tabs * dt
+		if dt > 0.0 and (o2 - o).length() > mx:
+			o2 = o + (o2 - o).normalized() * mx
+			ov2 = (o2 - o) / dt
+		st["o"] = o2
+		st["ov"] = ov2
+	# the screen edges hold the DRAWN tab too (a spring lagging a fast goat never crosses them); the top limit is the safe line, or
+	# the pin top when the goat itself is above it (a flag never drops below its pin), never closer than 4 px to the screen top
+	var dc: Vector2 = home_c + (st["o"] as Vector2)
+	dc.x = clampf(dc.x, _safe.x + w * 0.5 + 4.0, vp.x - _safe.x - w * 0.5 - 4.0)
+	dc.y = maxf(dc.y, maxf(minf(_safe.y, t0.y), 4.0) + th * 0.5)
+	var core0: Rect2 = LIVING_CUES.body_core(c, r_s).grow(1.0)   # the drawn tab never covers its OWN goat (a lagging orbit could clip it)
+	if _v2_rect(dc, w, th).intersects(core0) and dc.y + th * 0.5 > core0.position.y:
+		var side: float = signf(tgt.x - c.x) if absf(tgt.x - c.x) > 0.5 else signf(dc.x - c.x)
+		if side == 0.0:
+			dc.y = minf(dc.y, core0.position.y - th * 0.5)
+		elif side > 0.0:
+			dc.x = maxf(dc.x, core0.end.x + w * 0.5)
+		else:
+			dc.x = minf(dc.x, core0.position.x - w * 0.5)
+	st["o"] = dc - home_c
+	var o_d: Vector2 = st["o"]
+	var tip: Vector2 = pin_c + (dc - pin_c).normalized() * pin_r if dc.distance_to(pin_c) > pin_r + 1.0 else t0
+	var pos: Vector2 = t0.round()
+	pip.position = pos
+	pip.set_v2_pose(o_d, tip - pos, false)
+	var lr2: Rect2 = pip.local_rect()
+	var drawn: Rect2 = Rect2(pos + lr2.position, lr2.size)
+	if not _bubbles_now.is_empty() and _hits_bubble(drawn):
+		pip.visible = false   # WK-147: an off-screen bubble owns its rect
+		return
+	if banner.has_area() and banner.intersects(drawn):
+		pip.visible = false   # CD2-06: never over the stage-end banner text
+		return
+	if bool(e["human"]):
+		pip.z_index = 11 - mini(i, 9)   # spec §9.2 draw order: human flags on top, P1 last; CPU flags; the under-layer (stems, pins) z 0
+	else:
+		pip.z_index = 1
+	pip.modulate.a = a
+	pip.visible = true
+	var sl: float = float(pip.stem_len())
+	var tb: Vector2 = pos + (pip.tail_base() as Vector2) * pip.scale
+	_v3_draws.append({"pc": pin_c, "a": a * body_a, "col": col, "s0": tb if sl > 0.5 else pin_c, "s1": pin_c, "core": core})
+	var row: Dictionary = _qa_row(i, drawn, false, a)
+	row["o"] = [snappedf(o_d.x, 0.1), snappedf(o_d.y, 0.1)]
+	row["h"] = snappedf(th, 0.1)
+	row["cv"] = 0
+	row["sf"] = 0
+	row["bu"] = 0
+	row["th"] = snappedf(rad_to_deg(float(e["theta"])), 0.1)
+	row["lv"] = snappedf(a, 0.01)
+	row["pl"] = 1 if bool(e["pl"]) else 0
+	row["row"] = int(e["bump"]) if (int(e["bump"]) > 0 or float(e["want"]) > 0.5) else -1
+	row["stem"] = snappedf(sl, 0.1)
+	row["pin"] = Rect2(pin_c - Vector2(pin_r, pin_r), Vector2(pin_r, pin_r) * 2.0)
+	row["hid"] = 0
+	var tab: Rect2 = pip.tab_rect()
+	var tab_s := Rect2(pos + tab.position, tab.size)
+	var own: Rect2 = LIVING_CUES.body_core(c, r_s)
+	row["oc"] = snappedf(tab_s.intersection(own).get_area() / maxf(own.get_area(), 1.0), 0.001)   # QA M11: share of its OWN goat's core under the tab
+	row["bp"] = 1 if tab_s.position.y > t0.y + 1.0 else 0   # QA M11: the tab top below the pin top (a flag below its pin)
+
+## WK-245v3: the under-layer: stems first (6 px chocolate + 2 px goat / team core, tail base -> pin centre), then the pin heads
+## (20 px goat-colour disc, 3 px chocolate outline, a cream highlight arc at 10 o'clock). Alpha = the flag's x the body's blink.
+func _v3_draw_under() -> void:
+	var choco: Color = PIP_SCRIPT.CHOCO
+	for d in _v3_draws:
+		var s0: Vector2 = d["s0"]
+		var s1: Vector2 = d["s1"]
+		if s0.distance_to(s1) > 0.5:
+			var a: float = float(d["a"])
+			_v3_under.draw_line(s0, s1, Color(choco.r, choco.g, choco.b, a), Tuning.tag_v3_stem_px, true)
+			var cc: Color = d["core"]
+			_v3_under.draw_line(s0, s1, Color(cc.r, cc.g, cc.b, a), Tuning.tag_v3_stem_core_px, true)
+	var cream := Color(1.0, 0.97, 0.9)
+	for d in _v3_draws:
+		var a2: float = float(d["a"])
+		if a2 <= 0.01:
+			continue
+		var pc: Vector2 = d["pc"]
+		var r: float = Tuning.tag_v3_pin_px * 0.5
+		var col: Color = d["col"]
+		_v3_under.draw_circle(pc, r, Color(choco.r, choco.g, choco.b, a2), true, -1.0, true)
+		_v3_under.draw_circle(pc, maxf(r - Tuning.tag_v3_pin_outline_px, 1.0), Color(col.r, col.g, col.b, a2), true, -1.0, true)
+		_v3_under.draw_arc(pc, maxf(r - Tuning.tag_v3_pin_outline_px - 2.5, 1.0), deg_to_rad(195.0), deg_to_rad(245.0), 8,
+			Color(cream.r, cream.g, cream.b, a2 * 0.9), 2.0, true)
+
+## WK-245v3: rows for v3 flags. Left-to-right order = the v2 order (goat x, kept unless reversed by > the dead-band). Rows = flags whose
+## targets overlap in y by >= tag_v2_row_overlap_px. In a row, a lifted flag joins the row's top line (moves up to the highest member,
+## never down; home flags stay home), then the members slide apart: pairwise projection, each pair's overlap split by how far each
+## side can still move (|dx| <= its "lim": tag_v3_header_slide_max_px when lifted, the v2 tail-safe limit at home).
+func _v3_rows(ents: Array) -> void:
+	var n: int = ents.size()
+	if n == 0:
+		return
+	var by_i := {}
+	for k in range(n):
+		by_i[int(ents[k]["i"])] = k
+	var order: Array = []
+	for pi in _v2_order:
+		if by_i.has(int(pi)):
+			order.append(int(pi))
+	for k in range(n):
+		var pi2: int = int(ents[k]["i"])
+		if not order.has(pi2):
+			var x2: float = (ents[k]["c"] as Vector2).x
+			var at: int = order.size()
+			for j in range(order.size()):
+				if (ents[by_i[order[j]]]["c"] as Vector2).x > x2:
+					at = j
+					break
+			order.insert(at, pi2)
+	var db: float = Tuning.tag_v2_order_deadband_px
+	for _pass in range(order.size()):
+		var swapped := false
+		for j in range(order.size() - 1):
+			var xa: float = (ents[by_i[order[j]]]["c"] as Vector2).x
+			var xb: float = (ents[by_i[order[j + 1]]]["c"] as Vector2).x
+			if xa - xb > db:
+				var tmp: int = order[j]
+				order[j] = order[j + 1]
+				order[j + 1] = tmp
+				swapped = true
+		if not swapped:
+			break
+	var keep: Array = []
+	for pi4 in _v2_order:   # flags not drawn this frame keep their place in the remembered order
+		if not by_i.has(int(pi4)):
+			keep.append(int(pi4))
+	_v2_order = order + keep
+	var gap: float = Tuning.tag_v2_tag_gap_px
+	var parent: Array = []
+	for k in range(n):
+		parent.append(k)
+	for a in range(n):
+		for b in range(a + 1, n):
+			var ra: Rect2 = _v2_rect(ents[a]["tgt"], float(ents[a]["w"]), float(ents[a]["h"])).grow(gap * 0.5)
+			var rb: Rect2 = _v2_rect(ents[b]["tgt"], float(ents[b]["w"]), float(ents[b]["h"])).grow(gap * 0.5)
+			var oy: float = minf(ra.end.y, rb.end.y) - maxf(ra.position.y, rb.position.y)
+			if oy >= Tuning.tag_v2_row_overlap_px:
+				var pa: int = _uf_find(parent, a)
+				var pb: int = _uf_find(parent, b)
+				if pa != pb:
+					parent[pb] = pa
+	var rows := {}
+	for pi3 in order:
+		var k3: int = by_i[pi3]
+		var root: int = _uf_find(parent, k3)
+		if not rows.has(root):
+			rows[root] = []
+		(rows[root] as Array).append(k3)
+	for root in rows:
+		var mem: Array = rows[root]
+		if mem.size() < 2:
+			continue
+		var top := INF
+		for k4 in mem:
+			top = minf(top, (ents[k4]["tgt"] as Vector2).y - float(ents[k4]["h"]) * 0.5)
+		for k5 in mem:
+			var e5: Dictionary = ents[k5]
+			if float(e5["want"]) > 0.5 or int(e5["bump"]) > 0:
+				var t5: Vector2 = e5["tgt"]
+				e5["tgt"] = Vector2(t5.x, minf(t5.y, top + float(e5["h"]) * 0.5))
+		var x0: Array = []
+		var xs: Array = []
+		for k6 in mem:
+			x0.append((ents[k6]["tgt"] as Vector2).x)
+			xs.append((ents[k6]["tgt"] as Vector2).x)
+		for _it in range(12):
+			var moved := false
+			for j in range(mem.size() - 1):
+				var ea: Dictionary = ents[mem[j]]
+				var eb: Dictionary = ents[mem[j + 1]]
+				var need: float = (float(xs[j]) + float(ea["w"]) * 0.5 + gap) - (float(xs[j + 1]) - float(eb["w"]) * 0.5)
+				if need <= 0.01:
+					continue
+				var sl: float = maxf(float(xs[j]) - (float(x0[j]) - float(ea["lim"])), 0.0)
+				var sr: float = maxf((float(x0[j + 1]) + float(eb["lim"])) - float(xs[j + 1]), 0.0)
+				if sl + sr <= 0.01:
+					continue
+				var ml: float = minf(need * sl / (sl + sr), sl)
+				var mr: float = minf(need - ml, sr)
+				xs[j] = float(xs[j]) - ml
+				xs[j + 1] = float(xs[j + 1]) + mr
+				moved = true
+			if not moved:
+				break
+		for q in range(mem.size()):
+			var eq: Dictionary = ents[mem[q]]
+			eq["tgt"] = Vector2(float(xs[q]), (eq["tgt"] as Vector2).y)

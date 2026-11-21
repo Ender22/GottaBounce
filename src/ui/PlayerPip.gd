@@ -16,6 +16,9 @@ extends Control
 ## poses it with set_v2_pose(offset, tip): the tab (and team rim) sit at the home layout + `offset` (local px), and the tail is a
 ## triangle from the tab edge nearest `tip` to `tip` (the head anchor, or the head-side point in a ceiling orbit). Origin = the
 ## home tip. The team cap side is still set by team only (G-10).
+## WK-245v3 (name tags v3 "pinned flags", spec §9.2): set_v3(true) = the same pose, but the tail is capped at
+## Tuning.tag_v3_tail_len_px (12) from the tab edge toward `tip` (the goat's pin head); any longer gap is the stem, which PlayerPips
+## draws (with the pin) on its under-layer from tail_base() to the pin. Origin = the pin top (the home tip).
 
 const TAB_BOTTOM := -12.0      # y of the tab's bottom edge (the pointer hangs below it to the origin)
 const CHOCO := Color(0.231373, 0.141176, 0.105882, 1.0)
@@ -38,6 +41,9 @@ var _v2_off := Vector2.ZERO    # WK-245: tab offset from its home layout (local 
 var _v2_tip := Vector2.ZERO    # WK-245: tail tip (local px; the origin = the head anchor at home)
 var _tail_box := Rect2(-12.0, -14.0, 24.0, 18.0)   # WK-245: bbox of the drawn tail outline (local px)
 var _v2_stem := false          # WK-245 fallback "lift": the tail is a thin stem (6 px chocolate, 2 px core) to the head
+var _v3 := false               # WK-245v3: pinned-flag dress (tail capped at tag_v3_tail_len_px; PlayerPips draws stem + pin)
+var _tail_base := Vector2.ZERO # WK-245v3: the tail base centre on the tab edge (local px, unscaled): the stem starts here
+var _tail_gap := 0.0           # WK-245v3: tab edge -> tip distance (px); > tag_v3_tail_len_px = a stem is drawn
 
 ## text = the fighter's NAME (PartyMatch.player_name). sub = small second line ("" = none; CPUs pass "CPU").
 func setup(text: String, color: Color, cpu: bool, sub: String = "") -> void:
@@ -123,6 +129,25 @@ func set_v2(on: bool) -> void:
 	if on:
 		_flipped = false
 	_layout()
+
+## WK-245v3: pinned-flag dress on / off (implies the v2 pose).
+func set_v3(on: bool) -> void:
+	if on == _v3:
+		return
+	_v3 = on
+	if on:
+		set_v2(true)
+	_layout()
+
+func is_v3() -> bool:
+	return _v3
+
+## WK-245v3: the tail base centre (local px, unscaled) and the stem length (px past the capped tail; 0 at home).
+func tail_base() -> Vector2:
+	return _tail_base
+
+func stem_len() -> float:
+	return maxf(_tail_gap - Tuning.tag_v3_tail_len_px, 0.0) if _v3 else 0.0
 
 ## WK-245: pose the tab at its home layout + `off` and point the tail at `tip` (both local px, unscaled); `stem` = the lift
 ## fallback's stem instead of the triangle.
@@ -212,7 +237,15 @@ func _v2_tail(r: Rect2) -> void:
 	var dv: Vector2 = t - e
 	var d: Vector2 = dv.normalized() if dv.length() > 1.0 else n
 	var apex: Vector2 = t + d * 4.0
-	if _v2_stem and dv.length() > 16.0:   # lift fallback: 6 px chocolate stem with a 2 px core, tab edge -> head anchor
+	_tail_base = e
+	_tail_gap = dv.length()
+	if _v3:   # WK-245v3: the tail stops tag_v3_tail_len_px from the edge (at home = the authored pointer to the pin top); the rest is the stem
+		var tl: float = minf(dv.length(), Tuning.tag_v3_tail_len_px)
+		var t3: Vector2 = e + d * tl
+		apex = t3 + d * 4.0
+		_pointer.polygon = PackedVector2Array([e - n * 2.0 - tg * 12.0, e - n * 2.0 + tg * 12.0, apex])
+		_fill.polygon = PackedVector2Array([e - n * 5.0 - tg * 7.0, e - n * 5.0 + tg * 7.0, t3 - d * 3.0])
+	elif _v2_stem and dv.length() > 16.0:   # lift fallback: 6 px chocolate stem with a 2 px core, tab edge -> head anchor
 		var sn := Vector2(-d.y, d.x)
 		var s0: Vector2 = e - n * 2.0
 		_pointer.polygon = PackedVector2Array([s0 - sn * 3.0, s0 + sn * 3.0, t + sn * 3.0, t - sn * 3.0])
