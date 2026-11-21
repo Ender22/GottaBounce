@@ -18,6 +18,10 @@ extends MenuScreen
 ## colourways (SportsMode.TEAM_SKINS: RED = POGO / BILLY, BLUE = BUTCH / ZIGGY), each panel wears a RED/BLUE
 ## ribbon, a full team's goats are skipped (1V1 = 1 seat a side, 2V2 = 2), the CPU tray previews the exact
 ## team-fill CPUs, and proceed writes MatchConfig.team_ids so the match spawns the picked goats on their teams.
+##
+## SEAT MEMORY (WK-244b, spec wk244 §4 / §10 step 1): each seat has ONE goat for the session ("mem"; GameConfig.lobby
+## "goat") and remembers its last sports team / goat ("team" / "kit"). A sports lobby that can't seat the session goat
+## shows a stand-in (_seat_stand_ins) without overwriting it, so Brawl -> Rocketball -> Trials gives MOPE back.
 
 const MEDAL := preload("res://scenes/ui/RosterMedallion.tscn")
 const PORTRAIT := "res://assets/ui/portraits/portrait_%s.png"
@@ -275,8 +279,9 @@ func enter() -> void:
 
 ## Lobby memory (GameConfig.lobby, E.2): restore who is joined, on which device, with which goat. Coming
 ## FORWARD from ModeSelect un-readies everyone (new mode, new decision); coming BACK from ArenaSelect keeps
-## READY (CC-4.7), and so does CHANGE SETUP (WK-203: GameConfig.lobby_keep_ready, one-shot). WK-193: a sports
-## lobby restored from a non-sports one re-seats every goat on the balanced team default, in slot order.
+## READY (CC-4.7), and so does CHANGE SETUP (WK-203: GameConfig.lobby_keep_ready, one-shot). WK-244b: every seat keeps
+## its session goat in every mode; where this lobby can't offer it (sports' four colourways) it gets a stand-in and the
+## remembered goat is kept (_seat_stand_ins). The WK-193 sports re-seat is gone.
 ## Then CC-4.8 / WK-125: auto-join the device that confirmed the mode card if it isn't seated.
 func _restore_lobby() -> void:
 	var forward := true
@@ -288,8 +293,6 @@ func _restore_lobby() -> void:
 	# CHANGE SETUP (keep_ready), back from arena select and REMATCH keep it, so "my rival" stays my rival all session.
 	if forward and not keep_ready:
 		GameConfig.cpu_seed = randi()
-	var fam: String = GameConfig.lobby_family   # WK-193
-	var crossing: bool = _mode == "sports" and fam != "" and fam != "sports"
 	InputRouter.clear_joined()
 	var saved: Array = GameConfig.lobby
 	var any_gone := false   # WK-166
@@ -305,8 +308,10 @@ func _restore_lobby() -> void:
 				continue
 			if forward and st == S_READY and not keep_ready:   # WK-203: CHANGE SETUP keeps READY
 				st = S_PICKING
-			slots[i] = {"state": st, "device": dev, "goat": clampi(int(sd.get("goat", 0)), 0, _heroes.size() - 1),
-				"flair": str(sd.get("flair", "")), "row": 0}
+			var mg: int = clampi(int(sd.get("goat", 0)), 0, _heroes.size() - 1)
+			# WK-244b: "goat" in GameConfig.lobby is the seat's SESSION goat; "team" / "kit" its last sports team / goat
+			slots[i] = {"state": st, "device": dev, "goat": mg, "flair": str(sd.get("flair", "")), "row": 0,
+				"mem": mg, "team": int(sd.get("team", -1)), "kit": int(sd.get("kit", -1))}
 			# WK-166 (F1, CC-3.5): a seat whose pad died mid-match (RESUME WITHOUT -> CHANGE SETUP) and has not come
 			# back must not return as a live seat: nobody but that pad could clear it, so READY TO FIGHT never came.
 			# It returns DISCONNECTED with a fresh grace window, exactly like a live lobby disconnect (goat + colour
@@ -318,30 +323,10 @@ func _restore_lobby() -> void:
 				any_gone = true
 				continue
 			InputRouter.join(dev, i)
-	# WK-193 (spec §2.4): Brawl / Trials -> a sports lobby: every seat lands on the balanced team default in slot order,
-	# exactly the seats a fresh join in slot order would get (P1 RED, P2 BLUE, P3 RED, P4 BLUE). Later seats are
-	# hidden from _default_goat until their turn so each one only sees the seats before it.
-	if crossing:
-		var order: Array = []
-		for i in range(MAX_SLOTS):
-			if slots[i]["state"] != S_EMPTY:
-				order.append([i, str(slots[i]["state"])])
-				slots[i]["state"] = S_EMPTY
-		for e in order:
-			var si: int = int(e[0])
-			slots[si]["state"] = str(e[1])
-			slots[si]["goat"] = _default_goat(si)
-	# WK-27: a goat this mode doesn't offer (VEX kept from a BRAWL lobby, now in ROCKETBALL) re-seats on the
-	# balanced default, un-readied (never a silently invalid READY).
-	for i in range(MAX_SLOTS):
-		if slots[i]["state"] == S_EMPTY:
-			continue
-		if not _pool.has(int(slots[i]["goat"])):
-			if slots[i]["state"] == S_DISC:
-				slots[i]["prev"] = S_PICKING   # WK-166: the held seat stays DISCONNECTED, on a goat this mode offers
-			else:
-				slots[i]["state"] = S_PICKING
-			slots[i]["goat"] = _default_goat(i)
+	# WK-244b (spec wk244 §4 / §10 step 1): the WK-193 sports-family re-seat is GONE. Every seat keeps its session goat
+	# wherever this lobby offers it; a seat whose goat this lobby does not offer (MOPE in the 4-goat sports roster) is
+	# shown a STAND-IN for this lobby only (_seat_stand_ins) and its remembered goat ("mem") is never overwritten.
+	_seat_stand_ins()
 	for i in range(MAX_SLOTS):
 		var s: Dictionary = slots[i]
 		if s["state"] == S_EMPTY:
@@ -364,9 +349,86 @@ func _restore_lobby() -> void:
 	if InputRouter.kind_of(auto_key) != "" and _slot_of(auto_key) < 0 and _joined_count() < MAX_SLOTS:
 		_join(auto_key, false, false)   # WK-166: the mode-card confirm takes an EMPTY seat, not a DISCONNECTED one
 	# WK-166: the gone pad's seat is not carried to the next screen / mode (that is how it followed into ROCKETBALL)
-	# WK-193: a family crossing re-seated goats, so the saved lobby (and its family) follows now
-	if any_gone or crossing:
+	# WK-244b: persisting a stand-in is harmless (the session goat is written, never the stand-in), so no crossing case
+	if any_gone:
 		_persist()
+
+## WK-244b (spec wk244 §4 / §10 step 1; ux annex 2026-11-21_wk244_ux.md): seat memory across modes.
+## Pass 1: a seat whose session goat ("mem") this lobby offers sits on it (Brawl / Trials: always; sports: POGO / BILLY /
+## BUTCH / ZIGGY). Pass 2, slot order: a seat whose goat this lobby does NOT offer gets a stand-in, by this rule:
+##   a. its last sports goat ("kit") if this lobby offers it, nobody already sits on it and its team still has a seat;
+##   b. else the first free goat (pool order = the team default list) on its remembered sports team ("team"), if that
+##      team still has a seat;
+##   c. else the balanced default: the team with fewer seats placed so far (tie -> RED), first free goat on it.
+## A stand-in keeps READY only when it is the very goat the seat locked last time (kit: back from court select /
+## CHANGE SETUP); anything else comes back PICKING (never a silently changed READY). "mem" is untouched, so the
+## next Brawl / Trials lobby restores the remembered goat.
+func _seat_stand_ins() -> void:
+	var placed: Array = []
+	for i in range(MAX_SLOTS):
+		if slots[i]["state"] == S_EMPTY:
+			continue
+		var m: int = int(slots[i].get("mem", -1))
+		if m >= 0 and _pool.has(m):
+			slots[i]["goat"] = m
+			placed.append(i)
+	for i in range(MAX_SLOTS):
+		if slots[i]["state"] == S_EMPTY or placed.has(i):
+			continue
+		var g: int = _stand_in_goat(i, placed)
+		if g != int(slots[i].get("kit", -1)):
+			if slots[i]["state"] == S_DISC:
+				slots[i]["prev"] = S_PICKING   # WK-166: the held seat stays DISCONNECTED, on a goat this mode offers
+			else:
+				slots[i]["state"] = S_PICKING
+		slots[i]["goat"] = g
+		placed.append(i)
+
+## WK-244b: the stand-in goat for seat `si` (rules a-c on _seat_stand_ins), given the seats already `placed`.
+func _stand_in_goat(si: int, placed: Array) -> int:
+	var used: Array = []
+	var per_team: Array = [0, 0]
+	for j in placed:
+		var og: int = int(slots[int(j)]["goat"])
+		used.append(og)
+		var ot: int = _goat_team(og)
+		if ot >= 0:
+			per_team[ot] = int(per_team[ot]) + 1
+	var seats: int = _team_seats()
+	var kit: int = int(slots[si].get("kit", -1))
+	if kit >= 0 and _pool.has(kit) and not used.has(kit):
+		var kt: int = _goat_team(kit)
+		if kt < 0 or int(per_team[kt]) < seats:
+			return kit
+	var t: int = int(slots[si].get("team", -1))
+	if t < 0 or t > 1 or int(per_team[t]) >= seats:
+		t = 1 if int(per_team[1]) < int(per_team[0]) else 0
+	if _mode == "sports":
+		for g in _pool:
+			if _goat_team(int(g)) == t and not used.has(int(g)):
+				return int(g)
+	for g in _pool:
+		if not used.has(int(g)):
+			return int(g)
+	return int(_pool[0]) if not _pool.is_empty() else 0
+
+## WK-244b: the goat seat `s` carries to the next lobby: its remembered goat while this lobby can't seat it (a sports
+## stand-in never overwrites it), otherwise the goat it sits on (a pick here IS a pick of its session goat).
+func _session_goat(s: Dictionary) -> int:
+	var m: int = int(s.get("mem", -1))
+	if m >= 0 and not _pool.has(m):
+		return m
+	return int(s["goat"])
+
+## QA (eval, WK-244b): seat `i`'s memory. goat = shown here, mem = the session goat the next lobby gets,
+## team / kit = the last sports team / goat (-1 = never in sports this session; sports reads them live).
+func seat_memory(i: int) -> Dictionary:
+	if i < 0 or i >= MAX_SLOTS or slots[i]["state"] == S_EMPTY:
+		return {}
+	var s: Dictionary = slots[i]
+	var team: int = _goat_team(int(s["goat"])) if _mode == "sports" else int(s.get("team", -1))
+	var kit: int = int(s["goat"]) if _mode == "sports" else int(s.get("kit", -1))
+	return {"goat": int(s["goat"]), "mem": _session_goat(s), "team": team, "kit": kit, "state": str(s["state"])}
 
 ## WK-166 (F1): a pad seat whose pad was lost and has not been heard from since (InputRouter/DeviceWatch).
 ## Never enumerates joypads (CC-3.1: gbplay / Steam Input pads are not in get_connected_joypads()).
@@ -382,9 +444,17 @@ func _persist() -> void:
 		if s["state"] == S_DISC:
 			out.append(_empty_slot())   # WK-28a: a seat whose pad is gone is not carried to the next screen
 			continue
-		out.append({"state": s["state"], "device": s["device"], "goat": s["goat"], "flair": s["flair"]})
+		# WK-244b: "goat" = the SESSION goat (never a sports stand-in); "team" / "kit" = the last sports team / goat,
+		# written live in sports and carried untouched through Brawl / Trials (-1 = never in sports this session)
+		var team: int = int(s.get("team", -1))
+		var kit: int = int(s.get("kit", -1))
+		if _mode == "sports" and s["state"] != S_EMPTY:
+			team = _goat_team(int(s["goat"]))
+			kit = int(s["goat"])
+		out.append({"state": s["state"], "device": s["device"], "goat": _session_goat(s), "flair": s["flair"],
+			"team": team, "kit": kit})
 	GameConfig.lobby = out
-	GameConfig.lobby_family = _mode   # WK-193: "brawl" / "sports" / "trials" (sports family crossing re-seat)
+	GameConfig.lobby_family = _mode   # WK-193 (informational since WK-244b: the sports re-seat it drove is gone)
 	GameConfig.set_rules(_rules_key, _current_rules())
 
 ## WK-07 per-mode rule memory: this mode's remembered set (or defaults) -> the live config. A mode never
@@ -572,7 +642,7 @@ func _overfull_team() -> int:
 	return -1
 
 func _empty_slot() -> Dictionary:
-	return {"state": S_EMPTY, "device": "", "goat": 0, "flair": "", "row": 0}
+	return {"state": S_EMPTY, "device": "", "goat": 0, "flair": "", "row": 0, "mem": -1, "team": -1, "kit": -1}   # WK-244b
 
 # ================================================================== input routing (E.4 / E.12)
 func _input(e: InputEvent) -> void:
@@ -806,7 +876,7 @@ func _join(key: String, sound: bool, takeover_first: bool = true) -> void:
 	var fl := ""
 	if si == 0 and Settings.equipped_flair != "" and _flair_vals.has(Settings.equipped_flair):
 		fl = Settings.equipped_flair   # P-slot 0's flair persists to Settings (E.2)
-	slots[si] = {"state": S_PICKING, "device": key, "goat": 0, "flair": fl, "row": 0}
+	slots[si] = {"state": S_PICKING, "device": key, "goat": 0, "flair": fl, "row": 0, "mem": -1, "team": -1, "kit": -1}
 	var g: int = _default_goat(si)   # computed with this slot joined, so SPORTS seats count it (3rd human -> 2V2)
 	slots[si]["goat"] = g
 	InputRouter.join(key, si)
@@ -875,7 +945,8 @@ func _reclaim(si: int, key: String) -> void:
 	var same: bool = str(s["device"]) == key
 	var back_ready: bool = same and str(s.get("prev", "")) == S_READY
 	var g: int = int(s["goat"])
-	slots[si] = {"state": S_PICKING, "device": key, "goat": g, "flair": str(s.get("flair", "")), "row": 0}
+	slots[si] = {"state": S_PICKING, "device": key, "goat": g, "flair": str(s.get("flair", "")), "row": 0,
+		"mem": int(s.get("mem", -1)), "team": int(s.get("team", -1)), "kit": int(s.get("kit", -1))}   # WK-244b: memory held too
 	if back_ready and not _blocked(g, si):
 		slots[si]["state"] = S_READY
 	InputRouter.join(key, si)

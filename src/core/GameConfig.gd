@@ -29,7 +29,7 @@ var resume_arena := false
 ## (one-shot) and keeps every READY seat READY on that forward entry (the Smash CSS: you come back still locked).
 var lobby_keep_ready := false
 ## WK-193: the lobby family the saved `lobby` was last written in ("brawl" / "sports" / "trials", "" = none yet).
-## A sports lobby restored from a non-sports one re-seats every goat on the balanced team default (spec §2.4).
+## WK-244b: informational only. The sports re-seat it used to drive is gone (seats keep their goat in every mode).
 var lobby_family := ""
 ## WK-203 (CC-5.6): true once arena / court select has committed a selection this session. Until then the MatchConfig
 ## arena fields are the cold defaults (RANDOM_ALL), which must not pull focus to RANDOM ROTATION on a first visit.
@@ -41,8 +41,10 @@ var arena_picked := false
 var arena_memory: Dictionary = {}
 
 ## Herd Lobby state (audit §E.2), persisted across shell <-> match until the title screen clears it.
-## lobby = 4 slot dicts {state "EMPTY"|"PICKING"|"READY", device "kb"/"pad:N"/"", goat int, flair String}
-## (empty Array = no lobby yet).
+## lobby = 4 slot dicts {state "EMPTY"|"PICKING"|"READY", device "kb"/"pad:N"/"", goat int, flair String,
+## team int, kit int} (empty Array = no lobby yet). WK-244b seat memory: `goat` is the seat's SESSION goat (never a
+## sports stand-in); `team` / `kit` are its last sports team (0 RED / 1 BLUE) and sports goat, -1 = never in sports.
+## All of it is session-only: clear_lobby() (title / cold boot) forgets it (CC-4.7).
 var lobby: Array = []
 ## WK-07 per-mode rule memory (CC-4.6 / R-26): mode key ("brawl", "rocketball", "dropshot", ...) -> rule
 ## dict. BRAWL {cpus, bot_difficulty, kills_to_win, lives_per_player, self_ko_penalty (WK-20c)}; SPORTS

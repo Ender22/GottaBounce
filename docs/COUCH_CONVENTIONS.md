@@ -123,8 +123,11 @@ and pad players see pad buttons. Rules 2-5 of that brief still stand.
 - **CC-4.7** **The couch stays seated.** Joined devices, seats (P#) and goats survive every door except the title:
   REMATCH, CHANGE ARENA, CHANGE SETUP, back from arena select, QUIT TO MENU and hold-B out of the lobby. READY
   survives every door that keeps the mode (CHANGE ARENA, CHANGE SETUP, back from arena select). Entering a lobby
-  forward from mode select un-readies everyone, because a new mode is a new decision. A sports lobby entered from a
-  non-sports one re-seats goats on the balanced teams. The title (or a cold boot) clears the herd. CC-3.5 disconnect
+  forward from mode select un-readies everyone, because a new mode is a new decision. Goats follow the seat into every
+  mode (WK-244b): each seat keeps ONE goat for the session and its last sports team. While sports offers only its four
+  team goats, a seat whose goat it can't offer is shown a stand-in there (its last sports goat, else the first free goat
+  of its remembered team, else the balanced default) and gets its own goat back in Brawl / Trials; seats that never
+  played sports are balanced in slot order. The title (or a cold boot) clears the herd. CC-3.5 disconnect
   rules apply on every restore. Full table: `docs/specs/wk203_couch_stays_seated_2026-11-20.md` §1 (WK-203 / WK-193;
   supersedes WK-144's "lobby cleared" on QUIT TO MENU, whose destination, mode select, stands).
 - **CC-4.8** The device that confirmed the mode card is auto-joined if it isn't seated, into the lowest EMPTY seat
