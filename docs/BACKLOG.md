@@ -3834,7 +3834,7 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Accept: headless bot pool: kickoffs with no touch > 8 s -> 0 of >= 1,000; rally/own-goal guardrails per WK-164.
 - Status: open. On deck (after WK-164b, lane B).
 
-### [x] WK-231 [P3][S] Rocketball goal "OPEN!" label sits in the goal mouth over the goats crowding it — 3bef8d9
+### [~] WK-231 [P3][S] Rocketball goal "OPEN!" label over goats — built 3bef8d9; ux FIX 1ba5e16 (fade on name tags too: pad 6 wpx, tag rect from PlayerPips or 74x190 strip; fade alpha 0.45 -> 0.30) -> apply on next free rendered slot
 - Area: sports HUD · Owner: ui-ux-designer -> gameplay-programmer · Source: WK-175e CD pass (19f9cc5), WR recording
   `tools/out/rec/WK-175e_rb_wr_center/` frames 151-175.
 - Do: lift the label above the crossbar (or fade it while a goat body overlaps), keeping the WK-155 gate cue readable.
