@@ -362,9 +362,9 @@ func _ready() -> void:
 	wc.add_point(Vector2(1.0, 1.0))    # head (at the body) full width
 	_streak.width_curve = wc
 	var sg := Gradient.new()
-	sg.set_color(0, Color(1.0, 1.0, 1.0, 0.0))   # tail feathers to transparent
-	sg.add_point(0.55, Color(1.0, 1.0, 1.0, 0.65))
-	sg.set_color(1, Color(1.0, 1.0, 1.0, 0.95))  # bright near the body
+	# tail feathers to transparent, bright near the body. WK-235: all stops at once (add_point() re-sorts, so a later set_color(1, ...) hit the MID stop and the end stayed opaque white)
+	sg.offsets = PackedFloat32Array([0.0, 0.55, 1.0])   # WK-235
+	sg.colors = PackedColorArray([Color(1.0, 1.0, 1.0, 0.0), Color(1.0, 1.0, 1.0, 0.65), Color(1.0, 1.0, 1.0, 0.95)])   # WK-235
 	_streak.gradient = sg
 	_streak.visible = false
 	add_child(_streak)

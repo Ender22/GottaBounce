@@ -477,9 +477,8 @@ func _wk175c_flare_burst(scene: Node, player, zk: float = 1.0) -> void:   # WK-1
 		p.scale_amount_min = 0.45 * zk / 0.75   # WK-175e: 0.6-1.07 at brawl zoom (the burst grew with the glow)
 		p.scale_amount_max = 0.8 * zk / 0.75
 	var grad := Gradient.new()
-	grad.set_color(0, Color(1.0, 1.0, 0.85, 1.0))
-	grad.add_point(0.3, Color(1.0, 0.8, 0.25, 1.0))
-	grad.set_color(1, Color(1.0, 0.35, 0.05, 0.0))
+	grad.offsets = PackedFloat32Array([0.0, 0.3, 1.0])   # WK-235: all stops at once (add_point() re-sorts, so a later set_color(1, ...) hit the MID stop and the end stayed opaque white)
+	grad.colors = PackedColorArray([Color(1.0, 1.0, 0.85, 1.0), Color(1.0, 0.8, 0.25, 1.0), Color(1.0, 0.35, 0.05, 0.0)])   # WK-235
 	p.color_ramp = grad
 	var grow := Curve.new()
 	grow.add_point(Vector2(0.0, 1.0))
@@ -533,9 +532,8 @@ func _super_blast(pos: Vector2, aim: Vector2) -> void:
 		p.scale_amount_min = 0.45
 		p.scale_amount_max = 0.9
 	var grad := Gradient.new()
-	grad.set_color(0, Color(1.0, 1.0, 0.85, 1.0))
-	grad.add_point(0.35, Color(1.0, 0.65, 0.15, 1.0))
-	grad.set_color(1, Color(0.95, 0.25, 0.05, 0.0))
+	grad.offsets = PackedFloat32Array([0.0, 0.35, 1.0])   # WK-235: all stops at once (add_point() re-sorts, so a later set_color(1, ...) hit the MID stop and the end stayed opaque white)
+	grad.colors = PackedColorArray([Color(1.0, 1.0, 0.85, 1.0), Color(1.0, 0.65, 0.15, 1.0), Color(0.95, 0.25, 0.05, 0.0)])   # WK-235
 	p.color_ramp = grad
 	var mat := CanvasItemMaterial.new()
 	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -692,9 +690,8 @@ func _death_burst(pos: Vector2, flair: Dictionary = {}) -> void:
 		p.scale_amount_min = 0.3
 		p.scale_amount_max = 0.6
 	var grad := Gradient.new()
-	grad.set_color(0, Color(1.0, 1.0, 0.7, 1.0))
-	grad.add_point(0.4, Color(1.0, 0.6, 0.15, 1.0))
-	grad.set_color(1, Color(1.0, 0.3, 0.1, 0.0))
+	grad.offsets = PackedFloat32Array([0.0, 0.4, 1.0])   # WK-235: all stops at once (add_point() re-sorts, so a later set_color(1, ...) hit the MID stop and the end stayed opaque white)
+	grad.colors = PackedColorArray([Color(1.0, 1.0, 0.7, 1.0), Color(1.0, 0.6, 0.15, 1.0), Color(1.0, 0.3, 0.1, 0.0)])   # WK-235
 	# v11 flair palette override (gradient stops + hue spread are the ONLY deltas)
 	var fparams: Dictionary = flair.get("params", {}) if not flair.is_empty() else {}
 	var fstops: Array = fparams.get("stops", [])

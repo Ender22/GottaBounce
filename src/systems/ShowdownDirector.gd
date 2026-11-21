@@ -898,9 +898,8 @@ func _start_telegraph(now: float) -> void:
 		p.scale_amount_min = 0.2
 		p.scale_amount_max = 0.38
 	var grad := Gradient.new()
-	grad.set_color(0, Color(1.0, 0.72, 0.1, 0.0))
-	grad.add_point(0.35, Color(1.0, 0.76, 0.12, 1.0))
-	grad.set_color(1, Color(1.0, 0.86, 0.3, 1.0))
+	grad.offsets = PackedFloat32Array([0.0, 0.35, 1.0])   # WK-235: all stops at once (add_point() re-sorts, so a later set_color(1, ...) hit the MID stop and the end stayed opaque white)
+	grad.colors = PackedColorArray([Color(1.0, 0.72, 0.1, 0.0), Color(1.0, 0.76, 0.12, 1.0), Color(1.0, 0.86, 0.3, 1.0)])   # WK-235
 	p.color_ramp = grad   # normal blend: additive gold went white on bright skies (rendered 2026-11-16)
 	p.add_to_group("pu_field")
 	p.z_index = 11

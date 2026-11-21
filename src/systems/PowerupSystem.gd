@@ -540,9 +540,8 @@ func _make_inward_streaks() -> CPUParticles2D:
 		p.scale_amount_min = 2.0
 		p.scale_amount_max = 3.4
 	var grad := Gradient.new()
-	grad.set_color(0, Color(0.75, 0.5, 1.0, 0.0))
-	grad.add_point(0.3, Color(0.8, 0.55, 1.0, 0.9))
-	grad.set_color(1, Color(1.0, 0.95, 1.0, 1.0))
+	grad.offsets = PackedFloat32Array([0.0, 0.3, 1.0])   # WK-235: all stops at once (add_point() re-sorts, so a later set_color(1, ...) hit the MID stop and the end stayed opaque white)
+	grad.colors = PackedColorArray([Color(0.75, 0.5, 1.0, 0.0), Color(0.8, 0.55, 1.0, 0.9), Color(1.0, 0.95, 1.0, 1.0)])   # WK-235
 	p.color_ramp = grad
 	var m := CanvasItemMaterial.new()
 	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD

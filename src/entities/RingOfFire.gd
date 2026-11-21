@@ -109,9 +109,8 @@ func _make_flames() -> CPUParticles2D:
 	grow.add_point(Vector2(1.0, 0.2))
 	p.scale_amount_curve = grow
 	var grad := Gradient.new()
-	grad.set_color(0, Color(1.0, 0.95, 0.5, 1.0))
-	grad.add_point(0.4, Color(1.0, 0.6, 0.1, 0.95))
-	grad.set_color(1, Color(0.9, 0.25, 0.05, 0.0))
+	grad.offsets = PackedFloat32Array([0.0, 0.4, 1.0])   # WK-235: all stops at once (add_point() re-sorts, so a later set_color(1, ...) hit the MID stop and the end stayed opaque white)
+	grad.colors = PackedColorArray([Color(1.0, 0.95, 0.5, 1.0), Color(1.0, 0.6, 0.1, 0.95), Color(0.9, 0.25, 0.05, 0.0)])   # WK-235
 	p.color_ramp = grad
 	var m := CanvasItemMaterial.new()
 	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
