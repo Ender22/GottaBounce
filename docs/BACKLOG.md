@@ -3917,7 +3917,7 @@ CD9 played 148592f (a `git archive` export) on a real GPU on port 9103 (1280x720
 unchanged (md5 8410119505ebdf83fb75c376cbddb5ca). Evidence paths are under `tools/out/wk/` unless stated. CD9-02 / 03 / 04 / 05 are folded
 into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 
-### [x] WK-232 [P2][S+S] (CD9-01) SKY LADDER's hint leads a literal player into a dead super press, and a refused super press is silent — 232a 7cae6fc/ae5fc28 (director-accepted); 232b c40255f (sound bars re-derived, director to rule, see 232b note)
+### [~] WK-232 [P2][S+S] (CD9-01) SKY LADDER's hint leads a literal player into a dead super press, and a refused super press is silent — 232a 7cae6fc/ae5fc28 (director-accepted); 232b c40255f (sound bars re-derived, director to rule, see 232b note) — 232b art FIX 19b00f2 (soot behind body at nozzle 44 px, lumpy drooping puff, double red blink, shake 6 px) -> apply + re-shoot on next free rendered slot
 - Area: trials (teaching) + brawl (super feedback) · Owner: (a) ui-ux-designer (copy) -> level-designer (course JSON) · (b) game-designer +
   sound-designer -> gameplay-programmer · Source: WK-CD9 CD9-01 (WK-228 notes A + B, seen in play)
 - Evidence: FS3 SKY LADDER 2P: P1 held A straight up and pressed X at the first sputter (fuel 7.9). Super not armed (`is_super_aiming` false
@@ -4031,6 +4031,10 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 - Accept: per the call; at minimum a card-vs-play still pair per court that reads as the same place; art-director Ship.
 - Status: open. Next-10 #10 (the call only).
 
+- **Art call 19b00f2 (docs/audit/2026-11-21_wk232b_wk233_art.md): per-court paintings grouped by setting, split.** WK-233a (P3, M = S art + S
+  wire): CENTER + LONG HAUL share a sunny stadium painting, THE BOWL a sunset edit of it, THE BOX a warm indoor hall; 3 INTERIORS entries in
+  ArenaRenderer.gd + 4 level files + catalog; WK-66d pipeline. WK-233b (P4, M): HAMMER YARD + SCRAPHEAP dusk scrapyard, MINEFIELD, THE CRUSHER.
+  Tinting the night stadium and repainting cards to night were both rejected (WK-66d "coloured night, never the old black stadium").
 ### [ ] WK-234b [P3][S] Trials objective panel ignores platforms: covers FS9 left-column pads (2P) and P3's lane in 4P Sky Ladder
 - Area: trials UI · Owner: gameplay-programmer · Source: ux verdict docs/audit/2026-11-21_wk232a_ux.md item 3 (4e8ab8b)
 - Do: add `Tuning.trials_panel_surface_cost = 8.0` per px² of course surface covered (switch), so the dock chooser avoids platforms.
