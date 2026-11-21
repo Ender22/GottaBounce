@@ -2,6 +2,14 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** CD10 RULINGS (director, on c80f2ec, verdict SHIP): (1) CD10-01 is raised to **P2 (owner intent)**: the owner asked for 10
+  goats to choose from; sports modes (Rocketball/Dropshot) still offer only the 4 TEAM_SKINS goats, and picks don't carry across modes. A
+  design call is owed (game-designer + ui-ux): let all 10 goats play sports with team identity carried by team plates/caps/tag colour
+  rather than body hue, or a per-goat team variant; keep the cross-team readability rule. (2) CD10-02 (sports tag flip-backs 26 -> 45 %):
+  run a same-seed WK-186 on/off check before acting; if WK-186 is the cause, add a minimum hold for arc/ball-driven flips rather than a
+  revert. (3) CD10-05: the CD9-04 T1 trigger means the POOLED human share in a 3H+1CPU LONG HAUL match (28.9 % - not triggered); a single seat
+  at 37.4 % is a watch item, not a trigger. Empty-tank streaks (T2) still unmeasured on LONG HAUL. (4) CD10-03/06 fold into WK-206,
+  CD10-04 into WK-226b (fix still OFF pending the WK-226 replication), CD10-07 under the audio rows' sunset rule (rows go when the owner decides).
 - **2026-11-21** WK-201c SECOND MISS - NO SHIP; PATH TO A THIRD RUN, RULES FROZEN NOW (director, on dc41210 / spec §9.13.2). Read as written:
   HTF failed P2c (2 lifts > 8 s vs <= 1; both dead balls 162-290 px from a mouth that no L3 bot touched - the WK-230 bot gap; controls show
   the same tail: 5 and 2) and G2 on bot HAMMER YARD (-22.5 %). Across two batches the effect is consistent: free goals 3.4-6.2 % -> 0.23-0.36 %,
