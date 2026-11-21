@@ -211,6 +211,7 @@ var wk108b_replans := 0          # WK-108b: telemetry - fast re-plans run
 var wk108b_guards := 0           # WK-108b: telemetry - frames the strike guard / net brake replaced the aim
 var _wk108b_has_guard := -1      # WK-108b: -1 unknown, 1 the mode has bot_strike_guard (sports), 0 not
 var _wk230_has := -1             # WK-230: -1 unknown, 1 the mode has wk230_fetch_state (sports), 0 not
+var _wk230b_has := -1            # WK-230b: -1 unknown, 1 the mode has wk230b_strike_state (sports), 0 not
 var wk164_lookahead_skips := 0   # WK-164 r3 QA: frames the Rocketball court skipped the out-of-arena look-ahead (never reset)
 # --- WK-94 (owner 2026-11-14: bot super-aim "spins like nuts"). A bot's aim is a HUMAN STICK: the emitted
 # super-aim direction sweeps toward the solution at <= Tuning.bot_aim_turn_rate[level] rad/s (never a
@@ -415,7 +416,7 @@ func poll() -> InputIntent:
 	# Ascent-detour first (macro lateral routing around an overhead platform edge), then the local
 	# feeler-steer for fine avoidance.
 	if it.boost:
-		if _wk230_state() < 2:   # WK-230: a fetch leg the mode shape-cast as clear keeps its line (the 240 px feeler saw the floor /
+		if _wk230_state() < 2 and _wk230b_state() < 2:   # WK-230: a fetch leg the mode shape-cast as clear keeps its line (the 240 px feeler saw the floor / (WK-230b: so does a settled strike)
 			it.aim = _ascent_detour(it.aim)   # block / ceiling just past a resting ball and turned every such approach away)
 			it.aim = _steer(it.aim)
 		it.aim = _pin_avoid(it.aim)   # WK-135 BR-135b: no thrust into an excluded (just-pinned) bumper face
@@ -840,7 +841,7 @@ func _in_danger() -> bool:
 	if outside_soon and _wk164_court():   # WK-164 r3 (arm C): a Rocketball court has no blast line to look ahead for
 		wk164_lookahead_skips += 1   # WK-164
 		outside_soon = false   # WK-164
-	var wk230_f: bool = _wk230_state() > 0   # WK-230: a dead-ball fetcher on a Rocketball court skips both look-aheads (no void there:
+	var wk230_f: bool = _wk230_state() > 0 or _wk230b_state() > 0   # WK-230: a dead-ball fetcher on a Rocketball court skips both look-aheads (no void there: (WK-230b: + a settled striker on a clear leg)
 	if wk230_f:   # WK-230: the floor / walls stop it, and the brawl reflex turned every dive at a floor ball into a pull-out)
 		outside_soon = false   # WK-230
 	if outside_soon:
@@ -875,6 +876,13 @@ func _wk230_state() -> int:   # WK-230
 	if _wk230_has < 0:   # WK-230
 		_wk230_has = 1 if arena != null and ("_mode" in arena) and arena._mode != null and arena._mode.has_method("wk230_fetch_state") else 0   # WK-230
 	return int(arena._mode.wk230_fetch_state(arena, me)) if _wk230_has == 1 else 0   # WK-230
+
+## WK-230b: 2 while I strike a settled Rocketball ball on a leg the mode shape-cast as clear, else 0 (always off Rocketball / with the
+## rule OFF). Mode method looked up once, like _wk230_state.
+func _wk230b_state() -> int:   # WK-230b
+	if _wk230b_has < 0:   # WK-230b
+		_wk230b_has = 1 if arena != null and ("_mode" in arena) and arena._mode != null and arena._mode.has_method("wk230b_strike_state") else 0   # WK-230b
+	return int(arena._mode.wk230b_strike_state(arena, me)) if _wk230b_has == 1 else 0   # WK-230b
 
 ## WK-230: my refuel floor. Not the fetcher: _eff_refuel_floor() exactly. The fetcher within Tuning.wk230_near_px of the ball: 2 (it
 ## spends its last fuel on the touch). Farther: at least the fuel the climb to the ball needs (wk230_climb_fuel_per_px x height to climb

@@ -1246,6 +1246,9 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w230: String = OS.get_environment("GB_WK230").strip_edges()  # WK-230: "1" ON, "0" OFF
 	if w230 != "":  # WK-230
 		wk230_dead_ball_fetch = w230 == "1"  # WK-230
+	var w230b: String = OS.get_environment("GB_WK230B").strip_edges()  # WK-230b: "1" ON, "0" OFF
+	if w230b != "":  # WK-230b
+		wk230b_settled_strike = w230b == "1"  # WK-230b
 	var w231: String = OS.get_environment("GB_WK231").strip_edges()  # WK-231: QA A/B ("0" = the WK-155 OPEN! call: in the mouth, no fade / clamp)
 	if w231 != "":  # WK-231
 		wk231_open_call_above = w231 == "1"  # WK-231
@@ -1309,6 +1312,9 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 		wk161b_chase_route = w161b == "1"  # WK-161b
 	_wk169_env(OS.get_environment("GB_WK169"))  # WK-169: SHOWDOWN QA arms (see the WK-169 block at the end of the file)
 	_wk232b_env(OS.get_environment("GB_WK232B"))  # WK-232b: refused-super cue QA arms (see the WK-232b block)
+	var w244c: String = OS.get_environment("GB_WK244C").strip_edges()  # WK-244c: "1" ON (10-goat sports + TEAM row + rim), "0" OFF
+	if w244c != "":  # WK-244c
+		wk244c_on = w244c == "1"  # WK-244c
 	var aud1: String = OS.get_environment("GB_MUSIC").strip_edges().to_lower()  # AUD-1: music-set A/B ("old" | "new"; else ignored)
 	if aud1 == "old" or aud1 == "new":  # AUD-1
 		music_set = aud1  # AUD-1
@@ -1569,6 +1575,21 @@ var wk230_lowfuel: float = 15.0               # WK-230: a CPU under this fuel (a
 var wk230_lowfuel_px: float = 600.0           # WK-230: ...this much farther from the ball when the fetcher is picked  # WK-230
 var wk230_side_step_deg: float = 20.0         # WK-230: contact side blocked (floor, block, wall) -> try the push turned by this...  # WK-230
 var wk230_side_steps: int = 4                 # WK-230: ...up to this many steps each way (80 deg), smallest turn first  # WK-230
+# --- WK-230b SETTLED-BALL STRIKE (spec docs/specs/wk230_dead_ball_fetch_2026-11-21.md section 7). Rocketball (soccer) only, on top of the  # WK-230b
+# WK-230 fetch (kept as the 1.5 s backstop). A ball is SETTLED when it is untouched, not in a kickoff hang, and every position over the  # WK-230b
+# trailing wk230b_settle_window_s fits in a box with a diagonal <= wk230b_settle_extent_px (speed is not used: an in-place trampoline hop  # WK-230b
+# tops 1,000 px/s). Then the team's rank-0 chaser orbits the window's AVERAGED ball position (the WK-108b orbit, no velocity lead) and,  # WK-230b
+# within wk230b_strike_dist_px of it, strikes THROUGH the ball from where it is when that push lies within wk230b_strike_cone_deg of the  # WK-230b
+# ball-to-enemy-goal line, the body path to the contact point is clear, and no wall / ceiling sits within wk230b_wall_clear_px past the  # WK-230b
+# ball on that line (the floor is fine: the ball pops up). Shot must be legal (gates). No cross on a settled ball. While striking on a  # WK-230b
+# clear leg InputBot skips the arena-exit / void look-aheads and the feeler steer, and re-plans every wk108b_replan_s.  # WK-230b
+# false = the WK-108b / WK-230 brain byte for byte (the settle window still runs, read-only). QA arm: env GB_WK230B = 1 / 0.  # WK-230b
+var wk230b_settled_strike: bool = false       # WK-230b: false until the spec section 7.6 A/B passes  # WK-230b
+var wk230b_settle_window_s: float = 0.75      # WK-230b: s of ball path the settle test looks back over (~2.5 L3 reaction ticks)  # WK-230b
+var wk230b_settle_extent_px: float = 300.0    # WK-230b: settled = that path fits a box with at most this diagonal (Phase 0 may set 250-400)  # WK-230b
+var wk230b_strike_dist_px: float = 340.0      # WK-230b: strike test radius round the averaged ball position (> the 300 px orbit + 40 px)  # WK-230b
+var wk230b_strike_cone_deg: float = 70.0      # WK-230b: strike when the push (me -> ball centre) is within this of the ball -> enemy goal line  # WK-230b
+var wk230b_wall_clear_px: float = 150.0       # WK-230b: no strike into a wall / ceiling face this close past the ball (pinning guard)  # WK-230b
 # --- WK-154 Brawl spawn padlock wears the kickoff gate's draining ring (CD4-04: it said "locked", not for how long) ---  # WK-154
 var super_lock_ring_hold: bool = true         # a dropped truce press keeps the badge up until the ring empties (false = WK-20e held / tap-hold only)  # WK-154
 var super_lock_ring_r: float = 27.0           # canvas px ring centreline radius at 1080p (gate ring 44 wpx around a 64 wpx badge, scaled)  # WK-154
@@ -2467,3 +2488,46 @@ func _wk175c_env_modes(g135: String, g175: String, modes: String) -> void:  # WK
 		for raw in modes.to_lower().split(",", false):  # WK-175c
 			out.append(raw.strip_edges())  # WK-175c
 		wk175_gate_modes = out  # WK-175c
+
+# --- WK-244 team kit (WK-244c build; spec docs/specs/wk244_sports_all_goats_2026-11-21.md + ux annex  # WK-244c
+# docs/audit/2026-11-21_wk244_ux.md + WK-241g G-06..G-09). ONE switch: wk244c_on turns on TOGETHER the 10-goat sports roster, the  # WK-244c
+# TEAM row (team picked on the seat panel, not by the goat), the team rim in play / on the lobby bust, the dressed tokens / CPU chips  # WK-244c
+# and the §5 CPU goat picks. OFF = the WK-27 / WK-244b sports lobby and match, byte-identical. QA arm: env GB_WK244C = "1" / "0".  # WK-244c
+# Default OFF until the spec §8 B team-read bars pass (spec §10 step 2: a sports match never runs all-10 without a team carrier).  # WK-244c
+var wk244c_on: bool = false                   # master (see above)  # WK-244c
+var wk244_team_kit: int = 1                   # 0 off / 1 rim / 2 jetpack / 3 both. Only the RIM is built (2 / 3 = the jetpack fallback, not built: read as 1)  # WK-244c
+var wk244_rim_px: float = 3.5                 # team band, screen px at 1080 (x viewport h / 1080 via the canvas): same at every sports zoom  # WK-244c
+var wk244_rim_keyline_px: float = 1.5         # chocolate keyline outside the band (never lets the band touch the sky)  # WK-244c
+var wk244_rim_home_px: float = 4.0            # + px at the home-side extreme (RED left, BLUE right). G-06: floored at wk244_rim_px in code (home >= 2x uniform)  # WK-244c
+var wk244_rim_home_spread_deg: float = 70.0   # raised-cosine taper of the home crescent to 0 at +-this many deg off the home axis  # WK-244c
+var wk244_rim_ui_px: float = 6.0              # bust rim band at 1080 UI  # WK-244c
+var wk244_rim_ui_keyline_px: float = 2.5      # bust rim keyline  # WK-244c
+var wk244_rim_ui_home_px: float = 6.0         # bust rim home crescent  # WK-244c
+var wk244_rim_dirs: int = 24                  # shader dilation directions (silhouette sampled along this many screen-space rays)  # WK-244c
+var wk244_rim_alpha_cut: float = 0.5          # silhouette = texture alpha >= this (portrait halos are soft: ux Fix 8)  # WK-244c
+var wk244_rim_keyline_color: Color = Color(0.231373, 0.141176, 0.105882, 1.0)   # chocolate #3B241B  # WK-244c
+var wk244_suitup_s: float = 0.18              # the rim strokes on from the home side during the kickoff pop-in (inside sports_intro_pop_window)  # WK-244c
+var wk244_cpu_min_de: float = 30.0            # §5 step 1: a CPU goat >= this CIEDE2000 (min over normal / deutan / protan, G-09) from every human + the other team  # WK-244c
+var wk244_red_pool: Array[String] = ["pink", "orange", "wine", "yellow"]          # §5 warm pool (POGO, BILLY, IMP, PUFF) = §2.2 RED default list  # WK-244c
+var wk244_blue_pool: Array[String] = ["blue", "green", "aqua", "pine", "indigo"]  # §5 cool pool (BUTCH, ZIGGY, CHIVO, GRIT, MOPE); §2.2 BLUE defaults = first 4  # WK-244c
+# lobby (ux annex §3 / Fix 7)  # WK-244c
+var wk244_lobby_frame_px: float = 6.0         # sports panel plate border (team), top / bottom / away side  # WK-244c
+var wk244_lobby_frame_home_px: float = 12.0   # ... home side  # WK-244c
+var wk244_lobby_frame_home_expand_px: float = 4.0   # home side bleeds this far into the gutter  # WK-244c
+var wk244_lobby_frame_disc_alpha: float = 0.45      # DISCONNECTED: the team frame at this alpha  # WK-244c
+var wk244_token_dress_px: float = 5.0         # seat-token dress: top / bottom / away  # WK-244c
+var wk244_token_dress_home_px: float = 15.0   # ... home side  # WK-244c
+var wk244_token_row_lift_px: float = 4.0      # sports token row moves up this much (dress clears the P-badge)  # WK-244c
+var wk244_cpu_chip_home_px: float = 10.0      # CPU chip border on the home side (4 elsewhere)  # WK-244c
+var wk244_team_knob_t: float = 0.14           # TEAM switch knob slide (TRANS_BACK out)  # WK-244c
+var wk244_team_deny_frac: float = 0.30        # a refused flip: the knob travels this share of the way ...  # WK-244c
+var wk244_team_deny_out_t: float = 0.08       # ... out (QUAD) ...  # WK-244c
+var wk244_team_deny_back_t: float = 0.14      # ... and springs back (TRANS_BACK)  # WK-244c
+var wk244_team_edge_nudge_px: float = 6.0     # press toward the current team: the knob nudges into the track wall  # WK-244c
+var wk244_suitup_pop: float = 1.10            # bust rim pop peak on a flip  # WK-244c
+var wk244_suitup_pop_t: float = 0.12          # ... duration  # WK-244c
+var wk244_team_chip_s: float = 1.2            # "BLUE IS FULL" / "MOVED TO BLUE" flash chip  # WK-244c
+
+## WK-244c: the team rim is drawn (sports, master on, a rim kit).  # WK-244c
+func wk244c_rim_on() -> bool:  # WK-244c
+	return wk244c_on and wk244_team_kit != 0 and wk244_team_kit != 2  # WK-244c

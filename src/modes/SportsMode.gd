@@ -222,6 +222,16 @@ var _wk230_cast: PhysicsShapeQueryParameters2D = null   # WK-230: cached goat-si
 var wk230_eps: int = 0                  # WK-230 QA: idle episodes that reached wk230_idle_s this stage (counted ON and OFF)
 var wk230_fetch_ticks: int = 0          # WK-230 QA: objective decisions taken by a fetcher this stage
 var wk230_last_target: Vector2 = Vector2.INF   # WK-230 QA: the fetcher's last target (telemetry only)
+var _wk230b_pts: PackedVector2Array = PackedVector2Array()   # WK-230b: ball positions over the trailing settle window (since the last touch / hang)
+var _wk230b_ts: PackedFloat32Array = PackedFloat32Array()    # WK-230b: their window-clock stamps (s)
+var _wk230b_clock: float = 0.0          # WK-230b: s of window clock since the last reset (touch, hang, dead ball, new stage)
+var _wk230b_settled: bool = false       # WK-230b: the ball reads settled this tick (computed ON and OFF; acted on only ON)
+var _wk230b_centroid: Vector2 = Vector2.INF   # WK-230b: mean ball position over the settle window (the orbit centre)
+var _wk230b_chase_f: Dictionary = {}    # WK-230b: idx -> physics frame of its last settled-ball chaser decision (strike or orbit)
+var _wk230b_strike_f: Dictionary = {}   # WK-230b: idx -> physics frame of its last settled strike (a shape-cast-clear leg)
+var _wk230b_struck: bool = false        # WK-230b: the objective just computed was a settled strike (bot_objective skips _below_ceiling)
+var wk230b_settle_eps: int = 0          # WK-230b QA: settled episodes this stage (rising edges; counted ON and OFF)
+var wk230b_strike_ticks: int = 0        # WK-230b QA: settled-strike decisions this stage (0 with the rule OFF)
 
 # --- DROPSHOT serve geometry (owner 2026-07-19): after each point the ball waits FROZEN in the middle,
 # above the net, then on GO launches toward the team that scored last (pressure to make the first touch). ---
@@ -256,12 +266,32 @@ static func team_for_skin(skin: String) -> int:
 			return t
 	return -1
 
+## WK-244c: the team of player `p` in its match: the mode's spawn-order _teams (the truth once the goat no longer IS the team),
+## falling back to the WK-27 colourway map. With the WK-244c switch OFF this is exactly team_for_skin (byte-identical).  # WK-244c
+static func team_of_player(p) -> int:  # WK-244c
+	if p == null or not is_instance_valid(p):  # WK-244c
+		return -1  # WK-244c
+	if Tuning.wk244c_on:  # WK-244c
+		var r = p.get("identity_resolver")  # WK-244c
+		if r != null and is_instance_valid(r):  # WK-244c
+			var m = r.get("_mode")  # WK-244c
+			var pl = r.get("players")  # WK-244c
+			if m != null and pl is Array:  # WK-244c
+				var ts = m.get("_teams")  # WK-244c
+				var i: int = (pl as Array).find(p)  # WK-244c
+				if ts is Array and i >= 0 and i < (ts as Array).size():  # WK-244c
+					return int((ts as Array)[i])  # WK-244c
+	return team_for_skin(str(p.skin))  # WK-244c
+
 ## WK-27 team fill: the ONE rule both the Herd Lobby's CPU preview and spawn_plan use, so the lobby shows
 ## exactly the CPUs the match spawns. `human_skins` / `human_teams` are per human (already validated),
 ## `total` is the even seat count (2 = 1V1, 4 = 2V2). Returns [{team, skin, bot_level}] in spawn order
 ## (RED's CPUs, then BLUE's). Each team's empty seats take that team's UNUSED colourway; the k-th CPU on
 ## RED and the k-th CPU on BLUE draw the same level (bot-level mirroring, the 2026-07-19 fairness fix).
-static func team_fill(human_skins: Array, human_teams: Array, total: int, bot_difficulty: int) -> Array:
+## WK-244c: with the switch on, CPU goats follow spec wk244 §5 instead (wk244c_team_fill, seeded by `seed` = the cpu_seed).
+static func team_fill(human_skins: Array, human_teams: Array, total: int, bot_difficulty: int, seed: int = 0) -> Array:
+	if Tuning.wk244c_on:  # WK-244c
+		return wk244c_team_fill(human_skins, human_teams, total, bot_difficulty, seed)  # WK-244c
 	var seats: int = maxi(1, total / 2)
 	var levels: Array = Tuning.bot_levels
 	var out: Array = []
@@ -282,6 +312,119 @@ static func team_fill(human_skins: Array, human_teams: Array, total: int, bot_di
 			var lvl: int = clampi(bot_difficulty, 1, 5) if bot_difficulty > 0 else int(levels[k % levels.size()])
 			out.append({"team": t, "skin": str(pool[k % pool.size()]), "bot_level": lvl})
 	return out
+
+## WK-244c (spec wk244 §5 + WK-241g G-09): the CPU fill with all 10 goats in sports. Same seats, order and bot levels as
+## team_fill (RED's CPUs, then BLUE's; the k-th CPU on each team draws the same level); goats from wk244c_cpu_goats.  # WK-244c
+static func wk244c_team_fill(human_skins: Array, human_teams: Array, total: int, bot_difficulty: int, seed: int) -> Array:  # WK-244c
+	var seats: int = maxi(1, total / 2)  # WK-244c
+	var levels: Array = Tuning.bot_levels  # WK-244c
+	var need: Array = [seats, seats]  # WK-244c
+	for h in range(mini(human_skins.size(), human_teams.size())):  # WK-244c
+		var t: int = clampi(int(human_teams[h]), 0, 1)  # WK-244c
+		need[t] = maxi(0, int(need[t]) - 1)  # WK-244c
+	var goats: Array = wk244c_cpu_goats(human_skins, human_teams, int(need[0]), int(need[1]), seed)  # WK-244c
+	var out: Array = []  # WK-244c
+	for t in range(2):  # WK-244c
+		var mine: Array = goats[t]  # WK-244c
+		for k in range(mine.size()):  # WK-244c
+			var lvl: int = clampi(bot_difficulty, 1, 5) if bot_difficulty > 0 else int(levels[k % levels.size()])  # WK-244c
+			out.append({"team": t, "skin": str(mine[k]), "bot_level": lvl})  # WK-244c
+	return out  # WK-244c
+
+## WK-244c (spec wk244 §5): which goats `n_red` / `n_blue` CPUs wear, given the humans' goats and teams. ONE pure function (the
+## lobby tray and spawn_plan both reach it through team_fill, so the tray never lies). Order = the WK-241b seeded shuffle of the
+## roster (BrawlMode.bot_skins' order, `seed` = GameConfig.cpu_seed) minus every human goat and every CPU goat already placed.
+## CPUs are placed alternately (RED 1, BLUE 1, RED 2, ...). For each, the first goat in seeded order that passes:
+##   1. its team's temperature pool (Tuning.wk244_red_pool / wk244_blue_pool) AND >= wk244_cpu_min_de from every human goat and
+##      every goat already on the other team, dE = the MINIMUM over normal / deutan / protan vision (WK-241g G-09);
+##   2. its pool AND >= wk244_cpu_min_de (normal vision) from every human goat (the spec's §8 A8 bar: the G-09 colourblind min is
+##      unreachable for a 2-CPU RED next to a human CHIVO, whose deutan / protan near-twins are POGO / PUFF / BILLY);
+##   3. its pool, ignoring dE;
+##   4. any free goat (VEX only ever lands here), the one with the largest min dE to the other team.
+## Returns [red_skins, blue_skins].  # WK-244c
+static func wk244c_cpu_goats(human_skins: Array, human_teams: Array, n_red: int, n_blue: int, seed: int) -> Array:  # WK-244c
+	var order: Array = PlayerIdentity.roster_skins()  # WK-244c
+	var rng := RandomNumberGenerator.new()  # WK-244c
+	rng.seed = seed  # WK-244c
+	for i in range(order.size() - 1, 0, -1):  # WK-244c: the same Fisher-Yates as BrawlMode.bot_skins
+		var j: int = rng.randi_range(0, i)  # WK-244c
+		var tmp: Variant = order[i]  # WK-244c
+		order[i] = order[j]  # WK-244c
+		order[j] = tmp  # WK-244c
+	var used: Array = []  # WK-244c
+	var on_team: Array = [[], []]  # WK-244c: goats (human + CPU) on each team so far
+	for h in range(mini(human_skins.size(), human_teams.size())):  # WK-244c
+		used.append(str(human_skins[h]))  # WK-244c
+		(on_team[clampi(int(human_teams[h]), 0, 1)] as Array).append(str(human_skins[h]))  # WK-244c
+	var out: Array = [[], []]  # WK-244c
+	var want: Array = [maxi(0, n_red), maxi(0, n_blue)]  # WK-244c
+	var guard: int = 0  # WK-244c
+	while int(want[0]) + int(want[1]) > 0 and guard < 16:  # WK-244c
+		for t in range(2):  # WK-244c
+			if int(want[t]) <= 0:  # WK-244c
+				continue  # WK-244c
+			var g: String = _wk244c_pick(order, used, human_skins, on_team[1 - t], t)  # WK-244c
+			used.append(g)  # WK-244c
+			(on_team[t] as Array).append(g)  # WK-244c
+			(out[t] as Array).append(g)  # WK-244c
+			want[t] = int(want[t]) - 1  # WK-244c
+		guard += 1  # WK-244c
+	return out  # WK-244c
+
+static func _wk244c_pick(order: Array, used: Array, humans: Array, other: Array, t: int) -> String:  # WK-244c
+	var temp: Array = Tuning.wk244_red_pool if t == 0 else Tuning.wk244_blue_pool  # WK-244c
+	var free: Array = []  # WK-244c
+	for sk in order:  # WK-244c
+		if not used.has(str(sk)):  # WK-244c
+			free.append(str(sk))  # WK-244c
+	if free.is_empty():  # WK-244c: unreachable (<= 4 fighters < 10 goats); defensive
+		return str(order[0]) if not order.is_empty() else "pink"  # WK-244c
+	var thr: float = Tuning.wk244_cpu_min_de  # WK-244c
+	for sk in free:  # WK-244c: step 1
+		if temp.has(sk) and _wk244c_min_de(str(sk), humans + other, true) >= thr:  # WK-244c
+			return str(sk)  # WK-244c
+	for sk in free:  # WK-244c: step 2
+		if temp.has(sk) and _wk244c_min_de(str(sk), humans, false) >= thr:  # WK-244c
+			return str(sk)  # WK-244c
+	for sk in free:  # WK-244c: step 3
+		if temp.has(sk):  # WK-244c
+			return str(sk)  # WK-244c
+	var best: String = str(free[0])  # WK-244c: step 4
+	var best_de: float = -1.0  # WK-244c
+	for sk in free:  # WK-244c
+		var d: float = _wk244c_min_de(str(sk), other, true)  # WK-244c
+		if d > best_de:  # WK-244c
+			best_de = d  # WK-244c
+			best = str(sk)  # WK-244c
+	return best  # WK-244c
+
+## WK-244c: min CIEDE2000 from goat `sk` to every goat in `others` (1e9 when empty); `cvd` = the min over normal / deutan / protan
+## (Machado 2009 severity 1.0 in linear sRGB: the WK-241g matrices), else normal vision only.  # WK-244c
+static func _wk244c_min_de(sk: String, others: Array, cvd: bool) -> float:  # WK-244c
+	var c: Color = PlayerIdentity.color_for_skin(sk)  # WK-244c
+	var m: float = 1e9  # WK-244c
+	for o in others:  # WK-244c
+		var oc: Color = PlayerIdentity.color_for_skin(str(o))  # WK-244c
+		var d: float = PlayerIdentity.delta_e(c, oc)  # WK-244c
+		if cvd:  # WK-244c
+			d = minf(d, PlayerIdentity.delta_e(_wk244c_cvd(c, 0), _wk244c_cvd(oc, 0)))  # WK-244c: deutan
+			d = minf(d, PlayerIdentity.delta_e(_wk244c_cvd(c, 1), _wk244c_cvd(oc, 1)))  # WK-244c: protan
+		m = minf(m, d)  # WK-244c
+	return m  # WK-244c
+
+## WK-244c: Machado 2009 severity 1.0 (row-major 3x3), deutan then protan (WK-241g scripts/cvd.py).  # WK-244c
+const WK244C_CVD := [  # WK-244c
+	[0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.011820, 0.042940, 0.968881],  # WK-244c
+	[0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998],  # WK-244c
+]  # WK-244c
+
+static func _wk244c_cvd(c: Color, kind: int) -> Color:  # WK-244c
+	var m: Array = WK244C_CVD[kind]  # WK-244c
+	var l: Color = c.srgb_to_linear()  # WK-244c
+	var r: float = float(m[0]) * l.r + float(m[1]) * l.g + float(m[2]) * l.b  # WK-244c
+	var g: float = float(m[3]) * l.r + float(m[4]) * l.g + float(m[5]) * l.b  # WK-244c
+	var b: float = float(m[6]) * l.r + float(m[7]) * l.g + float(m[8]) * l.b  # WK-244c
+	return Color(clampf(r, 0.0, 1.0), clampf(g, 0.0, 1.0), clampf(b, 0.0, 1.0), 1.0).linear_to_srgb()  # WK-244c
 
 func id() -> StringName:
 	return _mode_key
@@ -562,6 +705,18 @@ func _team_plan(config: MatchConfig, humans: int, total: int) -> Array:
 		for o in range(h):
 			if int(teams[o]) == t and str(skins[o]) == str(skins[h]):
 				clash = true
+		if Tuning.wk244c_on:  # WK-244c: the goat is not the team; a human keeps any goat (a duplicate takes the first free one)
+			var dup: bool = false  # WK-244c
+			for o2 in range(h):  # WK-244c: goats are exclusive across BOTH teams (CC-4.2)
+				if str(skins[o2]) == str(skins[h]):  # WK-244c
+					dup = true  # WK-244c
+			if not dup and PlayerIdentity.has_skin(str(skins[h])):  # WK-244c
+				continue  # WK-244c
+			for c244 in PlayerIdentity.roster_skins():  # WK-244c
+				if not skins.has(str(c244)):  # WK-244c
+					skins[h] = str(c244)  # WK-244c
+					break  # WK-244c
+			continue  # WK-244c
 		if team_for_skin(str(skins[h])) == t and not clash:
 			continue
 		for c in (TEAM_SKINS[t] as Array):
@@ -580,7 +735,7 @@ func _team_plan(config: MatchConfig, humans: int, total: int) -> Array:
 		_teams.append(int(teams[h]))
 		out.append({"human": true, "skin": str(skins[h]), "character": config.character_for(h),
 			"bot_level": 0, "seed_damage": 0, "team": int(teams[h])})
-	var fill: Array = team_fill(skins, teams, total, config.bot_difficulty)
+	var fill: Array = team_fill(skins, teams, total, config.bot_difficulty, config.cpu_skin_seed)   # WK-244c: + the tray's seed
 	for b in range(fill.size()):
 		var d: Dictionary = fill[b]
 		_teams.append(int(d["team"]))
@@ -615,6 +770,11 @@ func on_stage_ready(runner) -> void:
 	_wk230_fetcher = [-1, -1]   # WK-230
 	wk230_eps = 0   # WK-230
 	wk230_fetch_ticks = 0   # WK-230
+	_wk230b_reset()   # WK-230b
+	_wk230b_chase_f = {}   # WK-230b
+	_wk230b_strike_f = {}   # WK-230b
+	wk230b_settle_eps = 0   # WK-230b
+	wk230b_strike_ticks = 0   # WK-230b
 
 ## GO! (dropshot only): unfreeze the ball held above the net and serve it toward the LAST SCORER's half,
 ## so the team that just scored must make the first touch (owner 2026-07-19 pressure inversion). Before
@@ -1079,6 +1239,7 @@ func _on_ball_touched(p, is_power, runner) -> void:
 	_wk135_touch_refuel(p)   # WK-135 S1
 	_kickoff_touch(int(_teams[idx]), idx)   # WK-131 H3 (WK-201c: + the toucher for lift_idx)
 	_wk230_idle_t = 0.0   # WK-230: any goat touch makes the ball live again
+	_wk230b_reset()   # WK-230b: a touched ball is live; the settle window starts again
 	_wk230_anchor = Vector2.INF   # WK-230
 	_wk230_fetcher = [-1, -1]   # WK-230
 	if _sport != "soccer" or not is_instance_valid(_ball):
@@ -1294,9 +1455,10 @@ func goal_word() -> String:
 ## the ball, aim THROUGH it toward the goal so the boosting contact drives it goalward. Returns a world
 ## Vector2 the bot flies to via its existing movement, or null (no ball yet) -> bot uses its default path.
 func bot_objective(runner, bot_player) -> Variant:
+	_wk230b_struck = false   # WK-230b
 	var target: Variant = _bot_objective_raw(runner, bot_player)
 	var wk230_f: bool = _wk230_fetch_team(runner, bot_player) >= 0   # WK-230
-	if wk108_bots and wk108_enclosed and target is Vector2 and not wk230_f:   # WK-230: a fetch goes to the ball, wherever it rests
+	if wk108_bots and wk108_enclosed and target is Vector2 and not wk230_f and not _wk230b_struck:   # WK-230: a fetch goes to the ball, wherever it rests (WK-230b: so does a settled strike)
 		target = _below_ceiling(runner, target)
 	if Tuning.wk108b_dropshot_side and _sport == "dropshot" and target is Vector2 \
 			and not _wk205_chaser_free(runner, bot_player):   # WK-108b K5 (WK-205b: not for the rank-0 chaser)
@@ -1359,6 +1521,9 @@ func _bot_objective_raw(runner, bot_player) -> Variant:
 	if to_goal.length() < 1.0:
 		return ball_pos
 	to_goal = to_goal.normalized()
+	var wk230b_t: Variant = _wk230b_chaser_target(runner, idx, my_team, bot_player, ball_pos, enemy_goal)   # WK-230b: settled ball (null = OFF /
+	if wk230b_t is Vector2:   # WK-230b: not settled / no legal shot / track-back: the WK-108b chaser below, unchanged)
+		return wk230b_t   # WK-230b
 	# The strike point behind the ball, on the side AWAY from the enemy goal.
 	var behind: Vector2 = ball_pos - to_goal * BOT_APPROACH_OFFSET
 	# Only DRIVE THROUGH when we are BOTH close AND actually behind the ball (on the away-from-goal
@@ -1395,11 +1560,11 @@ func _bot_objective_raw(runner, bot_player) -> Variant:
 ## WK-108 (a): if the straight line from `me_pos` to `strike` passes within the clearance of the ball, return a
 ## waypoint beside the ball (perpendicular to the ball->goal line, over the top unless the ceiling is too close),
 ## else `strike`. Re-evaluated every bot decision, so the bot commits to `strike` the moment the line is clear.
-func _avoid_ball_waypoint(runner, me_pos: Vector2, ball_pos: Vector2, strike: Vector2, to_goal: Vector2) -> Vector2:
+func _avoid_ball_waypoint(runner, me_pos: Vector2, ball_pos: Vector2, strike: Vector2, to_goal: Vector2, lead: bool = true) -> Vector2:   # WK-230b: + lead
 	var br: float = (_ball.radius if is_instance_valid(_ball) else Ball.BALL_RADIUS)
 	var clear: float = BOT_AVOID_CLEAR_MULT * (br + BOT_BODY_RADIUS)
 	# the ball keeps moving between my decisions: keep clear of where it IS and where it WILL BE, orbit the latter
-	var pred: Vector2 = ball_pos + (_ball.linear_velocity if is_instance_valid(_ball) else Vector2.ZERO) * BOT_BALL_LEAD
+	var pred: Vector2 = ball_pos + (_ball.linear_velocity if is_instance_valid(_ball) and lead else Vector2.ZERO) * BOT_BALL_LEAD   # WK-230b: lead false = no lead
 	if _dist_to_segment(ball_pos, me_pos, strike) >= clear and _dist_to_segment(pred, me_pos, strike) >= clear:
 		return strike
 	ball_pos = pred
@@ -1878,11 +2043,128 @@ func _wk230_path_clear(runner, a: Vector2, b: Vector2) -> bool:
 	var r: PackedFloat32Array = space.cast_motion(_wk230_cast)
 	return r.size() < 1 or r[0] >= 1.0
 
+# ------------------------------------------------------------------ WK-230b settled-ball strike (spec docs/specs/wk230_dead_ball_fetch_2026-11-21.md section 7)
+
+## WK-230b (per COMBAT physics tick, soccer; runs ON and OFF and only reads positions): the settle window. It holds the ball positions
+## of the trailing Tuning.wk230b_settle_window_s since the last touch / kickoff hang / dead ball; the ball is SETTLED when the window is
+## full and that path fits a box with a diagonal of at most Tuning.wk230b_settle_extent_px. A sliding window, not the WK-230 anchor:
+## drifting does not restart a long wait. wk230b_settle_eps counts settled episodes (rising edges) per stage.
+func _wk230b_tick(runner) -> void:
+	if _sport != "soccer" or not is_instance_valid(_ball):
+		return
+	if not _ball.live or float(_ball._hang_t) >= 0.0:
+		_wk230b_reset()
+		return
+	var bp: Vector2 = _ball.global_position
+	var w: float = Tuning.wk230b_settle_window_s
+	_wk230b_clock += runner.get_physics_process_delta_time()
+	_wk230b_pts.append(bp)
+	_wk230b_ts.append(_wk230b_clock)
+	while _wk230b_ts.size() > 1 and _wk230b_clock - _wk230b_ts[0] > w + 0.0001:
+		_wk230b_pts.remove_at(0)
+		_wk230b_ts.remove_at(0)
+	var was: bool = _wk230b_settled
+	_wk230b_settled = false
+	if _wk230b_clock >= w - 0.0001:
+		var lo: Vector2 = bp
+		var hi: Vector2 = bp
+		var sum := Vector2.ZERO
+		for p: Vector2 in _wk230b_pts:
+			lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+			hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+			sum += p
+		if (hi - lo).length() <= Tuning.wk230b_settle_extent_px:
+			_wk230b_settled = true
+			_wk230b_centroid = sum / float(_wk230b_pts.size())
+	if _wk230b_settled and not was:
+		wk230b_settle_eps += 1
+
+## WK-230b: empty the settle window (a touch, a kickoff hang, a dead ball, a new stage).
+func _wk230b_reset() -> void:
+	_wk230b_pts.clear()
+	_wk230b_ts.clear()
+	_wk230b_clock = 0.0
+	_wk230b_settled = false
+	_wk230b_centroid = Vector2.INF
+
+## WK-230b: the rank-0 chaser's target while the ball is settled and a shot is legal (Tuning.wk230b_settled_strike), else null (the
+## WK-108b chaser code runs unchanged). STRIKE through the ball from where I am (target = ball + push x BOT_DRIVE_THROUGH, not the
+## goal line: from above and behind that line passes over a floor ball) when I am within wk230b_strike_dist_px of the averaged ball
+## position, the push lies within wk230b_strike_cone_deg of the ball -> enemy goal line, no wall / ceiling face sits just past the ball
+## on it (rule 7) and the goat-body path to the contact point is clear (WK-230's shape cast). Otherwise ORBIT the averaged position
+## (the WK-108b over-the-top orbit with no velocity lead: a hopping ball's lead flips ~300 px a bounce). No cross on a settled ball.
+## A chaser on the wrong side with the WK-108 track-back live keeps the track-back (null).
+func _wk230b_chaser_target(runner, idx: int, my_team: int, bot_player, ball_pos: Vector2, enemy_goal: Vector2) -> Variant:
+	if not Tuning.wk230b_settled_strike or not wk108_bots or _sport != "soccer" or not _wk230b_settled \
+			or _wk230b_centroid == Vector2.INF or not _wk230_shot_legal():
+		return null
+	var c: Vector2 = _wk230b_centroid
+	var to_goal: Vector2 = enemy_goal - c
+	if to_goal.length() < 1.0:
+		return null
+	to_goal = to_goal.normalized()
+	var me_p: Vector2 = (bot_player as Node2D).global_position
+	var now: int = Engine.get_physics_frames()
+	var push: Vector2 = ball_pos - me_p
+	var pl: float = push.length()
+	if pl >= 1.0 and me_p.distance_to(c) <= Tuning.wk230b_strike_dist_px:
+		var d: Vector2 = push / pl
+		var reach: float = _ball.radius + BOT_BODY_RADIUS
+		if d.dot(to_goal) >= cos(deg_to_rad(Tuning.wk230b_strike_cone_deg)) and not _wk230b_wall_bound(runner, my_team, ball_pos, d) \
+				and (pl <= reach + 8.0 or _wk230_path_clear(runner, me_p, ball_pos - d * reach)):
+			_wk230b_chase_f[idx] = now
+			_wk230b_strike_f[idx] = now
+			_wk230b_struck = true
+			wk108b_role[idx] = "settled_strike"   # telemetry
+			wk230b_strike_ticks += 1
+			return ball_pos + d * BOT_DRIVE_THROUGH
+	if (me_p - c).dot(-to_goal) <= 0.0 and _trackback_point(runner, my_team, ball_pos) is Vector2:
+		return null
+	_wk230b_chase_f[idx] = now
+	wk108b_role[idx] = "settled_orbit"   # telemetry
+	return _avoid_ball_waypoint(runner, me_p, c, c - to_goal * BOT_APPROACH_OFFSET, to_goal, false)
+
+## WK-230b rule 7: would a push along `d` drive the ball at `bp` into a wall or ceiling face within Tuning.wk230b_wall_clear_px of the
+## ball? An upward-facing face (floor, block top) is fine: the ball pops up off it. A face in the enemy goal (zone grown 40 px) is a shot.
+func _wk230b_wall_bound(runner, my_team: int, bp: Vector2, d: Vector2) -> bool:
+	var q := PhysicsRayQueryParameters2D.create(bp, bp + d * (_ball.radius + Tuning.wk230b_wall_clear_px), Player.MASK_SURFACES)
+	var hit: Dictionary = runner.get_world_2d().direct_space_state.intersect_ray(q)
+	if hit.is_empty() or (hit["normal"] as Vector2).y <= -0.5:
+		return false
+	var hp: Vector2 = hit["position"]
+	for z in runner.get_tree().get_nodes_in_group("goal_zone"):
+		if int(z.team) != my_team:
+			var sz := Vector2(float(z.w), float(z.h))
+			if Rect2((z as Node2D).global_position - sz * 0.5, sz).grow(40.0).has_point(hp):
+				return false
+	return true
+
+## WK-230b: was `idx`'s last stamp in `stamps` (physics frame) within 2.5 re-plan intervals?
+func _wk230b_fresh(stamps: Dictionary, idx: int) -> bool:
+	if idx < 0 or not stamps.has(idx):
+		return false
+	var age_s: float = float(Engine.get_physics_frames() - int(stamps[idx])) / float(Engine.physics_ticks_per_second)
+	return age_s <= Tuning.wk108b_replan_s * 2.5
+
+## WK-230b (InputBot hook, per poll): 2 while `bot_player` strikes a settled ball on a leg the mode shape-cast as clear (InputBot then
+## skips the arena-exit / void look-aheads and the feeler steer, like a WK-230 fetcher in state 2), else 0 (always with the rule OFF).
+func wk230b_strike_state(runner, bot_player) -> int:
+	if not Tuning.wk230b_settled_strike or not _wk230b_settled or _sport != "soccer":
+		return 0
+	return 2 if _wk230b_fresh(_wk230b_strike_f, runner.players.find(bot_player)) else 0
+
+## WK-230b QA (recorders / probes, read-only): settled now, the averaged position, this stage's counters.
+func wk230b_qa() -> Dictionary:
+	return {"settled": _wk230b_settled, "centroid": _wk230b_centroid, "eps": wk230b_settle_eps, "strike_ticks": wk230b_strike_ticks}
+
 ## WK-108b K2 (InputBot hook): s between sports-objective re-plans for this bot right now, or INF (normal reaction tick).
 ## Fast or near ball -> Tuning.wk108b_replan_s (a 0.28 s L3 tick let a cleared ball move ~300 px between plans).
 func bot_replan_interval(_runner, bot_player) -> float:
 	if is_instance_valid(_ball) and _wk230_fetch_team(_runner, bot_player) >= 0:   # WK-230: a fetcher re-plans this often (K2 on or off,
 		return Tuning.wk108b_replan_s   # anywhere): on the L3 reaction tick its arrive aim was held ~0.3-0.6 s = 400-840 px at bounce speeds)
+	if Tuning.wk230b_settled_strike and _wk230b_settled and is_instance_valid(bot_player) \
+			and _wk230b_fresh(_wk230b_chase_f, _runner.players.find(bot_player)):   # WK-230b: a settled-ball chaser re-plans this often too
+		return Tuning.wk108b_replan_s   # WK-230b: (on the 0.3 s L3 tick the aim at a hopping ball goes stale)
 	if not Tuning.wk108b_fast_replan or not is_instance_valid(_ball) or not is_instance_valid(bot_player):
 		return INF
 	if _ball.linear_velocity.length() >= Tuning.wk108b_replan_ball_speed \
@@ -2031,6 +2313,7 @@ func _wk205_chaser_free(runner, bot_player) -> bool:
 ## living goat of the team on that half (H_empty). QA telemetry only: never read by a decision.
 func combat_tick(runner) -> void:
 	_wk230_tick(runner)   # WK-230: dead-ball timer (soccer; acts only with Tuning.wk230_dead_ball_fetch)
+	_wk230b_tick(runner)   # WK-230b: settle window (soccer; read-only, acted on only with Tuning.wk230b_settled_strike)
 	if _sport != "dropshot" or not is_instance_valid(_ball):
 		return
 	var net_x: float = _wk108b_net_x(runner)
