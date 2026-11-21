@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** RE-RANK #14 RULINGS (director, on the producer's 270c71b questions): (1) headless order stays WK-164b -> WK-201c -> WK-109b
+  (WK-201c's bars were derived on today's ball; WK-201c drops to P3 per CD9's 0/17 free goals but keeps its queue place). (2) WK-218b may
+  NOT edit the_box.json until BOTH the WK-201c and WK-109b A/Bs are done - BOX is a `hum` and `bot` court in both rigs (wk109b spec §
+  A/B plan); its design call can proceed now. (3) WK-232b (refused-super cue) gets a sound-designer + game-designer spec first: must not
+  resemble WK-175c's blocked-refund "tok", must sit under the KO/super stingers. (4) Any "act" from the CD9-04 low-fuel analysis that touches
+  `fuel_per_bounce` (DO-NOT-TOUCH) goes through change-control, not the loop; the sports wall-pay exception is loop-decidable. (5) Headless
+  slot-filler rule accepted: if the next queued batch's dependencies are not met, run the first queued batch whose are (WK-206 is the usual filler).
 - **2026-11-21** WK-164b BAR PRE-REGISTERED (director, before any data): confirmatory G-only batch (GB_WK164R3=g vs OFF, fresh seeds), the
   couch own-goal bar becomes **Wilson 95 % upper bound of the `hum` CPU own-goal share (G arm) <= pooled OFF rate + 3 pts**, with pooled OFF =
   201a/b OFF + this batch's OFF arm (prior 31/910 = 3.4 %), and the batch sized so G has >= 400 `hum` goals. OFF value check: OFF itself at
