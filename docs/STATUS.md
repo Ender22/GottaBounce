@@ -24,6 +24,11 @@ burst x0.78, SFX bus -10/-16 dB) + soot puff + red nozzle blink + 3 px shake; Ev
 OFF arm too (brawl bed only 5-7 dB under KO windows) and the "heard" window is biased (OFF med +4.0); re-derived from the isolated cue
 (ON-OFF): +4.2 dB over the Trials in-band bed (thin), 13-15 dB under KO / super windows. the_bowl is a sports court -> brawl pair ran on
 bumper_gauntlet. No art / ux nod yet. Details in the BACKLOG WK-232 232b note.
+WK-232b sound ruled SHIP (-8 / -14 dB, 70478cb). WK-232b ART FIXES APPLIED 8d49642 (AD Fix 19b00f2): dud puff behind the body at the
+flame's nozzle (44 px, live thrust dir), lumpy + drooping (scale 0.8, speed 150, gravity 140), double red engine-lamp blink (1.1, 0.18 s,
+2 pulses), shake 6 px; also fixed the puff ramp ending opaque white (add_point re-sort; same pattern in ~10 other ramps -> new item).
+Re-shoot tools/out/wk/WK-232b_v2_* (day fly/freefall, night gauntlet, bowl red neutral/aim-down, Butch sepia, WK-93 A/cue/tok strips);
+art-director re-grade pending.
 WK-164b DONE c9a84fa (G passed every pre-registered bar on fresh seeds: wk108b_guard_turn_mult 3.0 -> 2.0, couch own-goal Wilson upper 4.74 % <= 5.86 %, sharp guard turns -88 %; headless slot FREE). WK-186 DONE fe39b9c (tags: arcs + ball as soft obstacles;
 over-ball -33/-12 %, flip-backs +10 % pooled = inside noise, NOT shown no-worse) + WK-231 DONE 3bef8d9 (OPEN! above the crossbar), ux Fix
 1ba5e16 applied 5844779 (also fades on name tags, 6 wpx pad, alpha 0.30; ux re-check pending): lane H free, port 9103 released. Headless queue: (WK-164b done) -> WK-201c A/B -> WK-109b A/B -> WK-206 -> WK-226b ->

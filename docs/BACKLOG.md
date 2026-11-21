@@ -3922,7 +3922,7 @@ CD9 played 148592f (a `git archive` export) on a real GPU on port 9103 (1280x720
 unchanged (md5 8410119505ebdf83fb75c376cbddb5ca). Evidence paths are under `tools/out/wk/` unless stated. CD9-02 / 03 / 04 / 05 are folded
 into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 
-### [~] WK-232 [P2][S+S] (CD9-01) SKY LADDER's hint leads a literal player into a dead super press, and a refused super press is silent — 232a 7cae6fc/ae5fc28 (director-accepted); 232b c40255f (sound bars re-derived, director to rule, see 232b note) — 232b art FIX 19b00f2 (soot behind body at nozzle 44 px, lumpy drooping puff, double red blink, shake 6 px) -> apply + re-shoot on next free rendered slot
+### [x] WK-232 [P2][S+S] (CD9-01) SKY LADDER's hint leads a literal player into a dead super press, and a refused super press is silent — 232a 7cae6fc/ae5fc28 (director-accepted); 232b c40255f + sound SHIP -8/-14 dB 70478cb; 232b art fixes applied 8d49642 (art re-grade pending)
 - Area: trials (teaching) + brawl (super feedback) · Owner: (a) ui-ux-designer (copy) -> level-designer (course JSON) · (b) game-designer +
   sound-designer -> gameplay-programmer · Source: WK-CD9 CD9-01 (WK-228 notes A + B, seen in play)
 - Evidence: FS3 SKY LADDER 2P: P1 held A straight up and pressed X at the first sputter (fuel 7.9). Super not armed (`is_super_aiming` false
@@ -3941,7 +3941,7 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
     (that one means "the wall did not pay") and stay under the KO / super stingers (WK-170). Tuning in its own block.
 - Accept: (a) SKY LADDER start still at 1080p with the new hint, kb + pad glyphs, ui-ux nod. (b) a WK-93 strip of an airborne dry press showing
   the cue, the SfxLog entry, and no cue on a buffered press that fires; `measure_run.py` level under the stingers. Unheard by a human.
-- Status: open (232b). Next-10 #1.
+- Status: done (232a + 232b; 232b art fixes applied 8d49642, art-director re-grade pending). Next-10 #1.
 - 232a built 7cae6fc, ux FIX 4e8ab8b (shorter line, see WK-234): hint "FLY HIGH, THEN PRESS  X / K  JUST BEFORE YOU SPUTTER" (glyph row, one line; panel 717 px pad / 797 px mixed, was
   629). Re-measured in-engine (1P pad, hold FLY + up from GO, X at fuel F): HOME for F 40 down to 10.5, short for F >= 45, refused below 10,
   so the window is the last ~1 s before the sputter. Literal pilot (X at fuel 15, not sputtering) HOME on pad and on keyboard (Space/K/W).
@@ -3981,6 +3981,24 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   _tok_brawl; stills WK-232b_{day,day2,night,sepia}_1080 + _crop (tools/out/wk/), data + scripts tools/out/wk/WK-232b_data/.
   Edge left as specced: a super held THROUGH hitstun gives a fresh edge on the first free frame and can cough then. Not done: art-director
   / ux nod ("different from the tok", "reads as fail"); director ruling on the re-derived sound bars. Unheard by a human (listen list 2b).
+- 232b art fixes applied 8d49642 (AD Fix docs/audit/2026-11-21_wk232b_wk233_art.md §1, exact values): soot = child 0 of the goat, z 0,
+  local_coords false, at new Tuning.wk232b_nozzle_px 44 opposite the LIVE thrust direction (new Player.wk232b_thrust_dir: stick or UP, as the
+  flame; get_aim() is the last stick aim and missed the flame when the stick is neutral); ring_scale 0.8, ring_speed 150, new ring_gravity 140;
+  glow_scale 1.1, colour (1.0, 0.22, 0.10), new glow_blinks 2, glow_s 0.18 (on .05 off .04 on .05 fade .04); shake 6 px. ALSO FIXED: the
+  puff's colour ramp ended OPAQUE WHITE (add_point() re-sorts, so set_color(1) hit the mid stop): the v1 white end-of-life blobs were this.
+  The same pattern is in ~10 other ramps (Juice tok puff L295 + sputter L344 + flare/burst ramps, Player WK-48 puff L572 + fire ramps, Ball,
+  GoalZone) - NOT touched (graded looks), file as its own item.
+  Re-shoot (live 1080p, every rendered frame at ~120 fps, strips show every 2nd = 60 fps; tools/out/wk/WK-232b_v2_*): frames_{dayA_fly,
+  day_freefall, night_gauntlet, bowl_red_neutral, bowl_red_aimdown, butch_sepia}.png + matching _1080.png (f+0 full frame); WK-93 strips
+  WK-232b_v2_strip_{A_trials,cue_brawl,tok_brawl}.png (30 fps). Ship bar: (1) no soot inside the outline - dark-pixel count inside 0.85 x body
+  radius never rises above the before frame in any case (e.g. butch 203 -> 211-219, night 214 -> 194-224); (2) two separate glow peaks in
+  every strip (red excess at the nozzle on 0-0.05 s, off ~0.06-0.08 s, on ~0.09-0.15 s); (3) lumps at 1080p: yes when the goat rises or falls
+  away from the puff (dayA_fly 3-4 lumps, butch_sepia 2-3, bowl_red_neutral 2-3), but a goat in free fall / hovering hides most of the puff
+  behind its own body (day_freefall, night_gauntlet: only a dark lip under the belly); (4) night: the double pulse is clear on the gauntlet
+  sky; on the_bowl the blink sits on the red fuel arc (neutral stick) - rhythm only, judge in motion; the_bowl is now the WK-233a sunset
+  painting, so the night still is bumper_gauntlet; (5) luminance at the nozzle core vs the frame before: +27..+65 at the blink peaks on every
+  sky (bar 15). Aim-down: blink + puff above the head, clear of the arc, but the P1 tag flipped over the head at f+2 and covers part of the
+  2nd pulse. Shake not graded from stills (CD10).
 ### [x] WK-234 [P3][S] (CD9-08) FLIGHT SCHOOL 5-9 have no hint line; PENDULUM PASS needs one most — 7cae6fc; ux FIX 4e8ab8b: FS6 -> "AIM A SUPER  X / K  ACROSS THE LAST GAP" (pilot proof + plain-tap control fails), FS3 (232a) -> "FLY UP — PRESS  X / K  JUST BEFORE YOU SPUTTER" (mixed 2P panel <= 650 px + mid-climb still); FS5/7/8/9 Ship; ux fixes applied ae5fc28
 - Director 2026-11-21: FS3 final "FLY — TAP  X / K  JUST BEFORE YOU SPUTTER" accepted without a second ux round (meets the ux verdict's numeric
   accept: mixed 2P panel 648 <= 650 px, P1 clear mid-climb, window 10.5-40 re-checked; keeps "JUST"; TAP matches FS2). CD10 watches FS3/FS6/FS8.
