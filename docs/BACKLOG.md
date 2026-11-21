@@ -4106,7 +4106,7 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   Not fixed: FS9 1P keeps the slot-1 corner touch (as the verdict predicted). Evidence tools/out/wk/WK-234b/ (gitignored): 1p/2p/4p
   before/after sheets, 4p_skyladder_midclimb, fs9_2p_climb, nk/goalrush side-effect sheets. QA arm GB_WK234B=0|1|surf|lane.
 
-### [ ] WK-235 [P2][S] ~10 particle colour ramps end on opaque white (Gradient.add_point re-sorts stops; later set_color hits the middle stop)
+### [x] WK-235 [P2][S] ~10 particle colour ramps end on opaque white (Gradient.add_point re-sorts stops; later set_color hits the middle stop) — eea780c
 - Area: VFX · Owner: gameplay-programmer + art-director · Source: WK-232b (8d49642) builder: the refusal puff ended as a white blob for this reason.
 - Evidence: same pattern in the WK-175c tok puff + sputter, flare/burst ramps, WK-48 puff + fire ramps in Player.gd, Ball.gd, GoalZone.gd; the
   pale tail under the WK-48 sputter is likely it.
@@ -4115,7 +4115,19 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 - Accept: no ramp ends on unintended white; per-effect strips; AD Ship.
 - AD (d8d09e9): visible in shipped looks (tok puff dark half ends white; white disc under a falling goat). P3 -> P2; batches with an AD
   re-grade each: tok puff+sputter, then WK-48 puff+thrust, then the rest.
-- Status: in progress (rendered 9103).
+- Status: DONE code + strips, AD re-grade per batch pending. 13 ramps fixed (offsets + colors at once, authored stops, no retune):
+  B1 6e31acf Juice tok puff L293 + tok sputter L342; B2 00e036d Player thrust fire L571, cyan L389, WK-48 puff L620; B3 eea780c Player
+  streak L364, Juice flare L480 / super blast L536 / death sparks L695, RingOfFire L112, PowerupSystem black-hole streaks L543,
+  PowerupSpawnDirector telegraph L129, ShowdownDirector golden telegraph L901. Untouched (already correct: add_point AFTER both set_colors, or
+  index 2): Ball L322, GoalZone L301, PowerupBubble L172/L286, Player flair L486/L494 + tint L2569, Juice death flair L703. Live ramps probed
+  in-engine after the fix. Strips (every rendered frame at ~120 fps, crop 420 px at 1080p brawl/Trials zoom, row 1 = BEFORE, row 2 = AFTER):
+  tools/out/wk/WK-235_{tok,sputter,dry,fire,cyan}_{dusk,day}.png, WK-235_{streak,flare,superblast,death,ring,bhstreaks,spawntel,sdtel}_dusk
+  .png, _day for superblast/death, 1:1 crops WK-235_{fire_dusk,cyan_dusk,cyan_day,flare_dusk}_1to1.png. dusk = sky_ladder_brawl, day = FLIGHT
+  SCHOOL 1; `dry` = hold FLY from fuel 14 through empty then free fall = the WK-232b day_freefall white disc (gone after). Looks that changed
+  noticeably (AD grade): tok puff (dark half now dark, lingers to ~0.6 s), sputter (no white ball), WK-48 soot (brown trail, faint on dusk),
+  thrust fire (orange-gold tongue, no white specks), super blast cone (warm, shorter), Ring of Fire (orange flames, not pale specks), golden
+  telegraph (gold, not white). Barely visible: cyan (bluer), streak (mid fainter), flare, KO sparks, black hole, spawn telegraph. Note: the
+  rainbow-flair streak hard-codes alphas 0.95/1.0 (it copied the bugged stock values) - left as is, AD call.
 
 ### [x] WK-236 [P2][S] Tooling: the stuck counter counts goats held still during the kickoff countdown (inflates fast-scoring courts) — 2bb5ff1
 - Area: QA tooling (harness/MatchRecorder) · Owner: gameplay-programmer · Source: WK-218b spec (5baa335): ~4.8/min of BOX's stuck count is
