@@ -115,11 +115,13 @@ static func framing_for(skin: String) -> Dictionary:  # WK-241h
 
 ## WK-241e: a goat colour used as TEXT on a dark chocolate plate (CPU name tag), lifted toward white until its CIELAB
 ## lightness reaches Tuning.herd_dark_text_min_l. The six are already above it (unchanged); the deep new goats (MOPE,
-## IMP, GRIT) keep their hue but read. Fills / rims / bars keep the true identity colour.
-static func text_on_dark(c: Color) -> Color:  # WK-241e
+## IMP, GRIT) keep their hue but read. Fills / rims / bars keep the true identity colour. min_l < 0 = the plate floor;
+## text drawn straight over the ARENA passes Tuning.herd_arena_text_min_l (WK-241e F1).
+static func text_on_dark(c: Color, min_l: float = -1.0) -> Color:  # WK-241e
+	var floor_l: float = Tuning.herd_dark_text_min_l if min_l < 0.0 else min_l
 	var out: Color = c
 	var t := 0.0
-	while _lab(out).x < Tuning.herd_dark_text_min_l and t < 1.0:
+	while _lab(out).x < floor_l and t < 1.0:
 		t += 0.05
 		out = c.lerp(Color.WHITE, t)
 	return out

@@ -289,7 +289,7 @@ func animate_scores(new_scores: Array) -> void:
 func show_center(text: String, color: Color, hold: float, sub := "") -> void:
 	_center_prompt.visible = false
 	_center_text.text = text
-	_center_text.add_theme_color_override("font_color", color)
+	_center_text.add_theme_color_override("font_color", PlayerIdentity.text_on_dark(color))   # WK-241e F1: goat-colour fill inside the chocolate outline (no plate); the deep goats are lifted, every other banner colour is already >= the floor
 	_center_sub.text = sub
 	_center_sub.visible = sub != ""
 	if _center_tw != null and _center_tw.is_valid():
@@ -324,7 +324,7 @@ func hide_center() -> void:
 func show_match_end(text: String, color: Color, scoreline: String) -> void:
 	hide_center()
 	_match_text.text = text
-	_match_text.add_theme_color_override("font_color", color)
+	_match_text.add_theme_color_override("font_color", PlayerIdentity.text_on_dark(color))   # WK-241e F1 (the panel border keeps the true colour)
 	_match_sub.text = scoreline
 	var sb := _match_panel.get_theme_stylebox("panel")
 	if sb is StyleBoxFlat:
@@ -352,7 +352,7 @@ func show_top(text: String, color: Color, hold: float) -> void:
 func _run_top(text: String, color: Color, hold: float) -> void:
 	_top_busy = true
 	_top_label.text = text
-	_top_label.add_theme_color_override("font_color", color)
+	_top_label.add_theme_color_override("font_color", PlayerIdentity.text_on_dark(color, Tuning.herd_arena_text_min_l))   # WK-241e F1: FIRST BLOOD! etc. drawn straight over the arena; MOPE indigo was unreadable on the night nebula
 	_top_label.visible = true
 	_top_label.modulate.a = 1.0
 	_top_label.reset_size()

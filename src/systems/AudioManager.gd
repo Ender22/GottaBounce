@@ -73,6 +73,15 @@ const SFX := {
 	"bleat_ghost_ziggy": ["res://assets/sfx/bleat_ghost_ziggy.ogg"],
 	"bleat_ghost_pogo":  ["res://assets/sfx/bleat_ghost_pogo.ogg"],
 	"bleat_ghost_puff":  ["res://assets/sfx/bleat_ghost_puff.ogg"],
+	# WK-241f: the four new goats (ElevenLabs SFX v3, assets/sfx/LICENSES.md WK-241f rows; tools/audio/render_bleats_241f.sh).
+	"bleat_mope":        ["res://assets/sfx/bleat_mope.ogg"],         # WK-241f
+	"bleat_imp":         ["res://assets/sfx/bleat_imp.ogg"],          # WK-241f
+	"bleat_grit":        ["res://assets/sfx/bleat_grit.ogg"],         # WK-241f
+	"bleat_chivo":       ["res://assets/sfx/bleat_chivo.ogg"],        # WK-241f
+	"bleat_ghost_mope":  ["res://assets/sfx/bleat_ghost_mope.ogg"],   # WK-241f
+	"bleat_ghost_imp":   ["res://assets/sfx/bleat_ghost_imp.ogg"],    # WK-241f
+	"bleat_ghost_grit":  ["res://assets/sfx/bleat_ghost_grit.ogg"],   # WK-241f
+	"bleat_ghost_chivo": ["res://assets/sfx/bleat_ghost_chivo.ogg"],  # WK-241f
 	# --- WK-26 super-aim wind-up: the owner's lower.mp3 slide whistle, tonal part reversed + stretched to the 2 s fuse
 	# (a rising 250 Hz -> 1.2 kHz "fweeeep" that tops out at the auto-fire). Provenance in assets/sfx/LICENSES.md. ---
 	"super_aim":         ["res://assets/sfx/super_aim.ogg"],
@@ -142,13 +151,14 @@ const BLEAT_BY_SKIN := {
 	"green":  {"hero": "ziggy", "pitch": 0.95, "db": 0.0},    # ZIGGY: clean, nasal "meeeh"
 	"pink":   {"hero": "pogo",  "pitch": 1.00, "db": 1.0},    # POGO: kid
 	"yellow": {"hero": "puff",  "pitch": 1.08, "db": 2.0},    # PUFF: smallest, highest kid
-	# WK-241f TEMPORARY: the four new goats have no bleat files yet; each BORROWS an existing voice at its own pitch so
-	# the lobby READY stamp is never silent and no two goats sound alike. Replace with bleat_<id> + bleat_ghost_<id>
-	# (brief §10: MOPE bored monotone that cracks into a giggle, IMP cackle, GRIT low gravel BAH, CHIVO shouted hype).
-	"indigo": {"hero": "ziggy", "pitch": 0.84, "db": 0.0},    # MOPE  # WK-241f TEMPORARY borrowed voice (ZIGGY's nasal meeeh, lower = deadpan)
-	"wine":   {"hero": "vex",   "pitch": 1.18, "db": 1.0},    # IMP   # WK-241f TEMPORARY borrowed voice (VEX's pulsed meh-eh-eh, up = cackle)
-	"pine":   {"hero": "butch", "pitch": 0.78, "db": 0.0},    # GRIT  # WK-241f TEMPORARY borrowed voice (BUTCH's MAAAH, down = gravel)
-	"aqua":   {"hero": "billy", "pitch": 1.14, "db": 0.0},    # CHIVO # WK-241f TEMPORARY borrowed voice (BILLY's tremolo, up = hype)
+	# WK-241f: the four new goats' own voices at pitch 1.0 (GRIT's -5 st is baked into the file). Like the six, ghosts get
+	# BLEAT_GHOST_PITCH (+3 st) at playback. Trims MEASURED in game (Master-bus capture, K-weighted 400 ms max M, tools/out/wk/
+	# WK-241e/241f_*): the six play at M -16.7..-13.9 (BUTCH -15.2); the suggested -1 / +1 / 0 / -1 left MOPE +2.5 and IMP +1.9 over
+	# BUTCH and GRIT -2.1 under, so the trims below put all four inside the six's band.
+	"indigo": {"hero": "mope",  "pitch": 1.00, "db": -2.5},   # MOPE: bored flat "meh." that cracks into a giggle  # WK-241f
+	"wine":   {"hero": "imp",   "pitch": 1.00, "db": 0.0},    # IMP: staccato cackle "meh-heh-heh"  # WK-241f
+	"pine":   {"hero": "grit",  "pitch": 1.00, "db": 1.5},    # GRIT: low gravel "BAH" (deepest voice, -5 st baked)  # WK-241f
+	"aqua":   {"hero": "chivo", "pitch": 1.00, "db": -1.0},   # CHIVO: shouted hype "MAAAH!"  # WK-241f
 }
 const BLEAT_FALLBACK_ORDER := ["pogo", "butch", "ziggy", "puff", "vex", "billy"]   # unknown skin -> by player idx
 const BLEAT_DB := -1.0            # WK-79b (was -4; SFX makeup +4 removed): living taunt, under a smash and the KO pop (+1), over the bed
