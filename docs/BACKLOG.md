@@ -4129,6 +4129,8 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   telegraph (gold, not white). Barely visible: cyan (bluer), streak (mid fainter), flare, KO sparks, black hole, spawn telegraph. Note: the
   rainbow-flair streak hard-codes alphas 0.95/1.0 (it copied the bugged stock values) - left as is, AD call.
 
+- AD grade 5823ab3: batch 1 Ship, batch 2 Ship, batch 3 Fix (streak alphas) -> applied 114bb36 (Tuning.streak_mid_alpha 0.95 / streak_head_alpha 1.0,
+  shared with rainbow flair). Golden telegraph stays normal blend. Follow-ups WK-239, WK-240.
 ### [x] WK-236 [P2][S] Tooling: the stuck counter counts goats held still during the kickoff countdown (inflates fast-scoring courts) — 2bb5ff1
 - Area: QA tooling (harness/MatchRecorder) · Owner: gameplay-programmer · Source: WK-218b spec (5baa335): ~4.8/min of BOX's stuck count is
   goats frozen in kickoff slots. Affects every sports "stuck" bar (WK-164/164b/218/201c guardrails).
@@ -4151,6 +4153,19 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 ### [ ] WK-238 [P3][S] Bots: sports keepers park inside the goal mouth (counts as stuck, blocks their own clears)
 - Area: bots (InputBot keeper role) · Owner: gameplay-programmer · Source: WK-218b spec (5baa335) follow-up 2. Lane B; pair with WK-230.
 - Status: open. On deck.
+
+### [ ] WK-239 [P2][S] Additive VFX wash out to white/lemon on bright day skies (thrust fire, super blast, cyan, paid flare)
+- Area: VFX · Owner: gameplay-programmer -> art-director · Source: WK-235 AD grade (docs/audit/2026-11-21_wk235_art.md, 5823ab3)
+- Evidence: Flight School day sky ~RGB 39,207,253; additive orange clips to pale lemon/white, so the thrust trail does not read as fire on day.
+- Do: keep additive only for a short hot core; draw the tail with normal (mix) blending.
+- Accept: on day the trail's blob cores read orange (hue 25-45 deg, sat >= 0.6); strips on day, dusk and night; AD Ship.
+- Status: open. On deck (VFX).
+
+### [ ] WK-240 [P3][S] WK-48 soot puff is faint on dusk skies (same brightness as the sky)
+- Area: VFX · Owner: gameplay-programmer · Source: WK-235 AD grade (5823ab3)
+- Do: add `Tuning.wk48_puff_soot_pale = Color(0.76, 0.72, 0.68, 0.75)` for half the puffs (two-tone, like the tok puff); do not just darken
+  (0.2 vanished on the_bowl). Accept: dusk + day strips; AD Ship.
+- Status: open. On deck (VFX).
 
 ### [ ] WK-CD10 [P1][M] Creative-director cold playthrough #10 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #15 · Area: all
