@@ -3360,7 +3360,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Accept: 1080p stills at play zoom; tiles still read as crackable; art-director Ship.
 - Status: open. On deck #8.
 
-### [~] WK-208 [P3][S] (CD7-08) Audio watch: on the busier gameplay_3 track the KO, countdown and super stings sit closer to the music — attempted: 6395654 per-track music trim shipped (g2 -1 / g3 -3 / g4 -2.5 dB; share spread 1.9 dB); KO>countdown rise NOT met on any track incl. gameplay_1 (the countdown window measures the GO over the quiet between-stage bed), super >= +6 met g1/g2/g4, g3 2 of 3 seeds; producer to rescope (see Status)
+### [x] WK-208 [P3][S] (RULED (a) 2026-11-21, 6395654: trim kept; KO>countdown bar retired as a window artifact) (CD7-08) Audio watch: on the busier gameplay_3 track the KO, countdown and super stings sit closer to the music — attempted: 6395654 per-track music trim shipped (g2 -1 / g3 -3 / g4 -2.5 dB; share spread 1.9 dB); KO>countdown rise NOT met on any track incl. gameplay_1 (the countdown window measures the GO over the quiet between-stage bed), super >= +6 met g1/g2/g4, g3 2 of 3 seeds; producer to rescope (see Status)
 - Area: audio · Owner: sound-designer · Source: WK-CD7 CD7-08; carries the CD6 ceiling-cluster watch (WK-45's re-measure)
 - Evidence: `tools/out/rec/CD7_brawl_wrecking/audio.wav` via `measure_run.py`: KO +7.5 LU (n=3), countdown +7.4 LU (n=2), super median
   +4.4 LU (n=12) vs CD6 +9.7 / +8.4 / +7.6 on gameplay_1; music share in combat -4.8 dB (CD6 -10.9), Dropshot -1.7 dB; ceiling clusters 6 in

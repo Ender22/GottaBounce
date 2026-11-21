@@ -2,6 +2,12 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-208 RULED (a), CLOSED (director): the per-track music trim (6395654, `wk208_music_track_db = [0,-1,-3,-2.5]`, music
+  share spread 1.9 dB) stays; the "KO rise > countdown rise" bar is retired as a measurement artifact - the brawl countdown is ~1.0 s, so the
+  1.5 s window measures GO jumping out of the quiet between-stage music (fails even on untouched gameplay_1). WK-170's intent ("cue below
+  payoff") is met in absolute level: KO peak ~-10.7 vs GO ~-16.5 momentary LUFS on every track. Super >= +6 LU met on g1/g2/g4 and 2/3 g3 seeds
+  (the miss = 19 back-to-back supers). GO_DB and SFX-bus cuts (options b/c) not done unheard. Same lesson as WK-189/201b/223: check a bar's
+  OFF value on the untouched case before data. Owner listen list items 4-5.
 - **2026-11-21** WK-109 BALL CONSTANTS ARE LOOP-DECIDABLE (director; "Needs a human" #5 line struck as misfiled). The soccer-ball touch
   constants (touch floor, striker term, incoming-speed retention, touch mass) are mode-owned (v5_sports_mode.md §0/§7, INV-6), are not on the
   DO-NOT-TOUCH list (tuning skill: hitstun triad, sudden_death_time, super_boost_impulse_full, max_speed, smash_self_retain, fuel_per_bounce,

@@ -20,7 +20,7 @@ goal marker + respawn glide + co-op pass-through (7c5d5a1, 067cf41; owner-eyes l
 WK-227 crusher lane art SHIP (a874050); WK-228 CONTROLS copy (ux Ship); WK-213/229 stalls fixed (ba14df4, ee512d3); WK-223 ruled ship.
 Specs ready: WK-201c HIT TO OPEN (Phase 0 -> HTF, bars re-ruled pre-data b555594); WK-109b HEAVY BALL (Phase 0 go 472c75f; ball constants
 ruled loop-decidable 9e76a20). Headless queue: WK-164b -> WK-201c A/B -> WK-109b A/B. In flight: WK-CD9 (9103), WK-186+231 (9102),
-WK-211+208 (9101). Filed: WK-226b, WK-230, WK-231.
+WK-211+208 (9101). Filed: WK-226b, WK-230, WK-231. WK-211 title B = ui_deny (99c468c); WK-208 per-track music trim, ruled (a) closed.
 NEXT-10 (re-rank #13): 1 WK-225 seated couch backs out of a lobby with seats kept (P2/S, ui-ux call first) · 2 WK-222 THE ASCENT lethal lid
 visible / no deaths at GO (P2/S) · 3 WK-226 DONE 9e58de1 (gap-first golden drop ON: decided drops 25.6 -> 10.1 %, CD9 judges the race; headless slot free) · 4 WK-223 DONE (ruled ship)
  · 5 WK-175e DONE 1917d1e (WR ON in sports, CD Q4 YES; WK-184 won't-do) · 6 WK-210 Trials speck goats + co-op bonk (P2/S, owner camera rules) · 7 WK-201c
