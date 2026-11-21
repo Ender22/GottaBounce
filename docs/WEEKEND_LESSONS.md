@@ -405,3 +405,8 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   var). Keep watcher state in a Dictionary / Array. Also `var v := <expr on an untyped node>` fails to compile (error 43): use `var v =`.
 - WK-232b: an in-eval `Input.parse_input_event` press is seen by the player on the NEXT physics tick, so press->event latencies measured
   from the injection frame read +1 tick.
+- 2026-11-21 (WK-232b art): Godot 4 `Gradient.add_point()` RE-SORTS the stops, so the common `set_color(0, a); add_point(0.5, m);
+  set_color(1, end)` writes `end` onto the MID stop and leaves the default end stop opaque WHITE: particles end their life as white blobs.
+  Set `offsets` + `colors` arrays together instead. ~10 existing ramps use the bad pattern (Juice tok/sputter/flare, Player WK-48 puff + fire, Ball,
+  GoalZone). Also: in-game capture of EVERY rendered frame works if you buffer `get_viewport().get_texture().get_image()` crops in memory and
+  save after the window (saving 1080p PNGs per frame drops frames and blows the 35 s gbplay eval timeout).
