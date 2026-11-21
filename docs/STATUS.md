@@ -94,6 +94,12 @@ already had stage end 0.2 under super). Options for the director: (a) window art
 and ~79 % of 5-10 kHz energy: el_ko's sparkle), whole brawl mix ~1.3 LU quieter (I -17.1 vs -15.9), music share ~1-2 dB up; Rocketball 1.0-1.6
 kHz band busier (band-dominated frames 22 -> 30 %; all 4 new bounces sit in-band, balloon_pop did not). Rocketball ladder holds fully on NEW
 (CLASSIC has beeps over GO). Nobody has heard any of it: owner listen list item 7.
+AUD-6 DONE e9f95a7 (ux Fix ee9d6be; closes WK-242): toy_plate alpha 0.97 -> 1.0 (pause > Options no longer shows the match through);
+Options rows now CONTROLS, MASTER / MUSIC / SFX VOLUME, MUSIC SET, SFX SET, SCREEN SHAKE, RUMBLE, FULLSCREEN ("SOUNDS" -> "SFX SET",
+"MUSIC" -> "MUSIC SET"; listen list 6-7 renamed); a SFX SET flip plays one "bounce" 0.10 s later in the chosen set (timer runs paused).
+1080p on 9102: tools/out/wk/AUD-6_title_options_{kb,pad}_1080.png, AUD-6_pause_options_islands_void_kb_1080.png (ZIGGY / BUTCH behind the
+plate, nothing shows through; empty plate strip 2 colours vs 18 in the AUD-2 still). Sunset rule (ux doc): when both A/B rows retire,
+rows go back to 80 px / gap 12.
 WK-241b BUILT e8a7d98 (Herd Lobby SELECT BAR, spec docs/specs/herd_lobby_10_2026-11-21.md): roster-size driven lobby; SelectBar.tscn
 (medallion row + one SeatToken per seat: hop / wrap pop / lock stamp / un-ready / join / leave / disc / reclaim / held-end nudge, tokens
 hidden until the 0.03 s stagger ends), RosterMedallion 132x104 (badges gone, browse lift + MedallionFocus ring), theme SelectTray /
