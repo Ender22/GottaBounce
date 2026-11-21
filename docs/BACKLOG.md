@@ -107,7 +107,7 @@ WK-201c: 0 FREE kickoff goals of 17 (every window goal had a goat touch after th
 
 | # | Item | P/Size | Lane | Owner | Can start |
 |---|------|--------|------|-------|-----------|
-| 1 | **WK-232** (CD9-01) SKY LADDER hint leads into a dead X press; a refused super press is silent. (a) hint copy [232a DONE 7cae6fc], (b) refused-press cue | P2/S+S | T (a) · F + A (b) | (a) ui-ux-designer -> level-designer · (b) game-designer + sound-designer -> gameplay-programmer | (a) now, on the free rendered lane; (b) design call now, build on the next free rendered lane |
+| 1 | **WK-232** (CD9-01) SKY LADDER hint leads into a dead X press; a refused super press is silent. (a) hint copy [232a DONE 7cae6fc], (b) refused-press cue [232b DONE c40255f] | P2/S+S | T (a) · F + A (b) | (a) ui-ux-designer -> level-designer · (b) game-designer + sound-designer -> gameplay-programmer | (a) now, on the free rendered lane; (b) design call now, build on the next free rendered lane |
 | 2 | **WK-201c** HIT TO OPEN (HTF) kickoff A/B, bars pre-registered (P3 now: CD9 0 FREE / 17) | P3/S | S + headless #2 | gameplay-programmer -> game-designer (ruling) | when WK-164b's batch frees the slot |
 | 3 | **WK-109b** HEAVY BALL power shot A/B (touch mass 1.0, floor 500, power shot constant 2800) | P2/S | S + headless #3 | game-designer -> gameplay-programmer | after WK-201c's ruling commits |
 | 4 | **WK-218b** THE BOX court data (mid-height blocks + ceiling + post bars drive the CPU stuck / underside excess) | P2/S | Lv + headless #6 | level-designer + game-designer | design call now; edit the court after WK-201c's (and WK-109b's, if it uses BOX) A/B |
@@ -3917,7 +3917,7 @@ CD9 played 148592f (a `git archive` export) on a real GPU on port 9103 (1280x720
 unchanged (md5 8410119505ebdf83fb75c376cbddb5ca). Evidence paths are under `tools/out/wk/` unless stated. CD9-02 / 03 / 04 / 05 are folded
 into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 
-### [ ] WK-232 [P2][S+S] (CD9-01) SKY LADDER's hint leads a literal player into a dead super press, and a refused super press is silent
+### [x] WK-232 [P2][S+S] (CD9-01) SKY LADDER's hint leads a literal player into a dead super press, and a refused super press is silent — 232a 7cae6fc/ae5fc28 (director-accepted); 232b c40255f (sound bars re-derived, director to rule, see 232b note)
 - Area: trials (teaching) + brawl (super feedback) · Owner: (a) ui-ux-designer (copy) -> level-designer (course JSON) · (b) game-designer +
   sound-designer -> gameplay-programmer · Source: WK-CD9 CD9-01 (WK-228 notes A + B, seen in play)
 - Evidence: FS3 SKY LADDER 2P: P1 held A straight up and pressed X at the first sputter (fuel 7.9). Super not armed (`is_super_aiming` false
@@ -3952,6 +3952,30 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 - 232b spec ready f71ba32 (docs/specs/wk232b_refused_super_cue_2026-11-21.md): third burst of jet_sputter.ogg x0.78 on SFX bus, -10/-16 dB,
   soot ring + red nozzle blink + 3 px nope-shake, buffer-aware trigger; builder stops and reports if heard-vs-under-stingers bars conflict in
   -13..-8 dB. Build on the next free rendered slot. Parked: WK-232c fuel-notch blink (UI lane) only if CD10 still sees confusion.
+- 232b done c40255f (spec f71ba32, all values as specced, nothing tuned). Event checks (live, kb AND pad device 0, SKY LADDER): A / B 1 cue each,
+  air, no super_aim, latency 0.167 s from the edge; C held = 1 cue at 0.250 s; D mash 5 taps = 3 cues + 2 gapped; E grounded press rescued
+  (super_launch, rescued +1, 0 cues); fuel 12 / hitstun / 0.45 s post-super = 0 cues; Brawl spawn-truce press = super_locked only (also 4x in
+  the brawl recording); 0 sputters heard within 0.3 s after a cue; GB_WK232B=0 -> 0 cues, 0 ring / glow nodes (sfx / vfx arms checked).
+  Voice: SFX bus, -10 dB, pitch 0.78+-0.03, playback from 0.143 s.
+  SOUND (recordings WK-232b_trials(+_off) SKY LADDER seed 7 music 1 -DryPress -KeepHuman; WK-232b_brawl(+_off) 60 s): the_bowl is a SPORTS
+  court (levels/sports/) - Brawl on it kills every goat at spawn - so the brawl pair ran on bumper_gauntlet (WR walls, KOs, supers).
+  * Heard (Trials), OFF first: OFF in-band rise med +4.0 / min -0.4 (6 of 12 OFF windows >= +4: the max-50ms vs pre-RMS window is biased
+    ~+3 dB) -> OFF fails "every cue >= +4" only through its minimum. ON: med +6.1, min +4.7 -> passes. Isolated (ON-OFF difference, runs
+    sample-identical): cue 50 ms max -27.6 dBFS broadband / -28.5 in 200-900 Hz, +4.2 dB over the in-band bed (min +3.5). Thin, ~4 dB
+    under the spec's estimate (bus chain). -8 dB would give ~+6.
+  * Under the stingers as written FAILS FOR OFF TOO: the cue window's broadband max is the brawl bed (ON med -19.1, OFF -19.9 dBFS), only
+    5-7 dB under the KO window median (-13.1 / -12.4) -> unreachable at any cue level (WK-189 lesson). Re-derived with the isolated cue:
+    -27.6 dBFS = 14.5 dB under the KO median, 13.2 dB under super_fired (-14.4). 0 cues on Stingers. Ceiling clusters ON 12 / OFF 8, but
+    the arms diverge (RNG) - every cluster sits on a KO / smash / super, same rate per super (0.46 vs 0.47).
+  * Not the tok: recorded tok windows are dominated by the same contact's spring bounce (added-spectrum centroid 1284 Hz) - unmeasurable
+    in the mix. Isolated cue centroid 513 Hz, <250 Hz share 0.11 (spec file 488 / 0.13); tok file 140 Hz -> 3.7x (file-based). near_tok 0.
+  VISUAL: luminance change at the nozzle core (r 12 px) vs the frame before: day (SKY LADDER) -57, night (the_bowl Rocketball) -27, sepia
+  (Pinball Pit) -56 (bar 15). At r 22 the moving body muddies it (day -4..-10). With the spec's numbers the 8 blobs overlap: it reads
+  as one dark soot ball + red halo, not a ring; it spawns at the spec's nozzle point (belly, as WK-175c's sputter), not on the jetpack
+  art; at full 1080p on the night court it is small (reads if you watch your goat). Strips: WK-232b_strip_A_trials / _cue_brawl /
+  _tok_brawl; stills WK-232b_{day,day2,night,sepia}_1080 + _crop (tools/out/wk/), data + scripts tools/out/wk/WK-232b_data/.
+  Edge left as specced: a super held THROUGH hitstun gives a fresh edge on the first free frame and can cough then. Not done: art-director
+  / ux nod ("different from the tok", "reads as fail"); director ruling on the re-derived sound bars. Unheard by a human (listen list 2b).
 ### [x] WK-234 [P3][S] (CD9-08) FLIGHT SCHOOL 5-9 have no hint line; PENDULUM PASS needs one most — 7cae6fc; ux FIX 4e8ab8b: FS6 -> "AIM A SUPER  X / K  ACROSS THE LAST GAP" (pilot proof + plain-tap control fails), FS3 (232a) -> "FLY UP — PRESS  X / K  JUST BEFORE YOU SPUTTER" (mixed 2P panel <= 650 px + mid-climb still); FS5/7/8/9 Ship; ux fixes applied ae5fc28
 - Director 2026-11-21: FS3 final "FLY — TAP  X / K  JUST BEFORE YOU SPUTTER" accepted without a second ux round (meets the ux verdict's numeric
   accept: mixed 2P panel 648 <= 650 px, P1 clear mid-climb, window 10.5-40 re-checked; keeps "JUST"; TAP matches FS2). CD10 watches FS3/FS6/FS8.

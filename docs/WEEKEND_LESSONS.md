@@ -392,3 +392,16 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   alone; the new cost only breaks ties / gates returns / moves to a FULLY clear side after a linger). Instrument WHY each switch
   happened (PlayerPips tag_qa "w" bits) before tuning: it separated "ball triggers" from "body flips we caused indirectly" at once.
   Same-seed tag metrics swing 30-40 % run to run: use >= 4-5 seeds per fixture before calling a +15 % change.
+- 2026-11-21 (WK-232b): a quiet cue's level can be ISOLATED from same-seed recordings by subtracting the OFF arm's audio (ON - OFF) when the
+  run is single-goat (Trials): ON and OFF stayed sample-identical (diff 0.00 dB before the first press). In Brawl the arms diverge within
+  seconds (play_sfx draws randi/randf from the GLOBAL RNG, so one extra sound shifts the bots), so the subtraction only works in Trials.
+  Script: tools/out/wk/WK-232b_data/wk232b_diff.py.
+- WK-232b: "window max of the MIX" bars (50 ms RMS max after the event vs a stinger's window max) measure the BED, not a quiet cue: the
+  OFF arm fails the same bar by the same margin. Also, "max of 50 ms windows over 0.4 s minus the RMS of the 0.3 s before" is biased
+  ~+3 dB on any fluctuating bed (OFF median +4.0). Run the OFF arm first, and compare max-vs-max or use the ON - OFF isolation.
+- WK-232b: levels/sports/the_bowl.json is a SPORTS court (night stadium). Loaded as a Brawl arena, every goat dies at spawn. Use it via
+  mode rocketball; for night-sky brawl stills, bumper_gauntlet's sky is dark blue.
+- WK-232b: in a gbplay eval, GDScript lambdas capture LOCAL primitives by value (an `x = true` inside the lambda never reaches the outer
+  var). Keep watcher state in a Dictionary / Array. Also `var v := <expr on an untyped node>` fails to compile (error 43): use `var v =`.
+- WK-232b: an in-eval `Input.parse_input_event` press is seen by the player on the NEXT physics tick, so press->event latencies measured
+  from the injection frame read +1 tick.
