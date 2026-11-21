@@ -6,7 +6,7 @@ One line per significant/irreversible decision. Newest first.
   read as written: HTF failed P1 bot (2/376 = 0.53 % vs <= 0.49 %, both in one BOWL run on far-ball fallback lifts) and two single-court
   guardrails (couch CENTER goals/min -24 %; bot SCRAPHEAP underside 1.56 vs 1.17/1.38). No post-hoc re-rule of this batch. Effect is large
   (free goals 3.4-4.1 % -> 0.28 % all seats; couch 0/328) and the 0.49 % line was known to fail ~18 % of the time at the best case, so a
-  confirmatory HTF batch on FRESH seeds is queued with these lines frozen now: P1 bot = Wilson 95 % upper <= 1.2 % with >= 700 bot goals
+  confirmatory HTF batch on FRESH seeds is queued with these lines frozen now: P1 bot = Wilson 95 % upper <= 1.5 % with >= 700 bot goals (AMENDED pre-data: 1.2 % allowed only 2 free goals, ~32 % chance-fail at the best case; 1.5 % allows 4, ~5 %)
   in the HTF arm (best case 0.28 % -> ~2 expected, upper ~1.0 %; OFF 3.45-3.89 % fails it); P1 couch unchanged; every free goal still must
   follow a non-touch lift. Couch CENTER goals/min and bot SCRAPHEAP underside get 10 seeds per court per arm (A0 + A0r + HTF) and keep the
   noise rule as written; all other bars/guardrails as §9.15. Queue: WK-226b now (brawl, independent), then WK-201c-confirm, then WK-109b,
