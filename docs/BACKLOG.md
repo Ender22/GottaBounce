@@ -4232,6 +4232,14 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   SFX SET (+ listen-list strings); order CONTROLS, MASTER, MUSIC VOL, SFX VOL, MUSIC SET, SFX SET, SHAKE, RUMBLE, FULLSCREEN; SFX SET flip
   plays a bounce after 0.10 s (pause-safe timer). Apply on the next free rendered slot. Status: Fix pending.
 
+### [ ] WK-241i [P3][S] Per-goat drawn ball SIZE (ball_frac) + ghost goat framing + charge-pose nose overhang (after WK-241h)
+- Owner: art-director (call) -> gameplay-programmer · Source: WK-241h (bc846e1): centres now per goat (<= 1.2 px), but ball_frac stays 0.66
+  for all while real shares are ~0.70/0.67/0.74/0.76/0.65/0.64 -> 2-12 px wall overlap remains (ZIGGY, PUFF most); GhostGoat still uses the
+  shared centre; the charge pose's nose reaches ~19 px past the hitbox front for all six (uniform, pre-existing).
+- Do: AD decides whether every goat's drawn ball should equal the hitbox (one number per goat in PlayerIdentity.SKIN_FRAMING); route
+  GhostGoat through framing_for(); charge-pose overhang is an art call. New goats get rows when wired (WK-241e).
+- Status: open. On deck.
+
 ### [ ] WK-CD10 [P1][M] Creative-director cold playthrough #10 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #15 · Area: all
 - When: WK-232 (both halves) + WK-234 + WK-186/231 have landed and WK-201c is ruled, or ~6 deliverables, whichever comes first.
