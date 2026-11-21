@@ -2,6 +2,14 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-226b NOT SHIPPED + WK-226 REPLICATION QUEUED (director, on acaa8da). WK-226b's own bars passed (far-fallback 0/249;
+  0 drops in a hazard sweep vs 21 % on hazard arenas today) but WK-226's inherited B1b/G5 failed - and WK-226 itself (the OFF arm here) did not
+  reproduce: decided 20.2 % on seeds 71-75 vs 10.1 % at ship (seeds 61-65). WK-226 stays ON (its own pre-registered A/B passed; one
+  non-replication is a flag, not a verdict). Queued, pre-registered NOW before data: one headless batch on FRESH seeds 81-90 with three arms
+  - A: WK-226 off (pre-226 placement), B: WK-226 on (HEAD), C: WK-226 on + hazard-sweep filter only (no far cap). Bars: WK-226 confirmed if
+  B decided <= 0.75x A with p < 0.05 (pooled, >= 200 drops per arm); hazard filter ships if C has 0 drops in a sweep AND C's decided share
+  <= B's + 3 pts AND G1-G4 within WK-226's guardrails vs B. If WK-226 is not confirmed, the producer re-ranks it (revert to be decided then,
+  not now). Banner dodge stays on. Headless order: WK-201c-confirm -> WK-226 replication -> WK-109b -> WK-205b.
 - **2026-11-21** WK-201c NOT SHIPPED; CONFIRMATORY RUN PRE-REGISTERED NOW, BEFORE ITS DATA (director, on b4b48b8 / spec §9.13.1). The batch is
   read as written: HTF failed P1 bot (2/376 = 0.53 % vs <= 0.49 %, both in one BOWL run on far-ball fallback lifts) and two single-court
   guardrails (couch CENTER goals/min -24 %; bot SCRAPHEAP underside 1.56 vs 1.17/1.38). No post-hoc re-rule of this batch. Effect is large
