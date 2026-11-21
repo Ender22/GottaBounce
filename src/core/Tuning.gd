@@ -238,7 +238,9 @@ var hit_burst_sparks: int = 18               # attacker-tinted sparks sprayed al
 var hit_burst_spark_speed: float = 900.0     # px/s max spark speed (min = 40% of this)
 var streak_tint_value_floor: float = 0.8     # knockback streak HSV value floor (flair rule: launch read kept)
 var streak_tint_head_white: float = 0.30     # head stop = attacker colour lerped this far toward white
-var streak_tint_mid_alpha: float = 0.80      # mid-stop alpha of the tinted streak (stock white = 0.65)
+var streak_tint_mid_alpha: float = 0.80      # mid-stop alpha of the tinted streak (stock white = streak_mid_alpha 0.95)
+var streak_mid_alpha: float = 0.95           # WK-235: stock knockback streak mid-stop alpha (art-director 5823ab3: bold white launch cue; rainbow flair shares it)
+var streak_head_alpha: float = 1.0           # WK-235: stock streak head alpha (shared with rainbow flair)
 var touch_ring_screen_width: float = 4.0     # last-touch ring line width, SCREEN px
 var touch_ring_outline_extra: float = 3.0    # dark chocolate backing ring = width + this (contrast on any bg)
 var touch_ring_gap: float = 10.0             # ring radius = body radius + this (world px)

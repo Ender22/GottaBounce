@@ -364,7 +364,7 @@ func _ready() -> void:
 	var sg := Gradient.new()
 	# tail feathers to transparent, bright near the body. WK-235: all stops at once (add_point() re-sorts, so a later set_color(1, ...) hit the MID stop and the end stayed opaque white)
 	sg.offsets = PackedFloat32Array([0.0, 0.55, 1.0])   # WK-235
-	sg.colors = PackedColorArray([Color(1.0, 1.0, 1.0, 0.0), Color(1.0, 1.0, 1.0, 0.65), Color(1.0, 1.0, 1.0, 0.95)])   # WK-235
+	sg.colors = PackedColorArray([Color(1.0, 1.0, 1.0, 0.0), Color(1.0, 1.0, 1.0, Tuning.streak_mid_alpha), Color(1.0, 1.0, 1.0, Tuning.streak_head_alpha)])   # WK-235: art-director 5823ab3 keeps the bold approved look (0.95 / 1.0)
 	_streak.gradient = sg
 	_streak.visible = false
 	add_child(_streak)
@@ -2602,8 +2602,8 @@ func _update_streak() -> void:
 			var g := _streak.gradient
 			var h := _anim_t * _flair_cycle_hz
 			g.set_color(0, Color(Color.from_hsv(fmod(h + 0.30, 1.0), 0.6, 1.0), 0.0))
-			g.set_color(1, Color(Color.from_hsv(fmod(h + 0.15, 1.0), 0.6, 1.0), 0.95))
-			g.set_color(2, Color(Color.from_hsv(fmod(h, 1.0), 0.6, 1.0), 1.0))
+			g.set_color(1, Color(Color.from_hsv(fmod(h + 0.15, 1.0), 0.6, 1.0), Tuning.streak_mid_alpha))   # WK-235: same alphas as stock
+			g.set_color(2, Color(Color.from_hsv(fmod(h, 1.0), 0.6, 1.0), Tuning.streak_head_alpha))
 		_streak.points = _streak_pts
 		_streak.width = lerpf(10.0, 48.0, frac)
 		_streak.modulate.a = 1.0
