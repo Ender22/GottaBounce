@@ -42,6 +42,28 @@ old file. Rendered on 9102: old = title.wav -4 / gameplay_N + WK-208 trim (brawl
 + stand-in oggs proved new-file pick, trim, Ogg loop wrap (3 wraps, loop=false control stops), J1 -> M7 hand-off, J2, hush, stage 1 -> 2
 music runs on. M1/M2 not delivered yet at commit time: once dropped in assets/music/, run `--headless --editor --quit` to import them.
 QA: AudioManager.music_state(). Owner toggle on the listen list (#6).
+AUD-2 DONE (Options MUSIC toggle + batch-1 check; NOTE the audit §6 table also suggests "AUD-2" for the render_elevenlabs.py tooling row:
+producer, renumber one of them). a7e974a M1/M2 .ogg.import committed (loop=false like every music import; play_music sets loop). 15e36c1:
+Options > **MUSIC CLASSIC / NEW** row under MUSIC VOLUME (ToyChoice, pad + kb, shell + pause-hosted), Settings [audio] music_set (absent =
+Tuning default CLASSIC; env GB_MUSIC=old|new wins at boot), live: AudioManager.restart_music_slot() (menu M1 <-> title.wav; brawl old -> new
+= session rotation slot, brawl_0 = M2 if none; new -> old = this match's gameplay_N draw + WK-208 trim). Rendered 1080p on 9102: M1 wraps
+113.39 -> 0.23 s, M2 109.37 -> 0.37 s (offline seam jump below the median sample delta, no level step); persistence + env override across
+restarts; 5 % menu band audit clean (8 rows, plate 42..1036 px, all text 54..1026). Stills tools/out/wk/AUD-2_*.png. Menu level: M1 -15.5
+LUFS at 0 dB vs title.wav -11.8 at -4 dB = +0.3 LU. In-mix (WK-208 fixture: Wrecking Yard, bots 2,2,3,3, 45 s, -Music 1; method
+tools/out/wk/AUD-2_scripts/trackshare_aud2.py = WK-208 trackshare + Ogg refs, reproduces WK-208 g1 s71 exactly):
+
+| rec (tools/out/rec/) | track | music share | gain vs file | KO rise | countdown rise | super median | abs peak M KO / countdown |
+|---|---|---|---|---|---|---|---|
+| AUD-2_g1_old_s71 | gameplay_1 | -7.0 | -10.8 | +6.0 (n14) | +8.6 | +9.0 (n9) | -10.5 / -16.1 |
+| AUD-2_m2_new_s71 | M2 | -7.5 | -10.7 | +5.9 (n5) | +8.0 | +6.4 (n12) | -11.0 / -15.8 |
+| AUD-2_g1_old_s72 | gameplay_1 | -7.7 | -10.3 | +5.4 (n14) | +8.6 | +5.2 (n17) | -9.8 / -16.0 |
+| AUD-2_m2_new_s72 | M2 | -9.1 | -10.4 | +6.9 (n13) | +9.0 | +6.7 (n13) | -10.8 / -15.4 |
+
+WK-170 ordering holds on M2: KO above countdown in absolute level (+4.8 / +4.6 LU; CLASSIC +5.6 / +6.2, the countdown peak sits ~0.5 LU
+higher over M2's never-quiet bed) and super median >= +6 on both M2 runs (CLASSIC s72 misses it at +5.2: run noise). Music share in line
+(M2 -7.5 / -9.1 vs g1 -7.0 / -7.7; same gain), no trim needed (aud1_new_music_db stays empty). Runs are not deterministic on one seed (5 vs
+14 KOs on s71), so these are not paired A/Bs. Unheard by a human: owner listen list #6. Seen in passing (not AUD-2, pre-existing): the
+pause-hosted Options plate is slightly see-through, a goat name tag ghosts through a focused row (AUD-2_pause_options_classic_kb.png).
 WK-201c CONFIRMATORY batch RUNNING (prereg b54217d, spec §9.16; build 0296e79; 225 runs from 12:15, ~3.8 h): HEADLESS SLOT TAKEN until it ends.
 WK-201c TRIED 09cd1fb (prereg a12ea69, build 0ba1be6, 117 runs): HTF NOT SHIPPED - P1 bot free goals 2/376 = 0.53 % vs the 0.49 % line (one goal, one run: BOWL bot seed 62, far-ball fallback lifts) + per-block G2 CENTER hum goals/min -24 % and G7 SCRAPHEAP bot underside outside the noise rule; everything else passed (couch F 3.3/4.3 % -> 0/328, all seats 3.4/4.1 % -> 0.28 %, lift p50 hum 0.28 s / bot 0.75 s, p90 <= 1.44 s, 0 lifts > 8 s, E <= 1.21, pooled guardrails all in). sports_gate_open_mode stays 0; HT/HTF behind GB_WK201C=ht|htf. NEXT for WK-201c = game-designer call (spec §9.13.1: confirmatory HTF re-run on fresh seeds vs HT). Headless slot FREE -> WK-109b A/B is unblocked. Data tools/out/wk/wk201c/.
 WK-164b DONE c9a84fa (G passed every pre-registered bar on fresh seeds: wk108b_guard_turn_mult 3.0 -> 2.0, couch own-goal Wilson upper 4.74 % <= 5.86 %, sharp guard turns -88 %; headless slot FREE). WK-186 DONE fe39b9c (tags: arcs + ball as soft obstacles;
