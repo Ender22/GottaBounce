@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-201c v3 HELD; HEADLESS ORDER RE-RULED (director, on a92dd60 / spec §9.17 chance-fail check). The pre-data check shows
+  the frozen v3 bars fail ~88 % of the time even at batch-1/2 effect sizes, driven by a REAL cost: HTF lowers bot goals/min on the long
+  courts (HAMMER 0.82x, SCRAPHEAP 0.88x pooled; all-bot courts 0.90-1.00x) because L3 bots are slow to reach a resting kickoff ball (median
+  bot lift = the 0.75 s fallback). That is the WK-230b failure mode (a settled ball the approach never closes on). Ruling: no restated bars
+  now; WK-201c v3 waits for WK-230b's verdict and then re-derives every bar + chance-fail on the HEAD bots/ball of that day before its batch.
+  Because v3 re-derives anyway, the earlier "201c before 109b" order is lifted: headless order is now WK-109b (now) -> WK-230b (when built)
+  -> WK-201c v3 -> WK-205b. The v3 build copy is deleted (stale once HEAD moves); seeds 121-150 stay reserved for v3.
 - **2026-11-21** WK-230 DEAD-BALL FETCH NOT SHIPPED (gameplay-programmer, frozen bars ccbc952 applied as written; spec §6.1):
   168/168 runs on build 1a2bcf0, 0 errors. P1 kickoffs untouched > 8 s after the whistle OFF 8/1,030 -> ON 3/1,050 (line <= 2: fail by
   one); P2 untouched stretches > 8 s 0.55x OFF (line <= 0.3x: fail). Guardrails all pass. `wk230_dead_ball_fetch` stays false (code kept
