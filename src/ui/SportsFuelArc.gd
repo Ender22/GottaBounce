@@ -205,6 +205,21 @@ func outer_radius_screen(zoom: float) -> float:
 	var r: float = float(rv) if rv != null else 44.0
 	return r * Tuning.wk183_radius_mult * zoom + Tuning.wk183_gap_px + Tuning.wk183_width_px * 0.5 + Tuning.wk183_outline_px
 
+## WK-186: shown alpha 0..1 right now (0 = faded out: full + steady, dead, out of play, super-aiming).
+func shown() -> float:
+	return _shown_alpha()
+
+## WK-186: the arc band's bounding box in screen px for a goat centred at `centre` (screen px) at camera `zoom`: the lower
+## wk183_span_deg of the ring, band half width (fill / 2 + outline) and the round end caps included. PlayerPips counts it
+## as occupied for every tag but this goat's own (its own below-flipped tag already clears it: wk183_tag_clear_px).
+func band_rect_screen(centre: Vector2, zoom: float) -> Rect2:
+	var hw: float = Tuning.wk183_width_px * 0.5 + Tuning.wk183_outline_px
+	var rc: float = outer_radius_screen(zoom) - hw   # band centre-line radius
+	var a_end: float = PI * 0.5 - deg_to_rad(Tuning.wk183_span_deg) * 0.5   # right end angle (y-down; the left end mirrors it)
+	var x_half: float = rc * cos(a_end) + hw
+	var y_top: float = rc * sin(a_end) - hw
+	return Rect2(centre.x - x_half, centre.y + y_top, x_half * 2.0, rc + hw - y_top)
+
 func _draw() -> void:
 	var a: float = _shown_alpha()
 	if a <= 0.01 or player == null or not is_instance_valid(player):

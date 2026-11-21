@@ -1073,6 +1073,21 @@ var pip_tag_dwell_escape_min_s: float = 0.1    # s on a side before even that es
 var pip_tag_timer_max_step: float = 0.05      # s max one frame advances the tag side timers (dwell / hold / return): a hit-stop's first frame spiked to ~0.67 s  # WK-223
 var pip_tag_lookahead_s: float = 0.3           # s the return-to-preferred-side test looks ahead (other goats swept by relative screen velocity). 0 = off  # WK-223
 var pip_tag_body_return_wk220: float = 0.6     # pip_tag_body_return_s the GB_WK223=0 / d QA arms restore (the WK-220 value)  # WK-223
+# --- WK-186 sports tags keep off OTHER goats' fuel arcs and off the ball. Read by src/ui/PlayerPips.gd. An arc band (the lower  # WK-186
+# 130 deg of the WK-183 ring, ~+28 px below the body art; SportsFuelArc.band_rect_screen) and the ball's screen rect + margin  # WK-186
+# rank BELOW tags and bodies: every WK-150 / WK-220 move is decided on tags + bodies alone, as before (as a full cost they kept tags  # WK-186
+# ON goats: Dropshot tag-over-goat 70 -> 141). They only move a tag whose side held one for pip_tag_soft_linger_s to a fully clear  # WK-186
+# side (as an immediate trigger: RB flip-backs 46 -> 56 %) and hold back the return. Both sides on the ball -> the side away from  # WK-186
+# the ball. A tag drawn over the ball fades to pip_tag_ball_alpha. QA arm: env GB_WK186=0.  # WK-186
+var pip_tag_arc_avoid: bool = true             # a tag's side cost also counts px^2 over other goats' SHOWN fuel arc bands  # WK-186
+var pip_tag_arc_cost: float = 1.0              # x px^2 of tag over another goat's arc band (a body px^2 costs pip_tag_body_cost)  # WK-186
+var pip_tag_arc_min_alpha: float = 0.05        # an arc fainter than this (faded out: full tank, dead, super-aiming) occupies nothing  # WK-186
+var pip_tag_ball_avoid: bool = true            # a tag's side cost also counts px^2 over the ball's screen rect + pip_tag_ball_margin_px  # WK-186
+var pip_tag_ball_margin_px: float = 12.0       # SCREEN px kept between a tag and the ball's rect  # WK-186
+var pip_tag_ball_cost: float = 1.0             # x px^2 of tag over that grown ball rect  # WK-186
+var pip_tag_soft_linger_s: float = 0.25       # s an arc / the ball must stay on a tag's CURRENT side before it moves the tag to a fully clear side (a ball or arc passing by gets no flip: over the ball the tag fades)  # WK-186
+var pip_tag_ball_away_dead_px: float = 12.0   # SCREEN px: both sides on the ball and its centre within this of the goat's -> keep the current side  # WK-186
+var pip_tag_ball_alpha: float = 0.6            # alpha cap of a tag drawn over the ball's rect (ball passing, both sides blocked, or held there by the dwell)  # WK-186
 
 # --- WK-135 phase 1: bumpers kick, never cradle (docs/specs/wk135_bumper_min_bounce_2026-11-15.md §4.1/§4.4). INV-11 on  # WK-135
 # EVERY surface: a bumper contact leaves at >= max(sqrt(2|g| x bumper_min_rebound_height), bumper_min_rebound_floor) along  # WK-135
@@ -1164,6 +1179,11 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w223p: String = OS.get_environment("GB_WK223_LOOKAHEAD_S").strip_edges()  # WK-223: QA override of pip_tag_lookahead_s
 	if w223p != "":  # WK-223
 		pip_tag_lookahead_s = clampf(float(w223p), 0.0, 1.0)  # WK-223
+	var w186: String = OS.get_environment("GB_WK186").strip_edges()  # WK-186: QA A/B ("0" = pre-WK-186 tags: no arc / ball avoid, no ball fade; "arc" / "ball" = one half)
+	if w186 != "":  # WK-186
+		pip_tag_arc_avoid = w186 == "1" or w186 == "arc"  # WK-186
+		pip_tag_ball_avoid = w186 == "1" or w186 == "ball"  # WK-186
+		pip_tag_ball_alpha = pip_tag_ball_alpha if pip_tag_ball_avoid else 1.0  # WK-186
 	var w223e: PackedStringArray = OS.get_environment("GB_WK223_ESC").strip_edges().split(",", false)  # WK-223: QA "min_s,cover" escape override
 	if w223e.size() == 2:  # WK-223
 		pip_tag_dwell_escape_min_s = clampf(float(w223e[0]), 0.0, 1.0)  # WK-223

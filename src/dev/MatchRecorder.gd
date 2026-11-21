@@ -279,7 +279,7 @@ func _sample(players: Array, st: String) -> void:
 	if pp != null and is_instance_valid(pp) and pp.has_method("tag_qa"):
 		for t in pp.tag_qa():
 			tg.append({"i": t["i"], "s": 1 if bool(t["s"]) else 0, "c": t["c"], "px": t["px"], "mv": 1 if bool(t["mv"]) else 0,
-				"a": t["a"]})
+				"a": t["a"], "arc": t.get("arc", 0.0), "bl": t.get("bl", 0.0), "w": t.get("w", 0)})   # WK-186: px^2 over other goats' arcs / the ball
 	var fr := {"f": Engine.get_frames_drawn(), "t": snappedf(_game_t, 0.001), "st": st, "p": rows, "hz": hz,
 		"gh": gh, "cl": cl, "tb": tb, "tg": tg}
 	var cam := vp.get_camera_2d()   # WK-210: camera centre + zoom per frame (motion checks: step / zoom-rate / pumping)

@@ -386,3 +386,9 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   in Dropshot. Read the group directly when you need the net line.
 - WK-164 r3: MatchRecorder now logs sports rows (frames[].sb ball, p[].ro role / p[].pa brain path, events touch / goal / under / stuck).
   rec_an.py in tools/out/wk/wk164/harness lists them per frame: the fastest way to find which bot routine scored an own goal.
+- 2026-11-21 (WK-186): adding a new obstacle (fuel arcs, the ball) to the tag side cost as a plain px^2 term made tags WORSE at what
+  they already did: the extra cost on the OTHER side blocked body-avoid moves, so Dropshot tag-over-goat doubled (70 -> 141 over 5
+  seeds) and flip-backs rose. Rank new, lower-value obstacles lexicographically below the old ones (old moves decided on the old cost
+  alone; the new cost only breaks ties / gates returns / moves to a FULLY clear side after a linger). Instrument WHY each switch
+  happened (PlayerPips tag_qa "w" bits) before tuning: it separated "ball triggers" from "body flips we caused indirectly" at once.
+  Same-seed tag metrics swing 30-40 % run to run: use >= 4-5 seeds per fixture before calling a +15 % change.
