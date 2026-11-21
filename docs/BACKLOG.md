@@ -4084,6 +4084,15 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   Not fixed: FS9 1P keeps the slot-1 corner touch (as the verdict predicted). Evidence tools/out/wk/WK-234b/ (gitignored): 1p/2p/4p
   before/after sheets, 4p_skyladder_midclimb, fs9_2p_climb, nk/goalrush side-effect sheets. QA arm GB_WK234B=0|1|surf|lane.
 
+### [ ] WK-235 [P3][S] ~10 particle colour ramps end on opaque white (Gradient.add_point re-sorts stops; later set_color hits the middle stop)
+- Area: VFX · Owner: gameplay-programmer + art-director · Source: WK-232b (8d49642) builder: the refusal puff ended as a white blob for this reason.
+- Evidence: same pattern in the WK-175c tok puff + sputter, flare/burst ramps, WK-48 puff + fire ramps in Player.gd, Ball.gd, GoalZone.gd; the
+  pale tail under the WK-48 sputter is likely it.
+- Do: grep the add_point-then-set_color pattern; build each Gradient with all stops at once (offsets + colors arrays) keeping the INTENDED
+  colours; before/after frame strips per effect; art-director grade (these looks were graded with the bug in, so each needs a look).
+- Accept: no ramp ends on unintended white; per-effect strips; AD Ship.
+- Status: open. On deck (VFX lane).
+
 ### [ ] WK-CD10 [P1][M] Creative-director cold playthrough #10 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #15 · Area: all
 - When: WK-232 (both halves) + WK-234 + WK-186/231 have landed and WK-201c is ruled, or ~6 deliverables, whichever comes first.
