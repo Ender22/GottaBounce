@@ -166,6 +166,7 @@ var music_is_new := false        # AUD-1: true = a new-set file (false = old fil
 var music_log: Array = []        # AUD-1: last 16 starts {ms, set, slot, path, new, db}
 var _brawl_last := -1            # AUD-1: new set: brawl rotation slot last played (-1 = none yet this session)
 var _music_queue: Dictionary = {}   # AUD-1: {slot, path, db} to start when the current one-shot (J1) ends; cleared by any play_music
+var _match_ti := 0               # AUD-2: this match's old-set gameplay_N draw (restart_music_slot re-resolves a gameplay slot from it)
 const THRUST_STREAM := "res://assets/sfx/coke_blast.mp3"   # owner pick 2026-07-18 (was fireLoop); looped jetpack voice
 
 const POOL_SIZE := 14
@@ -594,6 +595,42 @@ func _on_music_finished() -> void:
 	var q: Dictionary = _music_queue
 	_music_start(q)   # play_music clears _music_queue
 
+## AUD-2: the Options MUSIC row (CLASSIC / NEW) changed Tuning.music_set -> restart whatever slot the music voice is in, resolved
+## for the new set, from the top. menu -> M1 / title.wav. A gameplay slot keeps its match identity: old "gameplay" (gameplay_N)
+## -> new "brawl_i" = the session's brawl rotation slot (brawl_0 if the new set has not played a brawl yet: an owner flipping NEW
+## mid-match hears M2, not a fallback); any new gameplay slot -> old = this match's old-set draw (gameplay_N, what CLASSIC plays
+## here); sports / trials -> M5 / M6 or that draw. Victory (scoreboard / J1) -> the scoreboard loop (no jingle replay).
+## Nothing playing yet ("" slot) -> no-op.
+func restart_music_slot() -> void:
+	var slot: String = music_slot
+	if slot == "":
+		return
+	if slot == "menu":
+		_music_start(_music_pick("menu", MUSIC_MENU, MUSIC_MENU_DB))
+		return
+	if slot == "scoreboard" or slot == "jingle_win":
+		_music_start(_music_pick("scoreboard", MUSIC_SCOREBOARD, 0.0))
+		return
+	var ti: int = clampi(_match_ti, 0, MUSIC_GAMEPLAY.size() - 1)   # this match's old-set draw
+	var fam: String = _music_family()
+	var m: Dictionary
+	if Tuning.music_set != "new":
+		m = {"slot": "gameplay", "path": MUSIC_GAMEPLAY[ti], "db": _wk208_trim(ti), "new": false}
+	elif fam == "sports" or fam == "trials":
+		m = _music_pick(fam, MUSIC_GAMEPLAY[ti], _wk208_trim(ti))
+	else:
+		var bi: int = maxi(_brawl_last, 0)   # old -> new: this session's rotation slot (brawl_0 if none yet)
+		if slot.begins_with("brawl_"):
+			bi = int(slot.substr(6))
+		_brawl_last = bi
+		var fb: int = clampi(int(Tuning.aud1_brawl_fallback[bi]) if bi < Tuning.aud1_brawl_fallback.size() else 0, 0,
+			MUSIC_GAMEPLAY.size() - 1)
+		m = _music_pick("brawl_%d" % bi, MUSIC_GAMEPLAY[fb], _wk208_trim(fb))
+		if not bool(m["new"]):
+			ti = fb
+	music_track = -1 if bool(m["new"]) else ti
+	_music_start(m)
+
 ## AUD-1: the res:// path the scoreboard / victory slot plays under the active set (TrialsHUD warms it before the victory screen).
 func music_scoreboard_path() -> String:
 	return str(_music_pick("scoreboard", MUSIC_SCOREBOARD, 0.0)["path"])
@@ -780,6 +817,7 @@ func _on_match_started() -> void:
 	var ti: int = randi() % MUSIC_GAMEPLAY.size()   # WK-208: always drawn, so a forced track never shifts the global RNG
 	if music_track_override >= 0:   # WK-208 QA (RecordBoot music=N)
 		ti = clampi(music_track_override, 0, MUSIC_GAMEPLAY.size() - 1)
+	_match_ti = ti   # AUD-2
 	var old: Dictionary = {"slot": "gameplay", "path": MUSIC_GAMEPLAY[ti], "db": _wk208_trim(ti), "new": false}   # AUD-1: the old set's pick
 	if Tuning.music_set != "new":   # AUD-1: old set = unchanged (one random gameplay_N for every mode)
 		music_track = ti   # WK-208

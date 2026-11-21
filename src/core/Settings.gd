@@ -6,6 +6,7 @@ extends Node
 ## Keys: section [audio] master/music/sfx (float 0.0..1.0); section [video] fullscreen (bool), screen_shake (int
 ## SHAKE_OFF/LOW/FULL); section [controls] rumble (bool). Defaults (file absent): volumes 1.0, fullscreen false,
 ## screen_shake FULL, rumble on (WK-44: the Options RUMBLE / SCREEN SHAKE rows; Juice + InputRouter read them).
+## AUD-2: [audio] music_set "old" | "new" (the Options MUSIC row; absent = Tuning.music_set's default; env GB_MUSIC wins at boot).
 ##
 ## VOLUME MAPPING — deviation from spec §4.3 (reported): §4.3 says db = linear_to_db(v) with the
 ## premise "100% = 0 dB = unchanged from today". That premise is false for the Music bus, which is
@@ -57,6 +58,10 @@ var fullscreen: bool = false
 enum { SHAKE_OFF = 0, SHAKE_LOW = 1, SHAKE_FULL = 2 }
 var rumble: bool = true
 var screen_shake: int = SHAKE_FULL
+# AUD-2: Options MUSIC row (CLASSIC = Tuning.music_set "old", NEW = "new"). Persisted as [audio] music_set. "" = never chosen
+# (the file predates AUD-2, or the owner never touched the row): Tuning's authored default stands. Env GB_MUSIC=old|new wins at
+# boot over the saved value (QA recordings); a change made in the Options row during the session applies live either way.
+var music_set: String = ""
 
 # progression state (persisted in [progression])
 var matches_played: int = 0
@@ -124,6 +129,24 @@ func set_screen_shake(level: int) -> void:
 	screen_shake = clampi(level, SHAKE_OFF, SHAKE_FULL)
 	_save()
 
+## AUD-2: MUSIC row (CLASSIC / NEW). Applies live: Tuning.music_set + the music voice restarts its current slot in the
+## chosen set (AudioManager.restart_music_slot). No-op when the set is already active.
+func set_music_set(v: String) -> void:
+	var nv: String = "new" if v == "new" else "old"
+	music_set = nv
+	_save()
+	if Tuning.music_set == nv:
+		return
+	Tuning.music_set = nv
+	var am: Node = get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method("restart_music_slot"):
+		am.call("restart_music_slot")
+
+## AUD-2: true when env GB_MUSIC pins the set at boot (the saved [audio] music_set is then not applied).
+func music_env_pinned() -> bool:
+	var e: String = OS.get_environment("GB_MUSIC").strip_edges().to_lower()
+	return e == "old" or e == "new"
+
 ## WK-44: the multiplier Juice applies to every camera trauma add (0 = OFF, Tuning.screen_shake_low_mult = LOW).
 func shake_mult() -> float:
 	match screen_shake:
@@ -174,6 +197,10 @@ func _load() -> void:
 	fullscreen = bool(cfg.get_value("video", "fullscreen", false))
 	screen_shake = clampi(int(cfg.get_value("video", "screen_shake", SHAKE_FULL)), SHAKE_OFF, SHAKE_FULL)   # WK-44
 	rumble = bool(cfg.get_value("controls", "rumble", true))   # WK-44
+	var ms: String = str(cfg.get_value("audio", "music_set", "")).strip_edges().to_lower()   # AUD-2
+	music_set = ms if ms == "old" or ms == "new" else ""   # AUD-2
+	if music_set != "" and not music_env_pinned():   # AUD-2: env GB_MUSIC (read by Tuning._ready, an earlier autoload) wins
+		Tuning.music_set = music_set   # AUD-2
 	matches_played = int(cfg.get_value("progression", "matches_played", 0))
 	matches_won = int(cfg.get_value("progression", "matches_won", 0))
 	total_kills = int(cfg.get_value("progression", "total_kills", 0))
@@ -243,6 +270,8 @@ func _save() -> void:
 	cfg.set_value("video", "fullscreen", fullscreen)
 	cfg.set_value("video", "screen_shake", screen_shake)   # WK-44
 	cfg.set_value("controls", "rumble", rumble)            # WK-44
+	if music_set != "":   # AUD-2: only once the row has been used (an untouched file keeps Tuning's default)
+		cfg.set_value("audio", "music_set", music_set)   # AUD-2
 	cfg.set_value("progression", "matches_played", matches_played)
 	cfg.set_value("progression", "matches_won", matches_won)
 	cfg.set_value("progression", "total_kills", total_kills)

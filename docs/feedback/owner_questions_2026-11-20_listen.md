@@ -19,10 +19,21 @@ Five minutes with headphones is enough; any "too loud / too quiet / annoying" no
    the KO / super stings. Listen for: does any track now feel too quiet under the action, and do the GO and the KO still read? (Measured
    only: the GO now jumps ~+8 LU out of the quiet between-stage bed on every track, a bigger jump than a KO's +5..+8 out of a busy
    brawl, though the KO is ~6 LU louder in absolute terms.) Knob: Tuning.wk208_music_track_db.
-6. **New soundtrack A/B switch (AUD-1, 2026-11-21):** the game plays the OLD music unless you ask for the new set. To hear the new
-   ElevenLabs tracks, open a Command Prompt in the GottaBounce folder and type `set GB_MUSIC=new` then `"PLAY GOTTABOUNCE.bat"` (PowerShell:
-   `$env:GB_MUSIC='new'; & '.\PLAY GOTTABOUNCE.bat'`); double-clicking the .bat as usual (or `set GB_MUSIC=old`) is the old music. There is
-   no in-game toggle. Any new track that is not delivered yet plays its old file instead, so with only batch 1 in, the new set means the
-   **title / menus / lobby (M1 Toybox Lobby)** and **brawl slot A (M2 Boing Boing Brawl)**: the new set rotates brawl matches M2 -> slot B -> slot C,
-   so M2 is the 1st, 4th, 7th ... brawl match of a session; slots B / C, sports, trials and the victory screen stay on the old tracks
-   for now. Listen for: does the loop seam click or gap, is it the right level against the old track, keep or replace?
+6. **New soundtrack A/B: Options > MUSIC (AUD-1 + AUD-2, 2026-11-21):** the Options screen (title > OPTIONS, or pause > OPTIONS
+   mid-match) has a **MUSIC** row under MUSIC VOLUME: **CLASSIC** (the old borrowed tracks, the default) / **NEW** (the ElevenLabs set).
+   Left / right (D-pad, stick, A / D, arrows) or A / Enter flips it. It switches at once (the music restarts in the chosen set from the
+   top) and is remembered for next time. No command line needed any more. (QA override: env `GB_MUSIC=old|new` still wins at boot.)
+   Default stays CLASSIC until you say keep. Only batch 1 is in, so NEW means:
+   - **M1 Toybox Lobby** on the title, menus, lobby and arena select (replaces title.wav).
+   - **M2 Boing Boing Brawl** on the **first brawl match of a session** (then the 4th, 7th ...): the new set rotates brawl matches
+     M2 -> slot B -> slot C, and B / C still play old gameplay_2 / gameplay_3 until M3 / M4 exist. Flipping to NEW mid-match plays M2.
+   - Sports, Trials and the victory screen stay on the old tracks for now.
+   Listen for:
+   - **The loop seam.** M1 loops every 1:54, M2 every 1:50. Both are cut on a bar line and measured click-free, but nobody has heard it.
+   - **Level.** M1 sits +0.3 LU over the old menu music. In a brawl, M2's share of the mix measured the same as gameplay_1's
+     (within run-to-run noise, 2 seeds each, see STATUS AUD-2). The KO still beats the countdown / GO, but by ~4.7 LU instead of ~5.9,
+     because M2 has no quiet moment between stages. Do KO / GO / super still punch through?
+   - **Known misses against the brief:** both tracks came out in **C / G major, not the B-flat / F** that was asked for (only matters
+     if later tracks and jingles must share a key). **M2 is very dense**: almost no dynamics (LRA 0.9 LU vs gameplay_1's 3.4), a wall of
+     sound for a whole match. **M2 is a little hot around 1.3 kHz**, the same band as the bounce / hit sounds.
+   - Keep, replace, or regenerate with a different prompt?

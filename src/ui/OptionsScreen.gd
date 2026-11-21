@@ -20,6 +20,7 @@ extends MenuScreen
 ## (Settings.rumble -> InputRouter.rumble; switching it ON gives the switching pad a short test pulse). The footer
 ## names the focused row's real verb (CC-1.7): A Open on CONTROLS, < > Adjust on sliders / SCREEN SHAKE, A Toggle on
 ## RUMBLE / FULLSCREEN.
+## AUD-2: MUSIC (CLASSIC / NEW) segmented row under MUSIC VOLUME -> Settings.set_music_set (live restart of the current slot).
 ## Focus grammar (deliberate widget-class rule, UX4-16): Options ROWS show focus with the gold ToyRowFocus well (a
 ## row is a field, not a button), while BUTTONS (title, pause, end screens) show it with the green ShellBtnPrimary
 ## fill (FocusRow). Either way exactly one thing on screen looks focused (CC-5.1).
@@ -30,6 +31,7 @@ const SLIDER := preload("res://scenes/ui/ToySlider.tscn")
 const TOGGLE := preload("res://scenes/ui/ToyToggle.tscn")
 const CHOICE := preload("res://scenes/ui/ToyChoice.tscn")   # WK-44
 const SHAKE_LABELS := ["OFF", "LOW", "FULL"]                 # WK-44: index = Settings.SHAKE_OFF / LOW / FULL
+const MUSIC_SET_LABELS := ["CLASSIC", "NEW"]                 # AUD-2: index 0 = Tuning.music_set "old", 1 = "new"
 const ACCENT := Color("#ff5fa8")
 const CONTROLS := preload("res://scenes/ui/ControlsScreen.tscn")   # WK-33
 
@@ -63,6 +65,10 @@ func _ready() -> void:
 	master.changed.connect(func(v: float) -> void: Settings.set_master(v))
 	var music = _add_slider("MUSIC VOLUME", Settings.music)
 	music.changed.connect(func(v: float) -> void: Settings.set_music(v))
+	# AUD-2: MUSIC set (owner A/B of the ElevenLabs batch). Shows the set that is playing (env GB_MUSIC may pin it at boot);
+	# a change applies live (the current music slot restarts in the chosen set) and persists in settings.cfg.
+	var mset = _add_choice("MUSIC", MUSIC_SET_LABELS, 1 if Tuning.music_set == "new" else 0)
+	mset.changed.connect(func(i: int) -> void: Settings.set_music_set("new" if i == 1 else "old"))
 	var sfx = _add_slider("SFX VOLUME", Settings.sfx)
 	sfx.changed.connect(func(v: float) -> void: Settings.set_sfx(v))
 	var shake = _add_choice("SCREEN SHAKE", SHAKE_LABELS, Settings.screen_shake)   # WK-44
@@ -73,7 +79,7 @@ func _ready() -> void:
 	fs.changed.connect(func(v: bool) -> void: Settings.set_fullscreen(v))
 	for r in _rows:   # WK-44: the footer follows the focused row's verb
 		(r as Control).focus_entered.connect(_refresh_glyphs)
-	wire_col(_rows)   # 7 rows (CONTROLS + 6), wrap top<->bottom; Back is B (CC-5.5), never in the focus chain
+	wire_col(_rows)   # 8 rows (CONTROLS + 7; AUD-2 MUSIC), wrap top<->bottom; Back is B (CC-5.5), never in the focus chain
 	_back_chip.pressed.connect(func() -> void:
 		AudioManager.play_ui("ui_back")   # WK-45
 		on_back())
