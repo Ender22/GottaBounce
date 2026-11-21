@@ -5,7 +5,7 @@ One line per significant/irreversible decision. Newest first.
 - **2026-11-21** WK-164b BAR PRE-REGISTERED (director, before any data): confirmatory G-only batch (GB_WK164R3=g vs OFF, fresh seeds), the
   couch own-goal bar becomes **Wilson 95 % upper bound of the `hum` CPU own-goal share (G arm) <= pooled OFF rate + 3 pts**, with pooled OFF =
   201a/b OFF + this batch's OFF arm (prior 31/910 = 3.4 %), and the batch sized so G has >= 400 `hum` goals. OFF value check: OFF itself at
-  ~3.4 % has a Wilson upper ~4.8 % at n=400, so the bar is reachable by an unchanged arm (unlike WK-164's single-arm 0/138 anchor). Other WK-164
+  ~3.4 % has a Wilson upper ~5.7 % at n=400 (bar 6.4 %), so the bar is reachable by an unchanged arm (unlike WK-164's single-arm 0/138 anchor). Other WK-164
   bars and guardrails unchanged; Dropshot enemy-half counter must read goal_zone directly. Pass -> wk108b_guard_turn_mult 2.0; else 3.0 stays.
 - **2026-11-21** WK-208 RULED (a), CLOSED (director): the per-track music trim (6395654, `wk208_music_track_db = [0,-1,-3,-2.5]`, music
   share spread 1.9 dB) stays; the "KO rise > countdown rise" bar is retired as a measurement artifact - the brawl countdown is ~1.0 s, so the
