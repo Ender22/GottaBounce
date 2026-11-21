@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-205b PREREG RULINGS, BEFORE DATA (director, on 732afc7 spec §14): accepted - n 2 -> 6 seeds (resampling showed a no-effect
+  build fails the spec-n bars 10-31 % of the time), G1 pooled per court over setups, G3 pooled with a per-court OFF - 20 pt guard, B5 as a
+  pooled proportion (>= 12/18), B2 needs >= 1,200 CPU frames per court. Added: (a) **B2 compares like with like** - HumanSim F_follow uses
+  the SAME condition as the CPU denominator (that seat is the ball-nearest on its team AND the ball is on its enemy half); an unconditional
+  HumanSim share is reported only (the smoke's 34 vs 68 % mixed the two). (b) **B5 also needs ON > OFF** (K5's residual fuel 1-19 crossings
+  may make OFF > 0). (c) B3 DOME `bot` (OFF 10.8 s vs 8 s floor) stays as written: it guards the fantasy (rallies must stay rallies).
+  The SUNSET BEACH blurb "Spike it over, keep it up." -> ui-ux with the copy nod. Batch runs after WK-201c, WK-226b, WK-109b.
 - **2026-11-21** WK-164b SHIPPED: `wk108b_guard_turn_mult` 3.0 -> **2.0** (WK-164 arm G; settled value for WK-205b). Confirmatory
   batch on fresh seeds (prereg spec wk164 section 7, 11c21be; clean build c7afee3 = HEAD tree; OFF vs G, 100/100 runs, 0 errors). Couch bar
   as pre-registered: G `hum` CPU own goals 18/594 = 3.03 %, Wilson upper 4.74 % <= pooled OFF (31/910 + 11/561 = 2.86 %) + 3 = 5.86 %.
