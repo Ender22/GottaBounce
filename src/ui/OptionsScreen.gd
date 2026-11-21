@@ -20,8 +20,10 @@ extends MenuScreen
 ## (Settings.rumble -> InputRouter.rumble; switching it ON gives the switching pad a short test pulse). The footer
 ## names the focused row's real verb (CC-1.7): A Open on CONTROLS, < > Adjust on sliders / SCREEN SHAKE, A Toggle on
 ## RUMBLE / FULLSCREEN.
-## AUD-2: MUSIC (CLASSIC / NEW) segmented row under MUSIC VOLUME -> Settings.set_music_set (live restart of the current slot).
-## AUD-3: SOUNDS (CLASSIC / NEW) segmented row right under MUSIC -> Settings.set_sfx_set (live: the next sound plays the chosen set).
+## AUD-2: MUSIC SET (CLASSIC / NEW) segmented row -> Settings.set_music_set (live restart of the current slot).
+## AUD-3: SFX SET (CLASSIC / NEW) segmented row right under MUSIC SET -> Settings.set_sfx_set (live: the next sound plays the chosen set).
+## AUD-6 (ux Fix, docs/audit/2026-11-21_aud6_options_ux.md): row order CONTROLS, MASTER / MUSIC / SFX VOLUME, MUSIC SET, SFX SET, SCREEN
+## SHAKE, RUMBLE, FULLSCREEN (volumes together, the A/B pair together); a SFX SET flip auditions one "bounce" in the chosen set.
 ## Focus grammar (deliberate widget-class rule, UX4-16): Options ROWS show focus with the gold ToyRowFocus well (a
 ## row is a field, not a button), while BUTTONS (title, pause, end screens) show it with the green ShellBtnPrimary
 ## fill (FocusRow). Either way exactly one thing on screen looks focused (CC-5.1).
@@ -66,16 +68,16 @@ func _ready() -> void:
 	master.changed.connect(func(v: float) -> void: Settings.set_master(v))
 	var music = _add_slider("MUSIC VOLUME", Settings.music)
 	music.changed.connect(func(v: float) -> void: Settings.set_music(v))
+	var sfx = _add_slider("SFX VOLUME", Settings.sfx)   # AUD-6: the three volume sliders together (was after the A/B rows)
+	sfx.changed.connect(func(v: float) -> void: Settings.set_sfx(v))
 	# AUD-2: MUSIC set (owner A/B of the ElevenLabs batch). Shows the set that is playing (env GB_MUSIC may pin it at boot);
 	# a change applies live (the current music slot restarts in the chosen set) and persists in settings.cfg.
-	var mset = _add_choice("MUSIC", MUSIC_SET_LABELS, 1 if Tuning.music_set == "new" else 0)
+	var mset = _add_choice("MUSIC SET", MUSIC_SET_LABELS, 1 if Tuning.music_set == "new" else 0)
 	mset.changed.connect(func(i: int) -> void: Settings.set_music_set("new" if i == 1 else "old"))
-	# AUD-3: SOUNDS set (owner A/B of ElevenLabs SFX batch 1), the MUSIC row's twin. Shows the active set (env GB_SFX may pin it at
+	# AUD-3: SFX SET (owner A/B of ElevenLabs SFX batch 1), the MUSIC SET row's twin. Shows the active set (env GB_SFX may pin it at
 	# boot); a change applies live (the next sound plays the chosen set; UI sounds are not in batch 1) and persists.
-	var sset = _add_choice("SOUNDS", MUSIC_SET_LABELS, 1 if Tuning.sfx_set == "new" else 0)
-	sset.changed.connect(func(i: int) -> void: Settings.set_sfx_set("new" if i == 1 else "old"))
-	var sfx = _add_slider("SFX VOLUME", Settings.sfx)
-	sfx.changed.connect(func(v: float) -> void: Settings.set_sfx(v))
+	var sset = _add_choice("SFX SET", MUSIC_SET_LABELS, 1 if Tuning.sfx_set == "new" else 0)
+	sset.changed.connect(_on_sfx_set_changed)
 	var shake = _add_choice("SCREEN SHAKE", SHAKE_LABELS, Settings.screen_shake)   # WK-44
 	shake.changed.connect(func(i: int) -> void: Settings.set_screen_shake(i))
 	var rum = _add_toggle("RUMBLE", Settings.rumble)                                 # WK-44 (CC-3.6)
@@ -84,7 +86,7 @@ func _ready() -> void:
 	fs.changed.connect(func(v: bool) -> void: Settings.set_fullscreen(v))
 	for r in _rows:   # WK-44: the footer follows the focused row's verb
 		(r as Control).focus_entered.connect(_refresh_glyphs)
-	wire_col(_rows)   # 9 rows (CONTROLS + 8; AUD-2 MUSIC, AUD-3 SOUNDS), wrap top<->bottom; Back is B (CC-5.5), never in the focus chain
+	wire_col(_rows)   # 9 rows (CONTROLS + 8; AUD-2 MUSIC SET, AUD-3 SFX SET), wrap top<->bottom; Back is B (CC-5.5), never in the focus chain
 	_back_chip.pressed.connect(func() -> void:
 		AudioManager.play_ui("ui_back")   # WK-45
 		on_back())
@@ -92,6 +94,12 @@ func _ready() -> void:
 	_refresh_glyphs()
 	# shell-hosted: the front end's glyphs follow the last device (a pad pressed mid-screen swaps the key caps)
 	InputRouter.last_device_changed.connect(_on_last_device)   # a bound method: auto-disconnects when we are freed
+
+## AUD-6 (ux Fix 4): SFX SET answers like RUMBLE ON does: the chosen set plays one "bounce" (the core verb, 4 batch-1 takes) 0.10 s
+## after the flip, so the menu tick does not mask it. The timer runs while paused (pause-hosted Options) and ignores time scale.
+func _on_sfx_set_changed(i: int) -> void:
+	Settings.set_sfx_set("new" if i == 1 else "old")
+	get_tree().create_timer(0.10, true, false, true).timeout.connect(AudioManager.play_sfx.bind("bounce"))   # bound to the autoload: safe if Options closes first
 
 ## WK-44: RUMBLE ON answers with a short pulse on the pad that switched it (the pause owner's pad when hosted),
 ## so the player feels what they just enabled. A keyboard toggle has no pad to buzz.

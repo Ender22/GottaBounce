@@ -19,8 +19,8 @@ Five minutes with headphones is enough; any "too loud / too quiet / annoying" no
    the KO / super stings. Listen for: does any track now feel too quiet under the action, and do the GO and the KO still read? (Measured
    only: the GO now jumps ~+8 LU out of the quiet between-stage bed on every track, a bigger jump than a KO's +5..+8 out of a busy
    brawl, though the KO is ~6 LU louder in absolute terms.) Knob: Tuning.wk208_music_track_db.
-6. **New soundtrack A/B: Options > MUSIC (AUD-1 + AUD-2, 2026-11-21):** the Options screen (title > OPTIONS, or pause > OPTIONS
-   mid-match) has a **MUSIC** row under MUSIC VOLUME: **CLASSIC** (the old borrowed tracks, the default) / **NEW** (the ElevenLabs set).
+6. **New soundtrack A/B: Options > MUSIC SET (AUD-1 + AUD-2, 2026-11-21):** the Options screen (title > OPTIONS, or pause > OPTIONS
+   mid-match) has a **MUSIC SET** row (below the three volume sliders): **CLASSIC** (the old borrowed tracks, the default) / **NEW** (the ElevenLabs set).
    Left / right (D-pad, stick, A / D, arrows) or A / Enter flips it. It switches at once (the music restarts in the chosen set from the
    top) and is remembered for next time. No command line needed any more. (QA override: env `GB_MUSIC=old|new` still wins at boot.)
    Default stays CLASSIC until you say keep. Only batch 1 is in, so NEW means:
@@ -37,8 +37,8 @@ Five minutes with headphones is enough; any "too loud / too quiet / annoying" no
      if later tracks and jingles must share a key). **M2 is very dense**: almost no dynamics (LRA 0.9 LU vs gameplay_1's 3.4), a wall of
      sound for a whole match. **M2 is a little hot around 1.3 kHz**, the same band as the bounce / hit sounds.
    - Keep, replace, or regenerate with a different prompt?
-7. **New sound effects A/B: Options > SOUNDS (AUD-3, 2026-11-21):** right under the MUSIC row there is now a **SOUNDS** row:
-   **CLASSIC** (today's borrowed sounds, the default) / **NEW** (ElevenLabs SFX batch 1, 36 files). Same controls as MUSIC (left / right
+7. **New sound effects A/B: Options > SFX SET (AUD-3, 2026-11-21):** right under MUSIC SET there is an **SFX SET** row:
+   **CLASSIC** (today's borrowed sounds, the default) / **NEW** (ElevenLabs SFX batch 1, 36 files). Same controls as MUSIC SET (left / right
    or A / Enter), it applies at once (the next sound you trigger plays the chosen set) and is remembered. QA override: env `GB_SFX=old|new`
    wins at boot; recordings take `tools/record_match.ps1 -Sfx old|new`. Default stays CLASSIC until you say keep. Nobody has heard
    these: only meters have. The new files are level-matched to the old ones (knobs: `Tuning.aud3_new_sfx`, one dB offset per file),

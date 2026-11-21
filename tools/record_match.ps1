@@ -5,7 +5,7 @@
 #   powershell -File tools/record_match.ps1 -Name brawl20 [-Mode brawl] [-Arena pendulum_heights]
 #       [-Levels 3,3,3,3] [-Seconds 20] [-Fps 30] [-Seed 7] [-AimLegacy] [-HazardLegacy]
 #       [-PendulumTest 5] [-Every 10] [-Format avi|png] [-KeepPng] [-NoStamp] [-Force] [-Music 1..4] [-NoMusicTrim]
-#       [-Sfx old|new]   (AUD-3: sets env GB_SFX for the recording = the Options SOUNDS set; default = the saved/authored set)
+#       [-Sfx old|new]   (AUD-3: sets env GB_SFX for the recording = the Options SFX SET; default = the saved/authored set)
 #       [-DryPress]   (WK-232b: seat 0 = DryPressBot, scripted dry super presses; Trials SKY LADDER = -Mode trials -Circuit campaign -Course 2)
 #
 # -Format avi (default): Movie Maker writes MJPEG movie.avi (fast: JPEG per frame), rec_sheet.py splits it
