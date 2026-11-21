@@ -2,6 +2,15 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-201c SECOND MISS - NO SHIP; PATH TO A THIRD RUN, RULES FROZEN NOW (director, on dc41210 / spec §9.13.2). Read as written:
+  HTF failed P2c (2 lifts > 8 s vs <= 1; both dead balls 162-290 px from a mouth that no L3 bot touched - the WK-230 bot gap; controls show
+  the same tail: 5 and 2) and G2 on bot HAMMER YARD (-22.5 %). Across two batches the effect is consistent: free goals 3.4-6.2 % -> 0.23-0.36 %,
+  couch 0/774, touch lifts 0 free goals in 1,445 kickoffs; the single-court guardrail misses moved court to court (CENTER, SCRAPHEAP -> both
+  passed at 10 seeds; now HAMMER). No post-hoc pass. Plan: (1) WK-230 (bots fetch a loose ball idle > 1.5 s, incl. near a mouth) built + its
+  own A/B first; (2) then a THIRD HTF batch on fresh seeds with these rules frozen now: P2c = rate of lifts > 8 s <= control's first-touch
+  rate (not a fixed count); a single-court guardrail fails only if the SAME court fails the noise rule in this batch AND the pooled
+  re-measure of batches 2+3 for that court (both arms); all other bars as §9.16. The bar-sizing lesson (recompute fixed counts when n changes)
+  is in WEEKEND_LESSONS. Headless order: WK-226 replication -> WK-230 -> WK-201c v3 -> WK-109b -> WK-205b.
 - **2026-11-21** AUD-4 / brightness rulings (director, on e6e19f4 + 6428792): the sports-only NEW bounce trim ships at **-6 dB** (my -2 dB
   was a guess; the pre-set bar "clutter <= CLASSIC + 3 pts" is what binds: -2 / -4 dB gave 26.4 / 26.1 %, -6 dB 21.3 %, and the bounce still
   stands out in its band more than CLASSIC's). Brightness bar re-baselined to CLASSIC's own non-KO value (~7 dB 2-5 kHz under mids): NEW

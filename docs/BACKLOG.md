@@ -3842,7 +3842,7 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 
 - ux Final: **Ship** (6a5aade, docs/audit/2026-11-21_wk228_ux.md). Notes A (Sky Ladder hint vs "SPUTTERING? NO SUPER") and B (dry X press
   without flying gets no refusal cue) are CD9 watch items, filed only if seen.
-### [ ] WK-230 [P3][S] Rocketball L3 bots leave a dead ball untouched for 6-34 s (under the serve point / high on the court)
+### [ ] WK-230 [P2][S] Rocketball L3 bots leave a dead ball untouched for 6-34 s (under the serve point / high on the court)
 - Area: sports bots · Owner: gameplay-programmer · Source: WK-201c Phase 0 (c8ed32e, scratchpad WK-201c/longwaits.py): 12 of 1,622 bot
   kickoffs on the 6 batch courts had no first touch for > 8 s (max 33.75 s, BOWL); most were a resting ball no L3 bot went to fetch.
 - Impact: in a CPU-heavy couch match the game stalls after a kickoff; HIT TO OPEN (WK-201c) would hold gates shut through it.
