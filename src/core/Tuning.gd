@@ -1387,7 +1387,7 @@ var wk108b_guard_frac: float = 1.0            # K3: active while the ball is wit
                                               # pitch: a trackback overtaking a ball already running at my goal hit it in from 2000 px)  # WK-108b
 var wk108b_guard_horizon_s: float = 0.30      # K3: s to contact at the current closing speed that trips it (L3 turns ~0.2 s / 90 deg)  # WK-108b
 var wk108b_guard_cos: float = 0.30            # K3: contact normal . (ball -> own goal) at or above this = an own-goal push  # WK-108b
-var wk108b_guard_turn_mult: float = 3.0       # K3/K5: x bot_flight_turn_rate while the guard steers (= bot_pin_turn_mult; a human yanks)  # WK-108b
+var wk108b_guard_turn_mult: float = 2.0       # K3/K5: x bot_flight_turn_rate while the guard steers (was 3.0; WK-164b: sharp guard turns -88 %, couch own goals in bar)  # WK-164b
 var wk108b_guard_brake: float = 0.5           # K3: escape aim = perpendicular - this x max(1, closing / boost cap) x the contact normal  # WK-108b
 # K4 no goal-mouth stacking: with a home keeper, the chaser's track-back point stays mouth_gap from the mouth.  # WK-108b
 var wk108b_mouth_spacing: bool = false        # K4 (A/B switch; needs K1)  # WK-108b
@@ -1621,9 +1621,9 @@ var wk164_guard_hold_on: float = 0.2          # s the GB_WK164=1 arm sets (brief
 # (GB_WK164 stays the round-2 swerve-hold arm.)  # WK-164
 # A/B 2026-11-21 (spec section 6): NOTHING SHIPS. C: own goals +2.7 pts, underside 6.0 -> 12.7/min (the reflex was a ceiling brake).  # WK-164
 # H: own goals flat, guard frames +46 %. G: sharp turns -84 %, bot own goals flat, failed the couch CPU own-goal bar (7/143 vs 0/138;  # WK-164
-# A0r 4/163) -> re-rule in WK-164b. wk108b_guard_turn_mult stays 3.0 (the settled value for WK-205b).  # WK-164
+# A0r 4/163) -> re-ruled in WK-164b: G passed every bar on fresh seeds, so wk108b_guard_turn_mult = 2.0 (settled for WK-205b).  # WK-164b
 var wk164_court_no_lookahead: bool = false    # arm C. false = today (the look-ahead also runs in Rocketball courts)  # WK-164
-var wk164r3_turn_mult_on: float = 2.0         # arm G: wk108b_guard_turn_mult (3.0 today; one probe: sharp turns -18 %)  # WK-164
+var wk164r3_turn_mult_on: float = 2.0         # arm G: wk108b_guard_turn_mult (= the default since WK-164b; 3.0 before)  # WK-164b
 var wk164r3_horizon_on: float = 0.45          # arm H: wk108b_guard_horizon_s (0.30 today; own-goal approaches tripped a median 0.27 s out)  # WK-164
 # --- WK-161b bot chase routing round obstacles inside a radial gravity well (docs/audit/2026-11-16_wk161_ab.md spec: 84 % of  # WK-161b
 # Singularity pins = a bot thrusting at a target THROUGH a pylon / the core / a corner block). Read ONLY by src/core/InputBot.gd.  # WK-161b

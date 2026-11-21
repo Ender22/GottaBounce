@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-164b SHIPPED: `wk108b_guard_turn_mult` 3.0 -> **2.0** (WK-164 arm G; settled value for WK-205b). Confirmatory
+  batch on fresh seeds (prereg spec wk164 section 7, 11c21be; clean build c7afee3 = HEAD tree; OFF vs G, 100/100 runs, 0 errors). Couch bar
+  as pre-registered: G `hum` CPU own goals 18/594 = 3.03 %, Wilson upper 4.74 % <= pooled OFF (31/910 + 11/561 = 2.86 %) + 3 = 5.86 %.
+  Every other WK-164 G bar passes: sharp guard turns 24.1 -> 2.9 per CPU-min (-88 %), `bot` own 21.8 -> 18.4 %, rally 11.3 -> 11.6 s,
+  goals/min -5 % / +6 %, stuck and underside flat, ladder 50 -> 52 %, Dropshot enemy-half frames 0.82 -> 1.05 % (bar +1 pt; net
+  crossings 27 -> 39), Dropshot points/min +10.6 %. Dropshot counter fixed (reads goal_zone directly; proved live with K5 forced off).
+  WK-93 recording WK-164b_bowl_g looked at. Lesson kept: anchor a bar on a CI and a pooled control, not one arm's 0/138.
 - **2026-11-21** WK-232b RULED SHIP (director; build c40255f, gain 70478cb): "under the stingers" bar retired as broken - its window max is the
   brawl bed, so the OFF arm fails it by the same margin; judged on the isolated cue level (ON minus OFF, sample-identical Trials runs): at
   -10 dB the cue sat 14.5 dB under the KO median and 13.2 under super, nothing on the Stingers bus. "Heard in Trials" passed thin (+4.2 dB

@@ -179,3 +179,37 @@ PRE-REGISTERED") on fresh seeds, and still pass every other section 4 G bar / gu
   above it, so G passes only if its point estimate is <= ~4.5 %. G-P passes (-80 %). Dropshot enemy-half share < 2 % in both arms (K5).
 - **Decision:** every bar passes -> `wk108b_guard_turn_mult` = 2.0 (that Tuning hunk only), DECISIONS entry, one WK-93 Rocketball
   recording looked at for bot motion. Any bar fails -> 3.0 stays, WK-164b marked tried.
+
+## 8. WK-164b results (2026-11-21, after the batch; sections 1-7 unchanged)
+**Ran:** 100 / 100 headless jobs x 240 s on build `c7afee3` (temp-index commit of prereg HEAD 11c21be's tree, 476 blobs hash-verified),
+2 lanes, 0 SCRIPT ERRORs, 0 incomplete runs, every run's knob triple = its arm's. G had 594 `hum` goals, so the top-up rule never fired.
+Rig check before the batch (seed 7, not counted): the fixed Dropshot counter sees 2 zones; with K5 on, 0 enemy-half frames in 60 s; with
+`wk108b_dropshot_side` forced off, 37 % enemy-half frames and 24 crossings, so the counter can fire. Kept, not committed:
+`tools/out/wk/wk164b/` (harness, jobs, batch.log, summary.json / summary.txt, smoke runs; raw runs in the scratchpad).
+
+| Bar | OFF (this batch) | G | Frozen bar | Result |
+|---|---|---|---|---|
+| P1h-b couch CPU own share, `hum` | 11/561 = 1.96 % [1.1, 3.5]; pooled with 201a/b 42/1471 = 2.86 % | 18/594 = 3.03 %, Wilson [1.93, **4.74**] | upper <= 2.86 + 3 = **5.86 %**, n >= 400 | **pass** |
+| G-P sharp turns / CPU-min, `bot` | 24.08 | **2.95** (0.12x, -88 %) | <= 0.6x | pass |
+| G-own CPU own share, `bot` | 21.8 % (55/252) | 18.4 % (44/239) | <= OFF + 3 | pass |
+| R rally median, `bot` | 11.25 s | 11.59 s | 8-20 and OFF -1/+3 | pass |
+| Goals/min `bot` / `hum` | 3.94 / 5.84 | 3.73 (-5.2 %) / 6.19 (+5.9 %) | -10/+15 % | pass |
+| Stuck / underside per CPU-min, `bot` | 9.16 / 5.57 | 8.86 / 5.51 | <= 1.10x | pass |
+| Ladder L4 team goal share | 50.0 % (n 72) | 51.9 % (n 77) | >= OFF - 10 | pass |
+| Dropshot CPU enemy-half frame share | 0.82 % | 1.05 % (+0.23 pt) | <= OFF + 1 pt | pass |
+| Dropshot points/min | 3.54 | 3.92 (+10.6 %) | -10/+15 % | pass |
+| Dropshot stuck / underside | 11.53 / 2.16 | 11.18 / 2.08 | <= 1.10x | pass |
+| Rig (errors, complete, knobs, 2 DS zones) | ok | ok | | pass |
+| W1 / W2 BOX (report) | 1.92x / 11.1x | 2.02x / 11.2x | report | fail both arms, as section 4 predicts |
+
+Dropshot net crossings (CPU entering the enemy half, report only): OFF 27 (0.28 per CPU-min), G 39 (0.41 per CPU-min).
+
+**Readings**
+1. G passes every frozen bar. Its couch CPU own-goal share is a little above this batch's OFF (3.03 vs 1.96 %) but inside the
+   201a/b OFF rate (3.4 %), and its Wilson upper (4.74 %) is 1.1 pts under the bar. The section 6 "fail" was the single-control anchor.
+2. The motion win replicates: sharp guard turns -88 % (WK-164 -84 %), guard frames flat (245 vs 255 per CPU-min).
+3. `bot` CPU own share moves around a lot between seed sets (OFF 21.8 % here, A0 16.7 % in WK-164), so the G-own bar has slack, not proof.
+4. Dropshot: G crosses the net a bit more (39 vs 27 crossings, +0.23 pt of frames). That is inside the bar, and both arms stay near 1 %
+   enemy-half time (K5 holds). WK-205b (the "invade" ruling) will change that behaviour anyway.
+
+**Verdict:** G ships. `wk108b_guard_turn_mult` = 2.0 (the settled value for WK-205b). WK-164b done.
