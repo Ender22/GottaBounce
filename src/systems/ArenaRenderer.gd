@@ -52,6 +52,14 @@ const INTERIORS := {
 		"housing": ["#127789", "#6f5947"] },
 	"dropshot_dome": { "path": "res://assets/bg/interior_dropshot_dome.png",
 		"housing": ["#494f8c", "#21264b"] },
+	# WK-233a: Rocketball calm courts get their card's setting (docs/audit/2026-11-21_wk232b_wk233_art.md s2).
+	# stadium_day = CENTER PITCH + LONG HAUL, stadium_sunset = THE BOWL, box_hall = THE BOX. Housing = edges x0.85.
+	"stadium_day": { "path": "res://assets/bg/interior_stadium_day.png",
+		"housing": ["#125c9f", "#163e18"] },
+	"stadium_sunset": { "path": "res://assets/bg/interior_stadium_sunset.png",
+		"housing": ["#493f7c", "#103a3a"] },
+	"box_hall": { "path": "res://assets/bg/interior_box_hall.png",
+		"housing": ["#5a3a15", "#5f4120"] },
 }
 # WK-122: per-level knob "interior_fill": "shell" (the painting is clipped to the play AABB; Zone-A
 # housing shows outside it) or "frame" (the painting covers the whole camera frame edge-to-edge: a sports
