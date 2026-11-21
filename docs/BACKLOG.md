@@ -135,7 +135,7 @@ banner still. Design calls (232b cue spec, 218b, 233) and the CD9-04 analysis ne
 9. WK-168, WK-177, WK-129, WK-103, WK-57, WK-53c, WK-84, WK-102
 10. Parked on the owner: WK-152 stage-start zoom (OQ list). Not a loop item: a visible lid on open-sky arenas (owner 2026-07-18; CD9-02).
 
-**Next cold playthrough: WK-CD10.** Trigger: WK-232 (both halves) + WK-234 + WK-186/231 have landed and WK-201c is ruled, or ~6 deliverables, Director (2026-11-21): WK-186 kept done (ball cover at full alpha 957->169 / 627->158; flip-backs +10 % pooled = inside same-seed noise, 1-frame flips 0) - CD10 judges tags in motion; if jumpier than CD9, revert via its switch.
+**Next cold playthrough: WK-CD10.** Trigger: WK-232 (both halves) + WK-234 + WK-186/231 have landed and WK-201c is ruled, or ~6 deliverables, Director (2026-11-21): WK-186 kept done (ball cover at full alpha 957->169 / 627->158; flip-backs +10 % pooled = inside same-seed noise, 1-frame flips 0) - CD10 judges tags in motion; if jumpier than CD9, revert via its switch. Also: WK-232b refused-super cue (-8 dB, DECISIONS) - does a dry X read as "no super"? and a super button held through hitstun coughing at stun end.
 whichever comes first. Watch: (1) **WK-232** a newcomer on SKY LADDER follows the new hint and clears it; an airborne dry X press shows and
 plays the refusal cue (and it does not read as WK-175c's blocked-refund "tok"); FLIGHT SCHOOL 8 with WK-234's hint, by a pilot that waits.
 (2) **WK-175e human-seat low fuel:** share below 10 fuel per seat on LONG HAUL and BEACH vs CD9 (humans 25-29 %, CPU 6.5 %), read next to

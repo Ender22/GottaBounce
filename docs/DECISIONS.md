@@ -2,6 +2,12 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-232b RULED SHIP (director; build c40255f, gain 70478cb): "under the stingers" bar retired as broken - its window max is the
+  brawl bed, so the OFF arm fails it by the same margin; judged on the isolated cue level (ON minus OFF, sample-identical Trials runs): at
+  -10 dB the cue sat 14.5 dB under the KO median and 13.2 under super, nothing on the Stingers bus. "Heard in Trials" passed thin (+4.2 dB
+  over the band bed), so the human cue goes -10 -> -8 dB (CPU -16 -> -14), ~+6 over the bed and still >= 12 dB under the stingers. Ceiling
+  clusters 12 vs 8 accepted: runs diverge, clusters per super equal (0.46 vs 0.47). Fifth broken-window bar this week (WK-189/201b/223/208):
+  measure OFF on the exact window before writing a bar. Open: art-director/ux nod on the soot-ball look; held-through-hitstun cough (CD10 watch).
 - **2026-11-21** RE-RANK #14 RULINGS (director, on the producer's 270c71b questions): (1) headless order stays WK-164b -> WK-201c -> WK-109b
   (WK-201c's bars were derived on today's ball; WK-201c drops to P3 per CD9's 0/17 free goals but keeps its queue place). (2) WK-218b may
   NOT edit the_box.json until BOTH the WK-201c and WK-109b A/Bs are done - BOX is a `hum` and `bot` court in both rigs (wk109b spec §
