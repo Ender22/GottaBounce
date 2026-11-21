@@ -4482,7 +4482,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Owner: gameplay-programmer · Spec: docs/specs/wk230_dead_ball_fetch_2026-11-21.md §7 (5ee858a; bars frozen: P1/P2 keep WK-230's lines;
   new G9 ball-pinned guard; fantasy-fit rig gate F0-F5 before any batch; 0a offline sort + 0b 24-run pilot + build screen shape the build only).
 - Queue: headless after WK-201c v3 (already running; its rate bar is unaffected), before WK-109b. Build + rig gate on the next free rendered port.
-- Status: spec ready.
+- Status: **built OFF (206742a + f75a1b2), fantasy-fit gate FAILED (F3 3/18, F4 29 ticks, F5: hover + 1.5 s fetch snap) -> back to game-designer; no batch.** The strike seldom fires (0 of 18 placements touched by a striker): WK-108b orbit has no speed control (1,300-2,500 px/s), the 70 deg cone vs a floor ball's rising goal line admits only <= ~45 deg elevation, and the WK-230 fetch takes every chaser at 1.5 s (0.75 s strike window). Phase 0a: never-armed 3/23 floor D8 (13 %), 18 ambiguous. Pilot / screen / A/B jobs + build prepared (tools/out/wk/WK-230b_data). Details spec §7.7.
 
 ### [ ] WK-246 [P3][S] Audio: a priority sound (KO/smash) twice cut off another still-playing priority sound in a 3-KO stage end
 - Owner: gameplay-programmer (audio) · Source: Soak #3 F1 (4df44d4); happened on both sound sets; counter should stay 0; nothing went unplayed.

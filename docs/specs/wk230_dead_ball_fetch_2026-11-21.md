@@ -430,3 +430,55 @@ Any F fail sends the build back to the builder. No batch runs until F0-F5 pass.
 ### 7.7 Results
 (Phase 0 report, build screen, F0-F5 verdict with sheet path, then the A/B table: filled in by the builder; nothing in 7.1-7.6 changes
 after any of it.)
+
+**7.7.1 Phase 0a (gameplay-programmer, 2026-11-21; offline, WK-230 raw b85317e; script + outputs `tools/out/wk/WK-230b_data/phase0a/`).**
+The resting-spot sort reproduces 6.1 exactly (OFF floor 36 / mid 4 / slot 7 / end 1; ON floor 23 / mid 3 / slot 1). ON `bot` floor D8 = 23:
+- Arming, from the stage's `wk230_eps` (the only arming record in the raw): **never armed (stage eps = 0) 3 / 23 = 13 %**; armed and the
+  stretch is the stage's only untouched stretch > 1.5 s (so the arming was this stretch) 2 / 23; ambiguous (eps > 0 but other > 1.5 s
+  stretches in the stage) 18 / 23. So class N is **between 13 % and 91 %**: per-stage counters cannot attribute it; the 0b pilot's 4 Hz
+  window-age log (`d4log`) is what settles it.
+- Length: 8-9 s 10, 9-10 s 8, > 10 s 5 (OFF floor: 10 / 11 / 15).
+- Start -> end touch displacement: median 793 px; <= 250 px 1, 250-600 px 6, > 600 px 16. End-touch |v_in| median 108 px/s (15 of 23
+  under 150). Reading: the ball usually travelled a long way inside the stretch and was nearly still when touched: drift then rest.
+- Kickoff (GO -> first touch) floor stretches: 0 of 23 ON (6 of 36 OFF).
+
+**7.7.2 Build** `206742a` + `f75a1b2` (the second commit takes back another agent's WIP hunks that the first swept in; net diff = the
+WK-230b hunks only). Parse gate clean. OFF = the WK-108b / WK-230 brain byte for byte (every new decision path is behind the switch; the
+settle window only reads positions).
+
+**7.7.3 Fantasy-fit gate (7.5), rendered on port 9102, both switches ON, all-CPU L3, real time. VERDICT: FAIL (F3, F4, F5).**
+Rig `tools/out/wk/WK-230b_F/` (`fgate.gd`, `fan.py`, `crops.py`; per placement `pNN/rows.json` = every physics tick + 5 Hz frames; the
+placed ball's WK-230 / WK-230b windows start fresh at the placement). Report `tools/out/wk/WK-230b_F/fgate_report.txt`.
+| # | Result | |
+|---|---|---|
+| F0 | in-place hop settled at 0.74 s and stays; BOX block top settled at 0.74 s; BOWL dish slow roll (250 / 350 px/s launch) settled at 0.74 s; a ball crossing at >= 400 px/s net (900 px/s launch; and the 500 px/s launch before its bounce) never reads settled (0 of 340 fast-window ticks). `tools/out/wk/WK-230b_F0/` | PASS 4/4 |
+| F1 | settle -> first touch median 1.10 s, max 2.91 s (18 placements; 3 touched before the settle count as 0) | pass on the numbers, **but not by the strike**: 0 of 18 first touches by a settled striker; 11 of 18 after the WK-230 fetch fired (1.5 s) |
+| F2 | largest signed orbit sweep 152 deg (all < 360) | PASS |
+| F3 | emitted aim within 30 deg of the decision aim over the last 0.4 s: 3 / 18 (the touchers were mostly fetchers whose 0.08 s arrive re-plans out-turn the stick smoothing) | **FAIL** (>= 16 needed) |
+| F4 | 29 ticks (CENTER p04: two BLUE goats, `line_up` + `cover`, within 250 px while their rank flipped) | **FAIL** (0 needed) |
+| F5 | sheets `tools/out/wk/WK-230b_F/WK-230b_F5_{center,bowl,box}_closeups.png` (ball-centred, role letters) + full-court `..._sheet.png`, looked at. What shows: the ball rests alone ~1 s after it settles; a chaser in `settled_orbit` either flies past at speed or (BOX p00) hovers at arm's length beside the ball for ~0.6 s; then the 1.5 s fetch dives in. When a goat does commit, the ball pops cleanly back into play (BOWL run-1 p00: BUTCH's settled strike, ball up and away). | **FAIL**: "notice, swing round, commit" does not read; the hover and the 1.5 s snap do |
+
+Strike decisions in the 18 placements: 17 ticks in 5 placements (all BOX), 0 converted. Earlier run without the window refresh
+(`tools/out/wk/WK-230b_F/run1/`): 2 strike decisions, 1 converted (BOWL p00, F3 max 16 deg). Free play (CENTER, 118 s combat, ON): 11
+settled episodes, 2 with strike decisions, 1 touch by a settled striker 0.17 s after the settle (`run1/watch_center.json`).
+
+**Why the strike seldom fires (from the 120 Hz logs; this is the mechanism as written, not a tuning miss):**
+1. **Speed.** Chasers fly the WK-108b orbit at 1,300-2,500 px/s. The orbit issues position waypoints with no speed control, so a goat
+   crosses the strike zone (<= 340 px of the centroid) in < 0.2 s, usually above the ball or still on the goal side.
+2. **Cone vs a floor ball.** The ball-to-goal line from a floor ball rises ~20-25 deg, so 70 deg only admits a push from <= ~45-50 deg
+   elevation behind the ball. The orbit's target (`behind` = 150 px back along that line) sits at floor level, so the orbit sends the goat
+   into the trampoline behind the ball, which throws it ~640 px back up and out of the zone.
+3. **Window.** The strike can act only from the settle (0.75 s) to the WK-230 fetch (1.5 s): the fetch then takes each team's nearest CPU
+   and forces its teammate to rank >= 1, so no rank-0 chaser is left. That is ~2.5 L3 reaction ticks.
+4. **Fuel.** Chasers below the refuel floor dive to refuel instead of deciding the objective (seen in most CENTER placements).
+F4 is not caused by the strike (teammates near a doorstep / centre ball while the rank flips; WK-230 fetch + keeper on BOX in run 1).
+Per 7.5 the build goes back; no batch (and no build screen) until a revised mechanism passes F0-F5. The 0b pilot measures WK-230 ON
+only and is still worth running for the 7.3 classification.
+
+**7.7.4 Prepared, not run (headless slot held by WK-109b):** build `tools/out/wk/WK-230b_data/build/proj` (BUILD.txt eb41435 = parentless
+commit-tree of f75a1b2's tree; 484 tracked files hash-verified, MCP stripped, user dir gb_wk230b_scratch, class cache + 4,845 imported
+files); harness `tools/out/wk/WK-230b_data/harness/` (`mkharness.py`: recorder additions of 7.6 + optional `d4log`; `mkjobs.py` ->
+`jobs_pilot.txt` 24 runs GB_WK230=1 GB_WK230B=0 seeds 900-905, `jobs_screen.txt` 24 runs both ON seeds 906-911, `jobs_ab.txt` 288 runs;
+`wk230b_stats.py` dry run on the WK-230 raw reproduces 6.1's P1 8 / 3, P2 0.0466 / 0.0257 and G1-G8 exactly (`dryrun_wk230.txt`);
+`pilot_classify.py` for the 7.3 classes, untested on real d4log data). The recorder ran once in the rendered game (45 s CENTER, ON,
+d4log): complete, every new key present (`tools/out/wk/WK-230b_data/rectest/`).

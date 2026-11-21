@@ -502,3 +502,11 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   `get_tree().current_scene._cur.seat_memory(i)` -> {goat shown, mem (session goat), team, kit, state}.
 - 2026-11-21 (WK-245): a blind identification test must remove every cue except the one under test - colour-filled labels on four differently coloured goats let the tester answer from the label colour alone, so my first "find P#" scores (88/80/44 %) measured nothing. Use mirror stills (same skin) and point answers.
 - 2026-11-21 (WK-109b): run the pre-data chance-fail on the GUARDRAILS too, not just the primaries, with a null arm (HB slot = an OFF draw). WK-109b's primaries passed the best case every draw, but guardrails carried over from other specs failed an unchanged arm ~90 % at 117 runs: a Wilson-upper bar on a ~9 % rate with ~350 goals (half-width 3.3 pts vs a 3-pt margin), 'F <= max(A0, A0r) + 0.5 pts' (per-arm SE ~1 pt), a raw count (rallies > 45 s <= A0 + 2, ~7 per arm) and a band edge 0.5 s from A0. Tripling n only got it to 0.54. Tool: tools/out/wk/WK-109b_data/harness/wk109b_chancefail.py (pool = WK-230 OFF raw = HEAD sim).
+- 2026-11-21 (WK-230b): `git commit -m ... -- <paths>` is `--only`: it commits the WHOLE working-tree file and IGNORES what
+  tools/stage_hunks.py staged. In a file that also holds another agent's uncommitted hunks it sweeps them into your commit (206742a took
+  WK-244c's Tuning/SportsMode WIP; undone in f75a1b2 by a temp-index commit-tree + `git update-ref` + `git restore --staged`). With
+  hunk-staged files: check `git diff --cached` holds only your hunks, then commit WITHOUT a pathspec (right away), or build the commit on
+  a temporary GIT_INDEX_FILE. The pathspec form is only safe when every hunk in those files is yours.
+- WK-230b: a ball resting on a Rocketball trampoline floor does NOT hop (placed at rest it stays at y 1288); a ball rolled along the floor
+  loses ~200 px/s in 0.75 s, so the 0.75 s / 300 px settle window reads a 250-400 px/s roll as settled. CPUs chasing in the WK-108b orbit
+  fly 1,300-2,500 px/s: position waypoints without speed control cross any small strike zone in < 0.2 s.

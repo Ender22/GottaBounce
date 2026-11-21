@@ -5,6 +5,7 @@
 > `docs/feedback/` — this file is a lean current-state snapshot, not a session log.
 
 **>>> RESUME HERE (2026-11-21, producer re-rank #15 after WK-CD10) <<<**
+WK-230b SETTLED-BALL STRIKE (2026-11-21 late): built OFF (206742a + f75a1b2; Tuning.wk230b_settled_strike false, env GB_WK230B), rendered fantasy-fit gate (spec §7.5) FAILED F3 / F4 / F5 -> back to game-designer, no batch. The strike seldom fires (orbit has no speed control, the 70 deg cone vs a floor ball, the 1.5 s fetch takes every chaser); details + Phase 0a in spec §7.7. Pilot / screen / A/B jobs + build ready in tools/out/wk/WK-230b_data (headless slot: WK-109b). NOTE 206742a swept in WK-244c WIP via `git commit -- paths` (undone in f75a1b2; lesson filed).
 WK-109b HEAVY BALL BUILT, BATCH HELD PRE-DATA (spec §16): code 4cef21d (GB_WK109B=0|hb|hbl, default OFF = byte-identical); A/B build
 b5af691 + harness ready on D: (tools/out/wk/WK-109b_data). Pre-data check at the planned n: primaries M1-M6 pass the best case every
 draw, but the carried-over guardrails fail an UNCHANGED arm ~90 % (paper best 0.89; 0.54 even at 315 runs): G3 hum CPU own (b) Wilson
