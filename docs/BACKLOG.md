@@ -4465,13 +4465,57 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Owner: gameplay-programmer (audio) · Source: Soak #3 F1 (4df44d4); happened on both sound sets; counter should stay 0; nothing went unplayed.
 - Status: open. On deck.
 
-### [ ] WK-245 [P2][M] Name tags v2: tags never flip; overlap fades, not moves (spec docs/specs/name_tags_v2_2026-11-21.md, 54aa8b9)
+### [~] WK-245 [P2][M] Name tags v2: tags never flip; overlap fades, not moves (spec docs/specs/name_tags_v2_2026-11-21.md, 54aa8b9) — attempted: built behind a switch (13e5f6b, OFF values frozen a59a421), NOT shipped: no flips / M2 0 / M10 0 hold, but readable tag-over-goat (M4), tag-on-tag (M7) and association (M8) fail in every mode, primary and lift fallback both; back to ui-ux with the data (spec 8.4); blind-test material in tools/out/wk/WK-245_blind
 - Owner: gameplay-programmer (build) -> ui-ux (grade) · Source: WK-186b same-seed check (0e0c341, 2f763c8): remaining flicker starts from
   body avoidance in every arm; director ruled a design pass, not a sixth rule (DECISIONS RE-RANK #15 item 6, "NAME TAGS V2 ADOPTED").
 - Pre-build: record option -KeepHumans 4; recompute the readable-cover OFF value; measure + freeze Brawl OFF values.
 - Accept: the spec's frozen bars (big moves <= 0.10 per tag-s, reversals in 6 frames = 0, find-P2 blind test >= 95 % / 90 %, cap wrong-side
   frames 0, ball cover <= WK-186 level). CPU event-only tags wait for WK-244's rim bars.
-- Status: in progress.
+- Status: **built, NOT shipped (switch stays OFF) - both the primary and the lift fallback fail frozen bars -> back to ui-ux with the data
+  (spec §8.4 last row; no sixth placer rule).** gameplay-programmer 2026-11-21: pre-build a59a421 (record_match -KeepHumans N; recorder tag
+  rect + v2 QA fields + skins; OFF values frozen in spec §8.6 BEFORE the placer commit), build 13e5f6b (Tuning.tag_v2_on = false; QA env
+  GB_WK245 = 0 | 1 | lift, alias GB_TAGV2; GB_WK245_TUNE = "spring_w,slide_max,deadband"). The OFF arm is the old stack byte for byte
+  (RB s11 GB_WK245=0 after the build = the pre-build OFF-rep, every tag row identical). Same rig / seeds as WK-186b (-KeepHuman, GB_WK230=0),
+  pooled 3 seeds, script tools/out/wk/WK-245_data/tagv2m.py:
+  | gate (frozen §8.6) | DS ON / ON-rep | RB ON | RB tuned w16 / slide 40 | Brawl ON | Scrum ON | DS lift | RB lift |
+  |---|---|---|---|---|---|---|---|
+  | M1 relocations / tag-s (<= .10; lift <= .20) | **.076 / .073** | .132 | **.082** | .141 | **.043** | **.189** | .389 |
+  | M2 reversals < 6 f (0) | **0 / 0** | **0** | **0** | **0** | **0** | **0** | **0** |
+  | M3 reversals <= 30 f (DS <= 6, RB <= 13, Brawl / Scrum <= 2) | **2 / 1** | **2** | **0** | **0** | **0** | **5** | **10** |
+  | M4 readable tag-over-goat (DS <= 18, RB <= 86, Brawl <= 3, Scrum <= 5) | 89 / 94 | 137 | 139 | 25 | 30 | 593 | 780 |
+  | M4r raw tag-over-goat (report; OFF DS 49-70, RB 149-196, Brawl 11, Scrum 17) | 553 / 545 | 1041 | 995 | 249 | 300 | 705 | 1081 |
+  | M5 tag over ball at a > .65 (DS <= 117, RB <= 112) | **2 / 2** | **0** | **0** | - | - | **5** | **0** |
+  | M6 blinks (0); dims per tag-s | **0 / 0**; .23-.25 | **0**; .37 | **0**; .36 | **0**; .22 | **0**; .30 | **0** | **0** |
+  | M7 readable tag-on-tag frames (DS <= 28, RB <= 79; Brawl OFF 0) | 93 / 95 | 115 | 118 | 5 | 16 | 590 | 698 |
+  | M8 association (DS >= 99.22 %, RB >= 97.11 %, Brawl >= 99.13 %, Scrum >= 98.23 %) | 96.8 / 97.2 % | 92.2 % | 92.3 % | 93.0 % | 89.0 % | 95.5 % | 90.9 % |
+  | M9 1-frame move >= h / alpha >= .25 (0) | **0** / 0-1 | **0** / 1 | **0 / 0** | 2 / 5 | **0** / 1 | **0 / 0** | **0 / 0** |
+  | M10 cap on the wrong side (0) | **0** | **0** | **0** | n/a | n/a | **0** | **0** |
+  Reading: the motion half of the design works - tags never flip, no reversal under 6 frames anywhere, M3 fell from 33-50 % of moves to
+  0-7 %, the ball no longer sits under a full-alpha tag, caps stay on the team side in every orbit / COVER frame. The trade the spec
+  priced as "position for alpha" costs more than the bars allow: a head-locked tag sits on a goat 8-20x more often (M4r), and every COVER
+  episode is readable for >= 1 frame by construction (enter at c >= .10 = the M4 threshold, and M9 forbids a one-frame drop of >= .25 from
+  the .70 idle level), so M4 ~ the number of cover episodes; M7 (tags in neighbouring rows overlap without sliding; burials fade over
+  .12 s) and M8 (a tag over a stacked goat sits nearer that goat) fail in every mode. The one allowed tuning pass (spring 22 -> 16, slide
+  48 -> 40; chosen from a re-simulation of the RB ON offsets) brings RB M1 to .082 and changes nothing else; the lift fallback is worse on
+  every cover bar because a lifted tag lands exactly where the covering goat's own tag lives (stems + stacked tags, M7 590-698) and rises
+  over ~.2 s while still covering. M9 misses in the first ON arm were hit-stop frames (the timers' .05 s cap still let alpha step .29) and
+  goats leaving the screen past the side safe line (tag held at the line = |o| grows a tab height in a frame); fixed for the later arms
+  by a .2 per-frame alpha cap (Tuning.tag_v2_alpha_step_max). Spec deviations, all reported: dims slew in alpha units (a LOUD tag takes a
+  frame longer, never a >= .25 step); a wide tab is slid out sideways at mid orbit angles (the bare ellipse put a 171 px CPU tab's corner on
+  its own head and swallowed the tail); the orbit tail tip eases from the head anchor (r.1.25 + 6) to r.1.1 + 4 by 90 deg; the screen safe
+  lines also hold the drawn (spring-lagged) tab; spec §4.3 sports CPU moment tags NOT built (gated on WK-244). Known gaps: a goat rising
+  fast under the score bug drags its tag under the bug for a few frames (spring lag; OFF had no score-bug keep-out at all); the controls
+  legend / "GOALS OPEN" strip at kickoff is not a ceiling keep-out.
+  Blind find test (§8.3): NOT run here (no sub-agent tool in this lane). Material ready for a no-context tester:
+  tools/out/wk/WK-245_blind/ (README.txt, T1_960 + T2_640 stills, T3_strips, questions_T1.txt / questions_T3.txt, key_rb.json / key_ds.json
+  = answers, never shown to the tester). Rig -KeepHumans 4 (P1-P4 tags, bot-driven): RB the_box s11-13 (same frame numbers both arms),
+  DS beach s83-85. See the counts in the README header.
+  LOOKED at: tools/out/wk/WK-245_rb_s11_p3_f782_off_on_lift.png (same frames, OFF hops above -> below -> above in 10 frames; ON stays
+  above, dimmed ~13 frames; lift rises on a stem and stacks on the other tags), WK-245_ds_s83_on_p1_cover_f166.png (P1 dims under BILLY,
+  never moves, back in ~.3 s), WK-245_ds_s83_on_orbit_f70.png (ZIGGY's tag rolls round the head under the score bug and back),
+  WK-245_brawl_s11_on_ghost_f1059_orbit_f106.png, live 9102: WK-245_live_rb_cover_bury.png (COVER 0.35 + a buried CPU tag),
+  WK-245_live_rb_orbit_scorebug.png, WK-245_live_lift_rb_headbounce.png, WK-245_live_{rb,ds}_burst.png, WK-245_live_default_off_ds.png
+  (default build = the old stack). Data tools/out/rec/WK-245_* (frames kept for s11 / s83 / s7 and the kh4 runs).
 
 ### [ ] WK-CD11 [P1][M] Creative-director cold playthrough #11 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #16 · Area: all

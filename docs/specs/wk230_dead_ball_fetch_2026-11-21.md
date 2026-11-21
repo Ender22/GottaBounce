@@ -215,3 +215,218 @@ improve (both arms leave 1-2 of 12 untouched at 12 s). That is section 4's risk 
 - **Next (designer's call; nothing re-ruled):** the floor-ball fetch is the gap. Candidates the data points to: a lower idle time than
   1.5 s for floor balls, or making the WK-108 line-up close on a still ball (M1) for every chaser instead of one fetcher. A new run
   needs a new prereg.
+
+---
+
+## 7. WK-230b: settled-ball strike for every chaser, on top of the WK-230 fetch (game-designer, 2026-11-21)
+
+**Status:** written before any WK-230b data, on b85317e. Sections 1-6 are unchanged and stay as they are. **7.4-7.6 (bars, A/B and
+decision) are frozen from this commit.** Phase 0 data (7.3) may shape the BUILD, and only the knobs named in 7.2; it never changes a bar,
+n or seeds. Switch: `Tuning.wk230b_settled_strike` (default **false**), env `GB_WK230B=0/1`. Builder: gameplay-programmer (lane S, plus
+its own `# WK-230b` hunks in lane B's `InputBot.gd`).
+
+### 7.1 The call: (b) on top of the WK-230 fetch. (a) is rejected.
+
+**Player fantasy.** A loose ball is the loudest invitation on the court. The nearest goat sees it stop, swings round over the top to the
+right side, and commits: a dive or header straight through it, popping it off the trampoline floor back into play. The rival's nearest
+goat does the same, and the two meet at the ball in a scramble, which is funny and fine. What must never show: a goat circling a still
+ball at arm's length, a pause followed by an instant snap that reads as a timer firing, or two teammates on one ball.
+
+**Core verbs exercised:** FLY / BOOST (the swing over the top and the committed dive), BOUNCE (a floor ball is struck down into the
+trampoline and pops up; the goat bounces off after it), Pillar 2 constant motion (no stalled ball, no loitering goat). SUPER is allowed
+on the strike (InputBot's existing choice) but not required.
+
+**Why not (a), a shorter idle time for floor balls:**
+1. **The arithmetic is weak.** Cutting `wk230_idle_s` from 1.5 s to x moves an armed fetch earlier by only (1.5 - x) s. An ON stretch
+   that still passed 8 s had either a fetcher failing for >= 6.5 s after arming, or a window that never armed. An earlier start of
+   0.5-0.75 s fixes neither. It only converts stretches that ended within 8.0-8.75 s.
+2. **The fantasy cost grows with use.** The fetch is a role switch on a timer. Every firing is a visible "hover, then snap". A shorter
+   timer fires it on more balls.
+3. **Blast radius.** At 0.75 s the window also arms on balls that are only briefly slow in live play (a hop at the top of an arc, a
+   ball rocking in BOWL's dish), and hands them to the fetch geometry instead of the line-up that owns shot quality.
+
+**Why (b) is the root fix, and why the WK-230 fetch stays (so this is (c) without (a)):**
+- (b) removes M1 for every chaser from the first moment the ball settles, through behaviour that reads as natural: approach, swing
+  round, commit. It also covers what (a) wanted (an earlier reaction) without a role switch, and it covers balls that drift too much
+  for the WK-230 window ever to arm (see 7.3, class N).
+- (b) alone would leave M4 (slot balls) and M5 (keeper range). The WK-230 fetch fixed slot balls in the batch (7 -> 1) and passed every
+  guardrail, so it stays as the backstop at its built values (`wk230_idle_s` 1.5 s unchanged). With (b) working, the fetch should fire
+  rarely; `wk230_eps` ON vs OFF is reported to show this.
+- **A note against the WK-230 floor set-up (pillar: no standable ground):** "arrive and hold at a point 90 px behind a floor ball" asks a
+  goat to hover low over a trampoline floor that launches it 640 px every time it touches. Floor balls should be struck as a ballistic
+  dive from above and behind, which is how the physics wants it, not lined up at floor level. This is the (b) geometry below. If Phase 0
+  finds the fetcher's floor set-up is the residual, the fetcher adopts the same geometry.
+
+**Blast radius, kept small on purpose.** The rule changes the rank-0 chaser's `line_up` branch only while the ball is **settled** and a
+legal shot exists. Live play (any ball moving more than ~400 px/s net) runs the WK-108b brain byte for byte. Keepers, supporters,
+cross-runs, track-back, Dropshot and humans are untouched. The WK-164b guardrails (G1-G8) are carried over unchanged, plus one new
+motion guardrail (G9, ball pinning) for the failure this rule could create.
+
+### 7.2 The mechanism (intent plus tuning targets; feasibility is the builder's)
+
+**Settled ball.** Untouched, not in a kickoff hang, and every ball position over the trailing `wk230b_settle_window_s` fits in a box with
+a diagonal of at most `wk230b_settle_extent_px`. Speed is NOT used (section 2: an in-place trampoline hop reaches ~1,000 px/s). This is a
+sliding window, not the WK-230 anchor: drifting does not restart a long wait. The test cases are in 7.5 F0.
+
+**Settled strike** (rank-0 chaser of a team, soccer, ball settled, `_wk230_shot_legal()` true):
+1. **Orbit unchanged.** The existing over-the-top orbit (`_avoid_ball_waypoint`, r = 300 px) still brings the goat round to the right
+   side. Its centre is the settled window's centroid, not the 0.3 s velocity-led prediction. A hopping ball's prediction flips about
+   300 px up and down every bounce, so it would make the orbit jitter, which looks robotic.
+2. **Close test widened.** "Close" = within `wk230b_strike_dist_px` of the ball, which must be larger than the orbit radius. This is
+   the M1 fix in one number: a goat on the orbit is always inside the strike test.
+3. **Commit gate.** Strike when the push direction (from me through the ball centre) is within `wk230b_strike_cone_deg` of the
+   ball-to-enemy-goal line and the goat-body path to the contact point is clear (WK-230's shape cast). Otherwise keep orbiting.
+4. **Aim through the ball from where I am.** Target = ball + (ball - me).normalized() x `BOT_DRIVE_THROUGH` (220), NOT ball + to_goal x 220.
+   From above and behind, the goal-line aim passes over a floor ball (M2: at a 20 deg up-goal line from 300 px above and behind, the line
+   misses the 104 px contact radius). The through-ball push goes down and forward into the trampoline, and the ball pops up and forward.
+5. **No cross on a settled ball** (L4): a dead ball is restarted, not passed. G8 watches the ladder.
+6. **Commit is honoured by InputBot.** While striking on a leg the mode shape-cast as clear: no brawl out-of-arena / void look-aheads and
+   no feeler steer (the WK-230 state-2 hooks, generalised to "settled striker"). Re-plan every `wk108b_replan_s` (0.08 s) through
+   `bot_replan_interval`, as the fetcher does: on the 0.3 s L3 tick the aim at a hopping ball goes stale. Level aim noise stays, so an L2
+   may whiff, which is natural.
+7. **Walls and ceiling:** a push may go into the floor (it pops up) but not into a wall or ceiling within 150 px of the ball. A wall-bound
+   strike side falls back to the WK-108b orbit, and the fetch takes over at 1.5 s. This guards against pinning (G9).
+
+| Knob (Tuning, `# WK-230b`) | Target | Rationale |
+|---|---|---|
+| `wk230b_settled_strike` | false (switch) | A/B arm; true only after 7.6 passes |
+| `wk230b_settle_window_s` | **0.75 s** | ~2.5 L3 reaction ticks (0.3 s). A viewer reads a ball as stopped after ~0.5-1 s, so the visible loiter stays <= ~1 s, half the 1.5 s fetch timer |
+| `wk230b_settle_extent_px` | **300 px** (Phase 0 may set 250-400) | contains an in-place trampoline hop (apex ~215 px, section 2) and a ball rocking in BOWL's dish. Excludes a ball travelling >= 400 px/s net |
+| `wk230b_strike_dist_px` | **340 px** | > orbit radius 300 (1.8 x 166) plus 40 px overshoot margin. Contact radius is 104 px, so a through-centre aim from 340 px connects |
+| `wk230b_strike_cone_deg` | **70 deg** | admits the above-and-behind dive (~45 deg) at a floor ball. Excludes a pure stomp (90 deg, which pops the ball straight up) and every push with an own-goal component |
+| `wk230b_wall_clear_px` | **150 px** | rule 7 |
+
+QA counters in the mode (read-only, both arms, like `wk230_eps`): `wk230b_settle_eps` (settled episodes per stage) and
+`wk230b_strike_ticks` (settled-strike decisions; must be 0 in OFF). OFF = WK-108b brain byte for byte: every hook returns the HEAD value,
+and the settle window only reads positions.
+
+### 7.3 Phase 0 (before the build is finalised; shapes the build only, never the bars)
+
+**0a. Existing data, no Godot** (`tools/out/wk/WK-230_data/raw`, `onbot.*`): for every ON `bot` D8 stretch, list court, stage, length,
+start and end touch positions, end-touch |v_in|, and the stage's `wk230_eps`. Report:
+- the share of floor D8 stretches in stages with `wk230_eps` = 0. These are class N: the window never armed, so the ball drifted.
+- the length histogram (8-9, 9-10, > 10 s).
+- start-to-end displacement.
+
+**0b. Pilot of the batch's own long waits** (lesson 2026-11-21: hand-placed probes mispredicted the batch). WK-230 ON at HEAD, `bot` 2v2
+L3, CENTER / BOWL / HAMMER YARD / MINEFIELD x **pilot seeds 900-905** (never used in any A/B) = 24 runs, ~25 min. Recorder extra: during
+any untouched stretch past 4 s, at 4 Hz log ball position and velocity, WK-230 window age, and per CPU: role, decision target, emitted aim,
+fuel, `_in_danger`, fetch state and distance to the ball. Classify each floor stretch over 6 s:
+
+| Class | Signature | Pre-committed build response |
+|---|---|---|
+| N | window never or late armed (ball drifts out of 250 px within 1.5 s) | settled strike covers it; set `wk230b_settle_extent_px` in 250-400 to the smallest value that catches >= 80 % of class-N drifts |
+| F-setup | fetcher > 2 s in set-up / orbit legs | fetcher uses the 7.2 settled-strike target whenever it is legal, before its WK-230 set-up (one floor-ball geometry for both) |
+| F-reflex | decision vs emitted aim split > 30 deg for > 1 s on a non-direct leg | extend the InputBot feeler / look-ahead bypass to set-up legs within 350 px of a settled ball |
+| F-duel | the two teams' fetchers smash each other >= 2 times before the touch | none (a scramble is the comedy); reported |
+| F-fuel / other | | reported; no change in WK-230b |
+
+**Build screen (go / no-go for the A/B; not a bar):** the finished build, ON, on **pilot seeds 906-911** with the same courts and recorder
+(24 runs). Floor stretches > 6 s per kickoff must be <= 0.5 x 0b's rate. If not, the build goes back to the builder; no batch is spent.
+
+### 7.4 Frozen bars
+
+Definitions are section 4's (T, cf, P1, D8, own, rally, stuck / underside), with:
+- **ON** = `GB_WK230=1` + `GB_WK230B=1`; **OFF** = both 0.
+- **G9 pin stall** = a maximal stretch in which every ball position stays within 250 px of the stretch's first position for > 8.0 s
+  **and** >= 3 goat touches land inside it. Computed by the recorder per physics tick. Touches do not reset it; leaving the circle does.
+  This is the failure the rule could create (a goat pressing a ball into a corner).
+
+**OFF values** are the WK-230 OFF arm (b85317e, 1,030 `bot` kickoffs), the same build brain as this OFF arm. **n plan: >= 2,000 ON `bot`
+kickoffs** (WK-230 had ~1,050). Expected: OFF ~2,060, ON ~2,100. P2's power at ~1,050 was too low for an effect near the line (best case
+false-fail ~10 %); doubling n roughly quarters it.
+
+**Best case, defined before data:** the WK-230 slot / mid result is held (slot 7 -> 1, mid 4 -> 2) and floor stretches fall 85 % vs OFF
+(36 -> ~5; WK-230 managed -36 %). Then D8 is ~9.4 per 1,050 = **0.19 x OFF** and P1 is ~0.10 %. **Plausible case:** floor -75 %, which
+gives **0.25 x**. Chance-fail is P(fail | true effect) at the planned n (Poisson both arms, independent samples; the sim is not
+deterministic).
+
+| # | Bar | Scope | OFF (WK-230 off arm) | Best case ON | Line (ON vs this batch's OFF) | Chance-fail: best / plausible / no effect |
+|---|---|---|---|---|---|---|
+| **P1** | kickoffs, first touch > 8 s after the whistle | pooled `bot` | 0.78 % (8 / 1,030); WK-201c 0.36 % | ~0.10 % (~2 of 2,100) | **ON count <= floor(0.002 x ON kickoffs), i.e. <= 0.20 %, on >= 2,000** (unchanged rate; at 2,000-2,499 that is <= 4) | 6 % / 29 % (0.17 %) / passes ~0 % (0.78 %); WK-230's own rate (0.29 %) would pass 27 % |
+| **P2** | D8 untouched stretches > 8 s per kickoff | pooled `bot` | 0.0466 (48; ~96 expected at n) | 0.0090 (0.19 x) | **ON <= 0.3 x OFF** (unchanged) | 2-3 % / 20 % (0.25 x) / ~0 %; WK-230's 0.55 x would pass 0.1 % |
+| G1 | own-goal share | pooled `bot` | 20.1 % | ~19 % | ON <= OFF + 4 pts | <= 1.6 % |
+| G2 | rally median | pooled `bot` | 10.63 s | ~10.3 s | OFF - 1.5 .. OFF + 3.0 s | ~0 % |
+| G3 | goals / min | pooled `bot` | 4.04 | ~4.2 | 0.90 .. 1.15 x OFF | ~0 % |
+| G4 | CPU stuck / CPU-min | pooled `bot` | 9.31 | ~9.3 | <= 1.10 x OFF | ~0 % |
+| G5 | CPU underside / CPU-min | pooled `bot` | 6.12 | ~6.2 | <= 1.10 x OFF | ~0 % |
+| G6 | couch CPU own goals / goals | pooled `hum` | 2.46 % (9 / 366) | ~2.5 % | Wilson 95 % upper of ON <= OFF + 5 pts | 0.4 % |
+| G7 | goals / min | pooled `hum` | 6.10 | ~6.1 | 0.90 .. 1.15 x OFF | 0.9 % |
+| G8 | L4 team's goal share | `lad` | 51.8 % (141) | ~51 % | ON >= OFF - 10 pts | ~4 % |
+| **G9** | pin stalls (> 8 s inside 250 px, >= 3 touches), count scaled to ON kickoffs | pooled `bot` | not recorded before (measured in 0b and this OFF arm) | <= OFF | **ON <= 2 x OFF + 5** | <= 3 % for any OFF count 0-30 |
+| E | rig | all | | | 0 SCRIPT ERRORs; every run complete; both knobs = arm in every meta; ON `bot` `wk230b_strike_ticks` > 0 and `wk230_eps` > 0; OFF `wk230b_strike_ticks` = 0 and `wk230_fetch_ticks` = 0; Dropshot smoke ON: strike ticks 0 and eps 0 | |
+
+- G1-G5 rates were noise-checked at ~985 kickoffs per half (section 4). At twice the n they can only be tighter. No pool exists to
+  resample 2 x 120 OFF runs.
+- Family-wise no-effect false-fail of G1-G9: ~10 %.
+- **Overall false-fail of a real fix** (P1 and P2 correlated; guardrails roughly independent): ~15-18 % at the best case, ~40-45 % at
+  the plausible 0.25 x. Stated plainly: **this batch confirms a strong effect (<= ~0.2 x) and is a coin flip near 0.25-0.3 x.**
+- **P1 and P2 keep WK-230's lines on purpose.** Relaxing a line that just failed, on the next run, is a post-hoc pass in a new coat. The
+  felt target is absolute: a CPU dead-ball wait of 8 s or more should be about 1 in 500 kickoffs.
+- **Reported, never gated:**
+  - D8 by resting spot, classified by the median of the new 2 Hz in-stretch ball samples, not the end-touch height: floor / block-mid /
+    slot / air.
+  - Per court.
+  - `wk230_eps` ON vs OFF (expected to drop: the strike should beat the 1.5 s timer).
+  - Settle-to-touch median / p90.
+  - Loiter: CPU-seconds within 400 px of a settled, untouched ball per settled episode (the M1 signature on screen).
+  - P1 by kickoff spot (serve point vs elsewhere).
+
+### 7.5 Fantasy-fit gate (rendered, BEFORE the batch, after the build screen; criteria fixed now)
+
+Rendered at port 9102 with the WK-230 strip rig (5 Hz frames + `rows.json`), ON, real time, all-CPU L3. Placements: CENTER serve point
+(x 1400, floor), BOWL dish bottom, BOX doorstep (1437, 937), 6 each. These placements judge the LOOK only; rates come from the pilot and
+the batch (lesson 2026-11-21).
+
+| # | Check (from `rows.json` plus the sheet) | Pass |
+|---|---|---|
+| F0 | settle detector, before any strike test: an in-place trampoline hop, a ball rocking in BOWL's dish, and a block-top ball read settled; a ball crossing the court at >= 400 px/s does not | 4 / 4 cases |
+| F1 | settle -> first touch | median <= 1.5 s, max <= 4.0 s (18 placements) |
+| F2 | orbit laps: cumulative bearing change of any CPU around a settled ball within 400 px, without a touch | < 360 deg in every placement |
+| F3 | commit is honoured: the striker's emitted aim within 30 deg of the decision aim over the last 0.4 s before contact | >= 16 / 18 |
+| F4 | never two teammates within 250 px of the settled ball before the first touch (humans excepted) | 0 frames |
+| F5 | eyes on the sheet: "notice, swing round, commit; ball pops back into play". No jitter, no hover ring, no snap at the 1.5 s mark | written verdict + sheet path in 7.7 |
+
+Any F fail sends the build back to the builder. No batch runs until F0-F5 pass.
+
+### 7.6 A/B plan and decision rule
+
+- **Build:** as section 3 (temporary index -> `git commit-tree` -> `git archive` of the commit carrying the WK-230b code; hash-verified
+  src / scenes / levels / project.godot; class cache copied; MCP autoload stripped; custom user dir) to
+  `tools/out/wk/WK-230b_data/build/proj`, hash in `BUILD.txt`.
+- **Rig:** the WK-230 harness copied to `tools/out/wk/WK-230b_data/harness`. Recorder additions only:
+  - stage keys `wk230b_settle_eps`, `wk230b_strike_ticks`, `pin_eps` (G9);
+  - `d8s` (2 Hz ball samples inside stretches past 4 s);
+  - `settle_touch` (s from each settle to the next touch);
+  - `loiter_cpu_s`;
+  - both knobs in `meta.tuning`.
+  Stats: `wk230b_stats.py` = `wk230_stats.py` plus the P1 rate line, G9 and the reported metrics. Dry-run it on the WK-230 raw
+  (`offbot` vs `onbot`) before the batch: it must reproduce section 6.1's P1, P2 and G1-G8 values exactly.
+- **Arms:** OFF (`GB_WK230=0 GB_WK230B=0`) and ON (`GB_WK230=1 GB_WK230B=1`), interleaved per seed, read as **independent samples**
+  (nothing paired). Every other `GB_*` unset (`sports_gate_open_mode` 0). Same run settings as section 3: headless, `--fixed-fps 120`,
+  240 s combat, goal cap 999, wall 800, timeout 900, `run_jobs.sh -P 2`.
+
+| Block | Seats | Courts | Seeds (fresh) | Runs per arm |
+|---|---|---|---|---|
+| `bot` | 2v2 L3 | CENTER, BOWL, BOX, HAMMER YARD, MINEFIELD, THE SCRAPHEAP | 251-270 | 120 |
+| `hum` | 3 HumanSim3 + CPU L2 | CENTER, BOWL, BOX | 251-255 | 15 |
+| `lad` | L4 L4 v L2 L2 and L2 L2 v L4 L4 | CENTER, BOX | 281-282 | 8 |
+| smoke (E only) | Dropshot BEACH 2v2 L3, 120 s | | 283 | 1 |
+
+- **Size:** 288 runs, **~5 h on 2 lanes** (WK-230's rate: 168 runs in 2 h 50 min). Seeds 251-283 and pilot seeds 900-911 have never been
+  used in any A/B (WK-230 used 231-243; earlier batches 7-130).
+- **Top-up (by count alone):** if ON < 2,000 `bot` kickoffs, add seeds 291, 292, ... on all six `bot` courts for both arms until ON >= 2,000.
+- Incomplete runs or knob mismatches are reported and excluded, never re-rolled.
+- **Queue:** next headless batch after this commit, ahead of WK-201c v3 (which needs a shipped dead-ball fix; DECISIONS 2026-11-21).
+- **Ship** (`wk230_dead_ball_fetch` = true AND `wk230b_settled_strike` = true, those two Tuning lines only) only if P1, P2, G1-G9 and E all
+  pass. F0-F5 passed before the batch by construction. Then:
+  - a WK-93 Rocketball recording (ON) watched for bot motion against F5's words;
+  - a DECISIONS entry;
+  - BACKLOG / STATUS.
+  WK-201c v3 may then run on the shipped brain.
+- **Any fail:** both switches stay false. WK-230b is marked `[~]` with the failing bar, the resting-spot / class breakdown and the
+  per-court table. No re-rule after data. The next step is a designer call; nothing is automatic.
+
+### 7.7 Results
+(Phase 0 report, build screen, F0-F5 verdict with sheet path, then the A/B table: filled in by the builder; nothing in 7.1-7.6 changes
+after any of it.)
