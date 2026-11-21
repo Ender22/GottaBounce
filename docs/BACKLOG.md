@@ -4204,6 +4204,9 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 
 ### [ ] AUD-6 [P3][S] ux sign-off: Options rows compacted (80 -> 72 px, gap 12 -> 8) to fit MUSIC + SOUNDS
 - Owner: ui-ux-designer · Source: AUD-3 (ba63b33) stills tools/out/wk/AUD-3_*.png.
+- ux FIX ee9d6be (docs/audit/2026-11-21_aud6_options_ux.md): toy_plate alpha 0.97 -> 1.0 (folds in WK-242); rows renamed MUSIC SET /
+  SFX SET (+ listen-list strings); order CONTROLS, MASTER, MUSIC VOL, SFX VOL, MUSIC SET, SFX SET, SHAKE, RUMBLE, FULLSCREEN; SFX SET flip
+  plays a bounce after 0.10 s (pause-safe timer). Apply on the next free rendered slot. Status: Fix pending.
 
 ### [ ] WK-CD10 [P1][M] Creative-director cold playthrough #10 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #15 · Area: all
