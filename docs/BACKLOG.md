@@ -4215,7 +4215,7 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   new4_default_framing, play). Parse gate clean; normal Brawl smoke run OK.
 - Status: DONE bc846e1. Art-director look at the after sheets welcome (ZIGGY/PUFF still overhang most: size, not centre).
 
-### [ ] WK-242 [P3][S] Pause > Options panel is slightly see-through: a goat name tag shows through the focused row
+### [x] WK-242 [P3][S] Pause > Options panel is slightly see-through: a goat name tag shows through the focused row — e9f95a7
 - Area: menus · Owner: ui-ux-designer -> gameplay-programmer · Source: AUD-2 (15e36c1) still tools/out/wk/AUD-2_pause_options_classic_kb.png
 - Do: opaque panel (or a dim scrim under it) for Options opened from pause; check every pause sub-panel.
 - Status: open. On deck (lane U).
@@ -4226,7 +4226,7 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 ### [ ] AUD-5 [P3][S] SFX batch 2 (ElevenLabs): round-over sting, hard-onset KO take, sudden-death / match-point sting, then the audit's MISSING list
 - Owner: sound-designer -> pipeline operator · Source: AUD-3 rulings (1)(5), audit 5998921 MISSING list. Credit cap per batch, report.
 
-### [ ] AUD-6 [P3][S] ux sign-off: Options rows compacted (80 -> 72 px, gap 12 -> 8) to fit MUSIC + SOUNDS
+### [x] AUD-6 [P3][S] ux sign-off: Options rows compacted (80 -> 72 px, gap 12 -> 8) to fit MUSIC + SOUNDS — e9f95a7
 - Owner: ui-ux-designer · Source: AUD-3 (ba63b33) stills tools/out/wk/AUD-3_*.png.
 - ux FIX ee9d6be (docs/audit/2026-11-21_aud6_options_ux.md): toy_plate alpha 0.97 -> 1.0 (folds in WK-242); rows renamed MUSIC SET /
   SFX SET (+ listen-list strings); order CONTROLS, MASTER, MUSIC VOL, SFX VOL, MUSIC SET, SFX SET, SHAKE, RUMBLE, FULLSCREEN; SFX SET flip
