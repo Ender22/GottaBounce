@@ -119,3 +119,172 @@ bright blip already here carries another meaning (pickup_bubble = powerup pickup
 | File | Derived from | How | Use (AudioManager key) |
 |---|---|---|---|
 | `jet_sputter.ogg` | `coke_blast.mp3` (owner library: the live jetpack thrust loop) | `python tools/audio/render_wk48_sputter.py`: resampled x0.85, three chopped bursts (34 / 28 / 85 ms at 0 / 68 / 150 ms, 0 / -4 / -2 dB, 2 ms attack, exp decay), 260 Hz - 1.1 kHz band-pass (clear of the refuel ding's 1-2 kHz core and the wall tok's < 250 Hz knock), 20 ms tail, peak -1 dBFS; 0.26 s mono 44.1 kHz Vorbis q6 | `jet_sputter` — WK-48 "pt-pt-pfff" when a goat thrusts (or holds boost dry) below the super minimum (SFX bus, quiet, per-goat + CPU-wide rate limits, <= 2 voices) |
+
+## ElevenLabs Sound Effects (Starter plan)
+Generated 2026-11-21 (SFX batch 1 of docs/specs/audio_elevenlabs_plan_2026-11-21.md, top-15 list in
+docs/audit/2026-11-21_audio_inventory_elevenlabs.md §4) in the ElevenLabs web UI https://elevenlabs.io/app/sound-effects under the
+owner's **Starter** plan (paid; confirmed on https://elevenlabs.io/app/subscription the same day).
+- **Terms:** https://elevenlabs.io/sound-effects-terms ("Last updated 09 October 2026"), Exhibit 4. Use in games is allowed under a plan
+  with commercial use **only combined with other material**: these files ship inside the game build only. **Never publish the raw or
+  processed files on their own** (no standalone SFX pack, sample library or soundboard). No attribution required on paid plans.
+- **Not wired yet.** Every file below is an A/B *alternative* (`el_` prefix); nothing in AudioManager points at them. Default stays
+  legacy until the owner's listen check (plan §3; the SFX A/B switch is a separate programmer task).
+- **UI settings (verified in the UI 2026-11-21):** model **SFX v3** (SFX v2 also offered); duration Auto or 0.5-30.0 s in 0.1 s steps;
+  prompt influence 0-100 % in 1 % steps; loop toggle (Off unless noted); "automatically improve short or unclear prompts" set **Off**
+  (prompts below are verbatim); each generation returns **4 variants**; download menu offers MP3 44.1 kHz or **WAV 48 kHz** (used:
+  16-bit stereo PCM). Cost seen in the UI: 0.5-0.7 s = 8 credits, 1.0 s = 12, 1.5 s = 20, 2.0 s = 28, 3.0 s = 40, 8.0 s loop = 108 per
+  generation (4 variants). Batch total 647 credits (4,200 -> 4,847 of 47,050 used).
+- **Account note:** the Sound Effects page showed "Generations may be shared to Explore page for other users to download" (an account
+  setting, On during this batch; not changed by the studio, flagged to the owner).
+- **Raw takes:** `tools/out/audio_raw/sfx_b1/` (gitignored), 148 WAVs from 37 generations, named `<item>_g<generation>_<ElevenLabs file name>`.
+- **Processing (one ffmpeg pass per file from the raw WAV; the Vorbis q6 encode is the only lossy step):** cut at the onset (first sample
+  within 30 dB of the take's peak, minus 2 ms; or a fixed start where noted), soxr resample to 44.1 kHz (optionally via `asetrate` = a
+  plain-resampling pitch/length change), mono (`pan` 0.5/0.5) for one-shots, high-pass (and a low-pass where noted), 2 ms raised-cosine
+  fade-in, hard length, raised-cosine (`hsin`) tail fade, `volume` to the level target, and where the target needs it a lookahead
+  `alimiter` (sample ceiling -2 dBFS; -2.3 for `el_ko_03`) with the gain reduction capped per family. The gain was found by rendering the
+  same chain to float WAV and metering it, then encoding once. Loops: the whole raw is resampled/filtered first, then the audit §4 loop
+  recipe (head 0..X faded in + the audio just past the loop end faded out, equal-power `qsin`, X = 0.25 s) on whole bars.
+- **Measured** on the decoded Ogg as Godot plays it: stereo files per channel, mono counted dual-mono, never downmixed; `M` = max 400 ms
+  momentary LUFS, `LK50` = max 50 ms, `TP` = ffmpeg `ebur128=peak=true`, centroid = whole-file power-spectrum centroid. Durations are
+  the container's sample counts at 44.1 kHz.
+
+Prompts (verbatim, as typed; all SFX v3, loop Off unless noted, auto-improve Off):
+
+| ID | Prompt | Settings |
+|---|---|---|
+| P1b | "Bright high-pitched cartoon spring boing, a stiff metal toy spring twanging once with a quick upward pitch bend, crisp instant attack, light and bouncy, no low thump, dry, close-mic, no reverb, no music" | 0.5 s, influence 40 % |
+| P2 | "Cartoon knockout: a fat rubber balloon popping with a sharp crack, a squeaky rubber-toy yelp, then a sparkly star-burst twinkle trailing off, comedic and punchy, dry, no voice, no music" | 1.0 s, influence 55 % |
+| P3 | "Squishy rubber toy smacking into another rubber toy, meaty cartoon thwack with a plastic slap on top, very short, dry, no reverb" | 0.5 s, influence 45 % |
+| P3b | "Short cartoon smack of two rubber toys colliding, a bright plastic slap with a springy rubbery thwack, snappy instant attack, no deep boom, very short, dry, no reverb" | 0.5 s (gen 3) / 0.7 s (gen 4), influence 45 % |
+| P4 | "Heavy cartoon body slam, a big rubber ball hitting hard, deep thump with a bright plastic crack on the attack, short tail, dry" | 0.6 s, influence 45 % |
+| P5 | "Toy cork popgun firing with a bright springy boing and a short party-horn toot, celebratory starting signal, dry" | 1.0 s, influence 50 % |
+| P6 | "Single bright glockenspiel note, short, dry, toy-like, no reverb" | 0.5 s, influence 60 % |
+| P7b | "Toy rocket fuse charging up, a slide whistle rising slowly and steadily from a low hum to a mid-pitched whistle over two seconds, soft fizz underneath, getting louder until the very end, stops at its peak with no explosion, dry" | 2.0 s, influence 60 % |
+| P8 | "Small stadium crowd erupts in a joyful cheer and applause after a goal, then dies down" | 3.0 s, influence 40 % |
+| P9 | "Crowd gasps 'ooooh' at a near miss, short, no cheering" | 1.0 s, influence 40 % |
+| P10 | "Crowd groans 'awww' in sympathetic disappointment, short" | 1.5 s, influence 40 % |
+| P11 | "Excited stadium crowd murmur in anticipation, steady, no distinct words, no cheering peaks" | 8.0 s, loop On, influence 50 % |
+| P12 | "Stadium crowd clapping in unison at a steady 120 BPM with a rhythmic wordless chant" | 8.0 s, loop On, influence 50 % |
+| P13 | "Rubber playground ball kicked hard, hollow springy thwock with a bright slap, very short, dry" | 1.0 s, influence 45 % |
+| P14 | "Powerful rubber ball blast-kick, deep hollow boom with a sharp crack on the attack, short, dry" | 1.0 s, influence 45 % |
+| P15 | "Soft heavy thump of a big rubber ball, short, low" | 1.0 s, influence 45 % |
+| P16 | "Referee pea whistle, two short sharp blasts, tweet-tweet, outdoors, dry, no crowd" | 1.0 s, influence 60 % |
+| P17 | "Rubber squeaky toy squeezed once, short comic squeak" | 0.5 s, influence 50 % |
+| P18 | "Rubber squeaky toy squeezed hard, strained squeal with a soft crumple" | 0.5 s, influence 50 % |
+| P19 | "Bright sparkly chime with a soft bubbly pop, magical restore, short" | 0.5 s, influence 50 % |
+
+| File | Replaces (alt for key) | Date | Prompt | Take (generation #variant) / raw | Length | Ch | M | LK50 | TP | Centroid Hz | Limiter GR dB |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `el_ball_body_01.ogg` | `ball_body` alt | 2026-11-21 | P15 | g1 #2 / `Soft_heavy_thump_of__#2-1795240257718.wav` | 0.450 s | mono | -18.7 | -9.9 | -2.0 | 303 | 3.0 |
+| `el_ball_body_02.ogg` | `ball_body` alt | 2026-11-21 | P15 | g1 #1 / `Soft_heavy_thump_of__#1-1795240257716.wav` | 0.450 s | mono | -19.2 | -10.5 | -1.9 | 144 | 3.0 |
+| `el_ball_hit_01.ogg` | `ball_hit` alt | 2026-11-21 | P13 | g3 #2 / `Rubber_playground_ba_#2-1795240088622.wav` | 0.200 s | mono | -21.6 | -12.6 | -1.8 | 886 | 3.0 |
+| `el_ball_hit_02.ogg` | `ball_hit` alt | 2026-11-21 | P13 | g3 #3 / `Rubber_playground_ba_#3-1795240088623.wav` | 0.200 s | mono | -22.6 | -13.6 | -2.1 | 707 | 3.0 |
+| `el_ball_hit_03.ogg` | `ball_hit` alt | 2026-11-21 | P13 | g2 #4 / `Rubber_playground_ba_#4-1795240032611.wav` | 0.200 s | mono | -24.8 | -15.9 | -2.0 | 695 | 3.0 |
+| `el_ball_hit_04.ogg` | `ball_hit` alt | 2026-11-21 | P13 | g2 #1 / `Rubber_playground_ba_#1-1795240032607.wav` | 0.200 s | mono | -20.6 | -11.6 | -1.9 | 622 | 3.0 |
+| `el_ball_hit_05.ogg` | `ball_hit` alt | 2026-11-21 | P13 | g3 #4 / `Rubber_playground_ba_#4-1795240088625.wav` | 0.200 s | mono | -22.2 | -13.2 | -2.0 | 514 | 3.0 |
+| `el_ball_power_01.ogg` | `ball_power` alt | 2026-11-21 | P14 | g1 #1 / `Powerful_rubber_ball_#1-1795240137966.wav` | 0.450 s | mono | -20.2 | -11.2 | -1.6 | 795 | 3.0 |
+| `el_ball_power_02.ogg` | `ball_power` alt | 2026-11-21 | P14 | g1 #2 / `Powerful_rubber_ball_#2-1795240137968.wav` | 0.450 s | mono | -22.3 | -13.4 | -1.7 | 583 | 3.0 |
+| `el_ball_power_03.ogg` | `ball_power` alt | 2026-11-21 | P14 | g2 #2 / `Powerful_rubber_ball_#2-1795240188023.wav` | 0.450 s | mono | -22.0 | -13.0 | -1.8 | 773 | 3.0 |
+| `el_bounce_01.ogg` | `bounce` alt | 2026-11-21 | P1b | g3 #2 / `Bright_high-pitched__#2-1795238515420.wav` | 0.400 s | mono | -15.4 | -8.9 | -2.6 | 1497 | 0 |
+| `el_bounce_02.ogg` | `bounce` alt | 2026-11-21 | P1b | g3 #1 / `Bright_high-pitched__#1-1795238515418.wav` | 0.375 s | mono | -16.6 | -8.8 | -2.2 | 1445 | 0 |
+| `el_bounce_03.ogg` | `bounce` alt | 2026-11-21 | P1b | g4 #3 / `Bright_high-pitched__#3-1795238588023.wav` | 0.400 s | mono | -14.7 | -8.8 | -2.7 | 1471 | 0 |
+| `el_bounce_04.ogg` | `bounce` alt | 2026-11-21 | P1b | g3 #3 / `Bright_high-pitched__#3-1795238515422.wav` | 0.400 s | mono | -15.1 | -8.8 | -2.2 | 1629 | 0.1 |
+| `el_countdown.ogg` | `countdown` alt ("3"/"2") | 2026-11-21 | P6 | g1 #2 / `Single_bright_glocke_#2-1795239201797.wav` | 0.250 s | mono | -14.1 | -7.8 | -5.0 | 1603 | 0 |
+| `el_countdown_final.ogg` | `countdown_final` alt ("1") | 2026-11-21 | P6 | g1 #2 / `Single_bright_glocke_#2-1795239201797.wav` | 0.250 s | mono | -14.0 | -7.5 | -5.3 | 2383 | 0 |
+| `el_crowd_aww.ogg` | `own_goal_groan` alt | 2026-11-21 | P10 | g1 #1 / `Crowd_groans_'awww'__#1-1795239717445.wav` | 1.400 s | mono | -13.1 | -11.2 | -4.2 | 869 | 0 |
+| `el_crowd_chant_loop.ogg` | `crowd_clap_loop` alt (loop) | 2026-11-21 | P12 | g1 #2 / `Stadium_crowd_clappi_#2-1795239872545.wav` | 6.000 s | stereo | -13.0 | -11.5 | -1.4 | 1233 | 0 |
+| `el_crowd_cheer.ogg` | `goal_crowd` / `match_win` crowd alt | 2026-11-21 | P8 | g1 #1 / `Small_stadium_crowd__#1-1795239600209.wav` | 2.950 s | mono | -10.9 | -9.9 | -3.6 | 935 | 0 |
+| `el_crowd_murmur_loop.ogg` | `crowd_murmur_loop` alt (loop) | 2026-11-21 | P11 | g1 #2 / `Excited_stadium_crow_#2-1795239822717.wav` | 6.000 s | stereo | -13.2 | -9.2 | -3.1 | 826 | 0 |
+| `el_crowd_ooh.ogg` | `crowd_ooh` (M-1, empty today) / `pressure_ooh` alt | 2026-11-21 | P9 | g1 #1 / `Crowd_gasps_'ooooh'__#1-1795239653464.wav` | 0.950 s | mono | -13.0 | -10.5 | -4.0 | 816 | 0 |
+| `el_damage_1.ogg` | `damage_1` alt | 2026-11-21 | P17 | g1 #1 / `Rubber_squeaky_toy_s_#1-1795240457381.wav` | 0.300 s | mono | -19.4 | -14.2 | -9.9 | 2559 | 0 |
+| `el_damage_2.ogg` | `damage_2` alt | 2026-11-21 | P18 | g1 #2 / `Rubber_squeaky_toy_s_#2-1795240593182.wav` | 0.450 s | mono | -19.5 | -15.2 | -9.6 | 1375 | 0 |
+| `el_go.ogg` | `go` alt | 2026-11-21 | P5 | g1 #1 / `Toy_cork_popgun_firi_#1-1795239072237.wav` | 1.000 s | mono | -10.7 | -7.6 | -2.4 | 1955 | 0 |
+| `el_heal.ogg` | `heal` alt | 2026-11-21 | P19 | g1 #3 / `Bright_sparkly_chime_#3-1795240722792.wav` | 0.450 s | mono | -20.0 | -11.9 | -3.0 | 2261 | 0 |
+| `el_ko_01.ogg` | `death`+`ko_sting` alt (one designed KO) | 2026-11-21 | P2 | g2 #2 / `Cartoon_knockout_a_f_#2-1795238376332.wav` | 0.800 s | mono | -9.0 | -6.5 | -1.9 | 4899 | 3.8 |
+| `el_ko_02.ogg` | `death`+`ko_sting` alt (one designed KO) | 2026-11-21 | P2 | g2 #1 / `Cartoon_knockout_a_f_#1-1795238376331.wav` | 0.800 s | mono | -9.0 | -6.1 | -1.9 | 3499 | 5.6 |
+| `el_ko_03.ogg` | `death`+`ko_sting` alt (one designed KO) | 2026-11-21 | P2 | g2 #4 / `Cartoon_knockout_a_f_#4-1795238376334.wav` | 0.800 s | mono | -9.2 | -4.2 | -1.6 | 4501 | 8.0 |
+| `el_smash_01.ogg` | `smash` alt | 2026-11-21 | P3 | g1 #1 / `Squishy_rubber_toy_s_#1-1795238654287.wav` | 0.350 s | mono | -21.6 | -12.6 | -2.1 | 1211 | 3.0 |
+| `el_smash_02.ogg` | `smash` alt | 2026-11-21 | P3 | g2 #2 / `Squishy_rubber_toy_s_#2-1795238709762.wav` | 0.350 s | mono | -21.9 | -12.9 | -1.9 | 923 | 3.0 |
+| `el_smash_03.ogg` | `smash` alt | 2026-11-21 | P3b | g3 #2 / `Short_cartoon_smack__#2-1795238799573.wav` | 0.310 s | mono | -24.8 | -15.8 | -2.0 | 1429 | 3.0 |
+| `el_smash_04.ogg` | `smash` alt | 2026-11-21 | P3b | g4 #4 / `Short_cartoon_smack__#4-1795238866550.wav` | 0.350 s | mono | -22.8 | -13.8 | -2.1 | 1585 | 3.0 |
+| `el_smash_heavy_01.ogg` | `smash_heavy` alt | 2026-11-21 | P4 | g1 #2 / `Heavy_cartoon_body_s_#2-1795238942113.wav` | 0.500 s | mono | -15.4 | -8.9 | -1.7 | 510 | 2.7 |
+| `el_smash_heavy_02.ogg` | `smash_heavy` alt | 2026-11-21 | P4 | g1 #3 / `Heavy_cartoon_body_s_#3-1795238942115.wav` | 0.500 s | mono | -14.4 | -8.7 | -1.8 | 513 | 3.3 |
+| `el_super_aim.ogg` | `super_aim` alt | 2026-11-21 | P7b | g3 #3 / `Toy_rocket_fuse_char_#3-1795239505124.wav` | 1.950 s | mono | -11.8 | -9.5 | -7.9 | 1649 | 0 |
+| `el_whistle_double.ogg` | `whistle_double` alt | 2026-11-21 | P16 | g1 #2 / `Referee_pea_whistle,_#2-1795240338520.wav` | 0.370 s | mono | -6.3 | -1.2 | -1.8 | 2738 | 3.0 |
+
+ffmpeg command per file (input = the raw WAV in `tools/out/audio_raw/sfx_b1/`, prefixed there with `<item>_g<n>_`):
+
+```
+# el_ball_body_01.ogg  (raw: ballbody_g1_Soft_heavy_thump_of__#2-1795240257718.wav)
+ffmpeg -i "ballbody_g1_Soft_heavy_thump_of__#2-1795240257718.wav" -af "atrim=start_sample=9605,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=40:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.45,afade=t=out:st=0.3:d=0.15:curve=hsin,volume=12.55dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_ball_body_01.ogg
+# el_ball_body_02.ogg  (raw: ballbody_g1_Soft_heavy_thump_of__#1-1795240257716.wav)
+ffmpeg -i "ballbody_g1_Soft_heavy_thump_of__#1-1795240257716.wav" -af "atrim=start_sample=3569,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=40:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.45,afade=t=out:st=0.3:d=0.15:curve=hsin,volume=12.29dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_ball_body_02.ogg
+# el_ball_hit_01.ogg  (raw: ballhit_g3_Rubber_playground_ba_#2-1795240088622.wav)
+ffmpeg -i "ballhit_g3_Rubber_playground_ba_#2-1795240088622.wav" -af "atrim=start_sample=8504,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.2,afade=t=out:st=0.12:d=0.08:curve=hsin,volume=3.95dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_ball_hit_01.ogg
+# el_ball_hit_02.ogg  (raw: ballhit_g3_Rubber_playground_ba_#3-1795240088623.wav)
+ffmpeg -i "ballhit_g3_Rubber_playground_ba_#3-1795240088623.wav" -af "atrim=start_sample=9579,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.2,afade=t=out:st=0.12:d=0.08:curve=hsin,volume=3.61dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_ball_hit_02.ogg
+# el_ball_hit_03.ogg  (raw: ballhit_g2_Rubber_playground_ba_#4-1795240032611.wav)
+ffmpeg -i "ballhit_g2_Rubber_playground_ba_#4-1795240032611.wav" -af "atrim=start_sample=3439,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.2,afade=t=out:st=0.12:d=0.08:curve=hsin,volume=2.27dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_ball_hit_03.ogg
+# el_ball_hit_04.ogg  (raw: ballhit_g2_Rubber_playground_ba_#1-1795240032607.wav)
+ffmpeg -i "ballhit_g2_Rubber_playground_ba_#1-1795240032607.wav" -af "atrim=start_sample=8482,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.2,afade=t=out:st=0.12:d=0.08:curve=hsin,volume=3.81dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_ball_hit_04.ogg
+# el_ball_hit_05.ogg  (raw: ballhit_g3_Rubber_playground_ba_#4-1795240088625.wav)
+ffmpeg -i "ballhit_g3_Rubber_playground_ba_#4-1795240088625.wav" -af "atrim=start_sample=2316,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.2,afade=t=out:st=0.12:d=0.08:curve=hsin,volume=4.81dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_ball_hit_05.ogg
+# el_ball_power_01.ogg  (raw: ballpow_g1_Powerful_rubber_ball_#1-1795240137966.wav)
+ffmpeg -i "ballpow_g1_Powerful_rubber_ball_#1-1795240137966.wav" -af "atrim=start_sample=7719,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.45,afade=t=out:st=0.3:d=0.15:curve=hsin,volume=6.86dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_ball_power_01.ogg
+# el_ball_power_02.ogg  (raw: ballpow_g1_Powerful_rubber_ball_#2-1795240137968.wav)
+ffmpeg -i "ballpow_g1_Powerful_rubber_ball_#2-1795240137968.wav" -af "atrim=start_sample=0,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.45,afade=t=out:st=0.3:d=0.15:curve=hsin,volume=6.30dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_ball_power_02.ogg
+# el_ball_power_03.ogg  (raw: ballpow_g2_Powerful_rubber_ball_#2-1795240188023.wav)
+ffmpeg -i "ballpow_g2_Powerful_rubber_ball_#2-1795240188023.wav" -af "atrim=start_sample=14653,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.45,afade=t=out:st=0.3:d=0.15:curve=hsin,volume=5.14dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_ball_power_03.ogg
+# el_bounce_01.ogg  (raw: bounce_g3_Bright_high-pitched__#2-1795238515420.wav)
+ffmpeg -i "bounce_g3_Bright_high-pitched__#2-1795238515420.wav" -af "atrim=start_sample=178,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=120:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.4,afade=t=out:st=0.25:d=0.15:curve=hsin,volume=3.23dB" -c:a libvorbis -q:a 6 el_bounce_01.ogg
+# el_bounce_02.ogg  (raw: bounce_g3_Bright_high-pitched__#1-1795238515418.wav)
+ffmpeg -i "bounce_g3_Bright_high-pitched__#1-1795238515418.wav" -af "atrim=start_sample=5364,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=120:poles=2,lowpass=f=3500:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.4,afade=t=out:st=0.25:d=0.15:curve=hsin,volume=10.37dB" -c:a libvorbis -q:a 6 el_bounce_02.ogg
+# el_bounce_03.ogg  (raw: bounce_g4_Bright_high-pitched__#3-1795238588023.wav)
+ffmpeg -i "bounce_g4_Bright_high-pitched__#3-1795238588023.wav" -af "atrim=start_sample=0,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=120:poles=2,lowpass=f=3500:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.4,afade=t=out:st=0.25:d=0.15:curve=hsin,volume=7.38dB" -c:a libvorbis -q:a 6 el_bounce_03.ogg
+# el_bounce_04.ogg  (raw: bounce_g3_Bright_high-pitched__#3-1795238515422.wav)
+ffmpeg -i "bounce_g3_Bright_high-pitched__#3-1795238515422.wav" -af "atrim=start_sample=0,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=120:poles=2,lowpass=f=3500:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.4,afade=t=out:st=0.25:d=0.15:curve=hsin,volume=11.96dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_bounce_04.ogg
+# el_countdown.ogg  (raw: beep_g1_Single_bright_glocke_#2-1795239201797.wav)
+ffmpeg -i "beep_g1_Single_bright_glocke_#2-1795239201797.wav" -af "atrim=start_sample=0,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=300:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.25,afade=t=out:st=0.17:d=0.08:curve=hsin,volume=39.57dB" -c:a libvorbis -q:a 6 el_countdown.ogg
+# el_countdown_final.ogg  (raw: beep_g1_Single_bright_glocke_#2-1795239201797.wav)
+ffmpeg -i "beep_g1_Single_bright_glocke_#2-1795239201797.wav" -af "atrim=start_sample=0,asetpts=PTS-STARTPTS,asetrate=71918,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=300:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.25,afade=t=out:st=0.17:d=0.08:curve=hsin,volume=39.54dB" -c:a libvorbis -q:a 6 el_countdown_final.ogg
+# el_crowd_aww.ogg  (raw: aww_g1_Crowd_groans_'awww'__#1-1795239717445.wav)
+ffmpeg -i "aww_g1_Crowd_groans_'awww'__#1-1795239717445.wav" -af "atrim=start_sample=593,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=1.4,afade=t=out:st=1.1:d=0.3:curve=hsin,volume=17.30dB" -c:a libvorbis -q:a 6 el_crowd_aww.ogg
+# el_crowd_chant_loop.ogg  (raw: chant_g1_Stadium_crowd_clappi_#2-1795239872545.wav)
+ffmpeg -i "chant_g1_Stadium_crowd_clappi_#2-1795239872545.wav" -filter_complex "[0:a]aresample=44100:resampler=soxr:precision=28,highpass=f=80:poles=2,asplit=3[h][m][t];[h]atrim=start_sample=0:end_sample=11025,asetpts=N/SR/TB,afade=t=in:ss=0:ns=11025:curve=qsin[hf];[t]atrim=start_sample=264600:end_sample=275625,asetpts=N/SR/TB,afade=t=out:ss=0:ns=11025:curve=qsin[tf];[hf][tf]amix=inputs=2:normalize=0[seam];[m]atrim=start_sample=11025:end_sample=264600,asetpts=N/SR/TB[mid];[seam][mid]concat=n=2:v=0:a=1,volume=0.48dB[out]" -map "[out]" -c:a libvorbis -q:a 6 el_crowd_chant_loop.ogg
+# el_crowd_cheer.ogg  (raw: cheer_g1_Small_stadium_crowd__#1-1795239600209.wav)
+ffmpeg -i "cheer_g1_Small_stadium_crowd__#1-1795239600209.wav" -af "atrim=start_sample=303,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=2.95,afade=t=out:st=2.35:d=0.6:curve=hsin,volume=16.72dB" -c:a libvorbis -q:a 6 el_crowd_cheer.ogg
+# el_crowd_murmur_loop.ogg  (raw: murmur_g1_Excited_stadium_crow_#2-1795239822717.wav)
+ffmpeg -i "murmur_g1_Excited_stadium_crow_#2-1795239822717.wav" -filter_complex "[0:a]aresample=44100:resampler=soxr:precision=28,highpass=f=180:poles=2,lowpass=f=2600:poles=2,asplit=3[h][m][t];[h]atrim=start_sample=77175:end_sample=88200,asetpts=N/SR/TB,afade=t=in:ss=0:ns=11025:curve=qsin[hf];[t]atrim=start_sample=341775:end_sample=352800,asetpts=N/SR/TB,afade=t=out:ss=0:ns=11025:curve=qsin[tf];[hf][tf]amix=inputs=2:normalize=0[seam];[m]atrim=start_sample=88200:end_sample=341775,asetpts=N/SR/TB[mid];[seam][mid]concat=n=2:v=0:a=1,volume=16.54dB[out]" -map "[out]" -c:a libvorbis -q:a 6 el_crowd_murmur_loop.ogg
+# el_crowd_ooh.ogg  (raw: ooh_g1_Crowd_gasps_'ooooh'__#1-1795239653464.wav)
+ffmpeg -i "ooh_g1_Crowd_gasps_'ooooh'__#1-1795239653464.wav" -af "atrim=start_sample=0,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.95,afade=t=out:st=0.7:d=0.25:curve=hsin,volume=10.37dB" -c:a libvorbis -q:a 6 el_crowd_ooh.ogg
+# el_damage_1.ogg  (raw: hurt1_g1_Rubber_squeaky_toy_s_#1-1795240457381.wav)
+ffmpeg -i "hurt1_g1_Rubber_squeaky_toy_s_#1-1795240457381.wav" -af "atrim=start_sample=0,asetpts=PTS-STARTPTS,asetrate=28800,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=150:poles=2,lowpass=f=3500:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.3,afade=t=out:st=0.2:d=0.1:curve=hsin,volume=9.91dB" -c:a libvorbis -q:a 6 el_damage_1.ogg
+# el_damage_2.ogg  (raw: hurt2_g1_Rubber_squeaky_toy_s_#2-1795240593182.wav)
+ffmpeg -i "hurt2_g1_Rubber_squeaky_toy_s_#2-1795240593182.wav" -af "atrim=start_sample=9478,asetpts=PTS-STARTPTS,asetrate=19200,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=150:poles=2,lowpass=f=3500:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.45,afade=t=out:st=0.33:d=0.12:curve=hsin,volume=1.62dB" -c:a libvorbis -q:a 6 el_damage_2.ogg
+# el_go.ogg  (raw: go_g1_Toy_cork_popgun_firi_#1-1795239072237.wav)
+ffmpeg -i "go_g1_Toy_cork_popgun_firi_#1-1795239072237.wav" -af "atrim=start_sample=0,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=1,afade=t=out:st=0.75:d=0.25:curve=hsin,volume=0.96dB" -c:a libvorbis -q:a 6 el_go.ogg
+# el_heal.ogg  (raw: heal_g1_Bright_sparkly_chime_#3-1795240722792.wav)
+ffmpeg -i "heal_g1_Bright_sparkly_chime_#3-1795240722792.wav" -af "atrim=start_sample=0,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=150:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.45,afade=t=out:st=0.33:d=0.12:curve=hsin,volume=14.04dB" -c:a libvorbis -q:a 6 el_heal.ogg
+# el_ko_01.ogg  (raw: ko_g2_Cartoon_knockout_a_f_#2-1795238376332.wav)
+ffmpeg -i "ko_g2_Cartoon_knockout_a_f_#2-1795238376332.wav" -af "atrim=start_sample=0,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.8,afade=t=out:st=0.6:d=0.2:curve=hsin,volume=4.40dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_ko_01.ogg
+# el_ko_02.ogg  (raw: ko_g2_Cartoon_knockout_a_f_#1-1795238376331.wav)
+ffmpeg -i "ko_g2_Cartoon_knockout_a_f_#1-1795238376331.wav" -af "atrim=start_sample=0,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.8,afade=t=out:st=0.6:d=0.2:curve=hsin,volume=6.96dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_ko_02.ogg
+# el_ko_03.ogg  (raw: ko_g2_Cartoon_knockout_a_f_#4-1795238376334.wav)
+ffmpeg -i "ko_g2_Cartoon_knockout_a_f_#4-1795238376334.wav" -af "atrim=start_sample=265,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.8,afade=t=out:st=0.6:d=0.2:curve=hsin,volume=6.24dB,alimiter=limit=0.7674:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_ko_03.ogg
+# el_smash_01.ogg  (raw: smashL_g1_Squishy_rubber_toy_s_#1-1795238654287.wav)
+ffmpeg -i "smashL_g1_Squishy_rubber_toy_s_#1-1795238654287.wav" -af "atrim=start_sample=0,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.35,afade=t=out:st=0.23:d=0.12:curve=hsin,volume=10.28dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_smash_01.ogg
+# el_smash_02.ogg  (raw: smashL_g2_Squishy_rubber_toy_s_#2-1795238709762.wav)
+ffmpeg -i "smashL_g2_Squishy_rubber_toy_s_#2-1795238709762.wav" -af "atrim=start_sample=0,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.35,afade=t=out:st=0.23:d=0.12:curve=hsin,volume=12.88dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_smash_02.ogg
+# el_smash_03.ogg  (raw: smashL_g3_Short_cartoon_smack__#2-1795238799573.wav)
+ffmpeg -i "smashL_g3_Short_cartoon_smack__#2-1795238799573.wav" -af "atrim=start_sample=8461,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.35,afade=t=out:st=0.23:d=0.12:curve=hsin,volume=2.62dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_smash_03.ogg
+# el_smash_04.ogg  (raw: smashL_g4_Short_cartoon_smack__#4-1795238866550.wav)
+ffmpeg -i "smashL_g4_Short_cartoon_smack__#4-1795238866550.wav" -af "atrim=start_sample=4445,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=80:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.35,afade=t=out:st=0.23:d=0.12:curve=hsin,volume=5.16dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_smash_04.ogg
+# el_smash_heavy_01.ogg  (raw: smashH_g1_Heavy_cartoon_body_s_#2-1795238942113.wav)
+ffmpeg -i "smashH_g1_Heavy_cartoon_body_s_#2-1795238942113.wav" -af "atrim=start_sample=0,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=60:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.5,afade=t=out:st=0.35:d=0.15:curve=hsin,volume=10.05dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_smash_heavy_01.ogg
+# el_smash_heavy_02.ogg  (raw: smashH_g1_Heavy_cartoon_body_s_#3-1795238942115.wav)
+ffmpeg -i "smashH_g1_Heavy_cartoon_body_s_#3-1795238942115.wav" -af "atrim=start_sample=0,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=60:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.5,afade=t=out:st=0.35:d=0.15:curve=hsin,volume=6.92dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_smash_heavy_02.ogg
+# el_super_aim.ogg  (raw: aim_g3_Toy_rocket_fuse_char_#3-1795239505124.wav)
+ffmpeg -i "aim_g3_Toy_rocket_fuse_char_#3-1795239505124.wav" -af "atrim=start_sample=19200,asetpts=PTS-STARTPTS,asetrate=31008,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=180:poles=2,afade=t=in:st=0:d=0.12:curve=hsin,atrim=end=1.95,afade=t=out:st=1.94:d=0.01:curve=hsin,volume=3.79dB" -c:a libvorbis -q:a 6 el_super_aim.ogg
+# el_whistle_double.ogg  (raw: whistle_g1_Referee_pea_whistle,_#2-1795240338520.wav)
+ffmpeg -i "whistle_g1_Referee_pea_whistle,_#2-1795240338520.wav" -af "atrim=start_sample=3216,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=1000:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.37,afade=t=out:st=0.35:d=0.02:curve=hsin,volume=8.84dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_whistle_double.ogg
+```
