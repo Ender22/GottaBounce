@@ -156,7 +156,7 @@ calls (244a, 241g, 226b `synth_far`) need no Godot and run alongside.
 13. WK-168, WK-177, WK-129, WK-103, WK-57, WK-53c, WK-84, WK-102
 14. Parked on the owner: WK-152 stage-start zoom (OQ list). Not a loop item: a visible lid on open-sky arenas (owner 2026-07-18).
 
-**Next cold playthrough: WK-CD11.** Trigger: WK-244 (a ruled + c landed, and b landed if the call sized it S or M) + WK-186b ruled + the
+**Next cold playthrough: WK-CD11.** Soak #3 PASS 4df44d4 (106 min, 26 matches, 22 UI rematches, 0 crashes/leaks/errors; W1 sports rematch +20-60 objects inside one court, W4 warm menu +17 MB - watch). Trigger: WK-244 (a ruled + c landed, and b landed if the call sized it S or M) + WK-186b ruled + the
 WK-226 replication ruled, or ~6 deliverables, whichever comes first. Same rig (pinned export, own port, real GPU, HumanSim5g md5 8410119505ebdf83fb75c376cbddb5ca).
 Watch: (1) **new goats in sports** once WK-244 lands: MOPE / IMP / GRIT / CHIVO seated in Rocketball 2v2 and Dropshot, team read at play
 zoom on the day (LONG HAUL), sunset (BOWL), box and beach courts; a pick made in Brawl is still yours in Rocketball and Trials; the card adds
@@ -4458,6 +4458,10 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Do: add a fair, hazard-clear spawner near each hazard arena's centre line (level JSON); then re-run the filter arm (GB_WK226B=sweep) on
   the hazard lane. Accept: 0 drops in a sweep AND decided <= B + 3 pts.
 - Status: open. On deck (lane Lv + headless).
+
+### [ ] WK-246 [P3][S] Audio: a priority sound (KO/smash) twice cut off another still-playing priority sound in a 3-KO stage end
+- Owner: gameplay-programmer (audio) · Source: Soak #3 F1 (4df44d4); happened on both sound sets; counter should stay 0; nothing went unplayed.
+- Status: open. On deck.
 
 ### [ ] WK-245 [P2][M] Name tags v2: tags never flip; overlap fades, not moves (spec docs/specs/name_tags_v2_2026-11-21.md, 54aa8b9)
 - Owner: gameplay-programmer (build) -> ui-ux (grade) · Source: WK-186b same-seed check (0e0c341, 2f763c8): remaining flicker starts from
