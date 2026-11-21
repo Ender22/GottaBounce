@@ -269,6 +269,115 @@ it and how it was played when you heard it was fun."
 
 ---
 
+## 14. FROZEN PRE-REGISTRATION, 205b A/B (gameplay-programmer, 2026-11-21, written before any A/B data)
+
+**Status:** frozen at this commit. No run of this A/B has started. Code under test: `7bb349a` (copy, `Tuning.wk205_chaser_crosses`
+default **false**, env `GB_WK205`, side probe `round_stats[].wk205_side`). The §10 bar **thresholds are unchanged**. This section fixes
+seeds, n, the pooling, and the arithmetic the §10 table left open. Four places differ from §10's text: n, G1 pooling, G3 pooling,
+and B5 as a proportion. Each one is listed in §14.1 with the existing-data reason for it. The director or designer can veto any of
+them **before the batch starts**. After the first job starts, nothing in this section changes.
+
+### 14.1 What differs from §10 and why (checked on existing data first, per WEEKEND_LESSONS WK-189c / 201b / 164 r3)
+Null spread was resampled from the WK-164b Dropshot G arm, which is today's baseline (K5 ON, `wk108b_guard_turn_mult` 2.0, bot
+setup, 2 seeds x 240 s per court, `scratchpad/WK-164b/ab/out/raw/g.ds.*`). It is resampled at the n §10 implies (2 matches to 6
+≈ 16-20 rallies and ≈ 20 CPU-min per arm per court; ≈ 18 points per `hum` cell). Each figure is the chance that a build with
+**no effect at all** fails that bar on that court. Scripts: `scratchpad/WK-205b/wk205b_noise.py`, `wk205b_noise2.py`.
+
+| Bar clause | Null false-fail at §10's n | at this prereg's n (6 seeds) |
+|---|---|---|
+| B3 "ON ≥ OFF − 4 s" (per court + setup) | BEACH 0.10, REEF 0.16, DOME 0.12 | ≈ 0.02-0.07 (≈ 55 rallies per arm per cell) |
+| B3 band 8-20 s (per court + setup) | 0.03-0.08 | ≤ 0.02 |
+| G1 underside ratio ≤ 1.25 (per court) | 0.11-0.21 | ≈ 0.01-0.04 (≈ 75 CPU-min per arm per court, both setups) |
+| G1 stuck ratio ≤ 1.25 | ≤ 0.02 | ≈ 0 |
+| G3 BLUE share ≥ OFF − 10 pts, per court | 0.31 | 0.15 (≈ 57 points per arm per court) |
+| G3, pooled over the 3 courts | — | 0.04 (≈ 170 points per arm) |
+
+At §10's n, a build with no effect passes all relative clauses with probability ≈ 0.2. The ship decision would be a coin flip.
+- **n: 2 → 6 seeds per arm per setup per court.** 72 OFF/ON runs + 6 REF = 78 runs (≈ 1.5 min wall each headless; ≈ 60 min on 2 lanes).
+- **G1 pooled over both setups per court.** §10 names no setup. The `bot` and `hum` CPU-minutes per court and arm are summed,
+  and the ratio is taken on the sums.
+- **G3: primary = pooled over the 3 courts (≥ OFF − 10 pts) + a per-court guard (≥ OFF − 20 pts).** At a feasible n, a per-court
+  −10 test fails 15 % of no-effect courts (38 % for at least one of three). The −20 guard is ≈ 2 SE at 57 points (null ≈ 0.02 per court).
+- **B5 kept as §10's proportion: ≥ 2/3 of the `hum` ON matches, pooled (≥ 12 / 18).**
+- **B2 needs a denominator:** ≥ 1 200 CPU frames (10 s) of "CPU is rank 0 and the ball is on its enemy half", pooled per court.
+  Below that the court's B2 is a FAIL by insufficiency, not a pass.
+- **HumanSim = HumanSim3** (the WK-108b / WK-164b harness driver). §10 says "the WK-108b harness". CD7 used HumanSim5g, which is
+  HumanSim3 plus a truce counter and a golden-bubble layer. The sports ball-chase plan is the same code, with no side logic.
+
+### 14.2 Fixture (frozen)
+- **Build:** a `git commit-tree` object whose tree is the tree of **this prereg commit** plus `scratch_test/` (the 4 harness files),
+  made through a temporary index (the branch is never touched) and `git archive`d to `D:/Projects/GottaBounce/tools/out/wk/WK-205b_data/build/proj`
+  (gitignored). Blob hashes are verified against the object. Custom user dir `gb_wk205b_build`, MCP autoload stripped. The object id is
+  in `build/BUILD.txt` and in the BACKLOG / STATUS line that follows this commit.
+- **Harness:** `tools/out/wk/WK-205b_data/harness/` = the WK-164b harness (WK164Boot/Rec + HumanSim3) renamed WK205Boot / WK205Rec,
+  plus the arm keys in the dump. `mkjobs.py` → `jobs.txt` (78 lines), `run_jobs.sh` (2 lanes), `wk205b_stats.py` (this analysis).
+- **Arms (env, applied in Tuning._ready; every other GB_* override unset):** OFF `GB_WK205=0` (K5 as shipped) · ON `GB_WK205=1` ·
+  REF `GB_WK205=ref` (`wk108b_dropshot_side` false; best-case reference, not a ship candidate).
+- **Courts:** SUNSET BEACH `dropshot_beach`, CORAL COVE `dropshot_reef`, THE DOME `dropshot_dome`.
+- **Setups:** `bot` = 4 x InputBot L3 (seat 0 swapped to a bot, `human` group removed). `hum` = the CD7 / WK-131 couch replica: RED =
+  HumanSim3 on pad:1 + pad:0, BLUE = HumanSim3 on kb + CPU L2.
+- **Seeds:** 2051, 2052, 2053, 2054, 2055, 2056 for OFF and ON in both setups. REF: 2051 only, both setups (6 runs).
+- **Length:** a match to 6 (`tune_sports_goal_target=6`, ends at MATCH_END; caps: 1 200 s combat, 1 400 s wall, 300 s per stage = stall).
+- **Run order:** interleaved per seed (bot OFF, bot ON, hum OFF, hum ON, three courts each), REF last. Headless, `--fixed-fps 120`, `--gb-port=0`.
+- **Run health (validity, not a bar):** all 78 runs reach MATCH_END with 0 SCRIPT ERROR and 0 stalls. A failed run is re-run once with
+  the same seed and arm. If it fails again, the cell is reported short and the batch is not judged until the director rules.
+  No extra seeds, no top-ups.
+
+### 14.3 Metrics (exact; the probe keys are in `SportsMode.combat_tick`)
+Frames = COMBAT physics ticks (120 Hz). "Alive" excludes `is_dead()`. Net x = midpoint of the two floor goal strips. All stages of a
+match are summed per seat before any ratio.
+- **S_seat** = `enemy / alive` per seat per match. **B1** = the unweighted mean over the CPU seat-matches of a court (`bot`: 4 x 6 = 24).
+- **F_follow** = Σ `r0_ball_enemy_in` / Σ `r0_ball_enemy` (rank 0 = SportsMode `_ball_chase_rank`, humans counted; both counts are per
+  seat per frame). **B2** pools CPU seats vs HumanSim seats in the `hum` ON matches of a court. Pass if CPU ≥ HumanSim − 15 pts and the CPU
+  denominator ≥ 1 200.
+- **Rally** = `last_goal.ball_t` of every point (ball clock). **B3** = median per court per setup.
+- **H_empty** = Σ `own_empty` / Σ `own_ball` over CPU-only teams, `bot` setup, per court.
+- **B5**: a `hum` ON match passes if the CPU seat's earliest stage with a first unforced crossing (`first_unforced_rc ≥ 0`; unforced =
+  not `in_hitstun()`, not `is_super_active()`, fuel > 0) is stage 1 or 2.
+- **G1**: Σ `motion_health.stuck_episodes` and Σ `underside_bounces` over CPU players (human seats excluded) / CPU-minutes
+  (combat_s x CPUs / 60), both setups pooled per court.
+- **G3**: BLUE points / all points (`meta.team_scores`) in `hum` matches.
+- Report-only: HumanSim S_seat, invasion points (`wk205_side.invade`: the scoring team's last touch was on the conceding half),
+  smashes per combat-minute, every REF value.
+
+### 14.4 Bars (frozen), each with its OFF value and best case from existing data
+
+| Bar | Metric | OFF (existing data) | Best case (existing) | **Bar (ON)** | Check before data |
+|---|---|---|---|---|---|
+| **B1** | mean CPU S_seat, `bot`, per court | **0.85 / 1.18 / 1.13 %** (WK-164b G: BEACH / REEF / DOME; pre-164b OFF 0.94 / 0.52 / 1.00) | 39.8 % (K5 OFF, BEACH, 1 run) | **15-45 %** each court | OFF fails it, best case passes: discriminating |
+| **B2** | CPU F_follow ≥ HumanSim F_follow − 15 pts, `hum`, per court | CPU ≈ 0 (K5 clamps the chaser's target at the net) | **unknown**: no per-frame data exists (CD7 SideProbe was unconditional 29-51 %) | **gap ≤ 15 pts**, CPU den ≥ 1 200 | Measured in the OFF arm. Risk: a HumanSim that follows ≈ 100 % leaves 15 pts for the CPU's climb over the 490 px net |
+| **B3** | rally median, per court + setup | `bot` 16.1 / 12.6 / **10.8 s** (WK-164b G); `hum` 13.6 s (CD7 BEACH, 1 match) | unchanged by K5 (§1) | **8-20 s and ON ≥ OFF − 4 s** | **DOME `bot` sits 2.8 s above the 8 s floor**, and §10 predicts −0 to −3 s, so the low end lands under 8 s. That is the §12 tripwire working as designed, not a broken bar. Flagged |
+| **B4** | H_empty, `bot`, per court | ≈ 0 by construction (measured in OFF) | REF measures it | **≤ 15 %** | Rendered ON 2v2 30 s BEACH: 0 / 2 816 frames (§14.6) |
+| **B5** | `hum` ON matches with the first unforced CPU crossing in point 1-2 | 0 / 6 claimed (CD7: CPU 0 % across). K5's residual crossings at fuel 1-19 count as "unforced" under this definition, so OFF may be > 0 | 6 / 6 | **≥ 12 / 18** | If OFF also reaches 12 / 18, B5 is reported **non-discriminating** (flag in `wk205b_stats.py`), the ON verdict stands as written, and it goes to the designer |
+| **G1** | CPU stuck / underside per CPU-min, per court, setups pooled | stuck **11.1 / 10.2 / 12.2**, underside **1.69 / 1.53 / 3.03** (WK-164b G `bot`, round_stats motion_health) | — | **ON ≤ OFF x 1.25**, both | Rendered ON shows one underside of a type K5 already makes: a non-chaser flying home "up and over" brushes the ceiling at the net (§14.6) |
+| **G3** | BLUE point share, `hum` | unknown for this build (measured in OFF). CD7 BEACH BLUE 6-4 | — | **pooled ON ≥ OFF − 10 pts; each court ON ≥ OFF − 20 pts** | §14.1 |
+
+**Decision rule (unchanged from §10):** ship `wk205_chaser_crosses = true` only if B1-B5, G1 and G3 (pooled + guards) all pass, on all
+three courts where a bar is per court. Any fail means no ship, and the designer re-rules in DECISIONS **before** any re-run. A G1
+fail is a routing fix. The copy and the probe stay shipped either way. Tripwires from §12 are read from the same data: invasion
+points > 70 % on any court, or rally median < 8 s, open the RL floor rule; B3 failing low on two courts reopens halves.
+
+**My predictions (recorded so they can be wrong):** B1 18-30 % · B2 gap 5-15 pts · B3 −1 to −3 s, with DOME `bot` the likeliest
+band fail · B4 1-5 % · B5 14-18 / 18 · G1 underside +5 to +20 % (the K5 return-home climb and ceiling brushes), stuck flat ·
+G3 BLUE −5 to +10 pts · invasion points 25-50 %.
+
+### 14.5 Execution
+Not started. The headless slot is queued: WK-201c (running), WK-226b, then WK-109b, then this. To launch:
+`bash tools/out/wk/WK-205b_data/harness/run_jobs.sh jobs.txt` (from the harness dir), then
+`python -I wk205b_stats.py ../raw --json ../summary.json`.
+
+### 14.6 Rendered evidence already taken (`7bb349a`)
+- Copy stills, 1920x1080: mode card keyboard / pad `tools/out/wk/WK-205b_card_dropshot_{kb,pad}_1080.png` (28 px tag, 2 lines,
+  right edge x 1789 < 1824 safe); in-match tip keyboard / pad `WK-205b_tip_{kb,pad}_1080.png` (32 px, one line, x 516-1403).
+- Live 1v1 probe (pad, BEACH, switch flipped ON in game): the CPU's first unforced crossing at 5.55 s, 1 235 / 1 970 alive frames
+  across, F_follow 1 235 / 1 407, and it scored an invasion point (last touch x 589 vs net 1 400).
+- WK-93 recording `tools/out/rec/WK-205b_beach_on` (GB_WK205=1, 4 x L3, BEACH, 30 s, seed 7), looked at. Chasers go **over the net
+  top** (f74-f80 BILLY over the tape contesting BUTCH; no head-bang into the mesh). Mixed scrums on both halves (f94-f164 RED on BLUE's
+  half, f284-f334 ZIGGY on RED's). The rank-1 supporter holds home at the net (f300 BUTCH). One rank-swap return brushes the ceiling
+  above the net (f190; an `under` event, the K5 "fly home up and over" aim). Probe: seats 14 / 46 / 0 / 62 % across, H_empty 0.
+
+---
+
 ## Sources (genre section)
 - Rocket League Dropshot rules: [Epic Games help, "What is Dropshot in Rocket League?"](https://www.epicgames.com/help/en-US/c-202300000001622/c-202300000001682/a202300000017643)
   (fetch blocked; rules as summarised by search), [player.one](https://player.one/rocket-league-new-game-mode-dropshot-volleyball-meets-floor-lava-588696),
