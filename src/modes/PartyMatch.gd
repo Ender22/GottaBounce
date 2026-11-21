@@ -927,6 +927,7 @@ func _bounce_go() -> void:
 func _tick_combat(delta: float, rdelta: float) -> void:
 	round_clock += delta   # stat only; gates nothing
 	_wk95_tick_flight(delta)   # WK-95 §8.1 per-player flight telemetry (read-only)
+	_mode.combat_tick(self)   # WK-205b: mode QA probe (Dropshot side share; read-only)
 	if _showdown != null:   # WK-191
 		_showdown.poll_banners()   # WK-191 telemetry: SUDDEN DEATH! / SHOWDOWN! on-screen log (reads the HUD only)
 	# sudden-death revive lock: banner holds, both revived players suspended (spec §5)
@@ -1409,6 +1410,7 @@ func _enter_stage_end(deferred := false) -> void:
 		_cur_stats["survivor_had_contact"] = _stage_winner >= 0 \
 			and _stage_winner < _had_contact.size() and _had_contact[_stage_winner]
 		_cur_stats["motion_health"] = bot_motion_health()   # process gate: per-stage locomotion pathologies
+		_mode.finalize_stage_stats(self, _cur_stats)   # WK-205b: mode QA keys (Dropshot wk205_side)
 		if _ghost_dir != null:
 			_ghost_dir.finalize_stats(_cur_stats)   # WK-37 §8.2 ghost telemetry
 		if _showdown != null:
@@ -1604,6 +1606,7 @@ func _enter_match_end(widx: int) -> void:
 	if not _cur_stats.is_empty():
 		_cur_stats["length_s"] = round_clock
 		_cur_stats["motion_health"] = bot_motion_health()
+		_mode.finalize_stage_stats(self, _cur_stats)   # WK-205b: mode QA keys (Dropshot wk205_side)
 		if _ghost_dir != null:
 			_ghost_dir.finalize_stats(_cur_stats)   # WK-37 §8.2 ghost telemetry
 		if _showdown != null:

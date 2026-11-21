@@ -203,6 +203,9 @@ var _wk108b_calm_t: Array = [-1.0, -1.0] # team -> round_clock when its keeper t
 var wk108b_role: Dictionary = {}         # idx -> last objective role (QA telemetry only, never read by decisions)  # WK-108b
 var wk108b_guard_n: Dictionary = {}      # idx -> frames the strike guard / net brake steered (QA telemetry)  # WK-108b
 var wk164_flips_held: Dictionary = {}   # idx -> trips where the fresh swerve side differed from the held one (QA telemetry)  # WK-164
+var _wk205_probe: Dictionary = {}       # WK-205b: this stage's Dropshot side probe (round_stats["wk205_side"]; QA telemetry only)
+var _wk205_in: Dictionary = {}          # WK-205b: idx -> on the enemy half last frame (crossing edge count)
+var _wk205_stage: int = -1              # WK-205b: stage the probe belongs to (a new stage starts a NEW dict)
 var _wk164_side: Dictionary = {}        # idx -> held K3 swerve side (+1 / -1 x the perpendicular)  # WK-164
 var _wk164_pick_f: Dictionary = {}      # idx -> physics frame the held side was picked  # WK-164
 
@@ -686,6 +689,7 @@ func stage_end_banner(runner) -> Dictionary:
 		_goal_count += 1
 		_last_goal = _credit_goal(runner, scoring)
 		_record_goal_stats(scoring)   # WK-111
+		_wk205_mark_point(runner, scoring)   # WK-205b QA: invasion point (writes into this stage's round_stats row)
 		var scorer = null
 		var si: int = int(_last_goal["scorer_idx"])
 		if si >= 0 and si < runner.players.size() and is_instance_valid(runner.players[si]):
@@ -1198,7 +1202,7 @@ func present_match_end(runner) -> Dictionary:
 ## WK-15 (CC-11.1 / D-13): the stage-1 goal chip above the controls legend — the sport's one-line rule.
 func goal_line(runner) -> String:
 	if _sport == "dropshot":
-		return "SPIKE IT OVER THE NET  ·  DON'T LET IT DROP  ·  FIRST TO %d" % _goal_cap
+		return "SMASH IT INTO THEIR FLOOR  ·  DON'T LET IT DROP  ·  FIRST TO %d" % _goal_cap   # WK-205b: invade copy (spec §5.1)
 	if _gates_rule_on() and runner != null and int(runner.stage_index) == 1:   # WK-131 H6: stage 1 teaches the gates
 		return _gate_rule_row()
 	return _goal_line_normal()
@@ -1218,7 +1222,8 @@ func bot_objective(runner, bot_player) -> Variant:
 	var target: Variant = _bot_objective_raw(runner, bot_player)
 	if wk108_bots and wk108_enclosed and target is Vector2:
 		target = _below_ceiling(runner, target)
-	if Tuning.wk108b_dropshot_side and _sport == "dropshot" and target is Vector2:   # WK-108b K5
+	if Tuning.wk108b_dropshot_side and _sport == "dropshot" and target is Vector2 \
+			and not _wk205_chaser_free(runner, bot_player):   # WK-108b K5 (WK-205b: not for the rank-0 chaser)
 		target = _wk108b_dropshot_target(runner, bot_player, target)   # WK-108b
 	return target
 
@@ -1623,6 +1628,8 @@ func bot_strike_guard(runner, bot_player, recovering := false) -> Vector2:
 		# recovery keeps full authority near the floor (a broken tile is real void); higher up it still brakes for the net
 		if not Tuning.wk108b_dropshot_side or (recovering and p.y > runner.bounds.end.y - Tuning.wk108b_net_recover_clear):
 			return Vector2.ZERO
+		if _wk205_chaser_free(runner, bot_player):   # WK-205b: the rank-0 chaser follows the ball across (no net brake)
+			return Vector2.ZERO
 		var nb: Vector2 = _wk108b_net_brake(runner, team, p, v)
 		if nb != Vector2.ZERO:
 			wk108b_guard_n[idx] = int(wk108b_guard_n.get(idx, 0)) + 1
@@ -1724,6 +1731,117 @@ func _wk108b_net_brake(runner, team: int, p: Vector2, v: Vector2) -> Vector2:
 	if toward > 120.0 and d < Tuning.wk108b_net_margin * 0.5 + toward * Tuning.wk108b_net_brake_s:
 		return Vector2(side, -0.35).normalized()
 	return Vector2.ZERO
+
+## WK-205b (spec docs/specs/wk205_dropshot_halves_2026-11-20.md §5.2): Dropshot is an INVADE game. With
+## Tuning.wk205_chaser_crosses the team's rank-0 goat (nearest the ball, humans counted) is exempt from K5: no target
+## clamp at the net, no net brake. Rank >= 1 goats keep K5 (the home guard). false = K5 exactly as shipped.
+func _wk205_chaser_free(runner, bot_player) -> bool:
+	if not Tuning.wk205_chaser_crosses or _sport != "dropshot" or not is_instance_valid(_ball):
+		return false
+	var idx: int = runner.players.find(bot_player)
+	if idx < 0 or idx >= _teams.size():
+		return false
+	return _ball_chase_rank(runner, idx, int(_teams[idx]), _ball.global_position) == 0
+
+## WK-205b side probe (spec §5.3 / §10), per COMBAT physics tick (GameMode.combat_tick). Dropshot only. Net line =
+## _wk108b_net_x (midpoint of the two floor goal strips, read from the goal_zone group directly: the strips are style
+## "hidden"). Per seat: alive frames, frames on the enemy half, F_follow numerator/denominator (rank 0 + ball on the
+## enemy half), crossings into the enemy half (all / unforced = not in hitstun, not in a super, fuel > 0) and the
+## round_clock of the first unforced one. Per team: frames with the ball on its own half / of those, frames with no
+## living goat of the team on that half (H_empty). QA telemetry only: never read by a decision.
+func combat_tick(runner) -> void:
+	if _sport != "dropshot" or not is_instance_valid(_ball):
+		return
+	var net_x: float = _wk108b_net_x(runner)
+	if net_x == INF:
+		return
+	if int(runner.stage_index) != _wk205_stage or _wk205_probe.is_empty():
+		_wk205_stage = int(runner.stage_index)
+		_wk205_in = {}
+		var seats: Array = []
+		for i in range(mini(runner.players.size(), _teams.size())):
+			seats.append({"i": i, "team": int(_teams[i]), "cpu": not bool(runner.is_human_player(i)), "alive": 0, "enemy": 0,
+				"r0_ball_enemy": 0, "r0_ball_enemy_in": 0, "crosses": 0, "unforced_crosses": 0, "first_unforced_rc": -1.0})
+		var teams: Array = []
+		for t in range(2):
+			var cpu_only := true
+			for s in seats:
+				if int((s as Dictionary)["team"]) == t and not bool((s as Dictionary)["cpu"]):
+					cpu_only = false
+			teams.append({"own_ball": 0, "own_empty": 0, "cpu_only": cpu_only})
+		_wk205_probe = {"net_x": snappedf(net_x, 0.1), "frames": 0, "seats": seats, "teams": teams,
+			"chaser_crosses": Tuning.wk205_chaser_crosses, "k5": Tuning.wk108b_dropshot_side}
+	_wk205_probe["frames"] = int(_wk205_probe["frames"]) + 1
+	var bp: Vector2 = _ball.global_position
+	var sides: Array = [_wk108b_side(runner, 0, net_x), _wk108b_side(runner, 1, net_x)]
+	var home_occ: Array = [false, false]
+	var seats2: Array = _wk205_probe["seats"]
+	for s in seats2:
+		var sd: Dictionary = s
+		var i: int = int(sd["i"])
+		var p = runner.players[i] if i < runner.players.size() else null
+		if not is_instance_valid(p) or p.is_dead():
+			_wk205_in[i] = false
+			continue
+		var t: int = int(sd["team"])
+		var side: float = float(sides[t])
+		if side == 0.0:
+			continue
+		sd["alive"] = int(sd["alive"]) + 1
+		var on_enemy: bool = ((p as Node2D).global_position.x - net_x) * side < 0.0
+		if on_enemy:
+			sd["enemy"] = int(sd["enemy"]) + 1
+			if not bool(_wk205_in.get(i, false)):
+				sd["crosses"] = int(sd["crosses"]) + 1
+				if not p.in_hitstun() and not p.is_super_active() and float(p.fuel) > 0.0:
+					sd["unforced_crosses"] = int(sd["unforced_crosses"]) + 1
+					if float(sd["first_unforced_rc"]) < 0.0:
+						sd["first_unforced_rc"] = snappedf(float(runner.round_clock), 0.01)
+		else:
+			home_occ[t] = true
+		_wk205_in[i] = on_enemy
+		if (bp.x - net_x) * side < 0.0 and _ball_chase_rank(runner, i, t, bp) == 0:
+			sd["r0_ball_enemy"] = int(sd["r0_ball_enemy"]) + 1
+			if on_enemy:
+				sd["r0_ball_enemy_in"] = int(sd["r0_ball_enemy_in"]) + 1
+	var teams2: Array = _wk205_probe["teams"]
+	for t in range(2):
+		var side: float = float(sides[t])
+		if side != 0.0 and (bp.x - net_x) * side > 0.0:
+			var td: Dictionary = teams2[t]
+			td["own_ball"] = int(td["own_ball"]) + 1
+			if not bool(home_occ[t]):
+				td["own_empty"] = int(td["own_empty"]) + 1
+
+## WK-205b: snapshot the side probe into the stage's round_stats row (GameMode seam, PartyMatch stage finalize). The row
+## holds the SAME dict, so _wk205_mark_point (stage_end_banner, called right after the finalize) still lands in it.
+func finalize_stage_stats(runner, rec: Dictionary) -> void:
+	if _sport != "dropshot" or _wk205_probe.is_empty() or _wk205_stage != int(runner.stage_index):
+		return
+	rec["wk205_side"] = _wk205_probe
+	_wk205_probe = {}
+
+## WK-205b report-only metric: an INVASION point = the scoring team's last touch was on the conceding team's half.
+func _wk205_mark_point(runner, scoring: int) -> void:
+	if _sport != "dropshot" or not is_instance_valid(_ball) or runner.round_stats.is_empty():
+		return
+	var row: Dictionary = runner.round_stats[runner.round_stats.size() - 1]
+	if int(row.get("stage_index", -1)) != int(runner.stage_index) or not row.has("wk205_side"):
+		return
+	var pr: Dictionary = row["wk205_side"]
+	pr["scoring_team"] = scoring
+	var net_x: float = float(pr["net_x"])
+	var tlog: Array = _ball.touch_log()
+	for k in range(tlog.size() - 1, -1, -1):
+		var ti: int = _touch_idx(runner, tlog[k])
+		if ti >= 0 and int(_teams[ti]) == scoring:
+			var ax: float = ((tlog[k] as Dictionary)["pos"] as Vector2).x
+			var side: float = _wk108b_side(runner, scoring, net_x)
+			pr["att_idx"] = ti
+			pr["att_x"] = snappedf(ax, 0.1)
+			pr["invade"] = side != 0.0 and (ax - net_x) * side < 0.0
+			return
+	pr["invade"] = false   # no scoring-team touch on the log (untouched rally / opponent error)
 
 ## WK-108: SPORTS courts are ENCLOSED (walls + ceiling stop you): InputBot must not read "about to fly out of
 ## the arena" as danger here (it U-turned bots at every wall: the sports stuck loops), and it keeps its flight

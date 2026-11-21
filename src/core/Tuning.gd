@@ -1156,6 +1156,10 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w109: String = OS.get_environment("GB_WK109")  # WK-109: QA arm override for wk109_power_shot (record_match.ps1 inherits the env)
 	if w109 != "":  # WK-109
 		wk109_power_shot = w109 == "1"  # WK-109
+	var w205: String = OS.get_environment("GB_WK205").strip_edges().to_lower()  # WK-205b: "1" ON, "0" OFF (K5 as shipped), "ref" K5 fully off
+	if w205 != "":  # WK-205b
+		wk205_chaser_crosses = w205 == "1"  # WK-205b
+		wk108b_dropshot_side = w205 != "ref"  # WK-205b: the spec §10 REF arm (best case, not a ship candidate)
 	var w231: String = OS.get_environment("GB_WK231").strip_edges()  # WK-231: QA A/B ("0" = the WK-155 OPEN! call: in the mouth, no fade / clamp)
 	if w231 != "":  # WK-231
 		wk231_open_call_above = w231 == "1"  # WK-231
@@ -1411,6 +1415,12 @@ var wk108b_back_court: float = 200.0          # K5: with the ball over the net t
 var wk108b_back_court_up: float = 520.0       # K5: ...this far above the court bottom (front/back split, no shared spot)  # WK-108b
 var wk108b_net_brake_s: float = 0.30          # K5  # WK-108b
 var wk108b_net_recover_clear: float = 400.0   # K5: during a danger recovery the net brake applies only this far above the court bottom  # WK-108b
+# --- WK-205b DROPSHOT IS AN INVADE GAME (spec docs/specs/wk205_dropshot_halves_2026-11-20.md §5.2 / §10; DECISIONS 2026-11-21).  # WK-205b
+# The team's rank-0 goat (SportsMode._ball_chase_rank == 0: nearest the ball, humans counted) is exempt from K5 (no target clamp at  # WK-205b
+# the net, no net brake) and follows the ball across; rank >= 1 goats keep K5 (the home guard). Read by src/modes/SportsMode.gd  # WK-205b
+# (_wk205_chaser_free). Ship value decided by the spec §10 A/B (B1-B5, G1, G3 on all 3 courts); false = K5 exactly as shipped.  # WK-205b
+# QA arm without an edit: env GB_WK205 = 1 (ON) / 0 (OFF) / ref (wk108b_dropshot_side false: K5 fully off, the REF arm).  # WK-205b
+var wk205_chaser_crosses: bool = false        # WK-205b: false until the §10 A/B passes (rank-0 chaser crosses when true)  # WK-205b
 # --- WK-154 Brawl spawn padlock wears the kickoff gate's draining ring (CD4-04: it said "locked", not for how long) ---  # WK-154
 var super_lock_ring_hold: bool = true         # a dropped truce press keeps the badge up until the ring empties (false = WK-20e held / tap-hold only)  # WK-154
 var super_lock_ring_r: float = 27.0           # canvas px ring centreline radius at 1080p (gate ring 44 wpx around a 64 wpx badge, scaled)  # WK-154

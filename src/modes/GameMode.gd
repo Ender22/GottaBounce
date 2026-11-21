@@ -143,3 +143,13 @@ func camera_framing(_runner) -> Variant:
 ## _update_camera frames players only, byte-for-byte as before.
 func camera_focus_points(_runner) -> Array:
 	return []
+
+## WK-205b additive QA seam: called once per COMBAT physics tick (PartyMatch._tick_combat), before any stage-end
+## decision. Telemetry only (SPORTS Dropshot side probe); never changes play. Default: nothing.
+func combat_tick(_runner) -> void:
+	pass
+
+## WK-205b additive QA seam: a mode may add keys to the stage's round_stats record just before PartyMatch appends it
+## (stage end and match end finalize). Default: nothing (BRAWL/TRIALS rows unchanged).
+func finalize_stage_stats(_runner, _rec: Dictionary) -> void:
+	pass

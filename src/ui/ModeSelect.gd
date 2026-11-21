@@ -21,7 +21,7 @@ const MODES := [
 		"color": Color("#ff5fa8"), "glyph": "B", "soon": false, "players": "1-4 · VERSUS"},
 	{"id": "rocketball", "name": "ROCKETBALL", "tag": "Headbutt the ball, not each other. Okay, each other too.",
 		"color": Color("#ff7a2d"), "glyph": "R", "soon": false, "players": "1V1 / 2V2"},
-	{"id": "dropshot", "name": "DROPSHOT", "tag": "Spike it over. Don't let it drop.",
+	{"id": "dropshot", "name": "DROPSHOT", "tag": "Smash it into their floor.\nDon't let it drop.",   # WK-205b: invade copy (spec §5.1)
 		"color": Color("#22b3c9"), "glyph": "D", "soon": false, "players": "1V1 / 2V2"},
 ]
 
