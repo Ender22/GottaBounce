@@ -25,10 +25,11 @@ Legend: `[ ]` open · `[~]` attempted · `[x]` done · `[>]` merged into another
   `tools/out/wk/WK-226r_data/` (A/B main lane, B/C hazard lane, fresh seeds 81-90; 22 of ~120 run logs at 16:43). Bar 1 rules WK-226 itself;
   bar 2 rules WK-226b's hazard filter (`wk226b_far_cap` false). Lane G is held: nobody edits `ShowdownDirector.gd` or its Tuning block until
   it reports.
-- **WK-230** (lane S, gameplay-programmer): the build is in the working tree, uncommitted (`SportsMode.gd` WK-230 hunks + the `Tuning.gd`
-  "WK-230 DEAD-BALL FETCH" block, `wk230_dead_ball_fetch` false, env GB_WK230). The Tuning comment cites
-  `docs/specs/wk230_dead_ball_fetch_2026-11-21.md`, which is NOT in the repo: commit the spec and its A/B bars before any batch data (prereg
-  rule). Its A/B is headless #2.
+- **WK-230** (lane S, gameplay-programmer): BUILT OFF + PREREG COMMITTED. Code ef660fc (`SportsMode.gd` / `InputBot.gd` / `Tuning.gd`
+  `# WK-230` hunks; `wk230_dead_ball_fetch` false, env GB_WK230=0/1), spec + frozen bars ccbc952
+  (`docs/specs/wk230_dead_ball_fetch_2026-11-21.md` §3-5). A/B build pinned and ready at `tools/out/wk/WK-230_data/` (commit-tree 1a2bcf0
+  of ccbc952's tree, hash-verified; harness + `jobs.txt` 168 runs, ~3 h on 2 lanes; NOTES.txt). Waits for the headless slot (#2 below);
+  run one 60 s ON smoke first (not run: it would have been a third headless process).
 - The owner's untracked `PLAY GOTTABOUNCE.bat` and `tools/audio/__pycache__/`: leave them.
 - **Godot cap (WEEKEND_LOOP):** <= 3 agents running Godot, <= 1 headless batch of <= 2 processes, one rendered game per agent on its own port
   (9101+). Now: WK-226r's batch + WK-230's builder = two of three. CD10's 9103 and WK-243's 9102 are released, so **one rendered lane is
@@ -3910,7 +3911,16 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Impact: in a CPU-heavy couch match the game stalls after a kickoff; HIT TO OPEN (WK-201c) would hold gates shut through it.
 - Do: a "loose ball idle > 1.5 s -> nearest bot fetches" rule in InputBot's sports brain; check it against WK-164b's guard arm.
 - Accept: headless bot pool: kickoffs with no touch > 8 s -> 0 of >= 1,000; rally/own-goal guardrails per WK-164.
-- Status: open. On deck (after WK-164b, lane B).
+- Status: BUILT OFF, A/B prepared, not run (2026-11-21, gameplay-programmer). Code ef660fc, prereg spec ccbc952. Diagnosis (spec §1):
+  the WK-108 line-up orbit (300 px) never comes inside the 240 px drive-through test and its strike point sits inside the 166 px
+  clearance, so a resting ball is touched only by overshoot; strike points land inside floors / blocks; Rocketball courts are not
+  `bot_enclosed_court`, so the brawl look-aheads + 240 px feeler steer turn goats off resting balls; carom-top "slot" balls drain the tank.
+  Rule: each team's nearest CPU fetches a ball untouched 1.5 s inside 250 px (teammate supports), straight drive or set-up + orbit with
+  arrive steering, fetcher exempt from those reflexes, climb-fuel refuel floor, 0.08 s re-plan. Rendered strip (THE BOX doorstep ball,
+  ON): touched 0.40 s after the fetch starts (`tools/out/wk/WK-230_strip_a_sheet.png`). Live probes (§6.0): floor / doorstep balls clearly
+  faster (BOX 16/47 -> 4/30 placements over 3 s); CENTER carom-top slots NOT improved (risk 1). Bars: P1 <= 2 per >= 1,000 bot kickoffs,
+  P2 stretches > 8 s <= 0.3x OFF, G1-G8 (no-effect false-fail ~7 % family-wise, from WK-201c resampling). Next: the batch when the slot
+  frees (build at `tools/out/wk/WK-230_data/`).
 
 ### [x] WK-231 [P3][S] Rocketball goal "OPEN!" label over goats — built 3bef8d9; ux FIX 1ba5e16; ux fixes applied 5844779; ux ship condition (f151 right + f165 left words at 0.30, others opaque) verified by director on WK-231_uxfix_* stills
 - Area: sports HUD · Owner: ui-ux-designer -> gameplay-programmer · Source: WK-175e CD pass (19f9cc5), WR recording

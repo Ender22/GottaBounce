@@ -466,3 +466,17 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   on a freed chip). Untyped vars + is_instance_valid() in eval helpers. To still the stage-1 controls legend for a capture set
   `current_scene._legend._fade_t = 9999.0` in COMBAT; to pose a KO credit chip at a chosen time set its `_live[i]['t']`, call
   `_hud._pops._apply(b)` and `_pops.set_process(false)` (re-enable after, or later KOs pile up frozen).
+- 2026-11-21 (WK-230): `Engine.time_scale = 3` set from a gbplay eval does not stick: Juice's hit-stop writes Engine.time_scale and ends at
+  1.0, so a sped-up probe silently runs at 1x after the first smash / goal. Re-set it inside your wait loop (or accept 1x).
+- WK-230: why Rocketball CPUs leave a resting ball alone (spec wk230 §1): the WK-108 line-up orbit (radius 1.8 x 166 = 300 px) never
+  comes inside the 240 px drive-through test, and its strike point (150 px behind the ball) always lies inside the 166 px clearance; a
+  live ball comes to the chaser, a dead one never does. On top of that, Rocketball courts are NOT `bot_enclosed_court` at HEAD, so the
+  brawl 0.6 s out-of-arena / 0.45 s void look-aheads (a ray started inside the floor sees "void") and the 240 px feeler `_steer` turn a
+  goat away from any ball resting on a floor / block / under a ceiling. Any sports-bot change that needs to TOUCH a resting ball has to
+  get past all three.
+- WK-230: an InputBot objective is re-decided only every reaction tick (~0.3 s at L3): WK-108b K2 fast re-plan
+  (`wk108b_fast_replan`) is FALSE at HEAD, so `bot_replan_interval` returns INF for everyone. Velocity-corrected ("arrive") targets go
+  stale in 0.3-0.6 s at bounce speeds (1,400 px/s); return an interval for such a bot BEFORE the K2 gate.
+- WK-230 probe rig (scratchpad/WK-230/probe.gd): place a dead ball with PhysicsServer2D.body_set_state (TRANSFORM + LINEAR_VELOCITY, 3
+  physics frames) while the CPUs keep playing; log role / cached aim / emitted aim (`provider._intent.aim`) / fuel / `_in_danger()`. The
+  cached-vs-emitted aim split is what exposed the feeler steer and the danger reflex.
