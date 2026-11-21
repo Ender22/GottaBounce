@@ -3953,6 +3953,8 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   soot ring + red nozzle blink + 3 px nope-shake, buffer-aware trigger; builder stops and reports if heard-vs-under-stingers bars conflict in
   -13..-8 dB. Build on the next free rendered slot. Parked: WK-232c fuel-notch blink (UI lane) only if CD10 still sees confusion.
 ### [x] WK-234 [P3][S] (CD9-08) FLIGHT SCHOOL 5-9 have no hint line; PENDULUM PASS needs one most — 7cae6fc; ux FIX 4e8ab8b: FS6 -> "AIM A SUPER  X / K  ACROSS THE LAST GAP" (pilot proof + plain-tap control fails), FS3 (232a) -> "FLY UP — PRESS  X / K  JUST BEFORE YOU SPUTTER" (mixed 2P panel <= 650 px + mid-climb still); FS5/7/8/9 Ship; ux fixes applied ae5fc28
+- Director 2026-11-21: FS3 final "FLY — TAP  X / K  JUST BEFORE YOU SPUTTER" accepted without a second ux round (meets the ux verdict's numeric
+  accept: mixed 2P panel 648 <= 650 px, P1 clear mid-climb, window 10.5-40 re-checked; keeps "JUST"; TAP matches FS2). CD10 watches FS3/FS6/FS8.
 - Area: trials (teaching) · Owner: level-designer + ui-ux-designer · Source: WK-CD9 CD9-08
 - Evidence: FS5-9 panels show only "0 of 2 HOME" (`WK-CD9_31_fs5_intro.png`, `WK-CD9_34_fs8_intro.png`, `WK-CD9_35_fs9_intro.png`); none of
   `levels/courses/course_01_tank_run` .. `course_05_the_climb.json` has a `hint`. FS8 PENDULUM PASS, the circuit's first timing hazard, beat
