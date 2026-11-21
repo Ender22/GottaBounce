@@ -2,6 +2,10 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** OWNER RULING: HERD GROWS TO 10 (docs/feedback/owner_2026-11-21_herd_expansion.md). Supersedes character_theme_bible.md §2
+  ("6 heroes + 2 reserved recolour slots ... we do NOT invent two thin characters"): 4 NEW goats with much bolder designs (goth, devil,
+  rugged bearded + 1), same body proportions / hitbox (BODY_RADIUS 44, same idle framing). The art bible's hard rules still apply unless the
+  WK-241a brief explicitly carves out an exception for a design (e.g. devil horns) and says why. Inventory: docs/specs/herd_expansion_inventory_2026-11-21.md.
 - **2026-11-21** WK-226b NOT SHIPPED + WK-226 REPLICATION QUEUED (director, on acaa8da). WK-226b's own bars passed (far-fallback 0/249;
   0 drops in a hazard sweep vs 21 % on hazard arenas today) but WK-226's inherited B1b/G5 failed - and WK-226 itself (the OFF arm here) did not
   reproduce: decided 20.2 % on seeds 71-75 vs 10.1 % at ship (seeds 61-65). WK-226 stays ON (its own pre-registered A/B passed; one
