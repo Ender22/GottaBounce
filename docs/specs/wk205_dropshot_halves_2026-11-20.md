@@ -355,6 +355,13 @@ match are summed per seat before any ratio.
 | **G1** | CPU stuck / underside per CPU-min, per court, setups pooled | stuck **11.1 / 10.2 / 12.2**, underside **1.69 / 1.53 / 3.03** (WK-164b G `bot`, round_stats motion_health) | — | **ON ≤ OFF x 1.25**, both | Rendered ON shows one underside of a type K5 already makes: a non-chaser flying home "up and over" brushes the ceiling at the net (§14.6) |
 | **G3** | BLUE point share, `hum` | unknown for this build (measured in OFF). CD7 BEACH BLUE 6-4 | — | **pooled ON ≥ OFF − 10 pts; each court ON ≥ OFF − 20 pts** | §14.1 |
 
+**WK-236 note (2026-11-21, gameplay-programmer; G1's line is unchanged).** WK-236 checked whether the stuck counter counts goats
+frozen during the kickoff countdown. It does not: `motion_health.stuck_episodes` resets on GO and is snapshotted on STAGE_END entry.
+Every counted episode in WK-164b matches a COMBAT-sampled edge, 0 locked. **G1's stuck OFF values stay as cited: 11.13 / 10.22 / 12.19
+(BEACH / REEF / DOME, WK-164b G `ds`).** Corrected = uncorrected. The stand-in from the batch's own OFF arm (WK-164b OFF `ds`) is 11.13 /
+11.00 / 12.47. Only WK-93 recordings counted frozen goats, and MatchRecorder now tags those `stuck_locked`
+(`tools/wk236_stuck_audit.py`).
+
 **Decision rule (unchanged from §10):** ship `wk205_chaser_crosses = true` only if B1-B5, G1 and G3 (pooled + guards) all pass, on all
 three courts where a bar is per court. Any fail means no ship, and the designer re-rules in DECISIONS **before** any re-run. A G1
 fail is a routing fix. The copy and the probe stay shipped either way. Tripwires from §12 are read from the same data: invasion

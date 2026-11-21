@@ -10,7 +10,8 @@ extends Node
 ## stamp label prints the same number into the image so alignment can be checked by eye.
 ## WK-164 (sports): frames[].sb = ball {x,y,sx,sy}; p[].ro / p[].pa = the bot's last objective role (SportsMode.wk108b_role) and
 ## brain path (InputBot._wk161_path: plan / recover / refuel / aim / hunt); events touch / goal / under (CPU underside contact) /
-## stuck (rising edge of the bot's motion-health stuck flag).
+## stuck (rising edge of the bot's motion-health stuck flag, live play only) / stuck_locked (WK-236: the same edge while the
+## goat is frozen or the match is not in COMBAT / SUDDEN_DEATH, e.g. held in its kickoff slot during COUNTDOWN).
 ## sx/sy are WINDOW pixel coordinates (what the PNG shows), a = aim angle in degrees (super-aim arrow while
 ## aiming, else the last stick aim), sa = super-aiming.
 
@@ -319,7 +320,12 @@ func _sample_sports(players: Array, rows: Array, fr: Dictionary, fin: Transform2
 		r["pa"] = str(prov.get("_wk161_path"))
 		var stk: bool = bool(prov.get("_mh_in_stuck"))
 		if stk and not bool(_sp_stuck.get(i, false)):
-			_ev("stuck", {"who": i, "ro": r["ro"], "pa": r["pa"], "x": r["x"], "y": r["y"]})
+			# WK-236: a suspended goat (Player.frozen: intro pop-in, COUNTDOWN, goal / KO freeze, SD revive) is still polled
+			# for its pre-aim, so it reads "boosting, not moving" without being able to move. Those edges are logged as
+			# stuck_locked, never stuck: the per-stage counter (round_stats.motion_health.stuck_episodes) only spans GO ->
+			# STAGE_END entry, and "stuck" events must count the same thing (tools/wk236_stuck_audit.py).
+			var locked: bool = bool(players[i].frozen) or not (str(fr.get("st", "")) in ["COMBAT", "SUDDEN_DEATH"])
+			_ev("stuck_locked" if locked else "stuck", {"who": i, "ro": r["ro"], "pa": r["pa"], "x": r["x"], "y": r["y"]})
 		_sp_stuck[i] = stk
 
 func _sp_role(i: int) -> Array:

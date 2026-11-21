@@ -1256,6 +1256,13 @@ A0 runs (same KM and censoring). Long wait = lift delay > 3.0 s + 1/120 s (rulin
 | G8 | pressure-net steps (warn / step 1 / step 2) before the lift | 0 | 0 |
 | G9 | Dropshot untouched | n/a | Dropshot BEACH to 5 with **`GB_WK201C=htf`** (the arm): 0 gate nodes, no WK-201c keys in `kickoff_stats`, clean MATCH_END, 0 script errors; plus one HTF soccer match to the default goal target ending cleanly |
 
+**WK-236 note (2026-11-21, gameplay-programmer, written while this batch runs; G7's line is unchanged, and no harness file was
+touched).** G7 reads `round_stats.motion_health.stuck_episodes` (`wk201c_stats.py`). That counter resets on GO and is snapshotted on
+STAGE_END entry, so it never counts goats frozen in their kickoff slots or in the goal freeze. WK-164b OFF check: 0 locked episodes
+of 2346 `bot`, 1000 `hum` CPU, and 1107 `ds`. **Corrected OFF = uncorrected:** WK-164b OFF `bot` 9.16, `hum` CPU 10.42 per CPU-min
+(CENTER 8.22 / BOWL 7.91 / BOX 15.13). The 201b stand-ins in the table are unaffected, and so is A0. Under HTF, the goats between GO
+and the lift are live and unfrozen, so they count, as they do in A0. That is behaviour, not a rig artifact.
+
 Reported, not gated: G1 (goals ≤ 1 s after the lift) next to h_ref; G0.4; touch lifts by a human vs a CPU seat; gate hits per kickoff;
 smashes + supers per kickoff in [T, lift + 1 s] (A0: [T, open + 1 s]); safety / fallback counts and their F; park episodes split
 near a mouth (< 200 px of a mouth plane) vs elsewhere; everything per block; the same bars run on A0r vs A0 as a sanity row.

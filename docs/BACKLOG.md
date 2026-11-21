@@ -3675,6 +3675,8 @@ Don't let it drop." (stills
 
 - Copy ux SHIP 5c0fb55 (tip + card as built; SUNSET BEACH blurb -> "The classic net court. Hop the net, smash their floor."). Owed: court-select
   still with the new blurb (record only). If CD10 shows "which floor is theirs?" confusion, pull the team-coloured tile edge (WK-207b) forward.
+- WK-236 note (2026-11-21): the G1 stuck OFF values stand as cited (11.13 / 10.22 / 12.19, WK-164b G `ds`). The counter never
+  counted frozen goats. Line unchanged (spec §14.4 note).
 ### [x] WK-221 [P3][S] End-row secondary buttons get leading icons (CHANGE ARENA/COURT vs CHANGE SETUP differ by shape) — 2e31d2d
 - Source: WK-217 (3c5f226) part 3 not built: no icon art exists (map pin / net / door) and the end buttons are plain text buttons.
 - Do: art brief + generate 3-4 small icons (art pipeline, art-director grade), then add an icon slot to both end cards' buttons.
@@ -3703,6 +3705,8 @@ Don't let it drop." (stills
   `tools/out/wk/CD9_data/rb1_touch.json`, `rb2_touch.json`). The CD7/CD8 "1/3 of goals" sightings counted goals near the lift, which CD9 shows
   are contested, so the P2 raise no longer holds; the bot pool's ~4 % (201b OFF) is still real. Kept at #2 because it is spec-ready with bars
   pre-registered on today's ball, and WK-109b's A/B (P2) queues behind it (one sports variable at a time).
+- WK-236 note (2026-11-21): G7's stuck counter has no kickoff-freeze term (reset on GO, snapshotted at STAGE_END), so its OFF
+  values stand: WK-164b OFF `bot` 9.16, `hum` CPU 10.42 per CPU-min. Line unchanged (spec §9.15 note).
 
 ## Re-rank #13 filings (WK-CD8, `docs/audit/2026-11-21_cd8_playthrough.md`)
 CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design scale), HumanSim5g unchanged. Evidence paths are under
@@ -3937,6 +3941,9 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 
 - Spec ready 5baa335 (docs/specs/wk218b_box_geometry_2026-11-21.md, arm R primary / B fallback); bars re-ruled pre-data (DECISIONS
   2026-11-21). Headless after WK-201c + WK-109b (62 jobs, scratch court files in the archived build).
+- WK-236 note (2026-11-21): the batch stuck counter has no kickoff hold, because the ~4.8 / CPU-min came from MatchRecorder
+  COUNTDOWN and goal-freeze edges. I2's OFF is BOX total stuck, **16.03** (A0 16.97, A0r 15.34), not ~12.2. W1 is unchanged at 1.92x.
+  Pass lines are unchanged and the director rules (spec §6.2 note).
 ### [x] WK-232 [P2][S+S] (CD9-01) SKY LADDER's hint leads a literal player into a dead super press, and a refused super press is silent — 232a 7cae6fc/ae5fc28 (director-accepted); 232b c40255f + sound SHIP -8/-14 dB 70478cb; 232b art fixes applied 8d49642, AD Ship d8d09e9 (CD10: shake in motion, red-team neutral-stick blink vs arc; hover-hidden puff -> ring_spread 70 if flagged) (art re-grade pending)
 - Area: trials (teaching) + brawl (super feedback) · Owner: (a) ui-ux-designer (copy) -> level-designer (course JSON) · (b) game-designer +
   sound-designer -> gameplay-programmer · Source: WK-CD9 CD9-01 (WK-228 notes A + B, seen in play)
@@ -4116,7 +4123,13 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 - Do: exclude frames where the goat is input-locked (kickoff freeze / countdown) from stuck; re-derive the OFF values of open prereg'd bars
   that use stuck BEFORE their batches run (note in each spec), not after.
 - Accept: stuck per CPU-min recomputed on the WK-164b OFF data with and without the fix; table per court.
-- Status: open. Do before WK-218b's batch.
+- Status: resolved by WK-236 (see hash in the header). The batch counter (`round_stats.motion_health.stuck_episodes`) was already clean.
+  PartyMatch resets it on GO and snapshots it on STAGE_END entry. On WK-164b OFF, counter = COMBAT-sampled `stuck_starts` on every
+  stage (2346/2346 `bot`), with 0 locked episodes on every court, so the table with and without the fix is identical (BOX 16.03, other-7
+  median 8.34, W1 1.92x). The frozen-goat edges were in the WK-93 MatchRecorder event stream only: WK-164_box_off had 63 events, 14 in
+  COUNTDOWN and 15 in the goal freeze, and COMBAT-only gives 17.0 per CPU-min, which matches the batch. MatchRecorder now logs those edges
+  as `stuck_locked`. Audit tool: tools/wk236_stuck_audit.py. Notes added to the WK-218b, WK-205b §14.4 and WK-201c §9.15 specs (no bar
+  line changed). WK-218b I2's OFF is the full BOX counter, 16.03, not ~12.2.
 
 ### [ ] WK-237 [P3][S] Bots: the ceiling target limit is measured from the level bounds, not the ceiling (sits at or inside the ceiling)
 - Area: bots (InputBot) · Owner: gameplay-programmer · Source: WK-218b spec (5baa335) follow-up 1. Lane B.

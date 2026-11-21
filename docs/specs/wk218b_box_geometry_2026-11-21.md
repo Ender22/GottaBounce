@@ -158,6 +158,19 @@ SportsMode as today.
 | I4 | R only: ceiling underside ≤ 0.90 x OFF and R underside ≤ 0.92 x B | 6.9 | 0.5x | 0.72x / 0.89x | R-over-B bar |
 | I2 | BOX stuck excluding the kickoff hold ≤ 1.05 x OFF | ~12.2 | ~0.75x | 0.87-0.92x | guardrail (not worse) |
 
+**WK-236 note (2026-11-21, gameplay-programmer; no pass line changed, the director rules before data).** The batch stuck counter
+(`round_stats.motion_health.stuck_episodes`, which this rig reads) has **no kickoff-hold term**. PartyMatch resets it on GO and
+snapshots it on STAGE_END entry, so frozen frames never reach it. On the WK-164b OFF raw data, every counted episode matches a
+COMBAT-sampled `stuck_starts` edge (2346/2346 `bot`, 0 stage mismatches, earliest at 0.91 s after GO). The ~4.8 / CPU-min "kickoff
+hold" in G5 / §6.1 came from the WK-93 MatchRecorder event stream. That stream logged edges for frozen goats in every state:
+`WK-164_box_off` has 63 stuck events, 14 in COUNTDOWN and 15 in the STAGE_END goal freeze. Its 34 COMBAT events / 2.00 COMBAT CPU-min
+= **17.0**, which is the batch's 16.97, so the "x0.71 batch scale" was the locked edges plus a wall-time denominator. G5's other
+classes also include the 15 goal-freeze edges, so re-derive them on COMBAT-only events before quoting them. **Corrected OFF values:**
+I2 OFF = BOX total stuck = **16.03** (WK-164b OFF; A0 16.97, A0r 15.34), not ~12.2. The "excluding the kickoff hold" qualifier is a
+no-op on the counter. §6.1 "stuck: kickoff hold" = **0** in the batch metric. W1 is unchanged (BOX 16.03 / other-7 median 8.34 = 1.92x).
+§6.4's "kickoff-hold vs live" split of `stuck_starts` will read 0 kickoff-hold by construction (WK164Rec samples COMBAT only).
+MatchRecorder now logs these edges as `stuck_locked`. Audit: `python -I tools/wk236_stuck_audit.py batch|rec ...`.
+
 **Guardrails (each arm vs OFF, BOX, pooled over seeds):**
 - Goals/min `bot` and `hum`: -10 / +15 %.
 - Rally median `bot` and `hum`: ≥ OFF - 0.5 s, ≤ OFF + 3 s. BOX is already at the bottom of the 8-20 s band.
