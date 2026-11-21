@@ -115,6 +115,18 @@ Player idle pose + scale read it. Ball centre vs hitbox now within 1.2 px for al
 longer sinks into floors). ball_frac kept 0.66 (no size change; remaining 2-12 px wall overlap = ball size, art call). Charge/squash poses
 pixel-identical. New four: NO rows yet (art changing) - WK-241e measures them with tools/framing/ (shoot.sh + measure.py) and adds rows.
 Evidence tools/out/wk/WK-241h/. Details BACKLOG WK-241h.
+WK-241e DONE 3bdd9d8: the Herd is 10. MOPE (indigo #2D12B2) / IMP (wine #8E1450) / GRIT (pine #1F7A5A) / CHIVO (aqua #2BD9CA) are roster
+positions 7-10 (PlayerIdentity + HerdLobby HEROES with the brief blurbs); GB_QA_ROSTER10 placeholders retired. SKIN_FRAMING rows measured on
+the final idles (indigo (0.595,0.514) wine (0.621,0.520) pine (0.610,0.514) aqua (0.643,0.510); ball centre vs hitbox <= 0.7 px after);
+intake padding is no longer needed for centring (CHIVO/GRIT bottom rows can go; IMP/MOPE right pad is a SIZE fix -> needs ball_frac).
+Bleats: TEMPORARY borrowed voices (MOPE=ziggy 0.84, IMP=vex 1.18, GRIT=butch 0.78, CHIVO=billy 1.14, # WK-241f) until 241f lands.
+Sports unchanged (Brawl/Trials only). FOUND + FIXED: goat-colour TEXT on the chocolate plate (CPU name tag, kill-list chip) was unreadable
+for MOPE/IMP/GRIT -> PlayerIdentity.text_on_dark (L* >= Tuning.herd_dark_text_min_l 55; the six unchanged). Rendered C/D/E pass on 9102
+(1080p, staged paused frames at brawl 0.56 / far 0.46 zoom + live): C1 PASS all four on day/dusk/night/night stadium (GRIT + CHIVO hard gate
+PASS; MOPE weakest at night: body ~ nebula, read carried by cap + eye + bone horns), C3 deut/prot PASS by pattern (IMP-GRIT deut and POGO-CHIVO
+deut are pattern-only), C4 damage IMP Lv1/Lv2 >= BILLY, C5 CHIVO + Unlimited Boost PASS, C7 ghosts PASS (GRIT/CHIVO ghosts both pale teal on
+day: beard vs mask), D1 lobby 76x64 + 114x96 PASS, D2 HUD/kill list/score/victory PASS after the text fix. Stills tools/out/wk/WK-241e/.
+Not done: E blind-read (no-context agent), art-director C/D/E grade, ux grade of the 10-goat bar with real art, 241f bleats, CATALOG/bible docs.
 WK-201c CONFIRMATORY batch RUNNING (prereg b54217d, spec §9.16; build 0296e79; 225 runs from 12:15, ~3.8 h): HEADLESS SLOT TAKEN until it ends.
 WK-201c TRIED 09cd1fb (prereg a12ea69, build 0ba1be6, 117 runs): HTF NOT SHIPPED - P1 bot free goals 2/376 = 0.53 % vs the 0.49 % line (one goal, one run: BOWL bot seed 62, far-ball fallback lifts) + per-block G2 CENTER hum goals/min -24 % and G7 SCRAPHEAP bot underside outside the noise rule; everything else passed (couch F 3.3/4.3 % -> 0/328, all seats 3.4/4.1 % -> 0.28 %, lift p50 hum 0.28 s / bot 0.75 s, p90 <= 1.44 s, 0 lifts > 8 s, E <= 1.21, pooled guardrails all in). sports_gate_open_mode stays 0; HT/HTF behind GB_WK201C=ht|htf. NEXT for WK-201c = game-designer call (spec §9.13.1: confirmatory HTF re-run on fresh seeds vs HT). Headless slot FREE -> WK-109b A/B is unblocked. Data tools/out/wk/wk201c/.
 WK-164b DONE c9a84fa (G passed every pre-registered bar on fresh seeds: wk108b_guard_turn_mult 3.0 -> 2.0, couch own-goal Wilson upper 4.74 % <= 5.86 %, sharp guard turns -88 %; headless slot FREE). WK-186 DONE fe39b9c (tags: arcs + ball as soft obstacles;

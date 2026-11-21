@@ -4190,6 +4190,11 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 - Status: in progress (241a/b/c started 2026-11-21). 241b built e8a7d98 (SELECT BAR, roster-size driven, shipped roster still 6; QA env
   GB_QA_ROSTER10=1 for a 10-goat test roster; stills tools/out/wk/WK-241b/; ui-ux grade per spec §11 pending; not done:
   score-screen / victory capture with new goats, the optional NEW! chip, new-goat art/names/bleats (241d-f)).
+  241e wired 3bdd9d8 (MOPE/IMP/GRIT/CHIVO = roster 7-10, SKIN_FRAMING rows, temp borrowed bleats # WK-241f, QA placeholders retired,
+  text_on_dark fix for deep-goat names on chocolate plates; rendered C/D pass per goat in STATUS, stills tools/out/wk/WK-241e/).
+  Still open: 241f bleats (swap the BLEAT_BY_SKIN rows), E blind-read, AD + ux grades with real art, intake padding trim (CHIVO/GRIT bottom
+  rows; IMP/MOPE right pad only with a ball_frac change), CATALOG / bible / CC docs, GhostLegend + MatchHUD centre text still colour the
+  title with the raw goat colour (not checked on dark panels for the deep goats).
 
 ### [x] WK-241h [P1][S] Per-goat sprite framing: the idle ball is not at x 0.57 for every goat (AD code look, WK-241d grade)
 - Source: docs/audit/2026-11-21_wk241d_idles_art.md "SPRITE_BALL_CENTER" · Owner: gameplay-programmer · Area: Player sprite framing.

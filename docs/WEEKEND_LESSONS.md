@@ -451,3 +451,10 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
 - WK-241h: the six idle balls are not round on the visible side and every ball's back is hidden by the strap/arm, so circle fits
   on the silhouette latch onto horns/curls. Read front edge (skip nubs), belly bottom and ball top by hand and assume a round
   ball; both facings then agree to 0.3 px.
+- 2026-11-21 (WK-241e): MatchConfig.skin_ids are COLOUR keys ("yellow"), not goat ids ("puff"). An unknown skin silently draws the PINK
+  art under the upper-cased id as its name ("PUFF" on a pink goat). Check players[i].skin after a QA config, not just the HUD name.
+- WK-241e: staging stills on a PAUSED tree: SceneTreeTimers (respawns) still fire (process_always defaults true) and teleport a goat out
+  of a posed group; ArenaRenderer parallax/cover and PlayerPips tags only move in _process, so call their _process by hand after moving
+  the camera, or the sky shows a black band and a P# tag hangs over the wrong goat. Re-check positions right before each shot.
+- WK-241e: identity colour used as TEXT on the chocolate plate (CPU tag, kill-list chip) only worked because the six are all L* >= 55.
+  Any deep goat colour needs PlayerIdentity.text_on_dark(); fills/rims keep the true colour.
