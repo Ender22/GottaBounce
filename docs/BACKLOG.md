@@ -4449,6 +4449,14 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Accept: sim sheets + pair table, AD + ui-ux verdict; any fix is its own item.
 - Status: open. Next-10 #4.
 
+### [ ] WK-245 [P2][M] Name tags v2: tags never flip; overlap fades, not moves (spec docs/specs/name_tags_v2_2026-11-21.md, 54aa8b9)
+- Owner: gameplay-programmer (build) -> ui-ux (grade) · Source: WK-186b same-seed check (0e0c341, 2f763c8): remaining flicker starts from
+  body avoidance in every arm; director ruled a design pass, not a sixth rule (DECISIONS RE-RANK #15 item 6, "NAME TAGS V2 ADOPTED").
+- Pre-build: record option -KeepHumans 4; recompute the readable-cover OFF value; measure + freeze Brawl OFF values.
+- Accept: the spec's frozen bars (big moves <= 0.10 per tag-s, reversals in 6 frames = 0, find-P2 blind test >= 95 % / 90 %, cap wrong-side
+  frames 0, ball cover <= WK-186 level). CPU event-only tags wait for WK-244's rim bars.
+- Status: in progress.
+
 ### [ ] WK-CD11 [P1][M] Creative-director cold playthrough #11 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #16 · Area: all
 - When: WK-244 (a ruled + c landed, and b landed if the call sized it S or M) + WK-186b ruled + the WK-226 replication ruled, or ~6

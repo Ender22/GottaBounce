@@ -2,6 +2,12 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** NAME TAGS V2 ADOPTED (director, spec 54aa8b9; replaces the WK-150/220/223/186/186b rule stack): a tag always sits above its own
+  goat, never flips; overlaps change transparency (35 % over a body, 60 % over ball/arc), not position; only sideways separation (<= 48 px)
+  and a roll to the head's side at the top safe line / under a HUD card, eased by a critically-damped spring; human P# always on, sports CPU
+  tags event-only ONLY after WK-244's rim passes its tests; team cap side by team alone (wrong-side frames = 0). Fallback "lift". Bars frozen
+  in the spec before the build; Brawl OFF values and the readable-cover OFF value are measured and frozen before any change. WK-186b's hold
+  stays until v2 replaces it.
 - **2026-11-21** RE-RANK #15 RULINGS (director, on ff4d2c5): (1) WK-230's spec is being written by its builder and must be committed with
   frozen bars BEFORE its batch (the Tuning comment cites it ahead of time - fine). (2) AUD-5 (SFX batch 2) stays HELD with music batch 2
   until the owner's listen check and his call on the ElevenLabs Explore toggle (Needs a human #7). (3) WK-244 scope waits for its design
