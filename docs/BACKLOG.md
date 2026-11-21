@@ -4189,6 +4189,11 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   (CC-8 colourblind) · then a CD pass on the new cast.
 - Status: in progress (241a/b/c started 2026-11-21).
 
+### [ ] WK-242 [P3][S] Pause > Options panel is slightly see-through: a goat name tag shows through the focused row
+- Area: menus · Owner: ui-ux-designer -> gameplay-programmer · Source: AUD-2 (15e36c1) still tools/out/wk/AUD-2_pause_options_classic_kb.png
+- Do: opaque panel (or a dim scrim under it) for Options opened from pause; check every pause sub-panel.
+- Status: open. On deck (lane U).
+
 ### [ ] WK-CD10 [P1][M] Creative-director cold playthrough #10 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #15 · Area: all
 - When: WK-232 (both halves) + WK-234 + WK-186/231 have landed and WK-201c is ruled, or ~6 deliverables, whichever comes first.
