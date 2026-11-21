@@ -3360,7 +3360,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Accept: 1080p stills at play zoom; tiles still read as crackable; art-director Ship.
 - Status: open. On deck #8.
 
-### [ ] WK-208 [P3][S] (CD7-08) Audio watch: on the busier gameplay_3 track the KO, countdown and super stings sit closer to the music
+### [~] WK-208 [P3][S] (CD7-08) Audio watch: on the busier gameplay_3 track the KO, countdown and super stings sit closer to the music — attempted: 6395654 per-track music trim shipped (g2 -1 / g3 -3 / g4 -2.5 dB; share spread 1.9 dB); KO>countdown rise NOT met on any track incl. gameplay_1 (the countdown window measures the GO over the quiet between-stage bed), super >= +6 met g1/g2/g4, g3 2 of 3 seeds; producer to rescope (see Status)
 - Area: audio · Owner: sound-designer · Source: WK-CD7 CD7-08; carries the CD6 ceiling-cluster watch (WK-45's re-measure)
 - Evidence: `tools/out/rec/CD7_brawl_wrecking/audio.wav` via `measure_run.py`: KO +7.5 LU (n=3), countdown +7.4 LU (n=2), super median
   +4.4 LU (n=12) vs CD6 +9.7 / +8.4 / +7.6 on gameplay_1; music share in combat -4.8 dB (CD6 -10.9), Dropshot -1.7 dB; ceiling clusters 6 in
@@ -3368,7 +3368,31 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Do: measure music share per gameplay track (offline, existing recordings first). If a track sits ~6 dB hotter, trim its bus send or duck
   music 2-3 dB on `super_fired` / `killed`, so WK-170's ordering (KO above countdown) holds on every track.
 - Accept: per-track table; KO > countdown and super median >= +6 LU on every gameplay track in one recording each. Still unheard by a human.
-- Status: open. On deck #3.
+- Status: attempted 2026-11-21 (sound-designer), 6395654. Unheard by a human (owner listen list item 5).
+  - Offline (`trackshare.py`, the measure_run method plus whole-track ID; 29 de-duplicated brawl recordings since WK-170): super median >= +6
+    on g1 0/2 recordings, g2 3/7, g3 0/6, g4 8/14 (6 of those 8 are the WK-204 / WK-220 aim-scrum fixture). KO rise > countdown rise holds on g1 0/2,
+    g2 1/7, g3 4/6, g4 6/14. So the CD7 gap was not specific to g3. g3 IS ~3-4 dB hotter in music share on the same arena (Bumper
+    Gauntlet g3 -4.6 / -6.9 dB vs g1/g2/g4 -7.8..-10.0); file loudness g1 -15.5 / g2 -14.6 / g3 -12.9 / g4 -13.0 LUFS.
+  - Shipped: `Tuning.wk208_music_track_db` = [0, -1, -3, -2.5] (level-match to g1). QA fixture: `record_match.ps1 -Music N [-NoMusicTrim]`.
+  - Re-measure, Wrecking Yard, bots 2,2,3,3, 45 s (runs are NOT deterministic even on one seed, so these are not paired A/Bs):
+
+    | rec | music gain vs file | share | KO rise | countdown rise | super median | abs peak M: KO / countdown |
+    |---|---|---|---|---|---|---|
+    | g3 untrimmed s71 | -9.9 | -6.1 | +7.8 (n11) | +6.0 | +6.4 (n13) | -10.6 / -15.9 |
+    | g1 s71 | -10.3 | -8.7 | +5.7 (n12) | +8.1 | +8.2 (n19) | -10.8 / -16.8 |
+    | g2 s71 | -10.8 | -8.3 | +7.9 (n11) | +8.7 | +6.5 (n17) | -10.7 / -16.5 |
+    | g3 s71 / s72 / s73 | -12.8 / -13.5 / -13.2 | -7.7 / -8.8 / -7.8 | +5.1 / +5.4 / +6.8 | +8.8 / +8.2 / +8.5 | +4.9 / +7.2 / +7.5 | -10.7..-10.8 / -16.6 |
+    | g4 s71 | -13.7 | -9.6 | +7.0 (n10) | +8.8 | +8.8 (n15) | -10.7 / -16.5 |
+
+  - NOT met: KO rise > countdown rise fails on every track, gameplay_1 (untouched) included. The brawl COUNTDOWN phase lasts ~1.0 s, so
+    measure_run's 1.5 s "countdown" window peaks on the GO (+1.2..+1.5 s) over the ~-25 LUFS between-stage bed. That rise is now ~+8..+9 LU
+    on every track. The trim made it uniform: g3 went from +6.0 to +8.8 because the music no longer masks the GO. In absolute momentary
+    level the KO beats the countdown/GO by ~6 LU on every run. The KO rise is what fell since CD6 (+9.7 -> ~+5..+8): the combat bed is busier
+    (13-19 supers + 30-44 smashes per 45 s), on every track. Super >= +6: g1/g2/g4 yes; g3 2 of 3 seeds (the miss had 19 supers, mostly
+    clustered; isolated supers rise +7.7..+10.9).
+  - Next (producer / director call, not done unheard): (a) accept the absolute ordering as WK-170's "cue < payoff"; or (b) GO_DB -3 -> -6
+    (GO rise ~+5.5, still under 2 of 4 KO medians); or (c) SFX bus -4.5 -> -6 dB so the busy bed drops under the Stingers payoffs.
+    A music duck on super_fired / killed hardly moves these rises (music is -8..-10 dB of the combat mix), so it was not added.
 
 ### [ ] WK-209 [P3][S] (unverified) (CD7-09) Once, the device that confirmed the mode card was not auto-joined (CC-4.8)
 - Area: menus (lobby) · Owner: qa-playtester (repro) -> gameplay-programmer · Source: WK-CD7 CD7-09
