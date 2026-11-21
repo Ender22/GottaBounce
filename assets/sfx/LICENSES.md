@@ -288,3 +288,46 @@ ffmpeg -i "aim_g3_Toy_rocket_fuse_char_#3-1795239505124.wav" -af "atrim=start_sa
 # el_whistle_double.ogg  (raw: whistle_g1_Referee_pea_whistle,_#2-1795240338520.wav)
 ffmpeg -i "whistle_g1_Referee_pea_whistle,_#2-1795240338520.wav" -af "atrim=start_sample=3216,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=1000:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.37,afade=t=out:st=0.35:d=0.02:curve=hsin,volume=8.84dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1" -c:a libvorbis -q:a 6 el_whistle_double.ogg
 ```
+
+### WK-241f goat bleats for the four new goats (2026-11-21) - same plan, terms and UI settings as above
+Six generations (SFX v3, 1.5 s, prompt influence 50 %, loop Off, auto-improve Off; 20 credits each = **120 credits**, 4,847 -> 4,967 of
+47,050 used). The Explore-sharing notice was still showing ("Generations may be shared to Explore page ...", with a "Disable" link =
+sharing On); not changed. Raw takes: `tools/out/audio_raw/bleats_241f/` (gitignored), 24 WAVs (48 kHz 16-bit stereo), named
+`<goat>_g<generation>_<ElevenLabs file name>`. **These ARE wired-intent files** (`bleat_<id>` / `bleat_ghost_<id>`, the WK-53 naming), not
+`el_` A/B alternates; nothing in AudioManager points at them until the wiring task maps them.
+
+| ID | Prompt (verbatim) | Used? |
+|---|---|---|
+| B1 | "A single short bored, flat goat bleat, a sigh-like low 'meh' that trails off, real goat, dry close mic, no human voice, no music" | no: all 4 takes ~200 Hz, the same pitch as BUTCH/BILLY, no giggle |
+| B2 | "A mischievous cackling goat bleat, a quick stuttering 'meh-heh-heh-heh' like a sneaky giggle, real goat, dry close mic, no human voice, no music" | IMP |
+| B3 | "A deep gruff old mountain goat bleat, rough and gravelly, one short low 'baaah', real goat, dry close mic, no human voice, no music" | GRIT |
+| B4 | "A loud excited heroic goat bleat shout, a big rising triumphant 'MAAAH!', real goat, dry close mic, no human voice, no music" | CHIVO |
+| B5 | "A young female goat gives one flat, bored monotone bleat 'meh.' that suddenly cracks into a quick high giggling bleat, real goat, dry close mic, no human voice, no music" | MOPE (re-roll of B1) |
+| B6 | "A very deep, low-pitched bleat from a huge old billy goat, one gruff gravelly 'BAAH' with a rough growling throat, bass-heavy, real goat, dry close mic, no human voice, no music" | no: came back ~300 Hz, no deeper than B3 -> B3 + a baked -5 st resample instead |
+
+Processing = `bash tools/audio/render_bleats_241f.sh tools/out/audio_raw/bleats_241f <out>`: the WK-53 `render_bleats.sh` chain (cut, 2x
+high-pass, 8 ms fade-in / 80 ms fade-out, gain to **-16 dBFS active RMS** (ghost -17) by `bleat_active_rms.py`, `alimiter` 0.84, mono
+44.1 kHz Vorbis q6; ghost = 280 Hz-2.6 kHz band-limit + 5.5 Hz vibrato + 4-tap echo) plus an explicit `pan` 0.5/0.5 mono downmix, soxr
+resample, and for GRIT a plain-resampling pitch drop (`asetrate` 35959 = 48000 x 2^(-5/12): -5 st, 1.33x longer, formant ~620 -> ~470 Hz).
+AudioManager adds +3 st to ghosts at playback (unchanged). Measured on the decoded Ogg (mono): act RMS = `bleat_active_rms.py` method,
+M / LK50 = `tools/out/wk/AUD-3_scripts/meter.py`, TP = ffmpeg `ebur128=peak=true`, centroid = whole-file power-spectrum centroid,
+f0 = read off the harmonic ladder in a 0-900 Hz 8192-pt spectrogram (the auto trackers octave-jump on these rough voices).
+
+| File | Key (for the wiring task) | Prompt | Take / raw (in `bleats_241f/`) | Cut (raw s) | Length | act RMS | M | LK50 | TP | Centroid Hz | f0 Hz | Limiter GR dB |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `bleat_mope.ogg` | `bleat_mope` - MOPE (indigo) | B5 | g2 #1 / `mope_g2_A_young_female_goat__#1-1795249895370.wav` | 0.38-1.27 | 0.887 s | -16.1 | -8.7 | -8.0 | -2.4 | 3302 | ~270, flat; harmonics hook up at the end (the "crack") | 0 |
+| `bleat_imp.ogg` | `bleat_imp` - IMP (wine) | B2 | g1 #1 / `imp_g1_A_mischievous_cackli_#1-1795249219256.wav` | 0.21-1.20 | 0.987 s | -17.6 | -10.1 | -7.0 | -1.2 | 2639 | ~215 -> ~185; fused "meh-heh" + 3 staccato "heh" (5.7 Hz, ~27 dB deep) | 4.3 |
+| `bleat_grit.ogg` | `bleat_grit` - GRIT (pine) | B3 | g1 #1 / `grit_g1_A_deep_gruff_old_mou_#1-1795249377526.wav`, -5 st | 0.68-1.29 | 0.811 s | -16.2 | -11.3 | -9.1 | -3.2 | 786 | ~155 (165 -> 140), rough/gravel | 0 |
+| `bleat_chivo.ogg` | `bleat_chivo` - CHIVO (aqua) | B4 | g1 #1 / `chivo_g1_A_loud_excited_heroi_#1-1795249514569.wav` | 0.23-1.24 | 1.010 s | -16.1 | -9.1 | -7.3 | -2.5 | 1786 | ~310 (2nd harmonic ~620 dominant), shallow ~5 dB tremolo | 0 |
+| `bleat_ghost_mope.ogg` | `bleat_ghost_mope` | B5 | as `bleat_mope` | - | 1.660 s | -17.5 | -10.4 | -9.4 | -4.2 | 1741 | - | 0 |
+| `bleat_ghost_imp.ogg` | `bleat_ghost_imp` | B2 | as `bleat_imp` | - | 1.760 s | -18.3 | -10.6 | -7.6 | -1.6 | 1386 | - | 0.8 |
+| `bleat_ghost_grit.ogg` | `bleat_ghost_grit` | B3 | as `bleat_grit` | - | 1.584 s | -17.7 | -12.3 | -10.5 | -3.5 | 736 | - | 0 |
+| `bleat_ghost_chivo.ogg` | `bleat_ghost_chivo` | B4 | as `bleat_chivo` | - | 1.780 s | -17.4 | -10.6 | -9.4 | -3.4 | 1202 | - | 0 |
+
+Same measures for the six freesound bleats (for comparison): BUTCH 0.764 s, act -16.0, M -10.2, cent 1765, f0 ~205 (clean, steady); BILLY
+0.791 s, -16.2, -10.2, 1414, ~200 (rough tremolo); VEX 0.697 s, -18.0, -12.2, 2905, ~350 (deep 10 Hz pulses); ZIGGY 0.667 s, -16.0, -9.9,
+2061, ~548; POGO 0.697 s, -18.4, -12.1, 3362, ~590; PUFF 0.587 s, -20.6, -14.7, 3039, ~520. Pitch order of all ten at file pitch:
+GRIT 155 < BILLY 200 ~ BUTCH 205 ~ IMP 215 < MOPE 270 < CHIVO 310 < VEX 350 < PUFF 520 ~ ZIGGY 548 < POGO 590. IMP sits at the
+BUTCH/BILLY pitch but is the only staccato voice in that band. MOPE vs CHIVO (~2 st) and CHIVO vs VEX (~2 st) are separated by timbre:
+MOPE clean and thin (centroid 3.3 kHz, no tremolo), CHIVO a rough sustained shout (1.8 kHz), VEX deep pulses (2.9 kHz). The four new files
+are 0.81-1.01 s, about 0.2 s longer than the six. Not listened to (the studio cannot hear); this is a measurement and spectrogram call.
