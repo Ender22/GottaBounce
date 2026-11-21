@@ -2,6 +2,12 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** AUD-3 SFX SWITCH RULINGS (director, on ba63b33; default stays CLASSIC until the owner's listen check): (1) the brawl
+  "stage end" ordering failure on NEW is a measurement-window artifact - neither set HAS a stage-end sound; CLASSIC's reading was the old KO
+  pop's 2 s tail. A real round-over sting is a MISSING sound -> SFX batch 2 (AUD-5). (2) The 2-5 kHz brightness bar is re-scoped to
+  non-KO windows (the bright KO sparkle is the audit's intended KO); re-measure on the next SFX recording. (3) Rocketball bounce clutter
+  22 -> 30 %: sports-only -2 dB on the new bounce (AUD-4, sound-designer, S). (4) Options rows compacted 80 -> 72 px to fit SOUNDS: ux
+  sign-off owed (AUD-6). (5) el_ko_03 out of rotation; a hard-onset KO take goes into batch 2.
 - **2026-11-21** WK-241d GRIT PICK (director, on 4014d9a sheet): GRIT takes beard edit 2 (body colour 43 %); his colour floor (R5, set by the
   AD after the first intake) moves 45 -> 42 %. Why: the owner asked for "rugged bearded" and "much bolder"; the beard is also GRIT's
   colourblind separator from IMP (AD grade 9e8d837), so a bigger beard is the design goal; edit 1 (36 %) was the boldest but let the beard

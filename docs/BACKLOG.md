@@ -4196,6 +4196,15 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 - Do: opaque panel (or a dim scrim under it) for Options opened from pause; check every pause sub-panel.
 - Status: open. On deck (lane U).
 
+### [ ] AUD-4 [P3][S] Rocketball bounce clutter on the NEW sound set (22 -> 30 %): sports-only -2 dB on the new bounce
+- Owner: sound-designer · Source: AUD-3 (ba63b33), DECISIONS 2026-11-21 "AUD-3 SFX SWITCH RULINGS" (3). Accept: clutter <= CLASSIC + 3 pts.
+
+### [ ] AUD-5 [P3][S] SFX batch 2 (ElevenLabs): round-over sting, hard-onset KO take, sudden-death / match-point sting, then the audit's MISSING list
+- Owner: sound-designer -> pipeline operator · Source: AUD-3 rulings (1)(5), audit 5998921 MISSING list. Credit cap per batch, report.
+
+### [ ] AUD-6 [P3][S] ux sign-off: Options rows compacted (80 -> 72 px, gap 12 -> 8) to fit MUSIC + SOUNDS
+- Owner: ui-ux-designer · Source: AUD-3 (ba63b33) stills tools/out/wk/AUD-3_*.png.
+
 ### [ ] WK-CD10 [P1][M] Creative-director cold playthrough #10 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #15 · Area: all
 - When: WK-232 (both halves) + WK-234 + WK-186/231 have landed and WK-201c is ruled, or ~6 deliverables, whichever comes first.
