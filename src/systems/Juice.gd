@@ -290,10 +290,9 @@ func _wk175c_puff(scene: Node, pos: Vector2, n: Vector2, c0: Color, amount: int,
 		p.texture = load(GLOW_TEX_175C)
 		p.scale_amount_min = Tuning.wk175c_puff_scale * zk * 0.7
 		p.scale_amount_max = Tuning.wk175c_puff_scale * zk
-	var grad := Gradient.new()
-	grad.set_color(0, c0)
-	grad.add_point(0.4, Color(c0.r, c0.g, c0.b, c0.a * 0.8))
-	grad.set_color(1, Color(c0.r, c0.g, c0.b, 0.0))
+	var grad := Gradient.new()   # WK-235: all stops at once (add_point() re-sorts, so a later set_color(1, ...) hit the MID stop and the end stayed opaque white)
+	grad.offsets = PackedFloat32Array([0.0, 0.4, 1.0])   # WK-235
+	grad.colors = PackedColorArray([c0, Color(c0.r, c0.g, c0.b, c0.a * 0.8), Color(c0.r, c0.g, c0.b, 0.0)])   # WK-235
 	p.color_ramp = grad
 	var grow := Curve.new()
 	grow.add_point(Vector2(0.0, 0.6))
@@ -339,10 +338,10 @@ func _wk175c_sputter(scene: Node, player, zk: float = 1.0) -> void:   # WK-175c
 		p.scale_amount_min = Tuning.wk175c_sputter_scale * zk * 0.6
 		p.scale_amount_max = Tuning.wk175c_sputter_scale * zk
 	var c0: Color = Tuning.wk175c_sputter_color
-	var grad := Gradient.new()
-	grad.set_color(0, c0)
-	grad.add_point(0.5, Color(c0.r * 0.9, c0.g * 0.9, c0.b * 0.9, c0.a * 0.6))
-	grad.set_color(1, Color(c0.r * 0.8, c0.g * 0.8, c0.b * 0.8, 0.0))
+	var grad := Gradient.new()   # WK-235: all stops at once (add_point() re-sorts, so a later set_color(1, ...) hit the MID stop and the end stayed opaque white)
+	grad.offsets = PackedFloat32Array([0.0, 0.5, 1.0])   # WK-235
+	grad.colors = PackedColorArray([c0, Color(c0.r * 0.9, c0.g * 0.9, c0.b * 0.9, c0.a * 0.6),   # WK-235
+		Color(c0.r * 0.8, c0.g * 0.8, c0.b * 0.8, 0.0)])   # WK-235
 	p.color_ramp = grad
 	var grow := Curve.new()
 	grow.add_point(Vector2(0.0, 0.5))
