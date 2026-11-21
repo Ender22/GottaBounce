@@ -3868,7 +3868,7 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
   over BILLY's pill at 0.30, right word opaque), crops WK-231_uxfix_f151_right_crop.png / WK-231_uxfix_f165_left_crop.png; live the_box
   (port 9103) WK-231_uxfix_live_open_1080.png (both words opaque), WK-231_uxfix_live_goat_fade_{1080,crop}.png (goat on word: alpha 0.30).
 
-### [ ] WK-226b [P3][S] Golden fallback can drop at a far spawner (~2,000-2,900 px from both goats, one goat off-screen); SHOWDOWN! banner hides a top-edge goat
+### [~] WK-226b [P3][S] Golden fallback can drop at a far spawner (~2,000-2,900 px from both goats, one goat off-screen); SHOWDOWN! banner hides a top-edge goat — attempted: A/B FAIL on WK-226 bars B1b/G5 (plain WK-226 misses them too on seeds 71-75); 226b's FF 0/249 + sweep 0 PASS; wk226b_on stays false, banner dodge on
 - Area: brawl (showdown) · Owner: gameplay-programmer · Source: WK-226 (9e58de1) recordings, tools/out/wk/WK-226_data/
 - Evidence: 10/228 drops (4 %) moved from a near-one-goat spawner to a far trampoline spawner (2,160 / 2,903 px); drops > 800 px from the
   nearer goat 17.6 -> 28.5 % (collected share held 0.467 -> 0.456). Separately, at one drop's live moment a goat at the top edge sat behind
@@ -3876,7 +3876,10 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Do: cap the fallback pick's nearer-goat distance (keep 189c reach rule), or prefer the synth point within a camera-frame margin; banner
   dodges an on-screen goat (or sits lower) during the race.
 - Accept: re-run WK-226's batch analysis: far-fallback drops <= 1 %, B-bars still pass; still of a top-edge goat at live with banner clear.
-- Status: **BUILT 87dffd8, A/B PENDING the headless slot** (queue after WK-201c). `Tuning.wk226b_on` = false until the pre-registered A/B
+- Status: **TRIED 2026-11-21 (DECISIONS): A/B FAIL as written** -> wk226b_on stays false; banner dodge ON. 226b bars passed (far-fallback
+  0/249 vs 11/249 paired plain WK-226; hazard-sweep drops 0 vs OFF 36/168 on hazard arenas) but WK-226's B1b (0.79, p 0.11) and G5 (943 px)
+  missed, and plain WK-226 misses both on the same drops: re-check WK-226 on fresh seeds before re-trying. Data `tools/out/wk/WK-226b_data/result226b.txt`.
+  Earlier note: built 87dffd8 (queue after WK-201c). `Tuning.wk226b_on` = false until the pre-registered A/B
   (`tools/out/wk/WK-226b_data/PREREG_226b.json`, run226b.sh, an226b.py; fresh seeds 71-75 main + 71-73 hazard lane incl. single_stomp /
   pendulum_heights; build = 87dffd8 archived to WK-226b_data/build). Baseline on WK-226's own data: FF 9/228 = 3.9 %, first_hammer 5/69 drops
   in the hammer sweep. Banner half DONE (default on, every MatchHUD top banner): stills `WK-226b_banner_OFF_live.png` (SHOWDOWN! over the

@@ -65,6 +65,17 @@ One line per significant/irreversible decision. Newest first.
   fuel_per_bumper, no super power scaling), and the owner has never ruled on them (the 2026-11-14 rulings cover knockback, camera, kill target).
   WK-109b HEAVY BALL (docs/specs/wk109b_power_shot_2026-11-21.md) keeps the power shot a CONSTANT 2800 exit, so it is not super power scaling.
   The proposal proceeds: Phase 0 (Python only) now; its headless A/B queues after WK-201c and WK-164b (one sports variable at a time).
+- **2026-11-21** WK-226b TRIED, placement halves stay OFF (Tuning.wk226b_on = false, 87dffd8); banner dodge stays ON. Pre-registered A/B
+  (tools/out/wk/WK-226b_data/PREREG_226b.json, frozen before data; build 87dffd8; fresh seeds 71-75 main, 71-73 hazard lane; 27 runs/arm, 0
+  script errors). WK-226b's own bars PASS: far-fallback (fallback moved off today's pick, nearer goat > 1000 px) 0/249 (paired plain WK-226
+  on the same drops 11/249 = 4.4 %); drops inside a hazard sweep 0/249 main + 0/158 hazard lane (OFF arm 36/168 = 21 % on the hazard arenas,
+  plain WK-226 28/158). WK-226 bars re-run: B1a 0.588 PASS (16.1 vs 27.3 %), B2 0.499 PASS, B3 PASS, G1-G4 PASS, but **B1b FAIL** (decided
+  20.2 -> 16.1 %, ratio 0.79, p 0.11) and **G5 FAIL** (189c-target median far 943 > 900). Fail rule applied as written. Attribution: the
+  paired counterfactual shows plain WK-226 misses the same two bars on these seeds (decided 39/249 = 15.7 %, G5 median far 1005), so the
+  miss is WK-226 not replicating its B1b / G5 on fresh seeds (OFF decided 20.2 % here vs 25.6 % at seeds 61-65), not the WK-226b cap
+  (+1 decided drop). Flag for producer / game-designer: re-check WK-226 itself before re-trying 226b. Known cost seen: on first_hammer the
+  only fair spot is under the hammer, so filtering the sweep leaves lopsided drops (fallback_cap can still be > 1000 px from both goats when
+  today's pick is). Banner: every MatchHUD top banner slides off an on-screen goat (stills WK-226b_banner_OFF_live / _ON_live*, looked at).
 - **2026-11-21** WK-226 SHIPPED: golden tank placement is gap-first (Tuning.wk226_fair_gap = true; spec
   docs/specs/wk226_golden_fairness_2026-11-21.md arm A). Among the drop candidates within a reach cap (max(d_a, d_b) <= today's minimax
   max + 400 px) the drop goes to the one with the smallest |d_a - d_b|; if that is still > 300 px (or the 189c 900 px trigger fires) the
