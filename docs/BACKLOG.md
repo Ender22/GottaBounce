@@ -107,11 +107,11 @@ WK-201c: 0 FREE kickoff goals of 17 (every window goal had a goat touch after th
 
 | # | Item | P/Size | Lane | Owner | Can start |
 |---|------|--------|------|-------|-----------|
-| 1 | **WK-232** (CD9-01) SKY LADDER hint leads into a dead X press; a refused super press is silent. (a) hint copy, (b) refused-press cue | P2/S+S | T (a) · F + A (b) | (a) ui-ux-designer -> level-designer · (b) game-designer + sound-designer -> gameplay-programmer | (a) now, on the free rendered lane; (b) design call now, build on the next free rendered lane |
+| 1 | **WK-232** (CD9-01) SKY LADDER hint leads into a dead X press; a refused super press is silent. (a) hint copy [232a DONE 7cae6fc], (b) refused-press cue | P2/S+S | T (a) · F + A (b) | (a) ui-ux-designer -> level-designer · (b) game-designer + sound-designer -> gameplay-programmer | (a) now, on the free rendered lane; (b) design call now, build on the next free rendered lane |
 | 2 | **WK-201c** HIT TO OPEN (HTF) kickoff A/B, bars pre-registered (P3 now: CD9 0 FREE / 17) | P3/S | S + headless #2 | gameplay-programmer -> game-designer (ruling) | when WK-164b's batch frees the slot |
 | 3 | **WK-109b** HEAVY BALL power shot A/B (touch mass 1.0, floor 500, power shot constant 2800) | P2/S | S + headless #3 | game-designer -> gameplay-programmer | after WK-201c's ruling commits |
 | 4 | **WK-218b** THE BOX court data (mid-height blocks + ceiling + post bars drive the CPU stuck / underside excess) | P2/S | Lv + headless #6 | level-designer + game-designer | design call now; edit the court after WK-201c's (and WK-109b's, if it uses BOX) A/B |
-| 5 | **WK-234** (CD9-08) FLIGHT SCHOOL 5-9 hint lines, PENDULUM PASS first | P3/S | T (with WK-232a) | level-designer + ui-ux-designer | now, bundled with WK-232a |
+| 5 | ~~**WK-234**~~ DONE 7cae6fc (CD9-08) FLIGHT SCHOOL 5-9 hint lines, PENDULUM PASS first | P3/S | T (with WK-232a) | level-designer + ui-ux-designer | now, bundled with WK-232a |
 | 6 | **WK-217b** (CD9-07) Brawl arena select opens on the last circuit with LAST PLAYED, like court select | P3/S | U | ui-ux-designer -> gameplay-programmer | now (needs a rendered slot: after #1a) |
 | 7 | **WK-206** (+ CD9-02) self-KO causes + uncredited top ring-outs < 4 s per arena; SD end-by-self; waits on the 3 circuits CD9 did not play | P3/S | headless #4 (slot-filler) | qa-playtester -> game-designer -> level-designer | slot-filler whenever the next sports A/B is waiting on a ruling |
 | 8 | **WK-226b** (+ CD9-03) golden fallback capped + no drop inside a moving-hazard sweep; banner vs top-edge goat | P3/S | G + headless #5 | gameplay-programmer | build now (lane G free; rendered slot needed for the banner still) |
@@ -3930,12 +3930,17 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
     (that one means "the wall did not pay") and stay under the KO / super stingers (WK-170). Tuning in its own block.
 - Accept: (a) SKY LADDER start still at 1080p with the new hint, kb + pad glyphs, ui-ux nod. (b) a WK-93 strip of an airborne dry press showing
   the cue, the SfxLog entry, and no cue on a buffered press that fires; `measure_run.py` level under the stingers. Unheard by a human.
-- Status: open. Next-10 #1.
+- Status: open (232b). Next-10 #1.
+- 232a done 7cae6fc: hint "FLY HIGH, THEN PRESS  X / K  JUST BEFORE YOU SPUTTER" (glyph row, one line; panel 717 px pad / 797 px mixed, was
+  629). Re-measured in-engine (1P pad, hold FLY + up from GO, X at fuel F): HOME for F 40 down to 10.5, short for F >= 45, refused below 10,
+  so the window is the last ~1 s before the sputter. Literal pilot (X at fuel 15, not sputtering) HOME on pad and on keyboard (Space/K/W).
+  Stills: `tools/out/wk/WK-232a_{pad,kb}_fs3_1p.png`, `WK-232a_pad_fs3_{2p,4p}.png`, `WK-232a_mixed_fs3_2p.png`, climb
+  `WK-232a_sky_{pad,kb}_{press,after}.png`. ux nod pending.
 
 - 232b spec ready f71ba32 (docs/specs/wk232b_refused_super_cue_2026-11-21.md): third burst of jet_sputter.ogg x0.78 on SFX bus, -10/-16 dB,
   soot ring + red nozzle blink + 3 px nope-shake, buffer-aware trigger; builder stops and reports if heard-vs-under-stingers bars conflict in
   -13..-8 dB. Build on the next free rendered slot. Parked: WK-232c fuel-notch blink (UI lane) only if CD10 still sees confusion.
-### [ ] WK-234 [P3][S] (CD9-08) FLIGHT SCHOOL 5-9 have no hint line; PENDULUM PASS needs one most
+### [x] WK-234 [P3][S] (CD9-08) FLIGHT SCHOOL 5-9 have no hint line; PENDULUM PASS needs one most — 7cae6fc
 - Area: trials (teaching) · Owner: level-designer + ui-ux-designer · Source: WK-CD9 CD9-08
 - Evidence: FS5-9 panels show only "0 of 2 HOME" (`WK-CD9_31_fs5_intro.png`, `WK-CD9_34_fs8_intro.png`, `WK-CD9_35_fs9_intro.png`); none of
   `levels/courses/course_01_tank_run` .. `course_05_the_climb.json` has a `hint`. FS8 PENDULUM PASS, the circuit's first timing hazard, beat
@@ -3945,7 +3950,16 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   LAST GAP"). Data only; pull together with WK-232a.
 - Accept: 1080p intro stills of FS5-9 with the hint inside the panel (28 px floor, safe area, panel still clears goat / deck / goal per
   WK-202); ui-ux nod.
-- Status: open. Next-10 #5 (bundled with WK-232a).
+- Status: DONE 7cae6fc (with WK-232a). Hints: FS5 "FLY EACH GAP — BOUNCE TO REFUEL", FS6 "SAVE A SUPER FOR THE LAST GAP", FS7 "TINY PADS — /
+  SLOW DOWN, THEN DROP ON EACH ONE", FS8 "WAIT FOR THE BALL TO SWING AWAY — / THEN CHASE IT ACROSS", FS9 "ZIGZAG UP PAD BY PAD — / REFUEL ON
+  EACH ONE" (`/` = authored line break). FS8 wording is NOT the suggested "WAIT FOR THE SWING, THEN GO": a scripted pilot (flat flight, altitude
+  hold ~y950, 300 px back from the edge) that went the moment the ball crossed the bottom cleared when the ball was swinging AWAY (follow it)
+  but was hit 5 of 6 when it was swinging TOWARD the goat (it sweeps over the near edge as it rises), so "swing past" is only true one way.
+  Stills 1080p 1P + 2P pad, FS8 2P: `tools/out/wk/WK-232a_pad_fs{5..9}_{1p,2p}.png`; every panel clears goats, decks and goal. Nit: on FS9 the
+  552 px panel (SubLabel min width) touches the left edge of the upper-left pad by ~20 px (pads are not a panel cost). ux nod pending.
+  Level-design note for the producer (not fixed here): PENDULUM PASS's window is tight even when timed right. From 300 px back, a go
+  0.12-0.25 s after the away swing was hit 4 of 4 (crossing ~1.65 s vs the ~1.7 s return), and waiting closer than ~250 px gets the goat hit
+  by the toward swing at bounce apex. A human with reaction time needs a running start. Candidate CD10 watch / retune (period_s or arc_deg).
 
 ### [ ] WK-217b [P3][S] (CD9-07) Brawl arena select doesn't open on the last circuit (court select does)
 - Area: menus · Owner: ui-ux-designer -> gameplay-programmer · Source: WK-CD9 CD9-07 (follow-up to WK-217, 3c5f226)
