@@ -3682,7 +3682,7 @@ Don't let it drop." (stills
 - Do: art brief + generate 3-4 small icons (art pipeline, art-director grade), then add an icon slot to both end cards' buttons.
 - Accept: 1080p/720p end-card stills; art-director + ui-ux Ship.
 
-### [ ] WK-201c [P3][S design] Kickoff free goals: redesign after B2's fail (no fallback lift on an untouched ball)
+### [~] WK-201c [P3][S design] Kickoff free goals: redesign after B2's fail (no fallback lift on an untouched ball) — attempted: 09cd1fb HTF A/B NOT SHIPPED: P1 bot F 0.53 % (2/376) vs 0.49 % line + 2 per-block guardrails outside noise; couch F 0/328, all P2/P3 + pooled guardrails pass; designer call (spec 9.13.1)
 - Source: docs/specs/wk201_kickoff_goals_2026-11-20.md §8 (46168f7; §8.4 lists what the data points to). B2 code exists OFF (5a64eef, Tuning.sports_gate_open_mode).
 - Facts: B2 removed every carried-shot free goal (21/23 -> 0) but all 14 remaining were 0.75 s fallback lifts on a loose ball; 48 % of kickoffs
   have no touch within 0.75 s. B2's "waiting" state is subtle at play zoom (padlock glyphs differ only in the shackle).

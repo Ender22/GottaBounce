@@ -422,3 +422,7 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   (called after the finalize) still add the point's credit to it.
 - WK-205b: bash heredocs with '·' / '§' inside a python -c / <<EOF body tripped the Bash tool ("unexpected EOF"): write patch
   scripts to the item's scratch folder with the Write tool and run them.
+- 2026-11-21 (WK-201c): a percentage bar on a rare count must be checked at its INTEGER granularity before data. HTF's P1 'bot <= 0.49 %'
+  allowed 1 free goal below 409 goals; the best case expected 0.76, so P(fail at the best case) was 0.18, and it failed by one goal (2/376)
+  while every couch bar passed. Pre-register rare-event bars as counts with their Poisson fail chance at the best case, or size n so
+  that chance is <= 0.05.
