@@ -4392,7 +4392,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   (ui-ux + art-director); the end card adds up; the sports lobby select bar shows what the call allows. WK-CD11 watch (1).
 - Status: open. Next-10 #1.
 
-### [ ] WK-186b [P3][S] (CD10-02) Sports tags blink: same-seed WK-186 ON/OFF flip check, then a minimum hold on arc / ball moves
+### [x] WK-186b [P3][S] (CD10-02) Sports tags blink: same-seed WK-186 ON/OFF flip check, then a minimum hold on arc / ball moves — 0e0c341
 - Area: sports HUD · Owner: gameplay-programmer (+ ui-ux nod) · Source: WK-CD10 CD10-02; DECISIONS 2026-11-21 "CD10 RULINGS" (2): check
   before acting; if WK-186 is the cause, a minimum hold, not a revert.
 - Evidence: `tools/out/rec/CD10_dropshot_beach` vs `CD9_dropshot_beach` (same rig, unseeded, n = 1 each; `CD10_data/tagjit.py`,
@@ -4408,7 +4408,34 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Accept: same-seed table OFF / OFF-repeat / ON / ON+hold: flips < 6 frames ON+hold <= OFF; flip-backs ON+hold within the OFF vs
   OFF-repeat spread; tag over the ball at full alpha stays at or below WK-186's level; a WK-93 strip of a ball pass with the tag held,
   LOOKED at; ui-ux nod. Reported next to CD9 / CD10 numbers.
-- Status: open. Next-10 #3.
+- **Done 0e0c341 (gameplay-programmer, 2026-11-21). Check first: WK-186 is NOT the main cause of flips < 6 frames.** Same-seed WK-93,
+  Dropshot beach s83-85 + Rocketball the_box s11-13 (-KeepHuman, GB_WK230=0), pooled 3 seeds; cause = the FIRST flip's `w` bits (soft =
+  arc / ball / ball-away only; hard = tag / body / return). Every OFF arm has them, all body-first (WK-220 body move then the WK-223 cover
+  escape): DS 18 / 12, RB 10 / 12. WK-186's own share is the CD10 strip pattern (soft move to a side a goat is arriving at -> cover
+  escape back onto the ball 3-5 frames later): RB 3 soft-first short pairs, DS 0 on this rig (CD10 2 of 5). Rocketball replays frame-exact
+  per seed (ON-repeat == ON; the default build == the hold arm), so its deltas are causal; Dropshot moves inside run-to-run noise.
+  | 3 seeds pooled | OFF | OFF-rep | ON | ON-rep | ON+hold (shipped) | ON+hold+look-ahead |
+  |---|---|---|---|---|---|---|
+  | DS flips < 6 f (soft-first) | 18 (0) | 12 (0) | 15 (0) | 14 (0) | 17 (0) | 19 (0) |
+  | DS flip-backs <= 1 s | 76 (33 %) | 57 (28 %) | 87 (37 %) | 92 (38 %) | 81 (34 %) | 99 (41 %) |
+  | RB flips < 6 f (soft-first) | 10 (0) | 12 (0) | 12 (3) | 12 (3) | **9 (0)** | 9 (0) |
+  | RB flip-backs <= 1 s | 129 (47 %) | 138 (50 %) | 125 (47 %) | = ON | 124 (46 %) | 119 (46 %) |
+  | 1-frame flips DS / RB | 0 / 0 | 0 / 0 | 1 / 0 | 0 / 0 | 1 / 0 | 1 / 0 |
+  | tag-over-goat DS / RB | 49 / 164 | 57 / 165 | 45 / 137 | 66 / 137 | 42 / 149 | 53 / 137 |
+  | tag over ball, full alpha DS / RB | 571 / 413 | 551 / 392 | 96 / 112 | 97 / 112 | 117 / 111 | 107 / 109 |
+  CD9 / CD10 (other rig, unseeded, n = 1): flips < 6 f 0 / 5, flip-backs 26 / 45 %. The DS 1-frame flips are a body move into a side
+  that goes illegal at the bottom safe line next frame (pre-existing class, not soft). Fix (the ruled hold, one rule): a soft move holds its
+  new side `pip_tag_soft_hold_s` 0.27 s (8 frames at 30 fps), WK-223 cover escape included; illegal-side moves still go. Arm GB_WK186B =
+  0 / 1 / 2 (2 = + a look-ahead on the soft move's side: measured, not better, not shipped). Accept: RB < 6 f 12 -> 9 <= OFF 10 / 12,
+  flip-backs 46 % below the OFF spread; DS < 6 f 17 vs OFF 18 / 12 and flip-backs 34 % vs OFF 28-33 % (1 pt above, inside DS noise:
+  per-run 24-47 %); ball cover kept (117 / 111 vs WK-186's 169 / 158); cost RB tag-over-goat +12 frames (still < OFF). **NOT met: the
+  ruling's "flips < 6 frames -> 0 / flip-backs <= CD9"** - the residue is body-driven in every arm, so no soft-obstacle rule can reach
+  it: per RE-RANK #15 (6) the next step is the ui-ux design pass on the placer, not a sixth rule. G-10 (WK-241g): cap side is set by team
+  only (PlayerPip._layout), never by above / below or hold; caps read in the 0.6-alpha over-ball frames. Evidence: tools/out/wk/
+  WK-186b_rb_s13_p0_f88_on_vs_hold.png (same frames: ON dips f92 -> back on the ball f96; hold keeps the side to f104, 2 frames over
+  BUTCH), WK-186b_ds_s85_p0_f928_hold.png (beach ball passes, tag dimmed 0.6 then held below 9 frames), WK-186b_live_ds_tags_9103.png
+  (live 9103, hold active, all 4 caps on their team side); data tools/out/rec/WK-186b_{ds,rb}_s*_{a0,a0r,a1,a1r,h1,h2,def};
+  scripts + table tools/out/wk/WK-186b_data/. ui-ux nod still owed.
 
 ### [ ] WK-241g [P3][S] Ten-goat colour set: tritan + greyscale sims, incl. the sports team pairings
 - Area: a11y | art · Owner: art-director + ui-ux-designer · Source: WK-241 split (241g, CC-8); AD in-game grade 739e57d
