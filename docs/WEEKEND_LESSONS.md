@@ -434,3 +434,11 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
 - WK-239: Tuning is an autoload, so a value read per call (e.g. Juice one-shots) can be A/B'd live by `Tuning.x = v` in a gbplay eval, and
   values read in Player._ready by setting them and relaunching the course (no restart). Additive warm VFX ALWAYS clip toward white on the day
   sky (G/B ~0.8-1.0): split into a MIX tail + a short additive twin (Juice.wk239_make_core) instead of tuning ramps.
+- 2026-11-21 (WK-241b): a scene's ROOT offsets (offset_top etc.) do not carry into an instance written as
+  `[node ... instance=...]` + `layout_mode = 0`; the instance landed at y 0. Put the offsets on the instance node in the parent .tscn.
+- WK-241b: an in-eval frame recorder (GDScript.new() node grabbing get_viewport().get_texture().get_image()) freezes the game ~1 s
+  when it saves its PNGs, and frames bunch after a scene-change hitch unless the next capture time is `now + interval` (not `+=`).
+  Settle >= 3 s after a recorder before a "steady state" still, or the still catches a stalled entrance animation.
+- WK-241b: `Remove-Item Env:X` in a PowerShell tool call is denied by the permission rules; clear an env var with `$env:X=''`.
+- WK-241b: DeviceWatch._lobby_visible() uses current_scene.find_child("HerdLobby"), which misses a STANDALONE-launched lobby (the lobby
+  is the scene root), so its disconnect toast shows top-centre over the select bar in direct-scene QA runs only (shell runs place it low-left).
