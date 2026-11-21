@@ -135,9 +135,9 @@ func present(winner: Dictionary, rows: Array, target: int) -> void:
 	var skin := str(winner.get("skin", "pink"))
 	# idle = the upright big-grin pose (the charge art is a horizontal dash — graded in-game as
 	# "crashed", not "mugging"; idle mugs)
-	var tex_path := "res://assets/characters/bouncer_%s_idle.png" % skin
+	var tex_path := "res://assets/characters/bouncer_%s_idle.png" % PlayerIdentity.art_skin(skin)   # WK-241b
 	if not ResourceLoader.exists(tex_path):
-		tex_path = "res://assets/characters/bouncer_%s_charge.png" % skin
+		tex_path = "res://assets/characters/bouncer_%s_charge.png" % PlayerIdentity.art_skin(skin)   # WK-241b
 	if ResourceLoader.exists(tex_path):
 		var tex: Texture2D = load(tex_path)
 		_bust.texture = tex
@@ -239,7 +239,7 @@ func _build_row(r: Dictionary, target: int, is_winner: bool) -> Dictionary:
 	_rows_box.add_child(row)
 	var color: Color = r["color"]
 	var head: TextureRect = row.get_node("RowBox/Head")
-	var head_path := "res://assets/characters/bouncer_%s_idle.png" % str(r["skin"])
+	var head_path := "res://assets/characters/bouncer_%s_idle.png" % PlayerIdentity.art_skin(str(r["skin"]))   # WK-241b
 	if ResourceLoader.exists(head_path):
 		head.texture = load(head_path)
 	# WK-88 (CC-8.5): "P3" / "VEX" — WK-35: the WK-34 F1 identity pill

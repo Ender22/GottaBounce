@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=62 format=3]
+[gd_resource type="Theme" load_steps=68 format=3]
 
 [ext_resource type="FontFile" uid="uid://chv67g8s80h1u" path="res://assets/fonts/lilitaone/LilitaOne-Regular.ttf" id="1_font_display"]
 [ext_resource type="FontFile" uid="uid://ddt1gwlfsoby1" path="res://assets/fonts/fredoka/Fredoka-Variable.ttf" id="2_font_body"]
@@ -940,6 +940,95 @@ expand_margin_top = 8.0
 expand_margin_right = 8.0
 expand_margin_bottom = 8.0
 
+[sub_resource type="StyleBoxFlat" id="wk241_select_tray"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.231373, 0.141176, 0.105882, 0.28)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_right = 26
+corner_radius_bottom_left = 26
+
+[sub_resource type="StyleBoxFlat" id="wk241_seat_token"]
+content_margin_left = 6.0
+content_margin_right = 6.0
+bg_color = Color(1, 0.372549, 0.658824, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.231373, 0.141176, 0.105882, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0.12, 0.07, 0.05, 0.35)
+shadow_size = 3
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="wk241_seat_token_locked"]
+content_margin_left = 6.0
+content_margin_right = 6.0
+bg_color = Color(0.231373, 0.141176, 0.105882, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.968627, 0.921569, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0.12, 0.07, 0.05, 0.35)
+shadow_size = 3
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="wk241_seat_token_disc"]
+content_margin_left = 6.0
+content_margin_right = 6.0
+bg_color = Color(0.42, 0.4, 0.4, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.231373, 0.141176, 0.105882, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="wk241_medallion"]
+bg_color = Color(1, 0.372549, 0.658824, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.231373, 0.141176, 0.105882, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+shadow_color = Color(0.12, 0.07, 0.05, 0.35)
+shadow_size = 5
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="wk241_medallion_focus"]
+bg_color = Color(1, 0.372549, 0.658824, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(1, 0.968627, 0.921569, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+shadow_color = Color(0.12, 0.07, 0.05, 0.45)
+shadow_size = 8
+shadow_offset = Vector2(0, 6)
+
 [resource]
 default_font = ExtResource("1_font_display")
 default_font_size = 28
@@ -1207,3 +1296,22 @@ ShowdownFrame/base_type = &"Panel"
 ShowdownFrame/styles/panel = SubResource("showdown_frame")
 ShowdownFrameKeyline/base_type = &"Panel"
 ShowdownFrameKeyline/styles/panel = SubResource("showdown_frame_keyline")
+SelectTray/base_type = &"Panel"
+SelectTray/styles/panel = SubResource("wk241_select_tray")
+SeatToken/base_type = &"PanelContainer"
+SeatToken/styles/panel = SubResource("wk241_seat_token")
+SeatTokenLocked/base_type = &"PanelContainer"
+SeatTokenLocked/styles/panel = SubResource("wk241_seat_token_locked")
+SeatTokenDisc/base_type = &"PanelContainer"
+SeatTokenDisc/styles/panel = SubResource("wk241_seat_token_disc")
+SeatTokenLabel/base_type = &"Label"
+SeatTokenLabel/colors/font_color = Color(1, 1, 1, 1)
+SeatTokenLabel/colors/font_outline_color = Color(0.231373, 0.141176, 0.105882, 1)
+SeatTokenLabel/constants/outline_size = 6
+SeatTokenLabel/font_sizes/font_size = 28
+SeatTokenLabelDisc/base_type = &"SeatTokenLabel"
+SeatTokenLabelDisc/colors/font_color = Color(1, 0.968627, 0.921569, 1)
+Medallion/base_type = &"Panel"
+Medallion/styles/panel = SubResource("wk241_medallion")
+MedallionFocus/base_type = &"Panel"
+MedallionFocus/styles/panel = SubResource("wk241_medallion_focus")

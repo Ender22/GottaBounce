@@ -1,39 +1,7 @@
-[gd_scene load_steps=6 format=3 uid="uid://rostermedal001"]
+[gd_scene load_steps=4 format=3 uid="uid://rostermedal001"]
 
 [ext_resource type="Script" path="res://src/ui/RosterMedallion.gd" id="1_med"]
 [ext_resource type="Script" path="res://src/ui/PadGlyph.gd" id="2_glyph"]
-
-[sub_resource type="StyleBoxFlat" id="plate"]
-bg_color = Color(1, 0.372549, 0.658824, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.231373, 0.141176, 0.105882, 1)
-corner_radius_top_left = 22
-corner_radius_top_right = 22
-corner_radius_bottom_right = 22
-corner_radius_bottom_left = 22
-shadow_color = Color(0.12, 0.07, 0.05, 0.35)
-shadow_size = 5
-shadow_offset = Vector2(0, 4)
-
-[sub_resource type="StyleBoxFlat" id="badge"]
-content_margin_left = 10.0
-content_margin_right = 10.0
-bg_color = Color(0.231373, 0.141176, 0.105882, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(1, 0.968627, 0.921569, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
-shadow_color = Color(0.12, 0.07, 0.05, 0.35)
-shadow_size = 3
-shadow_offset = Vector2(0, 3)
 
 [sub_resource type="StyleBoxFlat" id="shine"]
 bg_color = Color(1, 1, 1, 0.18)
@@ -43,16 +11,26 @@ corner_radius_bottom_right = 60
 corner_radius_bottom_left = 60
 
 [node name="RosterMedallion" type="Control"]
-custom_minimum_size = Vector2(140, 110)
+custom_minimum_size = Vector2(132, 104)
 layout_mode = 3
 anchors_preset = 0
-offset_right = 140.0
-offset_bottom = 110.0
-pivot_offset = Vector2(70, 55)
+offset_right = 132.0
+offset_bottom = 104.0
+pivot_offset = Vector2(66, 52)
 mouse_filter = 2
 script = ExtResource("1_med")
 
-[node name="Plate" type="Panel" parent="."]
+[node name="Body" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(66, 52)
+mouse_filter = 2
+
+[node name="Plate" type="Panel" parent="Body"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -60,93 +38,35 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("plate")
+theme_type_variation = &"Medallion"
 
-[node name="Shine" type="Panel" parent="Plate"]
+[node name="Shine" type="Panel" parent="Body/Plate"]
 layout_mode = 0
 offset_left = 6.0
 offset_top = 6.0
-offset_right = 134.0
-offset_bottom = 46.0
+offset_right = 126.0
+offset_bottom = 44.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("shine")
 
-[node name="Art" type="TextureRect" parent="."]
+[node name="Art" type="TextureRect" parent="Body"]
 layout_mode = 0
-offset_left = 10.0
+offset_left = 9.0
 offset_top = 2.0
-offset_right = 130.0
-offset_bottom = 104.0
+offset_right = 123.0
+offset_bottom = 98.0
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Badges" type="HBoxContainer" parent="."]
-layout_mode = 0
-offset_left = -20.0
-offset_top = 80.0
-offset_right = 160.0
-offset_bottom = 124.0
-mouse_filter = 2
-theme_override_constants/separation = 4
-alignment = 1
-
-[node name="B1" type="Label" parent="Badges"]
-theme_type_variation = &"TextDark"
-visible = false
-custom_minimum_size = Vector2(58, 44)
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 28
-theme_override_styles/normal = SubResource("badge")
-text = "P1"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="B2" type="Label" parent="Badges"]
-theme_type_variation = &"TextDark"
-visible = false
-custom_minimum_size = Vector2(58, 44)
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 28
-theme_override_styles/normal = SubResource("badge")
-text = "P2"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="B3" type="Label" parent="Badges"]
-theme_type_variation = &"TextDark"
-visible = false
-custom_minimum_size = Vector2(58, 44)
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 28
-theme_override_styles/normal = SubResource("badge")
-text = "P3"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="B4" type="Label" parent="Badges"]
-theme_type_variation = &"TextDark"
-visible = false
-custom_minimum_size = Vector2(58, 44)
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 28
-theme_override_styles/normal = SubResource("badge")
-text = "P4"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Check" type="Control" parent="."]
+[node name="Check" type="Control" parent="Body"]
 visible = false
 custom_minimum_size = Vector2(46, 46)
 layout_mode = 0
-offset_left = 108.0
-offset_top = -12.0
-offset_right = 154.0
-offset_bottom = 34.0
+offset_left = 94.0
+offset_top = -8.0
+offset_right = 140.0
+offset_bottom = 38.0
 pivot_offset = Vector2(23, 23)
 mouse_filter = 2
 script = ExtResource("2_glyph")

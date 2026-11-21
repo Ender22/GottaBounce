@@ -32,6 +32,9 @@ const MAX_FIGHTERS := 4
 ## harness / recorder): SportsMode splits humans-first into halves and repaints team colourways. Ignored by
 ## every non-sports mode (the lobby writes it empty there).
 @export var team_ids: PackedInt32Array = PackedInt32Array()
+## WK-241b: seed of the CPU goat order (BrawlMode.bot_skins). The Herd Lobby writes GameConfig.cpu_seed here on
+## proceed, so the match's CPUs are exactly the tray's preview, and REMATCH (same config) keeps the same rivals.
+@export var cpu_skin_seed: int = 0
 @export var bot_difficulty: int = 0                        # 0 = mixed (Tuning.bot_levels rotation); 1..5 = fixed level
 @export var character_ids: PackedStringArray = PackedStringArray(["bouncer"])   # per-player character; missing -> "bouncer"
 @export var skin_ids: PackedStringArray = PackedStringArray(["pink", "blue", "green", "yellow"])  # per-player color skin

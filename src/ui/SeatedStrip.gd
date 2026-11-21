@@ -5,7 +5,7 @@ extends PanelContainer
 ## proves it. Hidden when nobody is seated (cold boot, or after the title cleared the herd).
 ## Reads GameConfig.lobby only (the single source, spec §1); never writes it.
 
-const HerdLobbyScript := preload("res://src/ui/HerdLobby.gd")   # HEROES (goat index -> portrait id + skin) + PORTRAIT
+const HerdLobbyScript := preload("res://src/ui/HerdLobby.gd")   # heroes() (goat index -> portrait id + skin) + PORTRAIT
 
 @onready var _seats: Array = [$Row/Seat1, $Row/Seat2, $Row/Seat3, $Row/Seat4]
 ## thin chocolate rules between seats (Div k sits before seat k+1), so a seat's device icon never reads as the next
@@ -27,6 +27,7 @@ func _on_device_changed(_key: String) -> void:
 func refresh() -> void:
 	seated = []
 	var lobby: Array = GameConfig.lobby
+	var heroes: Array = HerdLobbyScript.heroes()   # WK-241b: the roster is size-driven
 	for i in range(mini(lobby.size(), 4)):
 		var v: Variant = lobby[i]
 		if typeof(v) != TYPE_DICTIONARY:
@@ -37,7 +38,7 @@ func refresh() -> void:
 		if dev == "" or not (state == "PICKING" or state == "READY" or state == "DISCONNECTED"):
 			continue
 		var g: int = int(s.get("goat", 0))
-		if g < 0 or g >= HerdLobbyScript.HEROES.size():
+		if g < 0 or g >= heroes.size():
 			g = 0
 		seated.append({"label": i + 1, "device": dev, "goat": g, "gone": _pad_gone(dev) or state == "DISCONNECTED"})
 	for j in range(_seats.size()):
@@ -46,7 +47,7 @@ func refresh() -> void:
 			view.visible = false
 			continue
 		var e: Dictionary = seated[j]
-		var hero: Dictionary = HerdLobbyScript.HEROES[int(e["goat"])]
+		var hero: Dictionary = heroes[int(e["goat"])]
 		var skin: String = str(hero["skin"])
 		view.call("show_seat", int(e["label"]), PlayerIdentity.color_for_skin(skin), _portrait(hero),
 			str(e["device"]), bool(e["gone"]))
@@ -58,7 +59,7 @@ func _portrait(hero: Dictionary) -> Texture2D:
 	var p: String = HerdLobbyScript.PORTRAIT % str(hero["id"])
 	if ResourceLoader.exists(p):
 		return load(p) as Texture2D
-	var sp: String = HerdLobbyScript.SPRITE % str(hero["skin"])
+	var sp: String = HerdLobbyScript.SPRITE % PlayerIdentity.art_skin(str(hero["skin"]))   # WK-241b
 	return load(sp) as Texture2D if ResourceLoader.exists(sp) else null
 
 ## Same rule as HerdLobby._pad_gone (WK-166): a pad seat whose pad was lost and not heard from since.

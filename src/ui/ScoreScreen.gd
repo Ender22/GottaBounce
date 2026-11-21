@@ -242,7 +242,7 @@ func _build_kill_chip(chip: PanelContainer, e: Dictionary) -> Control:
 	return chip
 
 func _set_head(tr: TextureRect, skin: String) -> void:
-	var path := "res://assets/characters/bouncer_%s_idle.png" % skin
+	var path := "res://assets/characters/bouncer_%s_idle.png" % PlayerIdentity.art_skin(skin)   # WK-241b
 	tr.texture = load(path) if skin != "" and ResourceLoader.exists(path) else null   # WK-213: pooled, clear a stale head
 
 ## Refill pooled row `i` (WK-213; it used to be a fresh duplicate of the hidden template) and fill its identity

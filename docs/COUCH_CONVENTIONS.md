@@ -102,8 +102,10 @@ and pad players see pad buttons. Rules 2-5 of that brief still stand.
   browse, pick and ready **at the same time, independently**. No turn-taking, no shared cursor, no "P2 — pick
   now".
 - **CC-4.2** Every player picks a goat (and their goat's colour, which is the player's identity colour)
-  independently. A goat another human has taken is shown as taken (with their P-badge). There are 6 goats and at
-  most 4 humans, so every player always has at least 3 choices. **No player can ever be locked out.**
+  independently. A goat another human has taken is shown as taken (with their P-badge). There are 10 goats and at
+  most 4 humans, so every player always has at least 7 choices. **No player can ever be locked out.** (WK-241b: the
+  lobby is roster-size driven; the shipped roster stays 6 until the four new goats' art lands, so today it is at
+  least 3. Exclusivity is on LOCK, not on browse; the select bar shows every seat's token on the goat it is on.)
 - **CC-4.3** **B un-readies, then leaves.** READY →B→ PICKING →B→ EMPTY (goat released). B on an empty lobby goes
   back one screen. Holding B for 1.0 s (fill ring in the holder's colour) goes back one screen with every seat kept
   (CC-4.7). It works from a PICKING seat or an unseated device. A READY seat's B un-readies on the press and never

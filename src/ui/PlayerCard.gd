@@ -89,7 +89,7 @@ func setup(idx: int, color: Color, skin: String, label: String = "") -> void:
 	card_sb.bg_color = pastel
 	add_theme_stylebox_override("panel", card_sb)
 	_card_sb = card_sb   # WK-31
-	var head_path := "res://assets/characters/bouncer_%s_idle.png" % skin
+	var head_path := "res://assets/characters/bouncer_%s_idle.png" % PlayerIdentity.art_skin(skin)   # WK-241b
 	if ResourceLoader.exists(head_path):
 		_head.texture = load(head_path)
 	_fuel_fill.self_modulate = color

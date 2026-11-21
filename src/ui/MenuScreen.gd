@@ -29,6 +29,10 @@ func first_focus() -> Control:
 func stagger_items() -> Array:
 	return []
 
+## WK-241b: seconds between stagger_items() in the entrance pop (the Herd Lobby's 10 medallions use a shorter one).
+func stagger_interval() -> float:
+	return 0.05
+
 func header_node() -> Control:
 	return get_node_or_null("Header")
 
@@ -142,6 +146,7 @@ func _play_move() -> void:
 # ------------------------------------------------------------------ enter animation
 func enter() -> void:
 	var items := stagger_items()
+	var gap: float = stagger_interval()   # WK-241b
 	for i in range(items.size()):
 		var it: Control = items[i]
 		if not is_instance_valid(it):
@@ -151,8 +156,8 @@ func enter() -> void:
 		it.modulate.a = 0.0
 		var t := it.create_tween()
 		t.set_parallel(true)
-		t.tween_property(it, "scale", Vector2.ONE, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.05 * i)
-		t.tween_property(it, "modulate:a", 1.0, 0.24).set_delay(0.05 * i)
+		t.tween_property(it, "scale", Vector2.ONE, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(gap * i)
+		t.tween_property(it, "modulate:a", 1.0, 0.24).set_delay(gap * i)
 	# Header/footer bands are hard no-content zones (ui_audit_2026-07-10 P2): raise the chrome to the
 	# top of the draw order so screen content can never occlude the title or the control hints.
 	_fit_safe_area()   # WK-83: before the slide-in captures the rest positions

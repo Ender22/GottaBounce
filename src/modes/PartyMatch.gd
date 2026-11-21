@@ -119,10 +119,6 @@ const INTRO_CARD_SCENE := preload("res://scenes/ui/StageIntroCard.tscn")
 const LEGEND_SCENE := preload("res://scenes/ui/ControlsLegend.tscn")
 const VICTORY_SCENE := preload("res://scenes/ui/VictoryScreen.tscn")
 const VICTORY_DELAY := 0.9     # s after the winning kill before the ceremony (punch-zoom breathes)
-const SKIN_NAMES := {
-	"pink": "POGO", "blue": "BUTCH", "green": "ZIGGY",
-	"yellow": "PUFF", "purple": "VEX", "orange": "BILLY",
-}
 var _intro_card: CanvasLayer = null
 var _legend: CanvasLayer = null
 var _victory: CanvasLayer = null

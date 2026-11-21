@@ -56,6 +56,10 @@ var mode_rules: Dictionary = {}
 ## and auto-joins it (lowest free slot, P1 in an empty lobby) unless it is already seated — WK-125: also
 ## when other players carried over from the last lobby.
 var lobby_autojoin_key := ""
+## WK-241b (herd_lobby_10 §8): the session's CPU goat-order seed (BrawlMode.bot_skins). Game state, not UI state:
+## rerolled by HerdLobby._restore_lobby only on a FORWARD entry from mode select; kept through REMATCH, CHANGE ARENA and
+## CHANGE SETUP so a rival stays a rival all session (Mario Kart cup behaviour). Written to MatchConfig.cpu_skin_seed.
+var cpu_seed: int = 0
 ## CD4-01: Brawl rotation session decks (BrawlMode, Tuning.circuit_session_deck). key ("circuit:<id>" /
 ## "random") -> {"deck": Array of res:// paths still to play, "last": last path played, "decks": decks built}.
 ## Never cleared in-process on purpose: a REMATCH or the next play of a circuit continues where the last

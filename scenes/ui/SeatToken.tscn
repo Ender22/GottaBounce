@@ -1,0 +1,42 @@
+[gd_scene load_steps=3 format=3 uid="uid://wk241seattoken"]
+
+[ext_resource type="Script" path="res://src/ui/SeatToken.gd" id="1_tok"]
+[ext_resource type="Script" path="res://src/ui/SeatNotch.gd" id="2_notch"]
+
+[node name="SeatToken" type="Control"]
+visible = false
+custom_minimum_size = Vector2(50, 44)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 50.0
+offset_bottom = 44.0
+pivot_offset = Vector2(25, 22)
+mouse_filter = 2
+script = ExtResource("1_tok")
+
+[node name="Pill" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(50, 44)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"SeatToken"
+
+[node name="Label" type="Label" parent="Pill"]
+layout_mode = 2
+theme_type_variation = &"SeatTokenLabel"
+text = "P1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Notch" type="Control" parent="."]
+layout_mode = 0
+offset_left = 17.0
+offset_top = -9.0
+offset_right = 33.0
+offset_bottom = 4.0
+mouse_filter = 2
+script = ExtResource("2_notch")

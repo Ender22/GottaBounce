@@ -23,8 +23,10 @@ const MEDAL := preload("res://scenes/ui/RosterMedallion.tscn")
 const PORTRAIT := "res://assets/ui/portraits/portrait_%s.png"
 const SPRITE := "res://assets/characters/bouncer_%s_idle.png"
 
-## The six goats, in roster-ribbon order. Colour + display name come from PlayerIdentity (WK-08: the ONE
+## The shipped goats, in select-bar order. Colour + display name come from PlayerIdentity (WK-08: the ONE
 ## goat identity table) via _hero(); only lobby-specific data (portrait id, blurb) lives here.
+## WK-241b: everything below is ROSTER-SIZE DRIVEN (heroes()); new goats are appended at the END (lobby state
+## stores goat indices, so every saved index stays valid). Read the roster through heroes() / _heroes, never HEROES.
 const HEROES := [
 	{"id": "pogo", "skin": "pink", "blurb": "Can't stop boinging. Won't stop boinging."},
 	{"id": "butch", "skin": "blue", "blurb": "Come at me. I've been stretching."},
@@ -32,6 +34,14 @@ const HEROES := [
 	{"id": "puff", "skin": "yellow", "blurb": "WHEEEE— wait which way?"},
 	{"id": "vex", "skin": "purple", "blurb": "You may bow now."},
 	{"id": "billy", "skin": "orange", "blurb": "Back in MY day the mountain was TALLER."},
+]
+## WK-241b QA ONLY (env GB_QA_ROSTER10=1, PlayerIdentity.QA_SKINS): four placeholder goats appended as positions 7-10
+## so the 10-goat select bar can be graded before the real art + names exist. Never a default, never shipped.
+const QA_HEROES := [
+	{"id": "testa", "skin": "qa_aqua", "blurb": "QA placeholder goat 7. Not a real goat."},
+	{"id": "testb", "skin": "qa_ultra", "blurb": "QA placeholder goat 8. Not a real goat."},
+	{"id": "testc", "skin": "qa_brick", "blurb": "QA placeholder goat 9. Not a real goat."},
+	{"id": "testd", "skin": "qa_olive", "blurb": "QA placeholder goat 10. Not a real goat."},
 ]
 const MAX_SLOTS := 4
 const ToyKit := preload("res://src/ui/ToyKit.gd")   # WK-52: unlock card palette
@@ -42,7 +52,8 @@ const S_DISC := "DISCONNECTED"   # WK-28a (CC-3.5): the seat's pad was unplugged
 # E.10 ui_join pitch by slot: AudioManager.UI_JOIN_PITCH (WK-45)
 
 @onready var _slot_views: Array = [$Slots/Slot1, $Slots/Slot2, $Slots/Slot3, $Slots/Slot4]
-@onready var _roster: HBoxContainer = $Roster
+@onready var _bar: Control = $SelectBar   # WK-241b: the SELECT BAR (medallions + seat tokens), view only
+@onready var _roster: HBoxContainer = $SelectBar/Row
 @onready var _backdrop: Control = $StandaloneBackdrop
 @onready var _back_btn: Button = $Header/BackBtn
 @onready var _back_glyph: Control = $Header/BackBtn/Row/BackGlyph
@@ -83,9 +94,9 @@ const S_DISC := "DISCONNECTED"   # WK-28a (CC-3.5): the seat's pad was unplugged
 @onready var _f_join: Control = $Footer/HintRow/GJoin/Glyph
 @onready var _f_back: Control = $Footer/HintRow/GBack/Glyph
 @onready var _f_random: Control = $Footer/HintRow/GRandom/Glyph
-@onready var _red_group: Control = $Roster/RedGroup
-@onready var _blue_group: Control = $Roster/BlueGroup
-@onready var _team_vs: Control = $Roster/TeamVs
+@onready var _red_group: Control = $SelectBar/Row/RedGroup
+@onready var _blue_group: Control = $SelectBar/Row/BlueGroup
+@onready var _team_vs: Control = $SelectBar/Row/TeamVs
 @onready var _cpu_minus: Control = $CpuRow/CpuTray/Row/Minus
 @onready var _cpu_plus: Control = $CpuRow/CpuTray/Row/Plus
 
@@ -100,6 +111,10 @@ var _mode := "brawl"          # "brawl" | "sports" | "trials"
 var _cpu_pref := 3            # BRAWL CPU preference; the tray shows cpus() = min(pref, 4 - humans)
 var _sports_total := 0        # SPORTS FORMAT seats: 2 = 1V1, 4 = 2V2 (set in RULES); 0 = AUTO (WK-120, _sports_format)
 var _medals: Array = []
+var _heroes: Array = []       # WK-241b: the roster this lobby offers (heroes(): shipped goats, + QA placeholders)
+var _bar_how: Dictionary = {} # WK-241b: slot -> the motion hint ("hop" / "pop") for the next _refresh_bar
+var _nudged: Dictionary = {}  # WK-241b: slot -> true once this hold's end nudge played (one nudge per held run)
+var _cpu_shown: Array = []    # WK-241b: the CPU skins the tray showed last (a CPU that changes goat pops its head)
 var _flair_vals: Array = []   # "" (NONE), unlocked ids, "__locked" tease
 var _flair_labels: Array = []
 var _tex_cache := {}
@@ -139,8 +154,17 @@ var _rules_snapshot: Dictionary = {}
 var _rules_key := ""          # GameConfig.mode_rules key for this mode ("" = TRIALS, no rules)
 var _edit_tw: Tween
 
+## WK-241b: the roster, in select-bar order (shipped goats, then the GB_QA_ROSTER10 placeholders when QA turns them
+## on). SeatedStrip reads it too.
+static func heroes() -> Array:
+	if PlayerIdentity.qa_roster10():
+		return HEROES + QA_HEROES
+	return HEROES
+
 # ================================================================== lifecycle
 func _ready() -> void:
+	_heroes = heroes()
+	_assert_roster()
 	var cfg: MatchConfig = GameConfig.match_config
 	if cfg != null and cfg.mode_id == &"trials":
 		_mode = "trials"
@@ -153,16 +177,17 @@ func _ready() -> void:
 	_build_pool()
 	# roster ribbon: one medallion per goat (instanced from the scene — data-driven, not a widget wall).
 	# _medals stays indexed by goat; SPORTS regroups the pool's four into the RED / BLUE team plates.
-	for g in range(HEROES.size()):
+	for g in range(_heroes.size()):
 		var m: Control = MEDAL.instantiate()
 		_roster.add_child(m)
 		(m as Object).call("setup", g, _hero(g)["color"], _portrait(g))
 		_medals.append(m)
 	if _mode == "sports":
 		_group_sports_roster()
+	_bar.call("setup", _medals)   # WK-241b
 	for i in range(MAX_SLOTS):
 		var sil_g: int = int(_pool[i % _pool.size()])
-		(_slot_views[i] as Object).call("setup_slot", i, _idle_tex(str((HEROES[sil_g] as Dictionary)["skin"])))
+		(_slot_views[i] as Object).call("setup_slot", i, _idle_tex(str((_heroes[sil_g] as Dictionary)["skin"])))
 		(_slot_views[i] as Object).call("set_sports_layout", _mode == "sports")
 	_hint_default = _hint_text.text
 	_build_flair_vals()
@@ -195,6 +220,23 @@ func _standalone_boot() -> void:
 func first_focus() -> Control:
 	return null   # no viewport focus on this screen (E.12)
 
+## WK-241b (spec §6): 10 medallions at 0.03 s apart (the last starts at 0.27 s; 0.05 x 10 would be 0.45 s).
+func stagger_interval() -> float:
+	return Tuning.herd_bar_stagger
+
+## WK-241b (spec §10.12, debug builds): every roster goat has an identity row and a picture. A missing portrait falls
+## back to the idle sprite (_portrait), never an empty rect, and the roster order matches PlayerIdentity's.
+func _assert_roster() -> void:
+	if not OS.is_debug_build():
+		return
+	var order: Array = PlayerIdentity.roster_skins()
+	for g in range(_heroes.size()):
+		var sk: String = str((_heroes[g] as Dictionary)["skin"])
+		assert(PlayerIdentity.has_skin(sk), "HerdLobby: roster goat %s has no PlayerIdentity row" % sk)
+		assert(g < order.size() and str(order[g]) == sk, "HerdLobby: roster order differs from PlayerIdentity.roster_skins()")
+		assert(ResourceLoader.exists(PORTRAIT % str((_heroes[g] as Dictionary)["id"])) \
+			or ResourceLoader.exists(SPRITE % PlayerIdentity.art_skin(sk)), "HerdLobby: goat %s has no portrait or idle" % sk)
+
 func stagger_items() -> Array:
 	# roster ribbon pops in; panels animate themselves (join motion) so they aren't staggered
 	if _mode == "sports":
@@ -203,9 +245,15 @@ func stagger_items() -> Array:
 
 func enter() -> void:
 	get_viewport().gui_release_focus()
+	_bar.call("hide_tokens")   # WK-241b: tokens appear at rest when the medallion stagger ends (never at x = 0)
 	_restore_lobby()
 	super.enter()
 	_enter_msec = Time.get_ticks_msec()
+	var n_items: int = stagger_items().size()
+	var rv := create_tween()
+	rv.tween_interval(stagger_interval() * float(maxi(0, n_items - 1)) + 0.30)   # MenuScreen.enter's 0.30 s pop
+	rv.tween_callback(func() -> void:
+		_bar.call("reveal"))
 	_restored_go_until = 0
 	# WK-203 (spec §2.3): a lobby restored with every seat READY shows the band from its first frame, without the
 	# all-ready sting (prime the sting signature: only a PRESS that completes a roster stings, CD7-09's stray stings).
@@ -240,6 +288,10 @@ func _restore_lobby() -> void:
 		forward = bool(shell.nav_forward)
 	var keep_ready: bool = GameConfig.lobby_keep_ready   # WK-203
 	GameConfig.lobby_keep_ready = false
+	# WK-241b (spec §8 CPU rule): the CPU goat order is game state, rerolled only on a FORWARD entry from mode select.
+	# CHANGE SETUP (keep_ready), back from arena select and REMATCH keep it, so "my rival" stays my rival all session.
+	if forward and not keep_ready:
+		GameConfig.cpu_seed = randi()
 	var fam: String = GameConfig.lobby_family   # WK-193
 	var crossing: bool = _mode == "sports" and fam != "" and fam != "sports"
 	InputRouter.clear_joined()
@@ -257,7 +309,7 @@ func _restore_lobby() -> void:
 				continue
 			if forward and st == S_READY and not keep_ready:   # WK-203: CHANGE SETUP keeps READY
 				st = S_PICKING
-			slots[i] = {"state": st, "device": dev, "goat": clampi(int(sd.get("goat", 0)), 0, HEROES.size() - 1),
+			slots[i] = {"state": st, "device": dev, "goat": clampi(int(sd.get("goat", 0)), 0, _heroes.size() - 1),
 				"flair": str(sd.get("flair", "")), "row": 0}
 			# WK-166 (F1, CC-3.5): a seat whose pad died mid-match (RESUME WITHOUT -> CHANGE SETUP) and has not come
 			# back must not return as a live seat: nobody but that pad could clear it, so READY TO FIGHT never came.
@@ -371,7 +423,7 @@ func _current_rules() -> Dictionary:
 		"lives_per_player": cfg.lives_per_player, "self_ko_penalty": cfg.self_ko_penalty, "ghosts": cfg.ghosts}
 
 func _hero(g: int) -> Dictionary:
-	var h: Dictionary = (HEROES[g] as Dictionary).duplicate()
+	var h: Dictionary = (_heroes[g] as Dictionary).duplicate()
 	var sk := str(h["skin"])
 	h["name"] = PlayerIdentity.name_for_skin(sk)
 	h["color"] = PlayerIdentity.color_for_skin(sk)
@@ -394,20 +446,20 @@ func _build_pool() -> void:
 				if g >= 0:
 					_pool.append(g)
 	if _pool.is_empty():
-		for g in range(HEROES.size()):
+		for g in range(_heroes.size()):
 			_pool.append(g)
 
 func _goat_for_skin(sk: String) -> int:
-	for g in range(HEROES.size()):
-		if str((HEROES[g] as Dictionary)["skin"]) == sk:
+	for g in range(_heroes.size()):
+		if str((_heroes[g] as Dictionary)["skin"]) == sk:
 			return g
 	return -1
 
 ## Team of goat `g` in this lobby: 0 RED / 1 BLUE in SPORTS, -1 elsewhere (and for non-sports goats).
 func _goat_team(g: int) -> int:
-	if _mode != "sports" or g < 0 or g >= HEROES.size():
+	if _mode != "sports" or g < 0 or g >= _heroes.size():
 		return -1
-	return SportsMode.team_for_skin(str((HEROES[g] as Dictionary)["skin"]))
+	return SportsMode.team_for_skin(str((_heroes[g] as Dictionary)["skin"]))
 
 ## Eval-readable (QA): the team slot `i` is on, -1 if EMPTY / not sports.
 func slot_team(i: int) -> int:
@@ -506,7 +558,7 @@ func sports_fill() -> Array:
 	for s in slots:
 		if s["state"] == S_EMPTY:
 			continue
-		skins.append(str((HEROES[int(s["goat"])] as Dictionary)["skin"]))
+		skins.append(str((_heroes[int(s["goat"])] as Dictionary)["skin"]))
 		teams.append(_goat_team(int(s["goat"])))
 	return SportsMode.team_fill(skins, teams, _sports_seats_total(), GameConfig.match_config.bot_difficulty)
 
@@ -894,7 +946,7 @@ func _resolve_locks() -> void:
 			continue
 		s["state"] = S_READY
 		(_slot_views[si] as Object).call("set_ready", true, true)
-		AudioManager.play_ui("ui_ready", {"skin": str((HEROES[g] as Dictionary)["skin"])})   # WK-45: stamp + that goat's bleat (CC-9.1)
+		AudioManager.play_ui("ui_ready", {"skin": str((_heroes[g] as Dictionary)["skin"])})   # WK-45: stamp + that goat's bleat (CC-9.1)
 	_after_change()
 
 ## B ladder (CC-4.3, WK-225 spec §0): READY -B-> PICKING -B-> EMPTY, plus the back-out rung at the PICKING step.
@@ -1053,9 +1105,16 @@ func _cycle_goat(si: int, dir: int, rep := false) -> void:
 	var s: Dictionary = slots[si]
 	var pos: int = maxi(0, _pool.find(int(s["goat"])))
 	var g: int = int(s["goat"])
+	var hit_end := false   # WK-241b
+	var wrapped := false   # WK-241b
+	if not rep:
+		_nudged.erase(si)   # WK-241b: a fresh press re-arms the end nudge
 	for _n in range(_pool.size()):
 		if rep and not Tuning.wk46_repeat_wraps and (pos + dir < 0 or pos + dir >= _pool.size()):
+			hit_end = true   # WK-241b
 			break   # WK-46: a held direction stops at the end of the carousel (a fresh press still wraps)
+		if pos + dir < 0 or pos + dir >= _pool.size():
+			wrapped = true   # WK-241b
 		pos = posmod(pos + dir, _pool.size())
 		var c: int = int(_pool[pos])
 		if _blocked(c, si):   # WK-27: SPORTS also skips a full team's goats
@@ -1064,8 +1123,14 @@ func _cycle_goat(si: int, dir: int, rep := false) -> void:
 		g = c
 		break
 	if g == int(s["goat"]):
+		# WK-241b (spec §4, CC-5.2): a HELD direction that hit the end is answered by a quiet token nudge toward it,
+		# once per held run ("release and press again to wrap"), never a silently dead stick.
+		if hit_end and not _nudged.has(si):
+			_nudged[si] = true
+			_bar.call("end_nudge", si, dir)
 		return
 	s["goat"] = g
+	_bar_how[si] = "pop" if wrapped else "hop"   # WK-241b: a wrap pops (never streaks across the bar); a step hops
 	(_slot_views[si] as Object).call("show_goat", _hero(g), _portrait(g), dir)
 	_move_sound()
 	_after_change()
@@ -1113,6 +1178,8 @@ func _spin_step(si: int) -> void:
 	slots[si]["goat"] = g
 	(_slot_views[si] as Object).call("show_goat", _hero(g), _portrait(g), 1)
 	AudioManager.play_ui("ui_move", {"pitch": 1.4, "db": -2.0})   # WK-45: spin step
+	_bar_how[si] = "pop"   # WK-241b: each spin step pops the token to the drawn goat
+	_refresh_bar(true)
 
 func _stop_spin(si: int) -> void:
 	var tw: Variant = _spin_tw[si]
@@ -1180,25 +1247,18 @@ func _cpu_step(d: int) -> void:
 	AudioManager.play_ui("ui_value", {"pitch": 1.12 if d > 0 else 0.9})   # WK-45
 	_after_change()
 
-## The skins the CPUs will wear — the exact BrawlMode._bot_skin rule (first SKIN_ROSTER skin no human
-## or earlier bot uses), so the tray previews the real match.
+## The skins the CPUs will wear: WK-241b, the ONE rule the match runs too (BrawlMode.bot_skins with this session's
+## GameConfig.cpu_seed), so the tray never lies and can't drift from the match. Eval-readable via cpu_skins().
 func _cpu_skins(n: int) -> Array:
-	var used: Array = []
+	var humans: Array = []
 	for s in slots:
 		if s["state"] != S_EMPTY:
-			used.append(str((HEROES[int(s["goat"])] as Dictionary)["skin"]))
-	var out: Array = []
-	for _b in range(n):
-		var pick := ""
-		for sk in BrawlMode.SKIN_ROSTER:
-			if not used.has(sk):
-				pick = sk
-				break
-		if pick == "":
-			pick = BrawlMode.SKIN_ROSTER[0]
-		used.append(pick)
-		out.append(pick)
-	return out
+			humans.append(str((_heroes[int(s["goat"])] as Dictionary)["skin"]))
+	return BrawlMode.bot_skins(humans, n, GameConfig.cpu_seed)
+
+## QA (eval): the CPU skins the tray previews right now.
+func cpu_skins() -> Array:
+	return _cpu_skins(cpus()) if _mode == "brawl" else []
 
 # ------------------------------------------------------------------ proceed (E.5)
 ## "" = not ready · "need_cpu" = 1 READY human, 0 CPUs in BRAWL (amber hint) · "team_full" = SPORTS team
@@ -1291,7 +1351,7 @@ func _proceed() -> void:
 			teams.append(maxi(0, _goat_team(int(s["goat"]))))
 		devs.append(str(s["device"]))
 		labels.append(i + 1)
-		skins.append(str((HEROES[int(s["goat"])] as Dictionary)["skin"]))
+		skins.append(str((_heroes[int(s["goat"])] as Dictionary)["skin"]))
 		chars.append("bouncer")
 		flairs.append(str(s["flair"]))
 	cfg.human_count = devs.size()
@@ -1301,6 +1361,7 @@ func _proceed() -> void:
 	cfg.character_ids = chars
 	cfg.flair_ids = flairs
 	cfg.team_ids = teams   # WK-27: SPORTS teams from the goat colourways; empty in every other mode
+	cfg.cpu_skin_seed = GameConfig.cpu_seed   # WK-241b: the match picks CPU goats with the seed the tray previewed
 	match _mode:
 		"brawl":
 			cfg.bot_count = cpus()
@@ -1554,8 +1615,8 @@ func _after_change() -> void:
 
 func _refresh_all(animate: bool) -> void:
 	_refresh_taken()
-	_refresh_medals()
-	_refresh_cpu_tray()
+	_refresh_bar(animate)   # WK-241b
+	_refresh_cpu_tray(animate)
 	_refresh_rules_bar()
 	_refresh_empty_hints()
 	_refresh_glyphs()
@@ -1573,13 +1634,23 @@ func _refresh_taken() -> void:
 				txt = "%s IS FULL" % SportsMode.TEAM_NAMES[_goat_team(int(s["goat"]))]
 		(_slot_views[i] as Object).call("set_taken_text", txt)
 
-func _refresh_medals() -> void:
+## WK-241b (spec §10.6): push every seat to the SELECT BAR. Medallions first (locked = desaturate + check: READY, or a
+## READY seat whose pad dropped), then each seat's (state, goat, colour, P-label) with this change's motion hint.
+## `animate` false = "rest" (restored lobby / first frame). The bar stores nothing; all state stays in `slots`.
+func _refresh_bar(animate: bool) -> void:
 	for g in range(_medals.size()):
 		var who: Array = []
 		for i in range(MAX_SLOTS):
 			if _holds_lock(i) and int(slots[i]["goat"]) == g:
 				who.append(i)
-		(_medals[g] as Object).call("set_locked_by", who)
+		(_medals[g] as Object).call("set_locked_by", who, animate)
+	for i in range(MAX_SLOTS):
+		var s: Dictionary = slots[i]
+		var g: int = int(s["goat"])
+		var how: String = str(_bar_how.get(i, "auto")) if animate else "rest"
+		var col: Color = _hero(g)["color"] if s["state"] != S_EMPTY else Color.WHITE
+		_bar.call("set_seat", i, str(s["state"]), g, col, "P%d" % (i + 1), how)
+	_bar_how.clear()
 
 ## "ENTER = KEYBOARD" key-cap hint: only while the keyboard is unjoined, and only on the panel it would
 ## join (the lowest EMPTY slot) — once, not repeated on every empty panel.
@@ -1600,7 +1671,7 @@ func _refresh_empty_hints() -> void:
 func _kb_joined() -> bool:
 	return _slot_of("kb") >= 0
 
-func _refresh_cpu_tray() -> void:
+func _refresh_cpu_tray(animate := false) -> void:
 	_cpu_row.visible = _mode != "trials"
 	if _mode == "sports":
 		_refresh_sports_tray()
@@ -1610,14 +1681,25 @@ func _refresh_cpu_tray() -> void:
 	var n: int = cpus()
 	var skins: Array = _cpu_skins(n)
 	var cfg: MatchConfig = GameConfig.match_config
+	var swapped := false   # WK-241b
 	for b in range(_cpu_chips.size()):
 		var chip: Control = _cpu_chips[b]
 		chip.visible = b < n
 		if b < n:
-			(chip.get_node("Box/Head") as TextureRect).texture = _idle_tex(str(skins[b]))
+			var head: TextureRect = chip.get_node("Box/Head") as TextureRect
+			head.texture = _idle_tex(str(skins[b]))
+			head.modulate = PlayerIdentity.qa_tint(str(skins[b]))   # WK-241b: white for every real goat
+			# WK-241b (spec §8): a human took the goat this CPU was wearing -> the CPU moves to the next goat in its
+			# order and its head swaps with a pop + ui_value (a CPU added / removed is the LB / RB answer, not this).
+			if animate and b < _cpu_shown.size() and str(_cpu_shown[b]) != str(skins[b]):
+				MenuFX.value_pop(head, Tuning.herd_bar_pop_peak)
+				swapped = true
 			var lvl: int = Tuning.bot_levels[b % Tuning.bot_levels.size()] if cfg.bot_difficulty == 0 else clampi(cfg.bot_difficulty, 1, 5)
 			(chip.get_node("Box/Tag") as Label).text = "CPU L%d" % lvl
 	_cpu_none.visible = n == 0
+	if swapped:
+		AudioManager.play_ui("ui_value")   # WK-241b
+	_cpu_shown = skins
 
 ## WK-27 SPORTS tray: a read-only preview of the CPUs that will fill each team's empty seats (no LB/RB —
 ## the seat count comes from FORMAT in RULES). Each chip rims in its team colour.
@@ -1933,14 +2015,14 @@ func _move_sound() -> void:
 	AudioManager.play_ui("ui_move")   # WK-45
 
 func _portrait(g: int) -> Texture2D:
-	var h: Dictionary = HEROES[g]
+	var h: Dictionary = _heroes[g]
 	var p: String = PORTRAIT % str(h["id"])
 	if not _tex_cache.has(p):
 		_tex_cache[p] = load(p) if ResourceLoader.exists(p) else _idle_tex(str(h["skin"]))
 	return _tex_cache[p]
 
 func _idle_tex(skin: String) -> Texture2D:
-	var p: String = SPRITE % skin
+	var p: String = SPRITE % PlayerIdentity.art_skin(skin)   # WK-241b: QA placeholders borrow an existing goat's art
 	if not _tex_cache.has(p):
 		_tex_cache[p] = load(p) if ResourceLoader.exists(p) else null
 	return _tex_cache[p]

@@ -412,15 +412,16 @@ func _ready() -> void:
 	add_child(_body)
 	_skin_flip = Node2D.new()
 	_body.add_child(_skin_flip)
-	var idle_path := "res://assets/characters/bouncer_%s_idle.png" % skin
+	var art := PlayerIdentity.art_skin(skin)   # WK-241b: QA placeholder goats borrow an existing goat's art (identity otherwise)
+	var idle_path := "res://assets/characters/bouncer_%s_idle.png" % art
 	if not ResourceLoader.exists(idle_path):
 		push_warning("Player: missing sprite " + idle_path + " — falling back to pink")
 		idle_path = "res://assets/characters/bouncer_pink_idle.png"
 	_idle_tex = load(idle_path)
-	var squash_path := "res://assets/characters/bouncer_%s_squash.png" % skin
+	var squash_path := "res://assets/characters/bouncer_%s_squash.png" % art
 	if ResourceLoader.exists(squash_path):
 		_squash_tex = load(squash_path)
-	var charge_path := "res://assets/characters/bouncer_%s_charge.png" % skin
+	var charge_path := "res://assets/characters/bouncer_%s_charge.png" % art
 	if ResourceLoader.exists(charge_path):
 		_charge_tex = load(charge_path)
 	_sprite = Sprite2D.new()

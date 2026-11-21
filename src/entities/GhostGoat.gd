@@ -81,7 +81,7 @@ func _ready() -> void:
 	add_child(_vis)
 	_body_root = Node2D.new()
 	_vis.add_child(_body_root)
-	var tex_path := "res://assets/characters/bouncer_%s_idle.png" % skin
+	var tex_path := "res://assets/characters/bouncer_%s_idle.png" % PlayerIdentity.art_skin(skin)   # WK-241b
 	var tex: Texture2D = load(tex_path) if ResourceLoader.exists(tex_path) else load("res://assets/characters/bouncer_pink_idle.png")
 	var k: float = (2.0 * BODY_RADIUS) / (BALL_FRAC * float(tex.get_width()))
 	var off: Vector2 = (Vector2(0.5, 0.5) - BALL_CENTER) * Vector2(tex.get_size())

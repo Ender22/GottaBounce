@@ -1,6 +1,6 @@
 extends Control
 ## Identity pips over every fighter (BACKLOG WK-10 · audit C-09 / R-05 / R-17 · COUCH_CONVENTIONS CC-8.3).
-## Six goats share one silhouette, so across a room you lose yourself; Smash's answer is a persistent P#
+## Every goat shares one silhouette (WK-241b: 6 today, 10 when the new four land), so across a room you lose yourself; Smash's answer is a persistent P#
 ## pointer. Rules:
 ##   - HUMANS: a "P#" pip (lobby label, PartyMatch.player_tag) in the goat's colour, ALWAYS on while alive.
 ##     Full alpha through the intro + Tuning.pip_intro_linger into COMBAT, then fades to Tuning.pip_idle_alpha

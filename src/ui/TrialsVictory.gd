@@ -216,7 +216,7 @@ func _build_herd(goats: Array) -> void:
 			continue
 		var g: Dictionary = goats[i]
 		var skin := str(g.get("skin", "pink"))
-		var path := "res://assets/characters/bouncer_%s_idle.png" % skin
+		var path := "res://assets/characters/bouncer_%s_idle.png" % PlayerIdentity.art_skin(skin)   # WK-241b
 		var bust: TextureRect = slot.get_node("Bust")
 		var shadow: TextureRect = slot.get_node("Shadow")
 		if ResourceLoader.exists(path):

@@ -358,6 +358,39 @@ var lobby_restore_go_guard: float = 0.8    # s from lobby entry before a GO proc
 # --- WK-225 a seated couch backs out of the lobby (docs/specs/wk225_lobby_backout_2026-11-21.md §2, CC-4.3) — menu feel ---  # WK-225
 var lobby_seat_tap_max: float = 0.30   # s: a PICKING seat's B released before this = leave the seat; still down at this = the back-out ring  # WK-225
 
+# --- WK-241 select bar (docs/specs/herd_lobby_10_2026-11-21.md §6 / §8) — menu feel ---  # WK-241b
+# The Herd Lobby's roster row is a live SELECT BAR: one medallion per goat + one seat token per joined player.  # WK-241b
+var herd_bar_hop_t: float = 0.12          # s a browsing token's x glides to an ADJACENT medallion (TRANS_QUAD EASE_OUT)  # WK-241b
+var herd_bar_hop_arc_px: float = 12.0     # px the hopping token rises before it lands  # WK-241b
+var herd_bar_hop_up_t: float = 0.05       # s the hop's rise  # WK-241b
+var herd_bar_hop_down_t: float = 0.07     # s the hop's landing (TRANS_BACK)  # WK-241b
+var herd_bar_lift: float = 1.08           # scale of a browsed medallion (+ cream 6 px MedallionFocus ring)  # WK-241b
+var herd_bar_lift_t: float = 0.14         # s a medallion lifts (TRANS_BACK)  # WK-241b
+var herd_bar_drop_t: float = 0.10         # s a medallion's lift drops back to 1.0 (TRANS_QUAD)  # WK-241b
+var herd_bar_pop_out_t: float = 0.06      # s a popping token (wrap / random spin / far jump) shrinks to 0 at the old spot (EASE_IN)  # WK-241b
+var herd_bar_pop_in_t: float = 0.10       # s it grows 0 -> herd_bar_pop_peak at the new spot (TRANS_BACK)  # WK-241b
+var herd_bar_pop_settle_t: float = 0.06   # s it settles peak -> 1.0 (TRANS_QUAD)  # WK-241b
+var herd_bar_pop_peak: float = 1.15       # overshoot scale of a token pop / join / reclaim  # WK-241b
+var herd_bar_join_t: float = 0.22         # s a joining token pops in 0 -> peak -> 1.0 (TRANS_BACK)  # WK-241b
+var herd_bar_stamp_from: float = 1.6      # scale a LOCKED token (and the medallion check) stamps down from  # WK-241b
+var herd_bar_stamp_t: float = 0.22        # s of the lock stamp (TRANS_BACK)  # WK-241b
+var herd_bar_unready_from: float = 0.9    # scale an un-readied token restyles from  # WK-241b
+var herd_bar_unready_t: float = 0.12      # s of the un-ready restyle  # WK-241b
+var herd_bar_leave_t: float = 0.12        # s a leaving token scales to 0 (EASE_IN)  # WK-241b
+var herd_bar_desat_t: float = 0.12       # s a medallion takes to desaturate when its goat is locked  # WK-241b
+var herd_bar_check_fade_t: float = 0.10   # s the taken check fades out on un-ready  # WK-241b
+var herd_bar_stagger: float = 0.03        # s between medallions in the lobby entrance stagger (MenuScreen.stagger_interval)  # WK-241b
+var herd_bar_nudge_px: float = 6.0        # px a token nudges when a HELD direction hits the end of the row (no wrap)  # WK-241b
+var herd_bar_nudge_out_t: float = 0.05    # s of the end nudge out  # WK-241b
+var herd_bar_nudge_back_t: float = 0.07   # s of the end nudge back (TRANS_BACK)  # WK-241b
+var herd_bar_token_top: float = 88.0      # px token top inside the 138 px bar (y 212 at 1080: overlaps the medallion bottom by 24 px)  # WK-241b
+var herd_bar_token_gap: float = 4.0       # px between tokens sharing one medallion  # WK-241b
+var herd_bar_tray_on: bool = true         # the SelectTray plate behind the medallions (spec §2: graded with and without)  # WK-241b
+var herd_bar_tray_pad: float = 10.0       # px the tray extends past the medallion row  # WK-241b
+var herd_cpu_contrast_de: float = 30.0    # CIEDE2000: a CPU skips a goat this close to a human's while a farther free goat exists  # WK-241b
+var herd_title_column_de: float = 30.0    # CIEDE2000: no two title bobbers in one column closer than this  # WK-241b
+var herd_title_min_new: int = 2           # new goats (roster positions 7+) on the title every boot  # WK-241b
+
 # --- Hold-to-confirm + end-screen input gate (WK-09 / WK-11 · CC-6.1 / CC-10.2 · audit C-14/C-18) — menu feel ---
 var hold_confirm_time: float = 0.9         # s of held A/Enter on a HoldButton (pause RESTART / CHANGE SETUP / QUIT)
 var hold_confirm_drain: float = 0.15       # s for a released (unfinished) ring to drain back to empty

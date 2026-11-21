@@ -153,26 +153,21 @@ func _id_tier(item: Variant) -> Dictionary:
 		return {"id": str((item as Dictionary).get("id", "")), "tier": int((item as Dictionary).get("tier", 1))}
 	return {"id": str(item), "tier": 1}
 
-# The 6-goat skin roster (owner 2026-07-16: a bot must NEVER wear a human's color). Order = bot
-# preference when picking a free skin; humans' picks always come from the Herd Lobby via config.
-const SKIN_ROSTER: Array[String] = ["blue", "green", "yellow", "purple", "orange", "pink"]
-
 ## Per-slot descriptors: humans first, then bots (today's spawn order). Human skin/character indexed
-## from the config (their Herd Lobby picks); BOT skins are assigned from SKIN_ROSTER excluding
-## every human pick and preferring unused skins (owner 2026-07-16 — the config's default skin tail
-## could duplicate a human's color). Bot level = Tuning.bot_levels rotation when difficulty 0, else fixed.
+## from the config (their Herd Lobby picks); BOT skins come from bot_skins() (WK-241b: the ONE rule the lobby's CPU
+## tray previews too, seeded by config.cpu_skin_seed; owner 2026-07-16: a bot must NEVER wear a human's colour).
+## Bot level = Tuning.bot_levels rotation when difficulty 0, else fixed.
 func spawn_plan(_runner, config: MatchConfig) -> Array:
 	var out: Array = []
-	var used: Array = []          # every skin already in the match (humans first, then placed bots)
-	var human_skins: Array = []   # skins a bot may NEVER take, even when the roster runs dry
+	var human_skins: Array = []   # skins a bot may NEVER take
 	for i in range(config.human_count):
 		var hs := config.skin_for(i)
-		used.append(hs)
 		human_skins.append(hs)
 		out.append({
 			"human": true, "skin": hs, "character": config.character_for(i),
 			"bot_level": 0, "seed_damage": 0, "team": 0,
 		})
+	var bot_sk: Array = bot_skins(human_skins, config.bot_count, config.cpu_skin_seed)   # WK-241b
 	for b in range(config.bot_count):
 		var lvl: int
 		if config.bot_difficulty == 0:
@@ -180,31 +175,47 @@ func spawn_plan(_runner, config: MatchConfig) -> Array:
 		else:
 			lvl = clampi(config.bot_difficulty, 1, 5)               # fixed level for all bots (§2.3)
 		out.append({
-			"human": false, "skin": _bot_skin(used, human_skins), "character": "bouncer",
+			"human": false, "skin": str(bot_sk[b]), "character": "bouncer",
 			"bot_level": lvl, "seed_damage": 0, "team": 0,
 		})
 	return out
 
-## The first roster skin not yet in the match; when all 6 are in play (5+ bots), reuse the
-## LEAST-USED non-human skin — a bot can repeat another bot's color but never a human's.
-func _bot_skin(used: Array, human_skins: Array) -> String:
-	for s in SKIN_ROSTER:
-		if not (s in used):
-			used.append(s)
-			return s
-	var best := ""
-	var best_n := 1 << 30
-	for s in SKIN_ROSTER:
-		if s in human_skins:
+## WK-241b (herd_lobby_10 §8 CPU rule): the goats `n` CPUs wear, for these human picks. ONE pure function, called by
+## spawn_plan AND the Herd Lobby's CPU tray (so the tray never lies). Order = a `seed`ed shuffle of the whole roster
+## (PlayerIdentity.roster_skins), minus the humans' skins; skins within Tuning.herd_cpu_contrast_de (CIEDE2000) of a
+## human pick move behind every farther one (a human POGO doesn't face a CPU VEX while a teal goat is free); take
+## the first n. Adding a CPU appends one goat, removing one drops the last, the others never reshuffle; a human taking
+## a CPU's goat moves that CPU to the next goat in its order. The seed is session game state (GameConfig.cpu_seed,
+## rerolled on a forward lobby entry only), so the same rivals come back through REMATCH / CHANGE SETUP.
+static func bot_skins(human_skins: Array, n: int, seed: int) -> Array:
+	var pool: Array = PlayerIdentity.roster_skins()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	for i in range(pool.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: Variant = pool[i]
+		pool[i] = pool[j]
+		pool[j] = tmp
+	var far: Array = []
+	var near: Array = []
+	for sk in pool:
+		if human_skins.has(sk):
 			continue
-		var n := used.count(s)
-		if n < best_n:
-			best_n = n
-			best = s
-	if best == "":
-		best = SKIN_ROSTER[0]   # unreachable (max 4 humans < 6 skins) — defensive only
-	used.append(best)
-	return best
+		var c: Color = PlayerIdentity.color_for_skin(str(sk))
+		var close := false
+		for hs in human_skins:
+			if PlayerIdentity.delta_e(c, PlayerIdentity.color_for_skin(str(hs))) < Tuning.herd_cpu_contrast_de:
+				close = true
+				break
+		(near if close else far).append(sk)
+	var order: Array = far + near
+	var out: Array = []
+	for k in range(maxi(0, n)):
+		if order.is_empty():
+			out.append(str(pool[0]) if not pool.is_empty() else "pink")   # unreachable (4 fighters < roster) - defensive
+		else:
+			out.append(str(order[k % order.size()]))   # > free skins: a bot repeats a bot, never a human
+	return out
 
 # --- stage lifecycle ---
 
