@@ -4181,6 +4181,14 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   so columns are not cough-aligned between rows.
 
 - Art-director SHIP ea4e002 (docs/audit/2026-11-21_wk239_wk240_art.md).
+### [ ] WK-241 [P1][L epic] OWNER REQUEST: Herd expansion 6 -> 10 goats; the 4 new ones much bolder (goth, devil, rugged bearded, +1)
+- Source: owner 2026-11-21 (docs/feedback/owner_2026-11-21_herd_expansion.md). Same body proportions/hitbox (balance).
+- Split: 241a art brief (art-director) · 241b lobby picker for 10 (ui-ux spec -> gameplay-programmer) · 241c code inventory + data
+  (roster, colours, CPU names, every per-goat table) · 241d generation + grading per goat (art pipeline) · 241e wiring + rendered checks
+  (lobby, HUD, tags, end cards, Trials crests if per-goat) · 241f bleats (ElevenLabs SFX or CC0) · 241g colour set re-check for 10
+  (CC-8 colourblind) · then a CD pass on the new cast.
+- Status: in progress (241a/b/c started 2026-11-21).
+
 ### [ ] WK-CD10 [P1][M] Creative-director cold playthrough #10 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #15 · Area: all
 - When: WK-232 (both halves) + WK-234 + WK-186/231 have landed and WK-201c is ruled, or ~6 deliverables, whichever comes first.
