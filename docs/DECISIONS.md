@@ -52,6 +52,20 @@ One line per significant/irreversible decision. Newest first.
   ("6 heroes + 2 reserved recolour slots ... we do NOT invent two thin characters"): 4 NEW goats with much bolder designs (goth, devil,
   rugged bearded + 1), same body proportions / hitbox (BODY_RADIUS 44, same idle framing). The art bible's hard rules still apply unless the
   WK-241a brief explicitly carves out an exception for a design (e.g. devil horns) and says why. Inventory: docs/specs/herd_expansion_inventory_2026-11-21.md.
+- **2026-11-21** WK-226 REPLICATION: **WK-226 CONFIRMED (stays ON); hazard-sweep filter NOT SHIPPED (wk226b_on stays false).** Frozen
+  prereg = spec docs/specs/wk226_golden_fairness_2026-11-21.md §9 (605c91b, before data); build 605c91b; fresh seeds 81-90; 150 runs, 0
+  script errors, max 2 Godot. Bar 1 (main lane, A = 226 off vs B = 226 on): decided 117/460 = 25.4 % -> 58/477 = 12.2 %, ratio 0.48
+  (<= 0.75), z 5.2, p < 1e-6 - PASS (run-level shares agree: A median ~0.26, B ~0.13 over 30 runs each); gap > 300 53 -> 22 %; G2-G4
+  flat; B's G5 879 px. The WK-226b batch's 71-75 miss was seed / sample noise. Bar 2 (hazard lane first_hammer / single_stomp /
+  pendulum_heights, B vs C = 226 + sweep filter only): (a) C 0/380 drops in a sweep (offline check 0) vs **B 126/372 = 34 %** - PASS;
+  G1-G4 PASS; **(b) decided C 31.8 % vs B 18.0 % = +13.8 pts > +3 - FAIL** (predicted in the prereg: P(pass) ~0.001). Per arena B -> C:
+  first_hammer 28 -> 40 %, pendulum_heights 10 -> 33 %, single_stomp 18 -> 26 %. Paired on C's own drops, plain WK-226 would have picked a
+  sweep point 30 % of the time at 19.5 % decided. Read: on these arenas the fair spot between two goats usually IS the hazard; removing it
+  makes drops lopsided. The trade (a third of golden drops inside a hammer / crusher / pendulum path vs ~14 pts more decided races) is a
+  game-designer call, e.g. authoring a hazard-clear centre spawner in those levels (levels are data) and re-testing the filter. Process
+  finding: the headless sim is not deterministic run to run (two identical-env, same-seed runs diverge at frame 243), so same-seed arms
+  are independent samples, never pairs; the C-identity smoke therefore failed and C also ran the main lane per the prereg (decided 13.8 %,
+  0 sweep). Evidence tools/out/wk/WK-226r_data/ (result226r.txt, PREREG_226r.json, an226r.py, logs).
 - **2026-11-21** WK-226b NOT SHIPPED + WK-226 REPLICATION QUEUED (director, on acaa8da). WK-226b's own bars passed (far-fallback 0/249;
   0 drops in a hazard sweep vs 21 % on hazard arenas today) but WK-226's inherited B1b/G5 failed - and WK-226 itself (the OFF arm here) did not
   reproduce: decided 20.2 % on seeds 71-75 vs 10.1 % at ship (seeds 61-65). WK-226 stays ON (its own pre-registered A/B passed; one

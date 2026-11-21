@@ -336,3 +336,7 @@ arm on the main lane, ~390 per arm on the hazard lane (WK-226b: 158 drops / 12 h
 - **Prediction (stated before data): bar 1 likely passes (~0.97 on the pooled estimate, ~0.4 if 71-75 was the truth); bar 2b very likely
   FAILS** - on these arenas the fairest spot is usually inside the hazard, so removing it trades fairness for safety. That is a design call
   (game-designer), not something this batch can settle; the batch measures the trade (paired C vs its `c226` pick, reported).
+
+**Result (appended after the batch; nothing above changed):** bar 1 PASS (A 25.4 % -> B 12.2 %, ratio 0.48, p < 1e-6; WK-226 confirmed).
+Bar 2 FAIL on (b): C 0 sweep drops (B 34 %) and G1-G4 pass, but decided C 31.8 % vs B 18.0 % (+13.8 pts). The identity smoke failed
+because the headless sim is not run-to-run deterministic, so C also ran the main lane (13.8 % decided, 0 sweep). DECISIONS 2026-11-21.

@@ -164,9 +164,9 @@ are ruled, or ~6 deliverables).
 CD9 watch answers: WK-223 tags calm (WK-223b NOT pulled); WK-191 SD showdown stays ON; WK-227 heat mix stays; WR in sports: humans, not the
 CPU, sit below 10 fuel 25-29 % on LONG HAUL -> CD9-04 watch (no-batch analysis on deck); golden race: near-one-goat fixed, far / hazard drops
 -> WK-226b.
-WK-226b TRIED (87dffd8; DECISIONS 2026-11-21): A/B FAIL as written -> Tuning.wk226b_on stays false (top-banner goat dodge stays ON).
-Its own bars passed (far-fallback 0/249; 0 drops in a hazard sweep vs 21 % OFF on hazard arenas) but WK-226's B1b / G5 missed on fresh
-seeds 71-75 and plain WK-226 misses them too (paired) -> WK-226 replication needs a look before any 226b retry. Headless slot FREE.
+WK-226 REPLICATION DONE (605c91b prereg, seeds 81-90, DECISIONS 2026-11-21): WK-226 CONFIRMED (decided 25.4 -> 12.2 %, p < 1e-6), stays ON.
+Hazard-sweep filter alone NOT shipped (wk226b_on false): sweep drops 34 % -> 0 on hazard arenas but decided +13.8 pts (bar +3) - design call
+(hazard-clear centre spawners) before a retry. Headless sim is not run-to-run deterministic (same-seed runs diverge ~frame 243). Headless slot FREE.
 WK-205b BUILT 7bb349a (Dropshot invade): tip "SMASH IT INTO THEIR FLOOR · DON'T LET IT DROP · FIRST TO %d" + card "Smash it into their floor.
 Don't let it drop." (kb + pad stills, 28/32 px, in safe area); Tuning.wk205_chaser_crosses = false (rank-0 chaser exempt from K5; env GB_WK205
 1/0/ref); round_stats[].wk205_side side probe (S_seat, F_follow, crossings, H_empty, invasion point). WK-93 rec WK-205b_beach_on looked at.

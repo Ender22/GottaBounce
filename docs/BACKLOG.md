@@ -3948,7 +3948,9 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Do: cap the fallback pick's nearer-goat distance (keep 189c reach rule), or prefer the synth point within a camera-frame margin; banner
   dodges an on-screen goat (or sits lower) during the race.
 - Accept: re-run WK-226's batch analysis: far-fallback drops <= 1 %, B-bars still pass; still of a top-edge goat at live with banner clear.
-- Status: **TRIED 2026-11-21 (DECISIONS): A/B FAIL as written** -> wk226b_on stays false; banner dodge ON. 226b bars passed (far-fallback
+- Status: **REPLICATION 2026-11-21 (seeds 81-90): WK-226 CONFIRMED (25.4 -> 12.2 % decided); the hazard-sweep filter alone fails C <= B + 3 pts
+  (31.8 vs 18.0 %) while cutting sweep drops 34 % -> 0** -> filter stays off; needs a design call (hazard-clear centre spawners?) before a retry.
+  Data tools/out/wk/WK-226r_data/. Earlier: **TRIED 2026-11-21 (DECISIONS): A/B FAIL as written** -> wk226b_on stays false; banner dodge ON. 226b bars passed (far-fallback
   0/249 vs 11/249 paired plain WK-226; hazard-sweep drops 0 vs OFF 36/168 on hazard arenas) but WK-226's B1b (0.79, p 0.11) and G5 (943 px)
   missed, and plain WK-226 misses both on the same drops: re-check WK-226 on fresh seeds before re-trying. Data `tools/out/wk/WK-226b_data/result226b.txt`.
   Earlier note: built 87dffd8 (queue after WK-201c). `Tuning.wk226b_on` = false until the pre-registered A/B
