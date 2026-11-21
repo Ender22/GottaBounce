@@ -426,3 +426,11 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   allowed 1 free goal below 409 goals; the best case expected 0.76, so P(fail at the best case) was 0.18, and it failed by one goal (2/376)
   while every couch bar passed. Pre-register rare-event bars as counts with their Poisson fail chance at the best case, or size n so
   that chance is <= 0.05.
+- 2026-11-21 (WK-239): in-game viewport captures (get_viewport().get_texture().get_image()) are WINDOW px (1280x720), but
+  get_canvas_transform() maps to the 1920x1080 design space: multiply by get_viewport().get_final_transform() (x0.667) before cropping,
+  or every crop / anchor is off (the WK-235 fx.py crops were, so its "follow the goat" framing drifted). get_viewport().get_texture().get_size()
+  even reported 854x480 while the image was 1280x720: trust get_image().get_size(). The WK-235 harness also moves the goat 500 px left per
+  run: relaunch the course before each before/after batch so the arms start identical (scratchpad/WK-239/batch.sh, measure via blobcores.py).
+- WK-239: Tuning is an autoload, so a value read per call (e.g. Juice one-shots) can be A/B'd live by `Tuning.x = v` in a gbplay eval, and
+  values read in Player._ready by setting them and relaunching the course (no restart). Additive warm VFX ALWAYS clip toward white on the day
+  sky (G/B ~0.8-1.0): split into a MIX tail + a short additive twin (Juice.wk239_make_core) instead of tuning ramps.

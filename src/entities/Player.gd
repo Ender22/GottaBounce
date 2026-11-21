@@ -181,6 +181,7 @@ var _wk48_t := 0.0              # s left in the current cough cycle  # WK-48
 var _wk48_cycle := 1.0          # s length of the current cough cycle (jittered)  # WK-48
 var _wk48_puff_t := 0.0         # s the puff emitter stays open  # WK-48
 var _wk48_puff: CPUParticles2D  # soot puff out of the nozzle, one short window per cough  # WK-48
+var _wk240_puff_pale: CPUParticles2D = null   # WK-240: the pale half of the two-tone cough puff (null = WK-240 off)
 var _wk48_rng := RandomNumberGenerator.new()   # WK-48: private jitter RNG, so the tell never shifts the global RNG the bots / sim draw from
 var wk48_stats := {"coughs": 0, "dry_coughs": 0, "frames": 0}   # QA counters (gbplay eval): coughs emitted, of them dry, physics frames sputtering  # WK-48
 # WK-232b refused-super cue (Tuning WK-232b block): a fresh dry super press is latched, then resolved once the buffer had its chance.  # WK-232b
@@ -354,7 +355,11 @@ func _ready() -> void:
 		add_child(_wk239_core)   # WK-239: after _fire -> draws on top of it
 		_wk239_src_ramp = _fire.color_ramp   # WK-239
 		_wk239_src_life = _fire.lifetime   # WK-239
-	_wk48_puff = _wk48_make_puff()   # WK-48 dry-tank soot puff (over the flame)
+	var blobs48: float = float(Tuning.wk48_puff_amount) * (0.5 if Tuning.wk240_on else 1.0)   # WK-240: two tones share the blobs
+	if Tuning.wk240_on:   # WK-240: the pale half, drawn UNDER the soot half (pale on top washed the dark soot out on day skies)
+		_wk240_puff_pale = _wk48_make_puff(Tuning.wk48_puff_soot_pale, blobs48)   # WK-240
+		add_child(_wk240_puff_pale)   # WK-240
+	_wk48_puff = _wk48_make_puff(Tuning.wk48_puff_soot, blobs48)   # WK-48 dry-tank soot puff (over the flame)
 	add_child(_wk48_puff)   # WK-48
 
 	# §2 KNOCKBACK jetstream: a thick white cartoon speed-streak trailing a LAUNCHED (stunned +
@@ -618,12 +623,12 @@ func _wk239_sync_core() -> void:   # WK-239
 
 ## WK-48: the dry-tank cough puff. Continuous emitter opened for WK48_PUFF_WINDOW per cough (toggling `emitting` keeps the previous
 ## cough's blobs alive; a one-shot restart() would cut them). World-space so the soot hangs where the goat coughed.  # WK-48
-func _wk48_make_puff() -> CPUParticles2D:  # WK-48
+func _wk48_make_puff(soot: Color, blobs: float) -> CPUParticles2D:  # WK-48. WK-240: soot tone + blobs per window as args (two-tone)
 	var p := CPUParticles2D.new()  # WK-48
 	p.emitting = false  # WK-48
 	p.local_coords = false  # WK-48
 	p.lifetime = maxf(0.05, Tuning.wk48_puff_s)  # WK-48
-	p.amount = maxi(2, int(ceil(float(Tuning.wk48_puff_amount) * p.lifetime / WK48_PUFF_WINDOW)))  # WK-48
+	p.amount = maxi(2, int(ceil(blobs * p.lifetime / WK48_PUFF_WINDOW)))  # WK-48. WK-240: blobs = wk48_puff_amount (x 0.5 per tone)
 	p.spread = 28.0  # WK-48
 	p.direction = Vector2.DOWN  # WK-48: set per frame to -aim
 	p.gravity = Vector2(0.0, -60.0)   # WK-48: soot drifts up a little
@@ -641,7 +646,6 @@ func _wk48_make_puff() -> CPUParticles2D:  # WK-48
 		p.scale_amount_min = 6.0  # WK-48
 		p.scale_amount_max = 10.0  # WK-48
 	var grad := Gradient.new()  # WK-48: ignition spark -> soot -> gone
-	var soot: Color = Tuning.wk48_puff_soot  # WK-48
 	grad.offsets = PackedFloat32Array([0.0, 0.3, 1.0])  # WK-48: ~0.13 s of orange ignition first. WK-235: all stops at once (add_point() re-sorts, so a later set_color(1, ...) hit the MID stop and the end stayed opaque white)
 	grad.colors = PackedColorArray([Tuning.wk48_puff_flash, soot, Color(soot.r, soot.g, soot.b, 0.0)])  # WK-235
 	p.color_ramp = grad  # WK-48
@@ -682,6 +686,8 @@ func _wk48_stop() -> void:  # WK-48
 	_wk48_puff_t = 0.0  # WK-48
 	if _wk48_puff:  # WK-48
 		_wk48_puff.emitting = false  # WK-48
+	if _wk240_puff_pale:  # WK-240
+		_wk240_puff_pale.emitting = false  # WK-240
 
 ## WK-232b (spec docs/specs/wk232b_refused_super_cue_2026-11-21.md §1): latch a FRESH super press the tank refuses (fuel <  # WK-232b
 ## super_boost_min_fuel), then resolve it once the input buffer had its chance: armed meanwhile = rescued (silent); a lock / stun /  # WK-232b
@@ -2471,6 +2477,11 @@ func _update_visual(aim_dir: Vector2, boosting: bool, aiming: bool, stunned: boo
 			_wk48_puff.position = -aim_dir * 44.0   # WK-48: the flame's nozzle
 			_wk48_puff.direction = -aim_dir   # WK-48
 			_wk48_puff.scale = Vector2.ONE * _wk175c_zoom_k()   # WK-48: the WK-175e zoom factor (1 at brawl zoom, smaller in tight shots)
+		if _wk240_puff_pale:   # WK-240: the pale half mirrors the soot half
+			_wk240_puff_pale.emitting = _wk48_puff.emitting   # WK-240
+			_wk240_puff_pale.position = _wk48_puff.position   # WK-240
+			_wk240_puff_pale.direction = _wk48_puff.direction   # WK-240
+			_wk240_puff_pale.scale = _wk48_puff.scale   # WK-240
 		_wk48_puff_t = maxf(0.0, _wk48_puff_t - delta)   # WK-48
 	if _wk175c_glow:   # WK-175c: the flare's nozzle glow (shows even when coasting, flame off)
 		var kg: float = clampf(_wk175c_flare_t / maxf(Tuning.wk175c_flare_s, 0.001), 0.0, 1.0)   # WK-175c

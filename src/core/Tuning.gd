@@ -2153,6 +2153,8 @@ var wk48_puff_speed: float = 150.0            # px/s the puff leaves the nozzle 
 var wk48_puff_s: float = 0.45                 # s a cough puff lives  # WK-48
 var wk48_puff_flash: Color = Color(1.0, 0.55, 0.2, 0.95)   # puff colour at birth (a spark of failed ignition) ...  # WK-48
 var wk48_puff_soot: Color = Color(0.42, 0.37, 0.34, 0.85) # ... turning to sooty brown-grey (between the tok sputter's light grey and black: reads on day skies AND night courts; 0.2 vanished on the_bowl)  # WK-48
+var wk240_on: bool = true                     # WK-240 (AD WK-235 grade follow-up 2): two-tone cough puff, half the blobs at wk48_puff_soot, half at wk48_puff_soot_pale (like the WK-175e tok puff), the pale half drawn UNDER the soot (pale on top washed the soot out on day skies). false = all soot (pre-WK-240)  # WK-240
+var wk48_puff_soot_pale: Color = Color(0.76, 0.72, 0.68, 0.75)   # WK-240: the PALE half's soot (the brown-grey soot sat at the dusk sky's value; do not just darken it: 0.2 vanished on the_bowl)  # WK-240
 var wk48_sfx_on: bool = true                  # false = silent sputter (visual only)  # WK-48
 var wk48_sfx_db: float = -18.0                # volume_db of a HUMAN goat's cough. WK-93 rec WK-48_brawl (all goats at -18): cough ~-38 dBFS active RMS in the mix, ~11 dB under the 260 Hz-1.1 kHz bed, ~15 dB under the broadband mix; ding (-14.5) sits ~4 dB over it in another band  # WK-48
 var wk48_sfx_cpu_db: float = -24.0            # CPU goat's cough: 6 dB under a human's (the wk183_ding_cpu_db pattern) = buried in a busy brawl, by design  # WK-48
