@@ -4,35 +4,34 @@
 > Durable history/rationale lives in `docs/DECISIONS.md`, `docs/specs/`, `docs/briefs/`,
 > `docs/feedback/` — this file is a lean current-state snapshot, not a session log.
 
-**>>> RESUME HERE (2026-11-21, producer re-rank #13 after WK-CD8) <<<**
+**>>> RESUME HERE (2026-11-21, producer re-rank #14 after WK-CD9) <<<**
 SESSION 2026-11-20/21: repo moved to D:\Projects\GottaBounce (67718ac; the owner deletes the old Dropbox copy by hand). GPU FIXED 2026-11-20
 (AMD RX 6700S, Vulkan): perf, frame time and feel timing are valid with the screen on (2026-11-15..16 software-render numbers stay invalid).
-Two cold passes, both SHIP on every mode with no P0/P1: WK-CD7 (f97899d, docs/audit/2026-11-20_cd7_playthrough.md; 1080p Brawl 120 fps) and
-WK-CD8 (4e931e6, docs/audit/2026-11-21_cd8_playthrough.md; every door between screens now keeps the couch seated).
-Done since re-rank #12: WK-90, 101, 212, 203/193, 192, 202, 214, 215, 48, 204, 219, 216, 205 (ruled invade -> 205b), 217, 220, 198c, 221,
-WK-CD8; WK-201 [~] (B2 built OFF -> WK-201c); WK-164 [~] + WK-218 [~] (2dcbe04, nothing ships: C court look-ahead off
-doubled underside, H horizon flat, G turn mult 2.0 -84 % sharp turns but failed the couch own-goal bar -> WK-164b re-rule;
-wk108b_guard_turn_mult stays 3.0 for WK-205b; BOX excess is court data -> WK-218b). WK-213 DONE ba14df4 (ScoreScreen pooled: SCOREBOARD entry frame 34-44 -> 13-16 ms). WK-229 DONE ee512d3 (Trials CIRCUIT CLEAR warmed in-circuit: clear frame 243/116 -> 29/18 ms). Ranked list: docs/BACKLOG.md.
-IN FLIGHT: soak test (port 9101 -> docs/audit/2026-11-21_soak_*.md; producer
-files its findings) · WK-224 (CD8-03) Trials crests re-generated with a Herd goat (FLIGHT SCHOOL crest is a Kirby look-alike: IP risk).
-2026-11-21 LATE: WK-226 golden fair-gap placement SHIPPED (9e58de1; decided races 25 -> 10 %); WK-210/210b/210c Trials camera floor +
-goal marker + respawn glide + co-op pass-through (7c5d5a1, 067cf41; owner-eyes list); WK-175e WR ON in sports (1917d1e; WK-184 won't-do);
-WK-227 crusher lane art SHIP (a874050); WK-228 CONTROLS copy (ux Ship); WK-213/229 stalls fixed (ba14df4, ee512d3); WK-223 ruled ship.
-Specs ready: WK-201c HIT TO OPEN (Phase 0 -> HTF, bars re-ruled pre-data b555594); WK-109b HEAVY BALL (Phase 0 go 472c75f; ball constants
-ruled loop-decidable 9e76a20). Headless queue: WK-164b -> WK-201c A/B -> WK-109b A/B. In flight: WK-CD9 (9103), WK-186+231 (9102),
-WK-211+208 (9101). Filed: WK-226b, WK-230, WK-231. WK-211 title B = ui_deny (99c468c); WK-208 per-track music trim, ruled (a) closed.
-NEXT-10 (re-rank #13): 1 WK-225 seated couch backs out of a lobby with seats kept (P2/S, ui-ux call first) · 2 WK-222 THE ASCENT lethal lid
-visible / no deaths at GO (P2/S) · 3 WK-226 DONE 9e58de1 (gap-first golden drop ON: decided drops 25.6 -> 10.1 %, CD9 judges the race; headless slot free) · 4 WK-223 DONE (ruled ship)
- · 5 WK-175e DONE 1917d1e (WR ON in sports, CD Q4 YES; WK-184 won't-do) · 6 WK-210 Trials speck goats + co-op bonk (P2/S, owner camera rules) · 7 WK-201c
-Rocketball kickoff free goals: spec ready de89aa9, Phase 0 c8ed32e -> HTF, bars re-ruled pre-data (headless A/B after WK-226 + WK-164b); WK-230 filed (bots leave a dead ball) · 8 WK-227 DONE (b0d836b + 4f14e7c, art SHIP a874050) · 9 WK-205b Dropshot "invade" copy + CPU chaser
-(P3/S, after WK-164) · 10 WK-206 self-KO + SD end-by-self + waits per circuit (P3/S, headless). Next cold pass: WK-CD9.
-CD8 watch answers: WK-196 pulse no change; WK-204 THROB_AMP stays 0.10; SD showdown (WK-191) stays ON; WK-220 tag jitter -> WK-223;
-golden race: 189c's fair point never fired (all spawner picks) -> WK-226.
+Three cold passes, all SHIP on every mode with no P0/P1: WK-CD7 (f97899d), WK-CD8 (4e931e6) and **WK-CD9 (bc5e9a3,
+docs/audit/2026-11-21_cd9_playthrough.md; every CD8 fix holds in real flows; human waits back to a 4.3-4.9 s median; 0 FREE kickoff goals of 17)**.
+Done since re-rank #13: WK-225 b2811a8, 222 b3d397f, 224 38ea607, 223 ruled 9fa301a, 228 7b6a25f, soak PASS 1986bb7, 229 ee512d3, 213 ba14df4,
+227 b0d836b+4f14e7c (art SHIP a874050), 175e 1917d1e (WK-184 won't-do), 210 7c5d5a1, 210b/210c 067cf41, 226 9e58de1, 211 99c468c, 208 ruled (a)
+6395654, WK-CD9 bc5e9a3; WK-123b merged into WK-210 (CD9: co-op pass-through PASS). Ranked list: docs/BACKLOG.md.
+IN FLIGHT: WK-164b confirmatory G-vs-OFF batch (headless slot; prereg 11c21be) · WK-186 + WK-231 sports tags vs fuel arcs + OPEN! label
+(lane H, port 9102). One rendered lane free (9101/9103). Headless queue: WK-164b -> WK-201c A/B -> WK-109b A/B -> WK-206 -> WK-226b ->
+WK-218b re-measure (slot-filler: if the next item's deps are unmet, run the first whose deps are; WK-206 has none).
+Specs ready: WK-201c HIT TO OPEN (Phase 0 -> HTF, bars re-ruled pre-data); WK-109b HEAVY BALL (Phase 0 go 472c75f; ball constants
+loop-decidable 9e76a20). Filed at re-rank #14 (CD9): WK-232 (P2), WK-233, WK-217b, WK-234, WK-CD10.
+NEXT-10 (re-rank #14): 1 WK-232 SKY LADDER hint leads into a dead X press + refused super is silent (P2/S+S: a hint copy lane T, b cue
+lanes F+A) · 2 WK-201c HTF kickoff A/B (P3 now: CD9 0 FREE/17; headless #2, gates WK-109b) · 3 WK-109b HEAVY BALL A/B (P2/S, headless #3)
+· 4 WK-218b THE BOX court data (P2/S, design call now, edit after the BOX A/Bs) · 5 WK-234 FLIGHT SCHOOL 5-9 hints, PENDULUM PASS first (P3/S,
+with 232a) · 6 WK-217b Brawl arena select remembers the last circuit (P3/S) · 7 WK-206 + CD9-02 self-KO / top ring-outs < 4 s per arena
+(P3/S, headless slot-filler) · 8 WK-226b + CD9-03 golden far / hazard-sweep drops (P3/S) · 9 WK-205b Dropshot "invade" (P3/S, after WK-164b)
+· 10 WK-233 Rocketball court cards vs night stadium (P3, art-director call). Next cold pass: WK-CD10 (after 232 + 234 + 186/231 land and
+WK-201c is ruled, or ~6 deliverables).
+CD9 watch answers: WK-223 tags calm (WK-223b NOT pulled); WK-191 SD showdown stays ON; WK-227 heat mix stays; WR in sports: humans, not the
+CPU, sit below 10 fuel 25-29 % on LONG HAUL -> CD9-04 watch (no-batch analysis on deck); golden race: near-one-goat fixed, far / hazard drops
+-> WK-226b.
 Remote: origin = github.com/Ender22/GottaBounce; agents may push (owner removed the block 2026-11-16): `git push origin weekend/polish`.
 Owner checklist: docs/feedback/owner_questions_2026-11-16.md (+ owner_questions_2026-11-20_listen.md).
 WK-38: automation server is OFF unless --gb-port is passed. Don't pipe/redirect run_game.ps1. Recordings keep audio.wav.
 Frame cleanup: `python -I tools/sweep_frames.py tools/out go`. Stall check: no output > 45 min + no Godot -> TaskStop + recovery agent.
-CONCURRENCY CAP: <= 3 agents running Godot at once, <= 1 headless batch (and <= 2 processes per batch). Soak + WK-164 hold two now.
+CONCURRENCY CAP: <= 3 agents running Godot at once, <= 1 headless batch (and <= 2 processes per batch). WK-164b batch + WK-186/231 (9102) hold two now.
 
 **WEEKEND POLISH RUN (started 2026-11-14, branch `weekend/polish`, UNATTENDED — owner: "i dont want to be
 involved much, this project is about seeing what ai can do on its own"):** owner verdict after a 4-month gap:
