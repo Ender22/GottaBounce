@@ -88,9 +88,13 @@ func _content_rect() -> Rect2:
 	var c: Vector2 = global_position + _box.position
 	return Rect2(c - Vector2(_total, _content_h) * 0.5, Vector2(_total, _content_h))
 
-## WK-231: does any living goat's body (radius x 1.1, the body art) overlap the word?
+## WK-231: does any living goat's body (radius x 1.1, the body art) or its NAME TAG come within Tuning.wk231_fade_pad_wpx of the
+## word? (ux Fix 1: a goat hovering at the top of the mouth carries its tag exactly where the word sits.) The tags are the rects
+## PlayerPips actually drew (tag_qa, screen px, read-only; the word is NOT an obstacle for the tag avoider); without PlayerPips a
+## tag strip above each goat (wk231_tag_half_w_wpx x wk231_tag_reach_wpx) stands in.
 func _goat_over() -> bool:
-	var r: Rect2 = _content_rect()
+	var r: Rect2 = _content_rect().grow(Tuning.wk231_fade_pad_wpx)
+	var tags: Array = _drawn_tags_world()
 	for p in get_tree().get_nodes_in_group("players"):
 		if not (p is Node2D) or not is_instance_valid(p) or not (p as Node2D).is_visible_in_tree():
 			continue
@@ -102,7 +106,29 @@ func _goat_over() -> bool:
 		var q := Vector2(clampf(c.x, r.position.x, r.end.x), clampf(c.y, r.position.y, r.end.y))
 		if q.distance_to(c) < rr:
 			return true
+		if tags.is_empty() and r.intersects(Rect2(c.x - Tuning.wk231_tag_half_w_wpx, c.y - rr - Tuning.wk231_tag_reach_wpx,
+				Tuning.wk231_tag_half_w_wpx * 2.0, Tuning.wk231_tag_reach_wpx)):
+			return true   # fallback tag strip (no PlayerPips rects)
+	for t in tags:
+		if r.intersects(t as Rect2):
+			return true
 	return false
+
+## WK-231: the living name tags PlayerPips drew last frame (PlayerPips.tag_qa "r", screen px) in this layer's world space.
+## Empty when there is no PlayerPips (the caller falls back to the tag strip).
+func _drawn_tags_world() -> Array:
+	var out: Array = []
+	var scene: Node = get_tree().current_scene
+	var pp: Variant = scene.get("_pips") if scene != null else null
+	if pp == null or not is_instance_valid(pp) or not (pp as Object).has_method("tag_qa"):
+		return out
+	var inv: Transform2D = (get_global_transform_with_canvas() * global_transform.affine_inverse()).affine_inverse()   # screen -> world
+	for row in (pp as Object).call("tag_qa"):
+		var sr: Rect2 = row["r"]
+		var a: Vector2 = inv * sr.position
+		var b: Vector2 = inv * sr.end
+		out.append(Rect2(a, Vector2.ZERO).expand(b))
+	return out
 
 ## WK-231: shift the pop so the word, over its WHOLE rise, stays inside Tuning.tv_safe_inset (screen px -> world via the canvas
 ## transform of this world-following layer).

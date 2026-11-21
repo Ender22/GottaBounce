@@ -1420,12 +1420,15 @@ var sports_gate_badge_z: int = 39             # (b) badge + ring z: above goats,
 var sports_gate_stripe_a: Color = Color("#FFF6EA")   # (c) pole stripe A: warm white (was cream #FFF3D6)  # WK-155
 var sports_gate_stripe_b: Color = Color("#D9262E")   # (c) pole stripe B: barrier red (was honey gold #F2B33D, read as the gold goal trim)  # WK-155
 # --- WK-231 the OPEN! call clears the goats crowding the mouth. Read by src/entities/KickoffGate.gd + KickoffGatePop.gd. The call  # WK-231
-# sits court-side ABOVE the crossbar (was in the mouth, sports_gate_open_call_y), fades while a living goat's body overlaps it, and  # WK-231
+# sits court-side ABOVE the crossbar (was in the mouth, sports_gate_open_call_y), fades while a goat's body or name tag is on it, and  # WK-231
 # is kept inside the TV safe line (tv_safe_inset) every frame. QA arm: env GB_WK231=0 (the WK-155 spot, no fade, no clamp).  # WK-231
 var wk231_open_call_above: bool = true        # the OPEN! call sits above the crossbar (false = the WK-155 in-mouth spot)  # WK-231
 var wk231_crossbar_clear_wpx: float = 34.0    # wpx from the mouth's top edge (the crossbar tube centre) up to the call's bottom edge  # WK-231
 var wk231_goat_fade: bool = true              # the call fades while a living goat's body (radius x 1.1) overlaps it  # WK-231
-var wk231_goat_fade_alpha: float = 0.45       # call alpha while a goat overlaps it (the word stays readable, the goat shows through)  # WK-231
+var wk231_goat_fade_alpha: float = 0.30       # call alpha while a goat or its name tag is on it (ux Fix 2: 0.45 still crossed faces; the pop at the open already landed the cue)  # WK-231
+var wk231_fade_pad_wpx: float = 6.0           # wpx the word's rect grows before the goat / tag test (ux Fix 1: word and a tag pill were tangent in f165)  # WK-231
+var wk231_tag_reach_wpx: float = 74.0         # fallback tag strip (no PlayerPips): wpx above a goat's body top a tag can occupy  # WK-231
+var wk231_tag_half_w_wpx: float = 95.0        # fallback tag strip half width, wpx (a "BILLY CPU" pill ~165 px wide at 0.86 px/wpx)  # WK-231
 var wk231_goat_fade_s: float = 0.1            # s the fade in / out takes  # WK-231
 var wk231_safe_clamp: bool = true             # keep the whole call (incl. its rise) inside the TV safe line  # WK-231
 
