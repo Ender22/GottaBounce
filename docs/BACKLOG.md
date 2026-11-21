@@ -4461,6 +4461,12 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   the hazard lane. Accept: 0 drops in a sweep AND decided <= B + 3 pts.
 - Status: open. On deck (lane Lv + headless).
 
+### [ ] WK-230b [P2][S] Sports CPUs strike a settled ball (fixes the approach orbit that never closes); WK-230 fetch kept as backstop
+- Owner: gameplay-programmer · Spec: docs/specs/wk230_dead_ball_fetch_2026-11-21.md §7 (5ee858a; bars frozen: P1/P2 keep WK-230's lines;
+  new G9 ball-pinned guard; fantasy-fit rig gate F0-F5 before any batch; 0a offline sort + 0b 24-run pilot + build screen shape the build only).
+- Queue: headless after WK-201c v3 (already running; its rate bar is unaffected), before WK-109b. Build + rig gate on the next free rendered port.
+- Status: spec ready.
+
 ### [ ] WK-246 [P3][S] Audio: a priority sound (KO/smash) twice cut off another still-playing priority sound in a 3-KO stage end
 - Owner: gameplay-programmer (audio) · Source: Soak #3 F1 (4df44d4); happened on both sound sets; counter should stay 0; nothing went unplayed.
 - Status: open. On deck.
