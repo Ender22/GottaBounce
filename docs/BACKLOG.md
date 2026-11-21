@@ -4169,6 +4169,7 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   for the AD: super cone glow on dusk/night now ~100 ms (was ~200), the flare flick is orange not gold at 100-150 ms. Strips
   tools/out/wk/WK-239_{fire,superblast}_{day,dusk,night}.png, WK-239_cyan_{day,night_dusk}.png, WK-239_flare_{day,dusk_night}.png.
 
+- Art-director SHIP ea4e002 (docs/audit/2026-11-21_wk239_wk240_art.md).
 ### [x] WK-240 [P3][S] WK-48 soot puff is faint on dusk skies (same brightness as the sky) — 4e7533a
 - Area: VFX · Owner: gameplay-programmer · Source: WK-235 AD grade (5823ab3)
 - Do: add `Tuning.wk48_puff_soot_pale = Color(0.76, 0.72, 0.68, 0.75)` for half the puffs (two-tone, like the tok puff); do not just darken
@@ -4179,6 +4180,7 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   tools/out/wk/WK-240_dry_{day,dusk,night}.png rows = OFF / pale-on-top (not shipped) / pale-under (shipped). Cough timing is jittered,
   so columns are not cough-aligned between rows.
 
+- Art-director SHIP ea4e002 (docs/audit/2026-11-21_wk239_wk240_art.md).
 ### [ ] WK-CD10 [P1][M] Creative-director cold playthrough #10 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #15 · Area: all
 - When: WK-232 (both halves) + WK-234 + WK-186/231 have landed and WK-201c is ruled, or ~6 deliverables, whichever comes first.
