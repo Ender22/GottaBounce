@@ -1346,3 +1346,67 @@ near a mouth (< 200 px of a mouth plane) vs elsewhere; everything per block; the
 listed scope (this includes BOWL `hum` and BOX `hum` for P1 / P2b / P2c, and also CENTER `hum`), every pooled guardrail passes, and
 no per-block guardrail fails outside the noise rule. A touch-lift F goal = a bug (rule 3: fix, re-run). Any other fail: keep mode 0,
 mark WK-201c tried, record here (rules 2 / 4). On a pass: 9.5 art / audio / UI, then the 9.10 rendered Accept, then flip the default.
+
+### 9.16 Frozen pre-registration: WK-201c CONFIRMATORY batch (gameplay-programmer, 2026-11-21; committed BEFORE any batch data)
+Source: DECISIONS 2026-11-21 "WK-201c NOT SHIPPED; CONFIRMATORY RUN PRE-REGISTERED" (f3f4bc9; P1 `bot` line amended pre-data to 1.5 %
+in 787a2a5). §9.13.1's batch stands as read (not re-ruled). This batch tests the same HTF arm on fresh seeds. Everything not named
+below is §9.15 verbatim: definitions, P2a / P2b / P2c (incl. ≤ 1 lift over 8 s), P3, G1-G9, the noise rule, the 9.9 decision rule.
+
+**Build.** Commit object **`0296e79`** = the tree of HEAD **`a7e974a`** exactly (temporary index → `git commit-tree` → `git archive`
+to `tools/out/wk/wk201c/build2/proj`; 476 tracked files under src/ scenes/ levels/ project.godot hash-verified, 0 mismatches). The
+HT / HTF code has been in HEAD behind `GB_WK201C` since 09cd1fb, so no hunks were added. The class cache was copied from the main
+repo and checked to list all 49 `class_name` scripts. (An editor re-import on the copy crashed in a font re-import; the batch
+does not depend on it, and the 60 s smokes below ran clean.) MCP autoload stripped, custom user dir, `--gb-port=0`, `--fixed-fps 120`.
+Every other `GB_*` arm unset (30 names in `mkjobs2.py`, incl. the new `GB_WK205`, `GB_MUSIC`).
+- **Shared by all three arms (in HEAD):** everything §9.15 listed (`wk108b_guard_turn_mult` 2.0, WR on in sports), plus whatever
+  has landed in HEAD since 720cb83 (e.g. WK-205b's chaser exemption, switch OFF). The control and the arm share all of it.
+- **Smoke (not data):** 60 s HTF CENTER `bot` and A0 CENTER `hum` on this build, 0 SCRIPT ERRORs, modes 3 / 0 as set.
+
+**Arms, seeds, n: 225 runs** (240 s combat, goal cap 999, wall 800, timeout 900, `run_jobs.sh -P 2`, ≈ 3.8 h). All seeds are fresh:
+used before were 7, 21-26, 31-33, 41-45, 51-55, 61-65, 71-75 and 99 (a smoke).
+
+| Seats / court | A0 and HTF (seed-matched, interleaved) | A0r (last) | Runs per arm |
+|---|---|---|---|
+| `bot` CENTER, BOWL, BOX, HAMMER YARD, MINEFIELD | 81-89 | 101-109 | 9 each = 45 |
+| `bot` THE SCRAPHEAP | 81-90 | 101-110 | 10 |
+| `hum` CENTER PITCH | 81-90 | 101-110 | 10 |
+| `hum` THE BOWL, THE BOX | 81-85 | 101-105 | 5 each = 10 |
+
+- **Per arm:** 55 `bot` + 20 `hum` = 75 runs. Expected HTF `bot` goals ≈ 860 (from §9.13.1's per-run rates). The 10-seed blocks are
+  the two the director named: CENTER `hum` (G2) and SCRAPHEAP `bot` (G7 underside).
+- **Top-up rule (decided by the goal count alone, never by an outcome):** if the HTF arm ends below 700 `bot` goals, add seed 90
+  (A0r 110) on the five 9-seed `bot` courts for all three arms, then seed 91 / 111 on all six, and so on until it has ≥ 700.
+- A run that is incomplete or shows the wrong mode is reported and excluded, not re-rolled.
+- Stats: `tools/out/wk/wk201c/harness/wk201c_stats2.py` = `wk201c_stats.py` with the P1 `bot` change below (dry-run on the smoke).
+
+**Changed bars (from the DECISIONS entry); all others as §9.15.**
+
+| # | Bar | Scope | OFF (§9.13.1 A0 / A0r) | Best case | Line |
+|---|---|---|---|---|---|
+| P1 | free goals F, **Wilson 95 % upper bound** of F / goals | pooled `bot`, HTF arm | 13/377 (upper 5.8 %) / 17/437 (upper 6.2 %) | §9.13.1 HTF all seats 0.28 % | **upper ≤ 1.5 % AND ≥ 700 `bot` goals** |
+| P1 | F % (unchanged) | pooled `hum` | 3.32 / 4.30 % | 0 / 328 | ≤ 0.65 % |
+| P1 | F goals per `hum` block (unchanged) | CENTER (10 seeds), BOWL, BOX | 5 / 4 / 3 per 5 seeds | 0 | ≤ 1 each |
+| P1 | lift cause of every F goal (unchanged) | HTF arm | | | `safety` or `fallback` |
+| G2 | goals/min per block, noise rule as written | `hum` CENTER, 10 seeds | 5.80 / 5.05 (5 seeds) | ≈ A0 | fail counts only if outside 0.85-1.10 × A0 AND |HTF − A0| > |A0r − A0| |
+| G7 | CPU underside / min per block, noise rule as written | `bot` SCRAPHEAP, 10 seeds | 1.17 / 1.38 (4 seeds) | ≈ A0 | fail counts only if > 1.15 × A0 AND |HTF − A0| > |A0r − A0| |
+
+**The P1 `bot` line at integer granularity (lesson b4b48b8), computed before data:**
+
+| HTF `bot` goals | Largest F that passes (Wilson upper) | P(fail) at 0.28 % | P(fail) at 0.53 % (§9.13.1's `bot` rate) |
+|---|---|---|---|
+| 700 | 4 (1.46 %) | 0.049 | 0.32 |
+| 750 | 4 (1.36 %) | 0.062 | 0.37 |
+| 800 | 5 (1.45 %) | 0.027 | 0.25 |
+| 850 | 5 (1.37 %) | 0.034 | 0.30 |
+
+- The OFF arms fail this line by a wide margin (upper ≈ 5 % at 3.45 %).
+- **Risk, written down now:** if HTF's true `bot` rate is §9.13.1's 0.53 % rather than the all-seat 0.28 %, the chance of failing is
+  25-37 %. The `bot`-only measurement has 2 events, so the true `bot` rate isn't known better than that.
+- **Couch P1 per block:** CENTER now has 10 seeds (≈ 176 HTF goals) under the same ≤ 1 F line. §9.13.1 measured 0 F in 328 couch
+  goals, so the per-block risk is small, but it does grow with n.
+
+**Decision (9.9, applied verbatim):**
+- **Ship HTF** (default `sports_gate_open_mode` 3) only if every primary bar passes in every scope, every pooled guardrail passes, and
+  no per-block guardrail fails outside the noise rule. Then build 9.5 (art, audio, UI), run 9.10 (rendered Accept, port 9101), flip
+  the default, and write the DECISIONS entry.
+- **Any fail:** mode stays 0; the result is recorded in §9.13.
