@@ -793,3 +793,71 @@ control or the pooled one.
 Files:
 - `tools/out/wk/WK-109b_data/cf_n5_4.txt` (spec n), `cf_n10_8.txt`, `cf_n15_10.txt`, `cf_n5_4_noiseall.txt`;
 - pilot runs in `tools/out/wk/WK-109b_data/pilot/`.
+
+### 16.5 Restated guardrails, FROZEN before any HB data (gameplay-programmer, 2026-11-21, per DECISIONS "WK-109b GUARDRAIL RESTATEMENT RULE")
+
+**The rule.** Only four noise-limited guardrails are restated; M1-M6 and every other guardrail apply exactly as frozen in §9.
+Each restated bar must:
+- have a false-alarm chance <= 0.05 on a no-change arm at the planned n;
+- catch a stated harm with >= 80 % power.
+
+The whole guardrail set combined must have a false alarm <= 0.15. If the paper-best combined chance-fail is above 0.25, the batch stops.
+
+**ctrl** means the pooled controls: A0 + A0r runs aggregated together.
+
+**The four restated bars (code: `harness/wk109b_lib.py` `judge165`, constants `R165`):**
+
+| # | Was (§9.2) | Restated (binding) | Harm it must catch |
+|---|---|---|---|
+| G3r | `hum` CPU own (a) and (b): HB Wilson upper <= pooled OFF + 3 pts | `hum` CPU own goal (a) (credited and scored by a CPU; the WK-164b definition): **HB share <= ctrl share + 2.5 pts**. (b) is reported only | own-goal share +5 pts |
+| G5r | F <= max(A0, A0r) + 0.5 pts, per seat type | free-goal share F (§9.2 definition), **pooled over `hum` + `bot`: HB <= ctrl + 1.2 pts**. Per seat type reported only | F +2 pts |
+| G1r-long | `bot` rallies > 45 s <= A0 + 2 (a count) | **rate per goal:** one-sided conditional binomial test of HB vs ctrl (given x + y long rallies, x ~ Bin(x + y, n_HB / (n_HB + n_ctrl)) under equal rates); **fail if p < 0.05** | long-rally rate x2 |
+| G1r-lo | `hum` rally median >= min(8.0, A0 - 0.5), pooled and per block (noise rule) | pooled `hum`: **HB median >= min(8.0, ctrl median - 0.8 s)**. Per-block lower edge reported only | rally median -1.5 s |
+
+The UPPER edges of G1 stay as frozen and binding: pooled <= min(20, A0 + 4); per `hum` block the same edge, through the noise rule.
+
+**The planned n changes (pre-data, allowed: "fix n before data, keep the thresholds").** At the §11 layout (`hum` 5 / court, `bot` 4 /
+court) the restated set still fails the rule:
+- G5r false alarm 0.090;
+- long-rally power 0.47;
+- combined false alarm 0.20.
+
+At `hum` 8 / `bot` 6, long-rally power is 0.65. At `hum` 8 / `bot` 8 it is 0.78. Raising that test's alpha to 0.10 would buy power,
+but it breaks the 0.05 false-alarm limit (0.07-0.095), so alpha stays 0.05.
+
+**Frozen layout:** per arm `hum` 8 runs per court (24) + `bot` 10 per court (60) = 84 runs; A0 / HB / A0r = **252 runs** (about 4.5-5 h at
+-P 2). Seeds (fresh):
+- A0 and HB: 711-718 (`hum`), 711-720 (`bot`);
+- A0r: 741-748 / 741-750;
+- smoke: 731.
+
+Arms are analysed unpaired.
+
+**Chance-fail at the frozen layout** (`harness/wk109b_cf165.py 8 10 300 220`; WK-230 OFF pool, three independent arms per (seats, court);
+HB = OFF, or OFF moved by the paper predictions of §16.3):
+
+| Scenario | P(any binding guardrail fails) | Largest contributors |
+|---|---|---|
+| **No change (false alarm)** | **0.093** (+ <= 0.01 for G6 guard / G8 super share, Part D) -> <= 0.15 ✓ | G1r-long 0.043, G1r-lo 0.023, G5 E `bot` 0.017 (as frozen), G5r 0.013, G3r 0.000 |
+| **Paper best** (`hum` rally +1 s, goals/min x0.91 / x0.90) | **0.070** -> <= 0.25 ✓ | G5r 0.023, E 0.023, G1r-long 0.020 |
+| Paper mid (+2 s, x0.85 / x0.80) | 0.167 | G1r-long 0.093: a real +2 s rally shift raises the long-rally rate, and the bar is meant to see that |
+| Paper worst (+3 s, x0.78 / x0.70) | 0.47 | frozen G1 per-block upper edge (BOWL 0.18, CENTER 0.15), G1r-long 0.17 |
+
+**Power against the stated harm** (each harm injected alone into a no-change HB arm):
+
+| Bar | Harm | Power (P that the bar fails) |
+|---|---|---|
+| G3r | `hum` CPU own goal (a) +5 pts | 0.987 |
+| G5r | F +2 pts, both seat types | 0.893 |
+| G1r-long | `bot` long-rally rate x2 | 0.837 |
+| G1r-lo | `hum` rally median -1.5 s | 0.953 |
+
+No harm size was adjusted.
+
+**Primaries:** M1-M6 had chance-fail 0.000 at the best case at 39 runs per arm (§16.3). With 84 runs per arm the sampling spread only
+narrows.
+
+**Decision rule §12 applies unchanged, with these bars.** Stats: `harness/wk109b_stats.py <raw> <smoke>`.
+
+**Build:** rebuilt from HEAD right before the batch (`harness/rebuild.sh`, temporary index -> commit-tree -> archive). Its hash is in
+`build/BUILD.txt` and in the result entry. Since `b5af691` only WK-244b landed: GameConfig comments and HerdLobby UI, no sim code.
