@@ -2083,8 +2083,8 @@ var wk232b_hold_resolve_s: float = 0.25       # a still-HELD refused press resol
 var wk232b_gap_s: float = 0.40                # min game s between two cues of the same goat (sound + visual; mash <= ~2.5/s)  # WK-232b
 var wk232b_air_contact_s: float = 0.15        # "airborne" log tag: no surface contact for this long (no behaviour)  # WK-232b
 var wk232b_sfx_from_s: float = 0.14           # play jet_sputter.ogg from here = its 3rd burst only (one cough, not the triplet)  # WK-232b
-var wk232b_sfx_db: float = -10.0              # HUMAN cue volume_db (~8 dB over the WK-48 cough; >= 8 dB under every stinger peak)  # WK-232b
-var wk232b_sfx_cpu_db: float = -16.0          # CPU cue: 6 dB under (wk48 / wk183 pattern)  # WK-232b
+var wk232b_sfx_db: float = -8.0               # HUMAN cue volume_db. 2026-11-21 director: -10 -> -8 (isolated cue was only +4.2 dB over the Trials bed; at -8 ~+6, still ~13 dB under KO / ~12 under super medians)  # WK-232b
+var wk232b_sfx_cpu_db: float = -14.0          # CPU cue: 6 dB under human (wk48 / wk183 pattern)  # WK-232b
 var wk232b_sfx_pitch: float = 0.78            # -4.3 st: centroid ~490 Hz, 85 % of energy 250 Hz-1 kHz (tok: 98 % < 250 Hz)  # WK-232b
 var wk232b_sfx_pitch_var: float = 0.03        # rare event: tiny spread only  # WK-232b
 var wk232b_sfx_cpu_shared_gap_s: float = 0.5  # min s between any two CPU cues  # WK-232b
