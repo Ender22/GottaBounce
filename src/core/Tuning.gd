@@ -1205,6 +1205,9 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	if w205 != "":  # WK-205b
 		wk205_chaser_crosses = w205 == "1"  # WK-205b
 		wk108b_dropshot_side = w205 != "ref"  # WK-205b: the spec §10 REF arm (best case, not a ship candidate)
+	var w230: String = OS.get_environment("GB_WK230").strip_edges()  # WK-230: "1" ON, "0" OFF
+	if w230 != "":  # WK-230
+		wk230_dead_ball_fetch = w230 == "1"  # WK-230
 	var w231: String = OS.get_environment("GB_WK231").strip_edges()  # WK-231: QA A/B ("0" = the WK-155 OPEN! call: in the mouth, no fade / clamp)
 	if w231 != "":  # WK-231
 		wk231_open_call_above = w231 == "1"  # WK-231
@@ -1489,6 +1492,30 @@ var wk108b_net_recover_clear: float = 400.0   # K5: during a danger recovery the
 # (_wk205_chaser_free). Ship value decided by the spec §10 A/B (B1-B5, G1, G3 on all 3 courts); false = K5 exactly as shipped.  # WK-205b
 # QA arm without an edit: env GB_WK205 = 1 (ON) / 0 (OFF) / ref (wk108b_dropshot_side false: K5 fully off, the REF arm).  # WK-205b
 var wk205_chaser_crosses: bool = false        # WK-205b: false until the §10 A/B passes (rank-0 chaser crosses when true)  # WK-205b
+# --- WK-230 DEAD-BALL FETCH (spec docs/specs/wk230_dead_ball_fetch_2026-11-21.md). Rocketball (soccer) only. Why: the WK-108 line-up  # WK-230
+# orbit (radius ~300 px) never comes inside BOT_ON_BALL_DIST (240 px), and its strike point (150 px behind the ball) always sits inside  # WK-230
+# the 166 px clearance, so a chaser circles a resting ball until a flight error brings it in (WK-201c: 6-34 s untouched kickoffs).  # WK-230
+# Rule: a ball with no goat touch (and no kickoff hang) for wk230_idle_s inside a wk230_idle_radius circle is dead; each team's living CPU  # WK-230
+# nearest it (one per team, never two teammates: the teammate supports) drops its role and touches it (SportsMode._wk230_fetch_target).  # WK-230
+# false = the WK-108b brain byte for byte (the idle timer still runs, read-only). QA arm without an edit: env GB_WK230 = 1 (ON) / 0 (OFF).  # WK-230
+var wk230_dead_ball_fetch: bool = false       # WK-230: false until the spec A/B passes  # WK-230
+var wk230_idle_s: float = 1.5                 # WK-230: s of untouched ball before the nearest CPU fetches it...  # WK-230
+var wk230_idle_radius: float = 250.0          # WK-230: ...staying within this of where the window began (a ball bouncing in place on a  # WK-230
+                                              # trampoline floor tops 1000 px/s but rises ~215 px: speed can't tell it from play)  # WK-230
+var wk230_fetch_turn_s: float = 4.0           # WK-230: with no touch, the team's fetcher is re-picked this often (nearest CPU, may be the same)  # WK-230
+var wk230_standoff_px: float = 90.0           # WK-230: set-up point this far behind the contact point (orbit radius = ball + body + this)  # WK-230
+var wk230_orbit_step_deg: float = 55.0        # WK-230: orbit waypoint step round the ball (chord stays ~170 px clear of its centre)  # WK-230
+var wk230_drive_speed: float = 1200.0         # WK-230: px/s cap of the wanted fetch speed (thrust = wanted velocity - velocity)  # WK-230
+var wk230_arrive_gain: float = 4.0            # WK-230: wanted speed = distance x this (px/s per px): slow, precise arrival at a slot  # WK-230
+var wk230_drive_min_speed: float = 500.0      # WK-230: ...but a drive at the ball itself never wants less than this  # WK-230
+var wk230_near_px: float = 350.0              # WK-230: a fetcher this close to the ball keeps fetching under its refuel floor (fuel > 2)  # WK-230
+var wk230_climb_fuel_per_px: float = 0.05    # WK-230: a farther fetcher refuels first up to this x the height it must climb to the ball...  # WK-230
+var wk230_climb_reserve: float = 15.0         # WK-230: ...+ this...  # WK-230
+var wk230_climb_fuel_cap: float = 75.0        # WK-230: ...capped here (CENTER's 1,000 px climb to a carom-top ball needs ~65)  # WK-230
+var wk230_lowfuel: float = 15.0               # WK-230: a CPU under this fuel (about to dive to refuel) ranks as...  # WK-230
+var wk230_lowfuel_px: float = 600.0           # WK-230: ...this much farther from the ball when the fetcher is picked  # WK-230
+var wk230_side_step_deg: float = 20.0         # WK-230: contact side blocked (floor, block, wall) -> try the push turned by this...  # WK-230
+var wk230_side_steps: int = 4                 # WK-230: ...up to this many steps each way (80 deg), smallest turn first  # WK-230
 # --- WK-154 Brawl spawn padlock wears the kickoff gate's draining ring (CD4-04: it said "locked", not for how long) ---  # WK-154
 var super_lock_ring_hold: bool = true         # a dropped truce press keeps the badge up until the ring empties (false = WK-20e held / tap-hold only)  # WK-154
 var super_lock_ring_r: float = 27.0           # canvas px ring centreline radius at 1080p (gate ring 44 wpx around a 64 wpx badge, scaled)  # WK-154

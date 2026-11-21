@@ -210,6 +210,7 @@ var _obj_replan_t := 0.0         # WK-108b K2: s until the next fast objective r
 var wk108b_replans := 0          # WK-108b: telemetry - fast re-plans run
 var wk108b_guards := 0           # WK-108b: telemetry - frames the strike guard / net brake replaced the aim
 var _wk108b_has_guard := -1      # WK-108b: -1 unknown, 1 the mode has bot_strike_guard (sports), 0 not
+var _wk230_has := -1             # WK-230: -1 unknown, 1 the mode has wk230_fetch_state (sports), 0 not
 var wk164_lookahead_skips := 0   # WK-164 r3 QA: frames the Rocketball court skipped the out-of-arena look-ahead (never reset)
 # --- WK-94 (owner 2026-11-14: bot super-aim "spins like nuts"). A bot's aim is a HUMAN STICK: the emitted
 # super-aim direction sweeps toward the solution at <= Tuning.bot_aim_turn_rate[level] rad/s (never a
@@ -414,8 +415,9 @@ func poll() -> InputIntent:
 	# Ascent-detour first (macro lateral routing around an overhead platform edge), then the local
 	# feeler-steer for fine avoidance.
 	if it.boost:
-		it.aim = _ascent_detour(it.aim)
-		it.aim = _steer(it.aim)
+		if _wk230_state() < 2:   # WK-230: a fetch leg the mode shape-cast as clear keeps its line (the 240 px feeler saw the floor /
+			it.aim = _ascent_detour(it.aim)   # block / ceiling just past a resting ball and turned every such approach away)
+			it.aim = _steer(it.aim)
 		it.aim = _pin_avoid(it.aim)   # WK-135 BR-135b: no thrust into an excluded (just-pinned) bumper face
 	if not it.super_hold:
 		it.aim = _ceiling_guard(_bang_escape(it.aim, it.boost), it.boost)
@@ -838,6 +840,9 @@ func _in_danger() -> bool:
 	if outside_soon and _wk164_court():   # WK-164 r3 (arm C): a Rocketball court has no blast line to look ahead for
 		wk164_lookahead_skips += 1   # WK-164
 		outside_soon = false   # WK-164
+	var wk230_f: bool = _wk230_state() > 0   # WK-230: a dead-ball fetcher on a Rocketball court skips both look-aheads (no void there:
+	if wk230_f:   # WK-230: the floor / walls stop it, and the brawl reflex turned every dive at a floor ball into a pull-out)
+		outside_soon = false   # WK-230
 	if outside_soon:
 		return true
 	# Radial frame: the well's round body IS the stage — a bot on ANY face of it is on safe ground.
@@ -852,7 +857,7 @@ func _in_danger() -> bool:
 	# heading direction. A REACHABLE, deliberate crossing is NOT flagged (so bots still fly gaps & fight);
 	# only a doomed drift aborts. Falling straight into a gap (no horizontal heading) always aborts.
 	var soon: Vector2 = pos + me.velocity * VOID_FUTURE_LOOKAHEAD
-	if _over_void(soon):
+	if not wk230_f and _over_void(soon):   # WK-230
 		var dir_x := signf(me.velocity.x)
 		if dir_x == 0.0:
 			return true
@@ -863,6 +868,26 @@ func _in_danger() -> bool:
 		if is_nan(head_x) or not _can_reach(absf(head_x - pos.x)):
 			return true
 	return false
+
+## WK-230: my SportsMode dead-ball fetch state right now: 0 not the fetcher (always off Rocketball / with the rule OFF), 1 fetching,
+## 2 fetching on a leg the mode found clear for a goat body (mode method looked up once, like _wk108b_guard).
+func _wk230_state() -> int:   # WK-230
+	if _wk230_has < 0:   # WK-230
+		_wk230_has = 1 if arena != null and ("_mode" in arena) and arena._mode != null and arena._mode.has_method("wk230_fetch_state") else 0   # WK-230
+	return int(arena._mode.wk230_fetch_state(arena, me)) if _wk230_has == 1 else 0   # WK-230
+
+## WK-230: my refuel floor. Not the fetcher: _eff_refuel_floor() exactly. The fetcher within Tuning.wk230_near_px of the ball: 2 (it
+## spends its last fuel on the touch). Farther: at least the fuel the climb to the ball needs (wk230_climb_fuel_per_px x height to climb
+## + wk230_climb_reserve, capped): the dive-refuel-climb loop ran fetcher after fetcher dry on the way up to a ball in a ceiling slot.
+func _wk230_floor() -> float:   # WK-230
+	var f: float = _eff_refuel_floor()   # WK-230
+	if _wk230_state() == 0:   # WK-230
+		return f   # WK-230
+	var d: float = float(arena._mode.wk230_ball_dist(me))   # WK-230
+	if d <= Tuning.wk230_near_px:   # WK-230
+		return 2.0   # WK-230
+	var up: float = maxf(0.0, -float(arena._mode.wk230_ball_rel(me).y))   # WK-230: px the ball sits above me
+	return maxf(f, minf(up * Tuning.wk230_climb_fuel_per_px + Tuning.wk230_climb_reserve, Tuning.wk230_climb_fuel_cap))   # WK-230
 
 ## WK-167: fuel a recovering bot keeps boosting down to. OFF = 4.0 (today: ~3.9 fuel = 0.13 s of thrust left unspent in a doomed
 ## fall); ON = Tuning.wk167_recover_boost_floor (0 = every last drop). A HELD boost is never billed (WK-128 bills re-lights only).
@@ -971,7 +996,7 @@ func _decide() -> void:
 	# --- refuel rhythm (rule 2): below the floor, dive to a bounce surface — one bounce re-arms
 	if _wk169c_latch_step(pos):   # WK-169c: a committed low-fuel golden seek keeps flying (safety: _danger_recover runs first in poll)
 		return   # WK-169c
-	if me.fuel < _eff_refuel_floor():
+	if me.fuel < _wk230_floor():   # WK-230: = _eff_refuel_floor() unless I am the dead-ball fetcher
 		if Tuning.bot_golden_lowfuel_seek and _wk169c_lowfuel_reachable(pos) and _wk169_golden_seek(pos, Tuning.bot_golden_lowfuel_seek_p):   # WK-169c §2.8 (a)
 			wk169c_lowfuel_seeks += 1   # WK-169c: the golden tank IS fuel -> race it before diving (same §6.1 rule)
 			if Tuning.bot_golden_lowfuel_latch_s > 0.0:   # WK-169c director ruling: commit once picked (no per-tick re-roll)
@@ -1319,7 +1344,7 @@ func _wk108b_replan(dt: float) -> void:
 		return
 	var iv: float = _wk108b_replan_iv()
 	_obj_replan_t = iv if iv < INF else 0.05   # off / slow ball: look again shortly (cheap)
-	if iv == INF or me.fuel < _eff_refuel_floor():
+	if iv == INF or me.fuel < _wk230_floor():   # WK-230
 		return
 	var objective: Variant = _mode_objective()
 	if objective is Vector2:

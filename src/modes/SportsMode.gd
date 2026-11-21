@@ -212,6 +212,16 @@ var _wk205_in: Dictionary = {}          # WK-205b: idx -> on the enemy half last
 var _wk205_stage: int = -1              # WK-205b: stage the probe belongs to (a new stage starts a NEW dict)
 var _wk164_side: Dictionary = {}        # idx -> held K3 swerve side (+1 / -1 x the perpendicular)  # WK-164
 var _wk164_pick_f: Dictionary = {}      # idx -> physics frame the held side was picked  # WK-164
+var _wk230_idle_t: float = 0.0          # WK-230: s the ball has stayed inside Tuning.wk230_idle_radius of _wk230_anchor, untouched, no hang
+var _wk230_anchor: Vector2 = Vector2.INF   # WK-230: ball position when the current idle window began (INF = none)
+var _wk230_fetcher: Array = [-1, -1]   # WK-230: team -> player idx fetching the dead ball (-1 none; only while the rule is ON)
+var _wk230_fetch_t0: Array = [0.0, 0.0] # WK-230: team -> _wk230_idle_t when its current fetcher got the job
+var _wk230_direct: Array = [false, false]   # WK-230: team -> its fetcher's current leg is a clear straight line (InputBot skips its feeler steer)
+var _wk230_q: PhysicsShapeQueryParameters2D = null   # WK-230: cached goat-sized probe for the contact-side test
+var _wk230_cast: PhysicsShapeQueryParameters2D = null   # WK-230: cached goat-sized shape cast for the path test
+var wk230_eps: int = 0                  # WK-230 QA: idle episodes that reached wk230_idle_s this stage (counted ON and OFF)
+var wk230_fetch_ticks: int = 0          # WK-230 QA: objective decisions taken by a fetcher this stage
+var wk230_last_target: Vector2 = Vector2.INF   # WK-230 QA: the fetcher's last target (telemetry only)
 
 # --- DROPSHOT serve geometry (owner 2026-07-19): after each point the ball waits FROZEN in the middle,
 # above the net, then on GO launches toward the team that scored last (pressure to make the first touch). ---
@@ -600,6 +610,11 @@ func on_stage_ready(runner) -> void:
 	_spawn_pressure(runner)   # WK-116
 	_wk108b_keeper = [-1, -1]   # WK-108b: roles are per stage (every goal is a fresh kickoff)
 	_wk108b_calm_t = [-1.0, -1.0]   # WK-108b
+	_wk230_idle_t = 0.0   # WK-230
+	_wk230_anchor = Vector2.INF   # WK-230
+	_wk230_fetcher = [-1, -1]   # WK-230
+	wk230_eps = 0   # WK-230
+	wk230_fetch_ticks = 0   # WK-230
 
 ## GO! (dropshot only): unfreeze the ball held above the net and serve it toward the LAST SCORER's half,
 ## so the team that just scored must make the first touch (owner 2026-07-19 pressure inversion). Before
@@ -1063,6 +1078,9 @@ func _on_ball_touched(p, is_power, runner) -> void:
 	_stage_touches += 1
 	_wk135_touch_refuel(p)   # WK-135 S1
 	_kickoff_touch(int(_teams[idx]), idx)   # WK-131 H3 (WK-201c: + the toucher for lift_idx)
+	_wk230_idle_t = 0.0   # WK-230: any goat touch makes the ball live again
+	_wk230_anchor = Vector2.INF   # WK-230
+	_wk230_fetcher = [-1, -1]   # WK-230
 	if _sport != "soccer" or not is_instance_valid(_ball):
 		return
 	var tl: Array = _ball.touch_log()
@@ -1277,7 +1295,8 @@ func goal_word() -> String:
 ## Vector2 the bot flies to via its existing movement, or null (no ball yet) -> bot uses its default path.
 func bot_objective(runner, bot_player) -> Variant:
 	var target: Variant = _bot_objective_raw(runner, bot_player)
-	if wk108_bots and wk108_enclosed and target is Vector2:
+	var wk230_f: bool = _wk230_fetch_team(runner, bot_player) >= 0   # WK-230
+	if wk108_bots and wk108_enclosed and target is Vector2 and not wk230_f:   # WK-230: a fetch goes to the ball, wherever it rests
 		target = _below_ceiling(runner, target)
 	if Tuning.wk108b_dropshot_side and _sport == "dropshot" and target is Vector2 \
 			and not _wk205_chaser_free(runner, bot_player):   # WK-108b K5 (WK-205b: not for the rank-0 chaser)
@@ -1309,10 +1328,18 @@ func _bot_objective_raw(runner, bot_player) -> Variant:
 	# so a bot yields the ball to a nearer human instead of piling on.
 	# WK-108b K1: one sticky keeper per team. The designated keeper keeps goal whatever its ball distance; its teammate
 	# ranks as if the keeper were not there (so it stays the chaser instead of both swapping on every challenge).
+	if my_team >= 0 and my_team < 2 and int(_wk230_fetcher[my_team]) == idx:   # WK-230: I am my team's dead-ball fetcher (rule ON only)
+		wk108b_role[idx] = "fetch"   # WK-230
+		wk230_fetch_ticks += 1   # WK-230
+		wk230_last_target = _wk230_fetch_target(runner, my_team, bot_player, ball_pos)   # WK-230
+		return wk230_last_target   # WK-230
+	var wk230_mate: bool = my_team >= 0 and my_team < 2 and int(_wk230_fetcher[my_team]) >= 0   # WK-230 (not me: that returned above)
 	var sticky: bool = Tuning.wk108b_sticky_keeper and wk108_bots and _sport == "soccer"   # WK-108b
 	if sticky and _wk108b_keeper_update(runner, my_team, ball_pos) == idx:   # WK-108b
 		return _wk108b_keeper_target(runner, idx, my_team, bot_player, ball_pos)   # WK-108b
 	var rank: int = _wk108b_rank(runner, idx, my_team, ball_pos) if sticky else _ball_chase_rank(runner, idx, my_team, ball_pos)   # WK-108b
+	if wk230_mate:   # WK-230: my teammate is fetching the dead ball -> I support (never two of a team on it)
+		rank = maxi(rank, 1)   # WK-230
 	var level: int = _bot_level(bot_player)
 	if rank > 0:
 		# WK-108 (b) keeper / (c) far-post run; otherwise the PROTECTED goal-side cover point (SUPPORT_HOLD_FRAC)
@@ -1657,9 +1684,205 @@ func _wk108b_space_from_keeper(runner, idx: int, team: int, back: Vector2) -> Ve
 	var box: Rect2 = runner.bounds.grow(-BOT_CEILING_CLEAR)
 	return Vector2(clampf(p.x, box.position.x, box.end.x), clampf(p.y, box.position.y, box.end.y))
 
+# ------------------------------------------------------------------ WK-230 dead-ball fetch (spec docs/specs/wk230_dead_ball_fetch_2026-11-21.md)
+
+## WK-230 (per COMBAT physics tick, soccer): the dead-ball timer. It counts while no goat touches the ball, no kickoff hang runs and the
+## ball stays within Tuning.wk230_idle_radius of where the window began; leaving that circle starts a new window there. Past
+## Tuning.wk230_idle_s, with the rule ON, each team picks its fetcher. The timer and wk230_eps also run with the rule OFF (read-only QA).
+func _wk230_tick(runner) -> void:
+	if _sport != "soccer" or not is_instance_valid(_ball):
+		return
+	var bp: Vector2 = _ball.global_position
+	if not _ball.live or float(_ball._hang_t) >= 0.0 or _wk230_anchor == Vector2.INF or bp.distance_to(_wk230_anchor) > Tuning.wk230_idle_radius:
+		_wk230_anchor = bp
+		_wk230_idle_t = 0.0
+		_wk230_fetcher = [-1, -1]
+		return
+	var was: bool = _wk230_idle_t >= Tuning.wk230_idle_s
+	_wk230_idle_t += runner.get_physics_process_delta_time()
+	if _wk230_idle_t < Tuning.wk230_idle_s:
+		return
+	if not was:
+		wk230_eps += 1
+	for t in range(2):
+		_wk230_fetcher[t] = _wk230_pick(runner, t) if Tuning.wk230_dead_ball_fetch else -1
+
+## WK-230: who fetches for `team`. Each team's living CPU nearest the ball (a CPU under Tuning.wk230_lowfuel counts as
+## wk230_lowfuel_px farther), so at most one goat per team and never two teammates. The pick is sticky: it is re-made only when a goat
+## touches the ball (the window resets), the fetcher dies, or every Tuning.wk230_fetch_turn_s without a touch (then the fetcher keeps
+## the job unless its teammate is now nearer: handing a refuelled fetcher's job to a goat 1,400 px away restarted the climb).
+## Humans never get the role.
+func _wk230_pick(runner, team: int) -> int:
+	var cur: int = int(_wk230_fetcher[team])
+	if cur >= 0 and cur < runner.players.size() and _wk108b_is_bot(runner.players[cur]) and not runner.players[cur].is_dead() \
+			and _wk230_idle_t - float(_wk230_fetch_t0[team]) < Tuning.wk230_fetch_turn_s:
+		return cur
+	var bp: Vector2 = _ball.global_position
+	var best := -1
+	var best_d := INF
+	for j in range(mini(runner.players.size(), _teams.size())):
+		var p = runner.players[j]
+		if int(_teams[j]) != team or not _wk108b_is_bot(p) or p.is_dead():
+			continue
+		var d: float = (p as Node2D).global_position.distance_to(bp)
+		if float(p.fuel) < Tuning.wk230_lowfuel:
+			d += Tuning.wk230_lowfuel_px   # a dry goat dives to refuel first: prefer one that can fly now
+		if d < best_d:
+			best_d = d
+			best = j
+	_wk230_fetch_t0[team] = _wk230_idle_t
+	_wk230_direct[team] = false
+	return best
+
+## WK-230: `bot_player`'s team if it is that team's fetcher right now, else -1.
+func _wk230_fetch_team(runner, bot_player) -> int:
+	var idx: int = runner.players.find(bot_player)
+	if idx < 0 or idx >= _teams.size():
+		return -1
+	var t: int = int(_teams[idx])
+	return t if t >= 0 and t < 2 and int(_wk230_fetcher[t]) == idx else -1
+
+## WK-230 (InputBot hook, per poll): 0 = `bot_player` is not the dead-ball fetcher (always with the rule OFF), 1 = fetching (no brawl
+## look-aheads), 2 = its current fetch leg is a clear straight line (also no wall / floor feeler steer).
+func wk230_fetch_state(runner, bot_player) -> int:
+	if _sport != "soccer":
+		return 0
+	var t: int = _wk230_fetch_team(runner, bot_player)
+	if t < 0:
+		return 0
+	return 2 if bool(_wk230_direct[t]) else 1
+
+## WK-230 (InputBot hook): distance from `bot_player` to the ball (INF without a ball).
+func wk230_ball_dist(bot_player) -> float:
+	if not is_instance_valid(_ball) or not is_instance_valid(bot_player):
+		return INF
+	return (bot_player as Node2D).global_position.distance_to(_ball.global_position)
+
+## WK-230 (InputBot hook): ball position minus `bot_player`'s (ZERO without a ball).
+func wk230_ball_rel(bot_player) -> Vector2:
+	if not is_instance_valid(_ball) or not is_instance_valid(bot_player):
+		return Vector2.ZERO
+	return _ball.global_position - (bot_player as Node2D).global_position
+
+## WK-230: may a fetcher tap the ball at the enemy goal? Yes with no gates, once the gates are open, or under a hit-to-open rule
+## (B2 / HT / HTF) from the whistle on (that touch is what lifts them). Before that a closed gate would only block the shot.
+func _wk230_shot_legal() -> bool:
+	if _gates.is_empty():
+		return true
+	if _gate_b2 or _gate_hit:
+		return _ko_lift_cause != "" or _ball.ball_clock() >= _ko_unlock_s - 0.0001
+	return gates_open_in() <= 0.0
+
+## WK-230: the fetcher's target. Straight through the ball from where I am, unless that push goes at my own goal (the K3 guard's cone,
+## so the guard never fights the fetch), into a closed gate, or the line to the contact point is blocked (a ball resting on a block).
+## Then set up on the preferred side first: in my half the clear (away from my goal), in theirs a shot (or, gates closed, back to the
+## court centre), turned until a goat fits behind it (no hitting a floor ball from underneath). The set-up point stands
+## Tuning.wk230_standoff_px off the contact point; if the line to it would clip the ball, orbit round at that radius.
+func _wk230_fetch_target(runner, team: int, bot_player, bp: Vector2) -> Vector2:
+	var me_p: Vector2 = (bot_player as Node2D).global_position
+	var vel: Vector2 = (bot_player as CharacterBody2D).velocity
+	var own: Vector2 = _own_goal_center(runner, team)
+	var enemy: Vector2 = _enemy_goal_center(runner, team)
+	_wk230_direct[team] = false
+	if own == Vector2.INF or enemy == Vector2.INF:
+		return bp
+	var reach: float = _ball.radius + BOT_BODY_RADIUS
+	var rel: Vector2 = me_p - bp
+	var dist: float = rel.length()
+	var legal: bool = _wk230_shot_legal()
+	var to_own: Vector2 = (own - bp).normalized()
+	var to_enemy: Vector2 = (enemy - bp).normalized()
+	if dist >= 1.0:
+		var d: Vector2 = -rel / dist
+		var push_ok: bool = d.dot(to_own) < Tuning.wk108b_guard_cos and (legal or d.dot(to_enemy) < 0.7)
+		if push_ok and (dist <= reach + 8.0 or _wk230_path_clear(runner, me_p, bp - d * reach)):
+			_wk230_direct[team] = true   # the body's path to the contact point is clear: InputBot holds the line (no feeler steer)
+			return _wk230_arrive(me_p, vel, bp, dist, maxf(Tuning.wk230_drive_min_speed, 0.0), BOT_DRIVE_THROUGH)
+	var want: Vector2
+	if bp.distance_to(own) <= bp.distance_to(enemy):
+		want = -to_own
+	elif legal:
+		want = to_enemy
+	else:
+		want = (runner.bounds.get_center() - bp).normalized()
+	if want == Vector2.ZERO:
+		want = Vector2.UP
+	want = _wk230_free_side(runner, bp, want)
+	var ro: float = reach + Tuning.wk230_standoff_px
+	var wp: Vector2 = bp - want * ro
+	if dist >= 1.0 and _dist_to_segment(bp, me_p, wp) < reach + 16.0:
+		var a_me: float = rel.angle()
+		var diff: float = wrapf((-want).angle() - a_me, -PI, PI)
+		var s1: float = signf(diff) if diff != 0.0 else 1.0
+		var step: float = deg_to_rad(Tuning.wk230_orbit_step_deg)
+		for sgn: float in [s1, -s1]:
+			var o: Vector2 = bp + Vector2.from_angle(a_me + sgn * step) * ro
+			if _wk230_fits(runner, o):
+				wp = o
+				break
+	var wd: float = me_p.distance_to(wp)
+	_wk230_direct[team] = wd < 1.0 or _wk230_path_clear(runner, me_p, wp)   # clear leg -> no feeler steer (it read the wall next to a slot)
+	return _wk230_arrive(me_p, vel, wp, wd, 0.0, 0.0)
+
+## WK-230: a target point that makes the thrust cancel my velocity error: wanted velocity = toward `p` at clamp(dist x
+## Tuning.wk230_arrive_gain, min_speed, wk230_drive_speed), thrust along (wanted - current). `through` > 0 keeps the target that far
+## beyond `p` when no correction is needed. (A goat still carrying 1000 px/s from its last bounce otherwise sails past the ball.)
+func _wk230_arrive(me_p: Vector2, vel: Vector2, p: Vector2, dist: float, min_speed: float, through: float) -> Vector2:
+	if dist < 1.0:
+		return p
+	var dirv: Vector2 = (p - me_p) / dist
+	var spd: float = clampf(dist * Tuning.wk230_arrive_gain, min_speed, Tuning.wk230_drive_speed)
+	var corr: Vector2 = dirv * spd - vel
+	if corr.length() < 1.0:
+		return p + dirv * through
+	return me_p + corr.normalized() * maxf(dist + through, 200.0)
+
+## WK-230: `want` turned by the smallest multiple of Tuning.wk230_side_step_deg (up to wk230_side_steps each way) that leaves room for a
+## goat at the contact point and at the set-up point behind it; then contact point only; else `want` unchanged.
+func _wk230_free_side(runner, bp: Vector2, want: Vector2) -> Vector2:
+	var reach: float = _ball.radius + BOT_BODY_RADIUS + 8.0
+	var ro: float = _ball.radius + BOT_BODY_RADIUS + Tuning.wk230_standoff_px
+	for pass_i in range(2):
+		for k in range(Tuning.wk230_side_steps * 2 + 1):
+			var step: int = ((k + 1) >> 1) * (1 if k % 2 == 1 else -1)   # 0, +1, -1, +2, -2, ...
+			var w: Vector2 = want.rotated(deg_to_rad(Tuning.wk230_side_step_deg) * float(step))
+			if _wk230_fits(runner, bp - w * reach) and (pass_i == 1 or _wk230_fits(runner, bp - w * ro)):
+				return w
+	return want
+
+## WK-230: does a goat body fit at `p` (no surface overlapping a BOT_BODY_RADIUS circle)?
+func _wk230_fits(runner, p: Vector2) -> bool:
+	if _wk230_q == null:
+		var sh := CircleShape2D.new()
+		sh.radius = BOT_BODY_RADIUS
+		_wk230_q = PhysicsShapeQueryParameters2D.new()
+		_wk230_q.shape = sh
+		_wk230_q.collision_mask = Player.MASK_SURFACES
+	_wk230_q.transform = Transform2D(0.0, p)
+	return runner.get_world_2d().direct_space_state.intersect_shape(_wk230_q, 1).is_empty()
+
+## WK-230: can a goat body (radius BOT_BODY_RADIUS - 6) travel the straight line a -> b without touching a surface? (shape cast: a
+## centre-line ray missed the block corners and the ceiling next to a ball resting in a slot)
+func _wk230_path_clear(runner, a: Vector2, b: Vector2) -> bool:
+	if _wk230_cast == null:
+		var sh := CircleShape2D.new()
+		sh.radius = BOT_BODY_RADIUS - 6.0
+		_wk230_cast = PhysicsShapeQueryParameters2D.new()
+		_wk230_cast.shape = sh
+		_wk230_cast.collision_mask = Player.MASK_SURFACES
+	_wk230_cast.transform = Transform2D(0.0, a)
+	_wk230_cast.motion = b - a
+	var space: PhysicsDirectSpaceState2D = runner.get_world_2d().direct_space_state
+	if not space.intersect_shape(_wk230_cast, 1).is_empty():
+		return false
+	var r: PackedFloat32Array = space.cast_motion(_wk230_cast)
+	return r.size() < 1 or r[0] >= 1.0
+
 ## WK-108b K2 (InputBot hook): s between sports-objective re-plans for this bot right now, or INF (normal reaction tick).
 ## Fast or near ball -> Tuning.wk108b_replan_s (a 0.28 s L3 tick let a cleared ball move ~300 px between plans).
 func bot_replan_interval(_runner, bot_player) -> float:
+	if is_instance_valid(_ball) and _wk230_fetch_team(_runner, bot_player) >= 0:   # WK-230: a fetcher re-plans this often (K2 on or off,
+		return Tuning.wk108b_replan_s   # anywhere): on the L3 reaction tick its arrive aim was held ~0.3-0.6 s = 400-840 px at bounce speeds)
 	if not Tuning.wk108b_fast_replan or not is_instance_valid(_ball) or not is_instance_valid(bot_player):
 		return INF
 	if _ball.linear_velocity.length() >= Tuning.wk108b_replan_ball_speed \
@@ -1807,6 +2030,7 @@ func _wk205_chaser_free(runner, bot_player) -> bool:
 ## round_clock of the first unforced one. Per team: frames with the ball on its own half / of those, frames with no
 ## living goat of the team on that half (H_empty). QA telemetry only: never read by a decision.
 func combat_tick(runner) -> void:
+	_wk230_tick(runner)   # WK-230: dead-ball timer (soccer; acts only with Tuning.wk230_dead_ball_fetch)
 	if _sport != "dropshot" or not is_instance_valid(_ball):
 		return
 	var net_x: float = _wk108b_net_x(runner)
