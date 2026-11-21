@@ -67,36 +67,42 @@ text = "QUIT"
 layout_mode = 1
 anchor_top = 0.9
 anchor_right = 1.0
-anchor_bottom = 1.0
+anchor_bottom = 0.96
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Version" type="Label" parent="Footer"]
+[node name="Line" type="HBoxContainer" parent="Footer"]
 layout_mode = 1
-anchor_left = 0.0
-anchor_top = 0.4
-anchor_right = 0.4
+anchor_left = 0.3
+anchor_right = 0.7
 anchor_bottom = 1.0
-offset_left = 64.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 modulate = Color(1, 1, 1, 0.6)
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Version" type="Label" parent="Footer/Line"]
+layout_mode = 2
+mouse_filter = 2
 theme_type_variation = &"Hint"
 text = "v0.1"
 vertical_alignment = 1
 
-[node name="Copyright" type="Label" parent="Footer"]
-layout_mode = 1
-anchor_left = 0.6
-anchor_top = 0.4
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = -64.0
+[node name="Dot" type="Label" parent="Footer/Line"]
+layout_mode = 2
 mouse_filter = 2
-modulate = Color(1, 1, 1, 0.6)
+theme_type_variation = &"Hint"
+text = "·"
+vertical_alignment = 1
+
+[node name="Copyright" type="Label" parent="Footer/Line"]
+layout_mode = 2
+mouse_filter = 2
 theme_type_variation = &"Hint"
 text = "© GottaBounce Studio"
-horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="QuitDialog" type="Control" parent="."]

@@ -58,6 +58,7 @@ var _goat_dim: Dictionary = {}      # WK-156: chip instance id -> 0..1 "a goat i
 
 func _ready() -> void:
 	visible = false
+	add_to_group("controls_legend")   # WK-243: KO credit chips spawn clear of the strip (wk243_block_rects)
 	_goal_offsets = Vector2(_goal_row.offset_top, _goal_row.offset_bottom)
 
 ## verbs: GameMode.legend_verbs() ids in display order. goal: one-line rule for the gold chip ("" = no chip).
@@ -248,6 +249,8 @@ func _dim_under_goats(delta: float) -> void:
 	if _goal_row.visible:
 		chips.append(_goal_chip)
 	var step: float = delta / maxf(Tuning.legend_goat_overlap_fade, 0.01)
+	var credit: Array = _wk243_credit_rects()   # WK-243: KO credit chips ("+1" / "OOPS!") in flight / landed / falling
+	var step_fast: float = delta / maxf(Tuning.wk243_yield_fade, 0.01)   # WK-243
 	for ch in chips:
 		var chip := ch as Control
 		if chip == null or not is_instance_valid(chip) or not chip.is_visible_in_tree():
@@ -261,7 +264,12 @@ func _dim_under_goats(delta: float) -> void:
 			if r.intersects(k as Rect2):
 				hit = true
 				break
-		d = move_toward(d, 1.0 if hit else 0.0, step)
+		var hit_credit := false   # WK-243
+		for cr in credit:   # WK-243
+			if r.intersects(cr as Rect2):   # WK-243
+				hit_credit = true   # WK-243
+				break   # WK-243
+		d = move_toward(d, 1.0 if (hit or hit_credit) else 0.0, step_fast if hit_credit else step)   # WK-243: a chip in flight gets the fast dim
 		_goat_dim[id] = d
 		chip.modulate.a = lerpf(1.0, Tuning.legend_goat_overlap_alpha, d)
 
@@ -300,6 +308,39 @@ func _goat_rects() -> Array:
 				var lr: Rect2 = pip.call("local_rect")   # already x the pip's scale
 				out.append(Rect2((pip as Control).position + lr.position, lr.size))
 	return out
+
+## WK-243: the live KO credit chips' screen rects, plus where each one in flight will be over the next
+## Tuning.wk243_yield_lookahead s (so the yield has finished before the chip arrives).
+func _wk243_credit_rects() -> Array:   # WK-243
+	var out: Array = []   # WK-243
+	if not Tuning.wk243_legend_yield:   # WK-243
+		return out   # WK-243
+	for cp in get_tree().get_nodes_in_group("ko_credit_pops"):   # WK-243
+		if cp.has_method("wk243_live_rects"):   # WK-243
+			out.append_array(cp.call("wk243_live_rects", Tuning.wk243_yield_lookahead))   # WK-243
+	return out   # WK-243
+
+## WK-243: the screen rects a KO credit chip must not pop in on (KOCreditPop._wk243_clear_legend): every chip of the strip(s) and
+## the gold goal chip, at their LAYOUT rects (a press-bounce or the pop-in scale never moves the keep-out), while the
+## legend is showing. Empty once it has faded.
+func wk243_block_rects() -> Array:   # WK-243
+	var out: Array = []   # WK-243
+	if not visible or _root.modulate.a < 0.05:   # WK-243
+		return out   # WK-243
+	var panels: Array = []   # WK-243
+	for c in _chip_nodes:   # WK-243
+		panels.append(c["panel"])   # WK-243
+	if _goal_row.visible:   # WK-243
+		panels.append(_goal_chip)   # WK-243
+	for pv in panels:   # WK-243
+		var p := pv as Control   # WK-243
+		if p == null or not is_instance_valid(p) or not p.is_visible_in_tree():   # WK-243
+			continue   # WK-243
+		var row := p.get_parent() as Control   # WK-243
+		if row == null or row.modulate.a < 0.05:   # WK-243
+			continue   # WK-243
+		out.append(Rect2(row.global_position + p.position, p.size))   # WK-243
+	return out   # WK-243
 
 func _bounce_chip(p: PanelContainer) -> void:
 	var tw := create_tween()

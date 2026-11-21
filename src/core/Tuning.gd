@@ -725,6 +725,14 @@ var ko_pop_card_bump: float = 0.16        # killer card scale overshoot when a "
 var ko_pop_card_bump_time: float = 0.30   # s
 var ko_pop_card_wobble_deg: float = 7.0   # victim card wobble when an "OOPS!" / "−1" lands
 var ko_pop_card_wobble_time: float = 0.40 # s
+# --- WK-243 (AD grade of WK-241e): the credit chip never sits on the stage-1 controls legend ("OOPS!" over FLY). Read by  # WK-243
+# src/ui/KOCreditPop.gd (spawn) + src/ui/ControlsLegend.gd (yield).  # WK-243
+var ko_pop_in_peak_scale: float = 1.15     # chip scale at the top of its pop-in overshoot (0.3 -> this -> 1.0); the spawn clearance uses it  # WK-243
+var wk243_pop_clear_legend: bool = true    # a chip whose pop-in (at peak scale) would touch a legend chip spawns past the legend band, toward mid-screen, and inside the TV safe line (false = pre-WK-243)  # WK-243
+var wk243_pop_legend_gap_px: float = 14.0  # px (at 1080p) kept between the popped chip and the nearest legend chip  # WK-243
+var wk243_legend_yield: bool = true        # a legend chip that a flying / landed / falling credit chip crosses dims out of its way (the WK-156 goat dim; e.g. an "OOPS!" landing beside the bottom-right card's name, over PAUSE)  # WK-243
+var wk243_yield_lookahead: float = 0.10    # s of a flying / falling chip's future path the legend also yields to, so the chip under it has faded before the chip arrives  # WK-243
+var wk243_yield_fade: float = 0.05         # s the yield dim takes (the WK-156 goat dim's 0.12 s is too slow for a chip in flight); the way back uses the goat-dim time  # WK-243
 
 # ==================================================================================================
 # --- WK-37 ghost goats (gameplay-programmer, 2026-11-14 · spec docs/specs/wk37a_ghost_goats_2026-11-14.md §8.1,

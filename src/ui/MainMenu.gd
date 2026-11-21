@@ -7,6 +7,9 @@ extends MenuScreen
 ## default focus (CC-6.1) and goes green when focused; QUIT is the danger button: red label while unfocused, red fill
 ## while focused (one focused button at a time, CC-5.1). The dialog moves to the front when it opens (MenuScreen.enter
 ## raises the Footer above it otherwise).
+## WK-243 (AD grade of WK-241e): the version + copyright are ONE centred line under QUIT (Footer/Line in the .tscn). The
+## bottom corners belong to the bigger bobber slots and the painted trampolines (Backdrop.gd), and the old corner labels
+## ran over them ("© GottaBounce Studio" on the right trampoline, "v0.1" on the left one).
 
 const ToyKit := preload("res://src/ui/ToyKit.gd")   # WK-140
 

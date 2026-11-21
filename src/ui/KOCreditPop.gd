@@ -55,6 +55,8 @@ func pop(kind: String, card: Control, text: String, color: Color, loc: Dictionar
 		from = loc["sp"]
 	var half: Vector2 = sz * 0.5 + Vector2(12.0, 12.0) * k
 	from = Vector2(clampf(from.x, half.x, vp.x - half.x), clampf(from.y, half.y, vp.y - half.y))
+	if Tuning.wk243_pop_clear_legend:   # WK-243
+		from = _wk243_clear_legend(from, sz, vp, k)   # WK-243: never pop in / hold on the stage-1 controls legend
 	var to: Vector2 = card.get_global_rect().get_center()
 	if card.has_method("wk173_credit_target"):   # WK-173 (CD5-06): land beside the card NAME, never on it
 		var wk173_land: Vector2 = sz * Tuning.ko_pop_fly_scale   # WK-173: the chip's size on arrival
@@ -89,6 +91,68 @@ func pop(kind: String, card: Control, text: String, color: Color, loc: Dictionar
 		"t": 0.0, "fresh": true, "t_fly0": t_fly0, "t_land": t_fly0 + Tuning.ko_pop_fly_time,
 		"landed": false, "log": entry, "spin": (1.0 if randf() < 0.5 else -1.0)})
 	_apply(_live[_live.size() - 1])
+
+func _ready() -> void:
+	add_to_group("ko_credit_pops")   # WK-243: the controls legend finds the live chips here (wk243_live_rects) and yields to them
+
+## WK-243 (AD grade of WK-241e, "OOPS!" over the FLY chip): the chip pops in on the KO blast and holds there, and a
+## bottom-edge KO put that hold on the stage-1 controls legend strip. If the chip at its pop-in peak (plus a gap) would
+## touch any legend chip, it spawns past the legend band instead (above a bottom-docked strip, below a top-docked one;
+## stacked rows are cleared one after another), and the spawn always sits inside the CC-8.6 TV safe line
+## (Tuning.tv_safe_inset). The flight is then routed from there as before.
+func _wk243_clear_legend(from: Vector2, sz: Vector2, vp: Vector2, k: float) -> Vector2:   # WK-243
+	var gap: float = Tuning.wk243_pop_legend_gap_px * k   # WK-243
+	var half: Vector2 = sz * Tuning.ko_pop_in_peak_scale * 0.5   # WK-243: the chip's extent at its pop-in peak
+	var lo: Vector2 = Tuning.tv_safe_inset(vp) + half   # WK-243
+	var hi: Vector2 = vp - lo   # WK-243
+	from = Vector2(clampf(from.x, lo.x, maxf(lo.x, hi.x)), clampf(from.y, lo.y, maxf(lo.y, hi.y)))   # WK-243
+	var blocks: Array = []   # WK-243
+	for lg in get_tree().get_nodes_in_group("controls_legend"):   # WK-243
+		if lg.has_method("wk243_block_rects"):   # WK-243
+			blocks.append_array(lg.call("wk243_block_rects"))   # WK-243
+	if blocks.is_empty():   # WK-243
+		return from   # WK-243
+	var dir := 0.0   # WK-243: -1 = lift above the legend, +1 = drop below it (decided by the first chip hit)
+	for _pass in range(blocks.size() + 1):   # WK-243
+		var me := Rect2(from - half, half * 2.0).grow(gap)   # WK-243
+		var hit: Variant = null   # WK-243
+		for b in blocks:   # WK-243
+			if me.intersects(b as Rect2):   # WK-243
+				hit = b   # WK-243
+				break   # WK-243
+		if hit == null:   # WK-243
+			break   # WK-243
+		var hr: Rect2 = hit   # WK-243
+		if dir == 0.0:   # WK-243
+			dir = -1.0 if hr.get_center().y > vp.y * 0.5 else 1.0   # WK-243
+		from.y = (hr.position.y - gap - half.y) if dir < 0.0 else (hr.end.y + gap + half.y)   # WK-243
+	from.y = clampf(from.y, lo.y, maxf(lo.y, hi.y))   # WK-243
+	return from   # WK-243
+
+## WK-243: screen rects of the chips on screen right now, for the controls legend's yield (ControlsLegend). A chip that has
+## left its spawn (flying / landed / falling) also reports where it will be over the next `lookahead` s (sampled at 60 Hz),
+## so a legend chip on its path is already faded when it arrives (a chip in flight covers ~30 px a frame). A chip still
+## popping in / holding reports only itself: it spawned clear of the legend, so nothing under it dims.
+func wk243_live_rects(lookahead: float = 0.0) -> Array:   # WK-243
+	var out: Array = []   # WK-243
+	var origin: Vector2 = get_global_position()   # WK-243: chip poses are local to this Control
+	for b in _live:   # WK-243
+		var ch: Variant = b["chip"]   # WK-243
+		if not (ch is Control) or not is_instance_valid(ch) or not (ch as Control).visible or (ch as Control).modulate.a <= 0.05:   # WK-243
+			continue   # WK-243
+		out.append((ch as Control).get_global_rect())   # WK-243
+		var t: float = b["t"]   # WK-243
+		if t < float(b["t_fly0"]) or lookahead <= 0.0:   # WK-243
+			continue   # WK-243
+		var sz: Vector2 = (ch as Control).size   # WK-243
+		var n: int = maxi(1, ceili(lookahead * 60.0))   # WK-243
+		for i in range(1, n + 1):   # WK-243
+			var ps: Dictionary = _pose(b, t + lookahead * float(i) / float(n))   # WK-243
+			if float(ps["a"]) <= 0.05:   # WK-243
+				continue   # WK-243
+			var half: Vector2 = sz * float(ps["s"]) * 0.5   # WK-243
+			out.append(Rect2(origin + (ps["pos"] as Vector2) - half, half * 2.0))   # WK-243
+	return out   # WK-243
 
 ## Drop every live chip and reset card transforms (rematch / match reset).
 func clear() -> void:
@@ -141,6 +205,20 @@ func _apply(b: Dictionary) -> void:
 		chip.visible = false
 		return
 	chip.visible = true
+	if t >= float(b["t_land"]) and not bool(b["landed"]):
+		b["landed"] = true
+		var entry: Dictionary = b["log"]
+		entry["arrive_msec"] = Time.get_ticks_msec()
+		entry["arrive_s"] = t
+		_start_bump(b["card"], str(b["kind"]))
+	var ps: Dictionary = _pose(b, t)   # WK-243: the pose maths is side-effect free so the legend yield can look ahead
+	chip.position = (ps["pos"] as Vector2) - sz * 0.5
+	chip.scale = Vector2.ONE * float(ps["s"])
+	chip.rotation = float(ps["rot"])
+	chip.modulate.a = float(ps["a"])
+
+## The chip's pose at pop time t, no side effects (WK-243 split it out of _apply): {pos (centre, local), s, a, rot}.
+func _pose(b: Dictionary, t: float) -> Dictionary:
 	var from: Vector2 = b["from"]
 	var to: Vector2 = b["to"]
 	var t_fly0: float = b["t_fly0"]
@@ -153,20 +231,14 @@ func _apply(b: Dictionary) -> void:
 		# pop-in on the blast, then a short readable hold
 		var u: float = (t - Tuning.ko_pop_delay) / maxf(0.01, Tuning.ko_pop_in_time)
 		if u < 0.6:
-			s = lerpf(0.3, 1.15, _out_quad(u / 0.6))
+			s = lerpf(0.3, Tuning.ko_pop_in_peak_scale, _out_quad(u / 0.6))   # WK-243: was the literal 1.15
 		elif u < 1.0:
-			s = lerpf(1.15, 1.0, smoothstep(0.0, 1.0, (u - 0.6) / 0.4))
+			s = lerpf(Tuning.ko_pop_in_peak_scale, 1.0, smoothstep(0.0, 1.0, (u - 0.6) / 0.4))
 	elif t < t_land:
 		var e: float = _in_out_cubic((t - t_fly0) / maxf(0.01, t_land - t_fly0))
 		pos = _bezier(from, b["ctrl"], to, e)
 		s = lerpf(1.0, Tuning.ko_pop_fly_scale, e)
 	else:
-		if not bool(b["landed"]):
-			b["landed"] = true
-			var entry: Dictionary = b["log"]
-			entry["arrive_msec"] = Time.get_ticks_msec()
-			entry["arrive_s"] = t
-			_start_bump(b["card"], str(b["kind"]))
 		var k: float = b["k"]
 		if str(b["kind"]) == "plus":
 			# swallowed by the killer's card
@@ -182,10 +254,7 @@ func _apply(b: Dictionary) -> void:
 			s = Tuning.ko_pop_fly_scale
 			rot = float(b["spin"]) * deg_to_rad(28.0) * u3
 			a = 1.0 - _clamp01((u3 - 0.35) / 0.65)
-	chip.position = pos - sz * 0.5
-	chip.scale = Vector2.ONE * s
-	chip.rotation = rot
-	chip.modulate.a = a
+	return {"pos": pos, "s": s, "a": a, "rot": rot}
 
 ## Card reaction on landing: "+1" bumps the killer's card (scale overshoot + undershoot); "OOPS!" / "−1" wobbles
 ## the victim's card. A newer landing on the same card restarts its reaction.
