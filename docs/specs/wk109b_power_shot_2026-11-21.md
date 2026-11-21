@@ -15,6 +15,8 @@ skills `gottabounce-change-control`, `gottabounce-tuning-and-flags` · WEEKEND_L
 **Nothing was run for this spec.** No Godot, no code edit, no Python. Every "best case" below is worked out on paper from the published
 WK-109 aggregates and is labelled as an estimate. Phase 0 (§8) recomputes them per touch from the raw logs on disk before any build is
 measured, and the bars freeze after that.
+**Update 2026-11-21 (later): built (4cef21d, switch OFF); the pre-data chance-fail check at the planned n (§16) shows the frozen
+guardrails G1 / G3 / G5 fail an unchanged arm ~90 % of the time. BATCH HELD for a ruling; no HB data exists.**
 **Update 2026-11-21: Phase 0 has run (§15.1). Rule 1 applies, so the batch runs HB.** The per-touch replay for HB gives M1 7.7 %,
 M2 1435, M3 1.95, M5 37.6 % and M6 Q4 / Q1 1.62. All pass pooled, and §9.1 now carries these frozen values. The paper figures in §0
 are historical.
@@ -658,3 +660,136 @@ M2 is 1363 (≥ 1250 ✓). Rule 2 (HB-K) is not triggered. The bars are now **fr
 **Files (expected; the programmer owns the final call):**
 - `src/entities/Ball.gd`: the `_drive_from` divisor when `wk109_on`.
 - `src/core/Tuning.gd`: the `# WK-109b` block, the `GB_WK109B` reader after `GB_WK109`, and the gate-spit comment update.
+
+---
+
+## 16. Pre-data check at the planned n. BATCH HELD for a ruling (gameplay-programmer, 2026-11-21; no WK-109b A/B data exists)
+
+The brief for the batch asked for every bar's OFF value and chance-fail to be re-derived on today's HEAD at the planned n before any
+data (WEEKEND_LESSONS: WK-201c, WK-205b; the headless sim is not deterministic, so arms are independent samples, never paired by
+seed). **This was done. The primary bars M1-M6 are safe at the best case, but the carried-over guardrails G1 / G3 / G5 fail an
+UNCHANGED arm ~90 % of the time at this n, and ~89 % at the paper best case. Per the brief, the batch was NOT run.** Nothing below
+re-rules a bar; it is the evidence for a ruling.
+
+### 16.1 What is built and ready (nothing measured on HB)
+
+- **Code `4cef21d`** (in HEAD, default OFF): `Tuning.wk109b_touch_mass` (default 0.6 = `BALL_MASS`, so OFF and the old WK-109 A2 path
+  stay byte-identical), presets `wk109b_hb_*` / `wk109b_hbl_*`, `wk109b_apply_arm()`, `wk109b_meta()`, env `GB_WK109B=0|hb|hbl` read
+  after `GB_WK109`; `Ball._drive_from` divides by the touch mass only when `wk109_on` (hazard punts keep the body mass); gate-spit comment
+  updated (§6.6). Parse gate clean (scratch copy first, then the tree).
+- **A/B build `b5af691`** = the tree of `4cef21d` exactly (temporary index -> `git commit-tree` -> `git archive`), at
+  `tools/out/wk/WK-109b_data/build/proj`: 484 files hash-verified (0 mismatches), MCP autoload stripped, user dir `gb_wk109b_scratch`.
+- **Harness** `tools/out/wk/WK-109b_data/harness/`: `mkharness.py` (WK-230 copy of the WK-201c recorder + WK109Rec per-touch rows +
+  the new vectors `vi` / `pv` / `mt`, M4 trail probe at physics priority 1000, park probes, fuel-starved shares, K3 guard sum,
+  `meta.tuning.wk109b`), `mkjobs.py` (pilot / smoke / main), `wk109b_lib.py` (every bar's metric definition), `wk109b_chancefail.py`.
+- **Switch check (functional only, 20 s, read meta + `mt` only):** `GB_WK109B=hb` logs `{hb, power_shot true, impulse 500, knee 1400,
+  touch mass 1.0}` and every touch row carries `mt` 1.0; `0` logs the authored defaults and `mt` 0.6. 0 SCRIPT ERRORs.
+- **Planned layout (unchanged from §11):** per arm `hum` 3 courts x 5 runs + `bot` 6 courts x 4 runs; A0 / HB / A0r = 117 runs.
+  Fresh seeds reserved: A0 + HB 711-715 (`hum`) / 711-714 (`bot`), A0r 741-745 / 741-744, smoke 731. The §11 seeds 81-95 were used
+  by WK-201c. Spent on this check: 700 (switch check) and 701-702 (OFF pilot).
+
+### 16.2 OFF values on HEAD (re-derived)
+
+Pool = the WK-230 OFF arm (build `1a2bcf0` = the `ccbc952` tree; since then only presentation code changed: WK-186b / WK-245 tags), 60
+`bot` runs (6 courts x 10) + 15 `hum` runs (3 x 5), 240 s each. Plus a 9-run OFF pilot on `b5af691` (seeds 701 / 702, every court once)
+for the probes the pool lacks.
+
+| Bar | OFF on HEAD (`hum` / `bot`) | Spec §9 OFF (older builds) |
+|---|---|---|
+| M1 normal >= 2300 (normal = not super, not hitstun) | 38.2 % / 48.2 % | 45.2 % (7005cf1); same definition there: H 38.7 / B 51.3 |
+| M2 median normal | 1960 / 2243 | 2177; same definition: H 2040 / B 2335 |
+| M5 normal < 1200 | 23.9 % / 17.7 % | 16.6 % |
+| Per court, `bot` M2 | 2197 (BOX) .. 2296 (CENTER); hazard courts 2219-2271 | CENTER 2355, BOX 2323 |
+| G1 rally median | 7.61 s (CENTER 7.84, BOWL 8.33, BOX 6.64) / 10.63 s | `hum` 7.95 / 6.99 |
+| G1 rallies > 45 s | 0 / 17 in 60 runs (~6.8 per 24-run arm) | 0-1 |
+| G2 goals/min | 6.10 / 4.04 | 5.75 / 4.02 |
+| G3 CPU own (a) credited | 2.46 % (9 / 366) / 20.1 % | `hum` 0-2.5 %, `bot` 16.7-18.5 % |
+| G3 CPU own (b) last touch by the conceding team's CPU | **8.74 % (32 / 366)** / 47.8 % | not stated |
+| G4 restart max | 2.667 s | 2.667 |
+| G5 before open / leak ticks / F / E (p) | 0 / 0 / 3.55 % / 0.64 (0.999) - 0 / 0 / 4.43 % / 0.99 (0.55) | F 4.2-6.0 / 2.3-3.7 % |
+| G6 stuck / underside per CPU-min | 10.98 / 13.48 - 9.31 / 6.12 | 11.1 / 13.3 - 8.69 / 6.02 |
+| G6 K3 guard frames per CPU-min (pilot) | ~330 / ~254 | n/a |
+| G7 human touches per stage / boost share | 21.9 / 73.5 % | 17.3-21.9 / 71-82 % |
+| G8 super-touch share | not in the pool (WK-109 A0: H 4.2 %, B 0.7 %) | 2.69 % |
+| G11 ball < 60 px/s for > 0.5 s (any combat tick, gates open, gates closed) | **0 / 0 / 0 in 173 pilot stages, all 6 courts** | 0 |
+| M4 trail ticks | 0 (no WK-109 path in OFF) | 0 |
+
+HEAD's touches are slightly SOFTER than 7005cf1's on the same definition (`bot` M2 -92, `hum` -80; per court within 100 px/s), so
+the Phase 0 best case transfers; if anything HB lands a little softer (watch the 1300 M2 edge for `hum`: H replay was 1353).
+
+### 16.3 Chance-fail at the planned n (`wk109b_chancefail.py`, 200-300 draws, seeds 109-113)
+
+**Method.**
+- Primary bars: the frozen Phase 0 HB replay recomputed per touch from the A2 raw (same recovery; a = 0.666), and each simulated HB
+  arm draws 15 `hum` + 24 `bot` runs with replacement from the A2 H / B runs. That is the best case as frozen.
+- Guardrails: A0, HB and A0r each drawn independently with replacement, run by run, from the HEAD OFF pool per (seats, court) at the
+  planned layout, and judged with every §9.2 bar as written (`wk109b_lib.judge`). The HB slot is either OFF itself (null: is the bar
+  passable by an arm that changes nothing?) or OFF moved by the spec's own paper predictions:
+  - best: `hum` rally +1 s and goals/min x0.91, `bot` x0.90;
+  - mid: +2 s, x0.85 / x0.80;
+  - worst: +3 s, x0.78 / x0.70;
+  - "favourable": the best case plus HB cutting own goals by 25 % and free goals by 30 % (better than the paper claims).
+  Own goals and F are otherwise held at OFF, which is conservative, because the spec predicts they fall.
+- G6 guard frames and G8 super share: resampled from the WK-109 A0 per-run values (the HEAD pool lacks them).
+- **Reading of G3 `hum`:** the row says "(a) credited, (b) last touch ... `hum`: HB Wilson upper <= pooled OFF + 3 pts". Read
+  literally, that covers both (a) and (b). The alternative reading, Wilson on (a) only (the WK-164b lineage), is shown in brackets.
+
+| P(any binding fail) | Primary M1-M6 | Guardrails, G3 `hum` on (a) and (b) [on (a) only] |
+|---|---|---|
+| Null (HB = OFF) | n/a (OFF fails M1 / M2 / M3 by design) | **0.90** [0.77] |
+| Paper best | **0.000** | **0.89** [0.68] |
+| Paper mid | 0.000 | 0.89 [0.71] |
+| Paper worst | 0.000 | 0.92 [0.81] |
+| Favourable (beyond the paper) | 0.000 | 0.45 [0.37] |
+
+- Primary bars at the best case, simulated 95 % ranges: M1 7.3-8.4 %, M2 1446-1471, M3 ratio 1.90-1.94, M5 35.8-37.4 %, M6 Q4 / Q1
+  1.56-1.64 (strict every draw). With H only, M2 1353; with B only, 1557. Both pass.
+- G6 guard +-25 %: 0.000 (both seat types). G8 +-1 pp: 0.01 `hum` / 0.000 `bot`. G2, G4, G6 stuck / underside, G7, G10 and G11:
+  <= 0.02 in every scenario.
+
+**The bars that fail an unchanged arm (null), with paper best in brackets:**
+
+| Bar (as frozen) | Null | Paper best | Why |
+|---|---|---|---|
+| G3 `hum` CPU own (b), Wilson upper <= pooled OFF + 3 pts | **0.59** | **0.65** | OFF (b) is 8.7 % on ~366 goals. The Wilson half-width at that n is ~3.3 pts, so the bound sits at the line even with no change. HB's best case has fewer goals (x0.91), which widens it |
+| G3 `hum` CPU own (a), Wilson upper <= pooled OFF + 3 pts | 0.21 | 0.31 | OFF 2.5 % on ~366 goals: Wilson upper ~4.6 % against a line of ~5.5 %. WK-164b sized its version of this bar for >= 400 goals at the arm's own rate. Here the HB arm has ~330 |
+| G5 F <= max(A0, A0r) + 0.5 pts, per seat type | 0.17 `hum` / 0.20 `bot` | 0.18 / 0.24 | F ~4 % on ~370 / ~390 goals. The per-arm SE is ~1 pt, twice the 0.5-pt margin |
+| G1 `bot` rallies > 45 s <= A0 + 2 | 0.22 | 0.19 | A count bar: ~6.8 per arm, Poisson SD ~2.6. Lesson WK-201c: a count bar has to be re-derived at the batch's n |
+| G1 `hum` rally median >= min(8.0, A0 - 0.5), pooled | 0.14 | 0.00 | Only 0.5 s below A0. Passes once HB really lengthens rallies |
+| G1 per `hum` block (noise rule) | 0.11-0.24 per block | 0.02-0.03 | Same edge, on ~110 goals per block. At paper worst (+3 s) the upper edge A0 + 4 bites instead (0.23) |
+| G5 E `bot` | 0.10 | 0.08 | |
+
+**Would more runs fix it? No.** Pre-data resizing is allowed, but the dominant bars are margin-vs-noise problems that shrink slowly, and the
+count bar grows with n:
+
+| Layout per arm | Runs total (~h at -P 2) | Null | Paper best | Paper best, G3 `hum` on (a) only |
+|---|---|---|---|---|
+| `hum` 5 / court, `bot` 4 / court (spec) | 117 (~1.8 h) | 0.90 | 0.89 | 0.68 |
+| `hum` 10, `bot` 8 | 234 (~3.6 h) | 0.77 | 0.67 | 0.48 |
+| `hum` 15, `bot` 10 | 315 (~5 h) | 0.74 | 0.54 | 0.43 |
+
+**Option tested: apply the 201c noise rule to every relative guardrail** (fail only if |HB - A0| > |A0r - A0|), at the spec n. The
+result is null 0.75 and paper best 0.72 [0.60]. It barely helps, because F and the Wilson bars already compare against the worse
+control or the pooled one.
+
+### 16.4 Ruling needed (director / game-designer). Nothing has been re-ruled here.
+
+- **(a) Run as frozen anyway.** About 0.89 chance-fail even if HB does exactly what the paper predicts, and ~0.45 even if it is
+  better than the paper on own goals and free goals. A fail would say nothing about HEAVY BALL.
+- **(b) Restate the noise-limited guardrails before data, keeping their intent, and re-run this check before the batch.** The four
+  are:
+  - G3 `hum` (a) / (b): e.g. a two-arm test against pooled OFF, or (b) reported only.
+  - G5 F: e.g. a pooled-control Wilson or Fisher test instead of max + 0.5 pts.
+  - G1 > 45 s: a rate per goal against the pooled controls.
+  - G1 lower edge: e.g. A0 - 1.0 s.
+  The primaries are already safe (0.000), so with those four restated the batch could stand on M1-M6 plus G2 / G4 / G6 / G7 / G8 /
+  G10 / G11. Those all sit at <= 0.02.
+- **(c) Size up only:** not enough on its own (0.54 at 315 runs).
+- Everything for the run is ready: `b5af691` on D:, harness, `mkjobs.py main <nh> <nb>`, seeds 711+ / 741+ reserved. It starts as soon as
+  the restated bars are frozen. One caveat: the build copy is stale once a sports-relevant commit lands. Another lane has uncommitted
+  `SportsMode` / `InputBot` / `Player` / `Ball` / `Tuning` edits in the working tree right now (WK-230b, WK-244c). If any of them commit first,
+  rebuild from the new HEAD.
+
+Files:
+- `tools/out/wk/WK-109b_data/cf_n5_4.txt` (spec n), `cf_n10_8.txt`, `cf_n15_10.txt`, `cf_n5_4_noiseall.txt`;
+- pilot runs in `tools/out/wk/WK-109b_data/pilot/`.

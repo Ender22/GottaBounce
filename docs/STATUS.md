@@ -5,6 +5,11 @@
 > `docs/feedback/` — this file is a lean current-state snapshot, not a session log.
 
 **>>> RESUME HERE (2026-11-21, producer re-rank #15 after WK-CD10) <<<**
+WK-109b HEAVY BALL BUILT, BATCH HELD PRE-DATA (spec §16): code 4cef21d (GB_WK109B=0|hb|hbl, default OFF = byte-identical); A/B build
+b5af691 + harness ready on D: (tools/out/wk/WK-109b_data). Pre-data check at the planned n: primaries M1-M6 pass the best case every
+draw, but the carried-over guardrails fail an UNCHANGED arm ~90 % (paper best 0.89; 0.54 even at 315 runs): G3 hum CPU own (b) Wilson
+0.59, G3 (a) 0.21, G5 F max+0.5pt 0.17-0.20, G1 bot rallies>45 s count 0.22, G1 hum lower edge 0.14. G11 OFF = 0 at HEAD (pilot, 6
+courts). NEEDS a director / game-designer ruling (restate those bars before data, §16.4); seeds 711+/741+ reserved. Headless slot is free.
 WK-244b SEAT MEMORY DONE 8657563 (spec wk244 §4 / §10 step 1; the BACKLOG's (c) split): each seat keeps ONE goat for the session in every
 mode + its last sports team / goat; the WK-193 sports re-seat is gone. Sports still offers the 4 TEAM_SKINS, so MOPE & co. get a stand-in
 there (last sports goat -> first free goat of the remembered team -> balanced default) and come back in Brawl / Trials. CD10-01 repro and a

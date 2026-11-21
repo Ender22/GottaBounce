@@ -491,6 +491,10 @@ untouched kickoff > 8 s, no two-CPU swarm); WK-201c FREE goals if v3 ships HTF. 
 - **2026-11-21: WK-109b proposal HEAVY BALL** (docs/specs/wk109b_power_shot_2026-11-21.md): touch mass 1.0 on goat->ball touches, floor back
   to 500, power shot constant 2800; bars M1-M6 with OFF + paper best case. Phase 0 DONE 472c75f: rule 1 -> run HB (replay M1 7.7 %, M2 1435, M3 1.95, M5 37.6 %, M6 1.62); bars frozen. Director: arm
   stays HB per the pre-set rule (HB-K's wider M1 margin noted, not switched); per-seat M6 stays report-only. A/B after WK-201c + WK-164b.
+- **2026-11-21: BUILT 4cef21d (switch OFF), BATCH HELD PRE-DATA (spec §16).** Pre-data chance-fail at the planned n: M1-M6 0.000 at the
+  best case; guardrails as frozen fail an unchanged arm 0.90 (paper best 0.89, 315-run layout 0.54): G3 hum Wilson (b) 0.59 / (a) 0.21,
+  G5 F 0.17-0.20, G1 bot >45 s count 0.22, G1 hum lower edge 0.14. Needs a ruling to restate those four before data (§16.4); then re-run
+  the check (`harness/wk109b_chancefail.py`) and `mkjobs.py main 5 4`. Build b5af691 + harness on D:, seeds 711+/741+ reserved.
 - **Re-rank #14: Next-10 #3, headless #3** (after WK-201c's ruling commits). If its rig includes THE BOX, WK-218b's court edit waits for it.
 - **Re-rank #10: P1 -> P2, design-only.** Not shipped (A/B b1ca88b; DECISIONS 2026-11-16). WK-CD5 ships sports without it. Next step is a
   game-designer proposal rebased on the measured touch population (striker ~1000 px/s, ball v_in ~1400; audit §9.1). Two of the three
