@@ -134,7 +134,7 @@ banner still. Design calls (232b cue spec, 218b, 233) and the CD9-04 analysis ne
 9. WK-168, WK-177, WK-129, WK-103, WK-57, WK-53c, WK-84, WK-102
 10. Parked on the owner: WK-152 stage-start zoom (OQ list). Not a loop item: a visible lid on open-sky arenas (owner 2026-07-18; CD9-02).
 
-**Next cold playthrough: WK-CD10.** Trigger: WK-232 (both halves) + WK-234 + WK-186/231 have landed and WK-201c is ruled, or ~6 deliverables, Director (2026-11-21): WK-186 kept done (ball cover at full alpha 957->169 / 627->158; flip-backs +10 % pooled = inside same-seed noise, 1-frame flips 0) - CD10 judges tags in motion; if jumpier than CD9, revert via its switch. Also: WK-232b refused-super cue (-8 dB, DECISIONS) - does a dry X read as "no super"? and a super button held through hitstun coughing at stun end.
+**Next cold playthrough: WK-CD10.** Trigger: WK-232 (both halves) + WK-234 + WK-186/231 have landed and WK-201c is ruled, or ~6 deliverables, Director (2026-11-21): WK-186 kept done (ball cover at full alpha 957->169 / 627->158; flip-backs +10 % pooled = inside same-seed noise, 1-frame flips 0) - CD10 judges tags in motion; if jumpier than CD9, revert via its switch. Also: WK-232b refused-super cue (-8 dB, DECISIONS) - does a dry X read as "no super"? and a super button held through hitstun coughing at stun end. Also: Rocketball courts now painted per court (WK-233a) - day-court milky band, orange BILLY on THE BOX caramel; OPEN! label at 0.30 over a goat (BOWL) and faint OPEN behind the GOAL! card (BOX) - file WK-231b only if CD10 notices.
 whichever comes first. Watch: (1) **WK-232** a newcomer on SKY LADDER follows the new hint and clears it; an airborne dry X press shows and
 plays the refusal cue (and it does not read as WK-175c's blocked-refund "tok"); FLIGHT SCHOOL 8 with WK-234's hint, by a pilot that waits.
 (2) **WK-175e human-seat low fuel:** share below 10 fuel per seat on LONG HAUL and BEACH vs CD9 (humans 25-29 %, CPU 6.5 %), read next to
@@ -4024,7 +4024,7 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   SCRAPWORKS + LAST PLAYED; 05 Rocketball re-entry = THE BOX + chip; 10 CHANGE ARENA (signal emitted, not a real end-card press) = HIGH
   WIRE + chip. ui-ux nod not given (author self-check only).
 
-### [ ] WK-233 [P3][S call] (CD9-06) Rocketball court cards promise looks the courts don't have in play
+### [~] WK-233 [P3][S call] (CD9-06) Rocketball court cards promise looks the courts don't have in play — 233a DONE: wired c573fcc, AD final Ship x4 67ad379; 233b (HAMMER YARD/SCRAPHEAP/MINEFIELD/CRUSHER, P4) remains
 - Area: art (sports) · Owner: art-director (call) -> art pipeline / level-designer · Source: WK-CD9 CD9-06
 - Evidence: LONG HAUL's card is a sunny daytime pitch (`WK-CD9_19b_longhaul_focus.png`), THE BOX's a warm orange interior; in play both are the
   same dark night stadium (`WK-CD9_rb1_sheet.png`, `WK-CD9_rb2_sheet.png`). All 7 Rocketball courts in `levels/sports/` use `"backdrop":
