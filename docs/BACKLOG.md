@@ -134,7 +134,7 @@ banner still. Design calls (232b cue spec, 218b, 233) and the CD9-04 analysis ne
 9. WK-168, WK-177, WK-129, WK-103, WK-57, WK-53c, WK-84, WK-102
 10. Parked on the owner: WK-152 stage-start zoom (OQ list). Not a loop item: a visible lid on open-sky arenas (owner 2026-07-18; CD9-02).
 
-**Next cold playthrough: WK-CD10.** Trigger: WK-232 (both halves) + WK-234 + WK-186/231 have landed and WK-201c is ruled, or ~6 deliverables, Director (2026-11-21): WK-186 kept done (ball cover at full alpha 957->169 / 627->158; flip-backs +10 % pooled = inside same-seed noise, 1-frame flips 0) - CD10 judges tags in motion; if jumpier than CD9, revert via its switch. Also: WK-232b refused-super cue (-8 dB, DECISIONS) - does a dry X read as "no super"? and a super button held through hitstun coughing at stun end. Also: Rocketball courts now painted per court (WK-233a) - day-court milky band, orange BILLY on THE BOX caramel; OPEN! label at 0.30 over a goat (BOWL) and faint OPEN behind the GOAL! card (BOX) - file WK-231b only if CD10 notices. CD9-04 CLOSED (docs/audit/2026-11-21_cd9_04_lowfuel.md: WR/off 1.07x human on LONG HAUL, CD9 27 % ~= the 23.8 % WR-off baseline; HumanSim overshoot + court length). Re-open only on T1 (human >= 36 % LONG HAUL, 3H+1CPU), T2 (human empty-tank >= 3.0 s), T3 (stranded report).
+**Next cold playthrough: WK-CD10.** Trigger: WK-232 (both halves) + WK-234 + WK-186/231 have landed and WK-201c is ruled, or ~6 deliverables, Director (2026-11-21): WK-186 kept done (ball cover at full alpha 957->169 / 627->158; flip-backs +10 % pooled = inside same-seed noise, 1-frame flips 0) - CD10 judges tags in motion; if jumpier than CD9, revert via its switch. Also: WK-232b refused-super cue (-8 dB, DECISIONS) - does a dry X read as "no super"? and a super button held through hitstun coughing at stun end. Also: Rocketball courts now painted per court (WK-233a) - day-court milky band, orange BILLY on THE BOX caramel; OPEN! label at 0.30 over a goat (BOWL) and faint OPEN behind the GOAL! card (BOX) - file WK-231b only if CD10 notices. CD9-04 CLOSED (docs/audit/2026-11-21_cd9_04_lowfuel.md: WR/off 1.07x human on LONG HAUL, CD9 27 % ~= the 23.8 % WR-off baseline; HumanSim overshoot + court length). Re-open only on T1 (human >= 36 % LONG HAUL, 3H+1CPU), T2 (human empty-tank >= 3.0 s), T3 (stranded report). NEW CAST (WK-241, AD 739e57d): MOPE/IMP/GRIT/CHIVO in play - charge + landing poses in motion (3 each; MOPE charge = faceless violet dart at night, GRIT squash = horns+beard pile, IMP/CHIVO very flat squash), IMP hurt Lv1 barely shows, Lv2 dusk red-drift (IMP/POGO/BILLY/CHIVO), MOPE on the night nebula, IMP black horns at night, MOPE/GRIT ghosts faint at night, MOPE/IMP HUD fuel bar contrast, portrait nits (MOPE/IMP hands under mouth, GRIT hidden eye - one-pass paint fixes ready), and the new bleats (WK-241f).
 whichever comes first. Watch: (1) **WK-232** a newcomer on SKY LADDER follows the new hint and clears it; an airborne dry X press shows and
 plays the refusal cue (and it does not read as WK-175c's blocked-refund "tok"); FLIGHT SCHOOL 8 with WK-234's hint, by a pilot that waits.
 (2) **WK-175e human-seat low fuel:** share below 10 fuel per seat on LONG HAUL and BEACH vs CD9 (humans 25-29 %, CPU 6.5 %), read next to
@@ -4196,6 +4196,10 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   rows; IMP/MOPE right pad only with a ball_frac change), CATALOG / bible / CC docs, GhostLegend + MatchHUD centre text still colour the
   title with the raw goat colour (not checked on dark panels for the deep goats).
 
+- **AD in-game grade 739e57d: MOPE / IMP / GRIT / CHIVO all SHIP.** Blind read PASS (beb3c0d). F1 (before CD10): MatchHUD._run_top()
+  announcer ("FIRST BLOOD!") uses the raw goat colour with no plate - pass it through PlayerIdentity.text_on_dark(); add
+  Tuning.herd_arena_text_min_l (~62) if MOPE on the nebula is still weak; check _center_text backing. Not done: tritan + greyscale sims,
+  lobby empty-slot silhouettes for MOPE/IMP/CHIVO.
 ### [x] WK-241h [P1][S] Per-goat sprite framing: the idle ball is not at x 0.57 for every goat (AD code look, WK-241d grade)
 - Source: docs/audit/2026-11-21_wk241d_idles_art.md "SPRITE_BALL_CENTER" · Owner: gameplay-programmer · Area: Player sprite framing.
 - Measured RENDERED (the_ascent pillars + platform, zoom 6, hitbox circle drawn, both facings, wall + floor; goat-on minus goat-off
@@ -4244,6 +4248,9 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 - Do: AD decides whether every goat's drawn ball should equal the hitbox (one number per goat in PlayerIdentity.SKIN_FRAMING); route
   GhostGoat through framing_for(); charge-pose overhang is an art call. New goats get rows when wired (WK-241e).
 - Status: open. On deck.
+
+### [ ] WK-243 [P3][S] "OOPS!" burst overlaps the FLY control chip; title copyright line runs over CHIVO's trampoline bobber
+- Owner: ui-ux-designer -> gameplay-programmer · Source: WK-241e AD grade (739e57d). Status: open. On deck (lane U).
 
 ### [ ] WK-CD10 [P1][M] Creative-director cold playthrough #10 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #15 · Area: all
