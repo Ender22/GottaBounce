@@ -1140,6 +1140,34 @@ var pip_tag_ball_alpha: float = 0.6            # alpha cap of a tag drawn over t
 # WK-223), not WK-186. QA arm: env GB_WK186B = 0 (WK-186 as shipped) / 1 (hold) / 2 (hold + look-ahead: measured, not better).  # WK-186b
 var pip_tag_soft_hold_s: float = 0.27          # s a soft-moved tag keeps its new side, WK-223 cover escape included (8 frames at 30 fps; 0 = WK-186 as shipped)  # WK-186b
 var pip_tag_soft_move_ahead: bool = false       # a soft move also needs its new side clear of every other goat's path over pip_tag_lookahead_s  # WK-186b
+# --- WK-245 name tags v2 (docs/specs/name_tags_v2_2026-11-21.md): ONE home above the head; other goats / the ball / fuel arcs  # WK-245
+# change only the tag's alpha; the only moves are a row slide between tags and a ceiling orbit, both through a critically damped  # WK-245
+# offset spring. Read by src/ui/PlayerPips.gd + PlayerPip.gd. tag_v2_on = false keeps the WK-150..186b rule stack above (the A/B  # WK-245
+# OFF arm). QA env GB_WK245 (alias GB_TAGV2): 0 = that stack, 1 = v2 fade, lift (or 2) = v2 lift fallback (spec §7).  # WK-245
+var tag_v2_on: bool = false                     # master switch (spec ships it true only when every §8 bar passes)  # WK-245
+var tag_v2_cover_mode: int = 0                  # 0 = a tag covering another goat dims (§4.4); 1 = it lifts above that goat on a stem (§7)  # WK-245
+var tag_v2_spring_w: float = 22.0               # rad/s critically damped offset spring (95 % in ~0.22 s, no overshoot)  # WK-245
+var tag_v2_tag_gap_px: float = 6.0              # px between neighbouring tags in a row  # WK-245
+var tag_v2_row_overlap_px: float = 8.0          # px of y overlap that puts two tags in one row  # WK-245
+var tag_v2_order_deadband_px: float = 16.0      # px two goats' x order must reverse by before their tags swap  # WK-245
+var tag_v2_slide_max_px: float = 48.0           # px max sideways slide (also <= tab_w / 2 - tail inset)  # WK-245
+var tag_v2_tail_inset_px: float = 14.0          # px the tail base keeps from a tab corner  # WK-245
+var tag_v2_orbit_gap_px: float = 8.0            # px between body art (1.1 r) and the tab's inner edge at a 90 deg orbit  # WK-245
+var tag_v2_orbit_release_deg: float = 2.0       # the orbit direction unlatches below this angle  # WK-245
+var tag_v2_cover_enter: float = 0.10            # share of another goat's body core that starts COVER  # WK-245
+var tag_v2_cover_exit: float = 0.02             # share under which COVER may end...  # WK-245
+var tag_v2_cover_exit_s: float = 0.15           # ...after this long continuously (also SOFT's exit hold)  # WK-245
+var tag_v2_cover_alpha: float = 0.35            # alpha cap under COVER  # WK-245
+var tag_v2_soft_arc_px2: float = 200.0          # px^2 over another goat's shown arc band that starts SOFT (the ball: any overlap)  # WK-245
+var tag_v2_dim_down_s: float = 0.06             # s COVER / SOFT fade down over the 0.70 -> 0.35 span (a LOUD tag takes a frame more: no 1-frame jump)  # WK-245
+var tag_v2_dim_up_s: float = 0.20               # s the recovery over the same span  # WK-245
+var tag_v2_credit_s: float = 1.2                # s LOUD hold on a credit (goal scorer / Brawl KO credit) + the spawn pop  # WK-245
+var tag_v2_reentry_s: float = 0.6               # s LOUD hold after leaving an off-screen bubble (no pop)  # WK-245
+var tag_v2_alpha_slew: float = 6.0              # alpha/s max change of a drawn tag's alpha (and of a LOUD boost): 0.2 per 30 fps frame (spec M9: no 1-frame jump >= 0.25)  # WK-245
+var tag_v2_alpha_step_max: float = 0.2          # and never more than this in ONE frame (a hit-stop's first frame steps the timers 0.05 s: 0.3 broke M9)  # WK-245
+var tag_v2_sports_cpu_moments: bool = false     # spec §4.3 sports CPU moment tags: NOT BUILT (gated on WK-244's rim bars); must stay false  # WK-245
+var tag_v2_lift_gap_px: float = 6.0             # fallback §7: px between the lifted tab's bottom and the covered goat's body keep-out  # WK-245
+var tag_v2_lift_max_px: float = 120.0           # fallback §7: px max lift above home (more needed -> capped there and dimmed)  # WK-245
 
 # --- WK-135 phase 1: bumpers kick, never cradle (docs/specs/wk135_bumper_min_bounce_2026-11-15.md §4.1/§4.4). INV-11 on  # WK-135
 # EVERY surface: a bumper contact leaves at >= max(sqrt(2|g| x bumper_min_rebound_height), bumper_min_rebound_floor) along  # WK-135
@@ -1254,6 +1282,17 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 		pip_tag_arc_avoid = w186 == "1" or w186 == "arc"  # WK-186
 		pip_tag_ball_avoid = w186 == "1" or w186 == "ball"  # WK-186
 		pip_tag_ball_alpha = pip_tag_ball_alpha if pip_tag_ball_avoid else 1.0  # WK-186
+	var w245: String = OS.get_environment("GB_WK245").strip_edges().to_lower()  # WK-245: QA A/B ("0" = the rule-stack tags, "1" = v2 fade, "lift" / "2" = v2 lift)
+	if w245 == "":  # WK-245
+		w245 = OS.get_environment("GB_TAGV2").strip_edges().to_lower()  # WK-245: the spec's name for the same switch
+	if w245 != "":  # WK-245
+		tag_v2_on = w245 != "0"  # WK-245
+		tag_v2_cover_mode = 1 if (w245 == "lift" or w245 == "2") else 0  # WK-245
+	var w245t: PackedStringArray = OS.get_environment("GB_WK245_TUNE").strip_edges().split(",", false)  # WK-245: QA "spring_w,slide_max_px,order_deadband_px" (the spec §8.4 tuning pass)
+	if w245t.size() == 3:  # WK-245
+		tag_v2_spring_w = clampf(float(w245t[0]), 4.0, 60.0)  # WK-245
+		tag_v2_slide_max_px = clampf(float(w245t[1]), 0.0, 96.0)  # WK-245
+		tag_v2_order_deadband_px = clampf(float(w245t[2]), 0.0, 96.0)  # WK-245
 	var w186b: String = OS.get_environment("GB_WK186B").strip_edges()  # WK-186b: QA A/B ("0" = WK-186 as shipped, "1" = hold only, "2" = hold + look-ahead)
 	if w186b != "":  # WK-186b
 		pip_tag_soft_hold_s = 0.0 if w186b == "0" else maxf(pip_tag_soft_hold_s, 0.27)  # WK-186b: 0.27 s = 8 frames at 30 fps

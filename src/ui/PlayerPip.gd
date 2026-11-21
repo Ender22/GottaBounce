@@ -12,6 +12,10 @@ extends Control
 ## score chip's halves and the nets. The cap is the colour-blind-safe cue: teammates' tags lean the same way. The
 ## tail turns team colour. A CPU's sports tag is one row ("ZIGGY CPU": goat-colour NAME + small cream "CPU") on the
 ## dark plate with a chocolate border, so it is the same height as a human's P# pip.
+## WK-245 (name tags v2, docs/specs/name_tags_v2_2026-11-21.md §4.1 / §6): under Tuning.tag_v2_on the tag never flips. PlayerPips
+## poses it with set_v2_pose(offset, tip): the tab (and team rim) sit at the home layout + `offset` (local px), and the tail is a
+## triangle from the tab edge nearest `tip` to `tip` (the head anchor, or the head-side point in a ceiling orbit). Origin = the
+## home tip. The team cap side is still set by team only (G-10).
 
 const TAB_BOTTOM := -12.0      # y of the tab's bottom edge (the pointer hangs below it to the origin)
 const CHOCO := Color(0.231373, 0.141176, 0.105882, 1.0)
@@ -29,6 +33,11 @@ var _flipped := false
 var _pop_tw: Tween
 var _team := -1                # WK-119: -1 = no team dress (Brawl / Trials); 0 = RED (cap left), 1 = BLUE (cap right)
 var _team_color := Color.WHITE
+var _v2 := false               # WK-245: posed by set_v2_pose (never flipped; tail rebuilt to any tab edge)
+var _v2_off := Vector2.ZERO    # WK-245: tab offset from its home layout (local px)
+var _v2_tip := Vector2.ZERO    # WK-245: tail tip (local px; the origin = the head anchor at home)
+var _tail_box := Rect2(-12.0, -14.0, 24.0, 18.0)   # WK-245: bbox of the drawn tail outline (local px)
+var _v2_stem := false          # WK-245 fallback "lift": the tail is a thin stem (6 px chocolate, 2 px core) to the head
 
 ## text = the fighter's NAME (PartyMatch.player_name). sub = small second line ("" = none; CPUs pass "CPU").
 func setup(text: String, color: Color, cpu: bool, sub: String = "") -> void:
@@ -84,7 +93,48 @@ func tab_width() -> float:
 ## WK-119: the pip's drawn rect relative to its origin (the pointer tip), rim included — for keep-out tests.
 func local_rect() -> Rect2:
 	var r: Rect2 = _rim.get_rect() if _team >= 0 else _tab.get_rect()
+	if _v2:   # WK-245: the posed tab + the tail outline's own box
+		return Rect2(r.position * scale, r.size * scale).merge(Rect2(_tail_box.position * scale, _tail_box.size * scale))
 	return Rect2(r.position * scale, r.size * scale).merge(Rect2(Vector2(-12.0, -4.0) * scale, Vector2(24.0, 8.0) * scale))
+
+## WK-245: the drawn tab rect (team rim included, no tail) relative to the origin, at the current scale.
+func tab_rect() -> Rect2:
+	var r: Rect2 = _rim.get_rect() if _team >= 0 else _tab.get_rect()
+	return Rect2(r.position * scale, r.size * scale)
+
+## WK-245: the tab's own height (rim included, no tail), unscaled: the "h" of the v2 relocation metric.
+func tab_height() -> float:
+	return _rim.size.y if _team >= 0 else _tab.size.y
+
+## WK-245 QA (M10): which side the team cap is drawn on: -1 left, +1 right, 0 no team dress.
+func cap_side() -> int:
+	if _team < 0:
+		return 0
+	var d: float = (_tab.position.x + _tab.size.x * 0.5) - (_rim.position.x + _rim.size.x * 0.5)
+	return -1 if d > 0.5 else (1 if d < -0.5 else 0)
+
+## WK-245: switch the v2 pose on / off (off = the flip layout exactly as before).
+func set_v2(on: bool) -> void:
+	if on == _v2:
+		return
+	_v2 = on
+	_v2_off = Vector2.ZERO
+	_v2_tip = Vector2.ZERO
+	if on:
+		_flipped = false
+	_layout()
+
+## WK-245: pose the tab at its home layout + `off` and point the tail at `tip` (both local px, unscaled); `stem` = the lift
+## fallback's stem instead of the triangle.
+func set_v2_pose(off: Vector2, tip: Vector2, stem: bool = false) -> void:
+	off = off.round()
+	tip = tip.round()
+	if off == _v2_off and tip == _v2_tip and stem == _v2_stem:
+		return
+	_v2_off = off
+	_v2_tip = tip
+	_v2_stem = stem
+	_layout()
 
 ## Flipped = the pip hangs BELOW the anchor, pointer up (goat near the top edge of the screen).
 func set_flipped(f: bool) -> void:
@@ -108,6 +158,9 @@ func _layout() -> void:
 	var s: float = -1.0 if _flipped else 1.0
 	_pointer.scale.y = s
 	_fill.scale.y = s
+	if not _v2 and (_pointer.polygon.size() != 3 or _pointer.polygon[2] != Vector2(0.0, 4.0)):   # WK-245: v2 off again -> the authored pointer
+		_pointer.polygon = PackedVector2Array([Vector2(-12.0, -14.0), Vector2(12.0, -14.0), Vector2(0.0, 4.0)])
+		_fill.polygon = PackedVector2Array([Vector2(-7.0, -17.0), Vector2(7.0, -17.0), Vector2(0.0, -3.0)])
 	if _team >= 0:
 		# WK-119: rim = tab grown by sports_pip_rim_px, plus sports_pip_cap_px more on the home side; the WHOLE rim is
 		# centred on the pointer and its outer edge sits where the tab's edge used to (the tail hangs off the rim).
@@ -119,8 +172,55 @@ func _layout() -> void:
 		_rim.position = Vector2(rx, -TAB_BOTTOM) if _flipped else Vector2(rx, TAB_BOTTOM - rsz.y)
 		var tx: float = rx + rim + (cap if _team == 0 else 0.0)
 		_tab.position = Vector2(tx, _rim.position.y + rim)
+		if _v2:   # WK-245
+			_rim.position += _v2_off
+			_tab.position += _v2_off
+			_v2_tail(_rim.get_rect())
 		return
 	if _flipped:
 		_tab.position = Vector2(-sz.x * 0.5, -TAB_BOTTOM)
 	else:
 		_tab.position = Vector2(-sz.x * 0.5, TAB_BOTTOM - sz.y)
+	if _v2:   # WK-245
+		_tab.position += _v2_off
+		_v2_tail(_tab.get_rect())
+
+## WK-245 (spec §4.1 rule 5): the tail = a 24 px-base triangle from the tab edge nearest the tip to the tip. Its base centre is
+## the point of that edge closest to the tip, kept Tuning.tag_v2_tail_inset_px from the corners. Same proportions as the
+## authored pointer (outline base 2 px inside the edge, apex 4 px past the tip; fill base 5 px inside, 14 px wide, apex 3 px
+## short), so at home (tip straight below the tab centre) it is the old pointer exactly.
+func _v2_tail(r: Rect2) -> void:
+	_pointer.scale = Vector2.ONE
+	_fill.scale = Vector2.ONE
+	var t: Vector2 = _v2_tip
+	var dxo: float = maxf(maxf(r.position.x - t.x, t.x - r.end.x), 0.0)
+	var dyo: float = maxf(maxf(r.position.y - t.y, t.y - r.end.y), 0.0)
+	var ins: float = Tuning.tag_v2_tail_inset_px
+	var e: Vector2
+	var n: Vector2
+	if dyo >= dxo:   # the tip is below (or above) the tab: bottom / top edge
+		var below: bool = t.y >= r.get_center().y
+		var ex: float = clampf(t.x, r.position.x + ins, r.end.x - ins) if r.size.x > ins * 2.0 else r.get_center().x
+		e = Vector2(ex, r.end.y if below else r.position.y)
+		n = Vector2(0.0, 1.0 if below else -1.0)
+	else:   # beside the tab (ceiling orbit): left / right edge
+		var right: bool = t.x >= r.get_center().x
+		var ey: float = clampf(t.y, r.position.y + ins, r.end.y - ins) if r.size.y > ins * 2.0 else r.get_center().y
+		e = Vector2(r.end.x if right else r.position.x, ey)
+		n = Vector2(1.0 if right else -1.0, 0.0)
+	var tg := Vector2(-n.y, n.x)
+	var dv: Vector2 = t - e
+	var d: Vector2 = dv.normalized() if dv.length() > 1.0 else n
+	var apex: Vector2 = t + d * 4.0
+	if _v2_stem and dv.length() > 16.0:   # lift fallback: 6 px chocolate stem with a 2 px core, tab edge -> head anchor
+		var sn := Vector2(-d.y, d.x)
+		var s0: Vector2 = e - n * 2.0
+		_pointer.polygon = PackedVector2Array([s0 - sn * 3.0, s0 + sn * 3.0, t + sn * 3.0, t - sn * 3.0])
+		_fill.polygon = PackedVector2Array([s0 - n * 3.0 - sn * 1.0, s0 - n * 3.0 + sn * 1.0, t - d * 2.0 + sn * 1.0, t - d * 2.0 - sn * 1.0])
+	else:
+		_pointer.polygon = PackedVector2Array([e - n * 2.0 - tg * 12.0, e - n * 2.0 + tg * 12.0, apex])
+		_fill.polygon = PackedVector2Array([e - n * 5.0 - tg * 7.0, e - n * 5.0 + tg * 7.0, t - d * 3.0])
+	var bx := Rect2(apex, Vector2.ZERO)
+	for q in _pointer.polygon:
+		bx = bx.expand(q)
+	_tail_box = bx
