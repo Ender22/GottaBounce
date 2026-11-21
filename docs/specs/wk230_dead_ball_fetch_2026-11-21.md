@@ -482,3 +482,167 @@ files); harness `tools/out/wk/WK-230b_data/harness/` (`mkharness.py`: recorder a
 `wk230b_stats.py` dry run on the WK-230 raw reproduces 6.1's P1 8 / 3, P2 0.0466 / 0.0257 and G1-G8 exactly (`dryrun_wk230.txt`);
 `pilot_classify.py` for the 7.3 classes, untested on real d4log data). The recorder ran once in the rendered game (45 s CENTER, ON,
 d4log): complete, every new key present (`tools/out/wk/WK-230b_data/rectest/`).
+
+### 7.8 Redesign after the F-gate fail: one claim per team, "perch and pounce" (game-designer, 2026-11-21; before any WK-230b A/B data)
+
+**Status.** 7.8 **replaces the 7.2 mechanism** and restates the 7.5 gate. It is written after the F-gate data (7.7.3) and Phase 0a
+(7.7.1), and before any pilot, screen or A/B data. **Unchanged:** the 7.4 bars (P1, P2, G1-G9, every line and chance-fail), the 7.6 A/B
+plan (n, seeds, blocks, arms `GB_WK230` + `GB_WK230B`, ship rule), and the 7.3 pilot and build screen. The F0 settle detector is kept as
+built (it passed 4/4). The switch, env and counters keep their names. `wk230b_strike_ticks` now counts pounce commits, so E's ON > 0 /
+OFF = 0 checks stand as written.
+
+**What 7.7.3 taught.** The 7.2 strike was a waypoint rule bolted onto two brains that each own the goat: the WK-108b orbit, with no speed
+control, and the 1.5 s fetch, which takes the job away. Neither can produce "notice, approach, commit". The redesign therefore gives
+the settled ball ONE owner per team, driven by ONE state machine with speed control, and folds the WK-230 fetch into it as a second
+trigger instead of a rival role.
+
+**Player fantasy (sharper).** A hawk over a field mouse. The ball stops. One goat from each team claims it, flies to a spot above and
+behind it, **hangs there for a beat** (anticipation: the readable wind-up before the hit, Pillar 6 personality), then **pounces**: a
+short, straight, committed dive through the ball. The ball squashes into the trampoline and pops up toward the goat's target goal.
+When both teams claim, the two goats hover on opposite sides of the ball (each is "behind" relative to its own target), mirror images,
+and dive at each other through the ball. That is a jump ball and a showdown in one, and it is pure Pillar 3 comedy. Core verbs: FLY
+(braked approach, hover), BOOST / SUPER (the pounce; super allowed), BOUNCE (the ball and the goat come off the trampoline), Pillar 2
+(the hover is capped at 0.5 s, so nobody camps).
+
+#### 7.8.1 The claim (replaces both "rank-0 chaser on a settled ball" and the WK-230 fetcher role)
+- **Triggers (either one):** the ball reads **settled** (F0 detector, 0.75 s window, 300 px extent), or the WK-230 idle window reaches
+  1.5 s. **Both feed the same claim.** If a claim already exists when the 1.5 s window fires, nothing changes: no new pick, no role
+  change, no snap.
+- **Pick:** WK-230's `_wk230_pick` (each team's living CPU nearest the ball, humans excluded, a nearer human makes the team's CPU yield),
+  with one change: the dry-goat penalty uses `wk230b_claim_fuel_min` (below) instead of 15.
+- **The teammate supports** (rank >= 1), as WK-230 already does.
+- **Sticky.** A claim ends only on:
+  - a touch;
+  - the ball leaving settle (it reads un-settled for 0.3 s);
+  - the claimer dying;
+  - `wk230b_whiffs_max` failed pounces;
+  - `wk230b_claim_timeout_s` without reaching a pounce.
+  Then it is re-picked (it may be the same goat). This stickiness is also what stops F4's rank flip-flop from the settle onward.
+- **Geometry by resting spot:**
+  - **Surface-resting ball with headroom:** a surface within ball radius + 30 px below the ball's lowest window point, and the ceiling
+    at least `wk230b_perch_h_min` + 100 px above the ball. This covers floors, doorsteps, block tops and BOWL's dish. The claimer runs
+    **perch and pounce** (7.8.2).
+  - **Everything else** (carom-top slots, balls tucked under a ceiling): the claimer flies **WK-230's fetch target** unchanged, plus its
+    climb fuel floor. That is what fixed slots 7 -> 1, so it stays.
+- **Live play is untouched:** no claim exists unless the ball is settled or idle for 1.5 s. F0 showed a ball at >= 400 px/s never reads
+  settled. On why this is not option (a) of 7.1 coming back: the trigger is the sliding settle detector, which F0 verified excludes
+  live balls, not a shortened anchor timer. And there is no role snap (F7 below gates it).
+
+#### 7.8.2 Perch and pounce (surface-resting balls)
+States: APPROACH -> PERCH -> POUNCE (-> RECOVER -> PERCH on a whiff).
+
+1. **Reference point.** All targets are relative to the **drift-led ball**: the settle window's centroid + `v_drift` x `t_lead`. Here
+   `v_drift` = window displacement / window time (smooth, unlike instantaneous velocity), and `t_lead` = the estimated time to
+   contact, clamped to 0-0.8 s.
+   - Why it leads: Phase 0a says the residual floor waits are balls that drifted ~800 px and were still moving ~100 px/s at the touch.
+     A perch aimed at where the ball was is wrong by a goat width within a second.
+   - Why not the centroid alone: the hop must not jitter the target, and the window centroid does not jitter.
+2. **Perch point P** = reference + (`b` x `wk230b_perch_dx`, -`wk230b_perch_h`), where `b` = the horizontal side AWAY from the claimer's
+   target goal (its "behind").
+   - **Low ceiling:** lower `perch_h`, down to `perch_h_min`, and widen `perch_dx` so the pounce stays >= 200 px long.
+   - **Behind side blocked** (a wall within `perch_dx` + 60 px): use the **steep perch** (dx 40 px, near-vertical pounce; the ball pops up
+     off the wall, still alive). If that does not fit either, fall back to the WK-230 fetch target.
+   - **Doorstep ball in my own half:** "behind" is the side toward my own goal, so the pounce is a clearance. That is correct by
+     construction.
+3. **APPROACH** is a **braked arrive** to P, flown round the ball (never through it: WK-108's clearance test, waypoints over the top).
+   - Wanted speed = min(`wk230b_approach_vmax`, sqrt(2 x `wk230b_brake_decel` x distance)).
+   - Thrust is along (wanted velocity - current velocity), so the jetpack actively cancels a bounce launch. This is the fix for 7.7.3
+     cause 1 (1,300-2,500 px/s fly-pasts).
+   - Re-plan every 0.08 s (`bot_replan_interval`).
+   - The InputBot look-aheads and feeler are off on legs the mode shape-casts as clear (WK-230 state 2, generalised to the claimer).
+   - **The approach never targets a point below P's height while within 400 px of the ball.** This fixes cause 2 (the floor-level
+     `behind` that threw goats off the trampoline).
+4. **PERCH** starts once within `wk230b_perch_radius` of P and slower than `wk230b_perch_speed`.
+   - Hold the hover (thrust against gravity and drift) for the claimer's level hold time, then POUNCE.
+   - **Hard cap 0.5 s of perch per attempt** (anti-camp). If the speed condition isn't met within 0.6 s of first entering the radius,
+     pounce anyway from wherever it is, provided the cone (5) is met.
+   - **Shortcut:** an approaching goat that is already inside the pounce cone and within `wk230b_pounce_range_px`, moving at least 60 %
+     toward the ball and slower than 900 px/s, may pounce **without** stopping. A goat that is already lined up doesn't need a wind-up,
+     and it looks natural.
+5. **POUNCE** is one committed line.
+   - **Aim** at the drift-led ball centre and **lock the heading.** Re-plans may re-aim at the ball's current position, but the total
+     turn is capped at `wk230b_pounce_turn_max_deg` from the commit heading. If the ball leaves that cone, it is a whiff.
+   - **Target** = ball + aim x `BOT_DRIVE_THROUGH` (220): through the ball, into the trampoline.
+   - **Full normal boost.** InputBot may use super if its level logic would (the power header).
+   - **Legal cone for a surface-resting ball:** the push points **15-75 deg below horizontal** with its horizontal part toward the
+     claimer's target goal (the steep perch allows 75-88 deg). This replaces 7.2's 70 deg cone around the rising ball-to-goal line
+     (cause 2). A push with any own-goal component is impossible by construction.
+   - **During PERCH and POUNCE** the claimer's refuel floor is 2 (it spends its last fuel on the hit). The look-aheads and feeler are off.
+     The level aim noise is applied **once**, at commit, and not re-rolled per re-plan. One honest error per pounce is how an L2 whiffs
+     naturally, and the stick doesn't wobble (the F3 failure source).
+   - The pounce ends at contact, or after `wk230b_pounce_max_s` -> whiff -> RECOVER: the goat bounces off whatever it hit (floor
+     included), then APPROACH again. No re-pick until `wk230b_whiffs_max`.
+6. **Fuel gate (cause 4).** The claim prefers a goat that can finish the move. A CPU under `wk230b_claim_fuel_min` ranks as 600 px
+   farther away. A claimer that is under the floor during APPROACH may refuel, and for a floor ball the refuel bounce is part of the
+   approach: the goat refuels on the floor beside or behind the ball and is launched back up toward P. It does not re-pick and does not
+   abandon the claim. Its refuel floor during APPROACH is `wk230b_approach_fuel_floor`.
+7. **Level differentiation** (ladder G8, and to desync the mirrored hover so it never looks like a scripted pair): perch hold L1 0.35 /
+   L2 0.30 / L3 0.20 / L4 0.12 / L5 0.08 s, plus a uniform +-0.05 s from the bot's own RNG stream.
+
+| Knob (Tuning, `# WK-230b`) | Target | Rationale (FEEL_REFERENCE / 7.7 data) |
+|---|---|---|
+| `wk230b_perch_dx` | **140 px** | with `perch_h` 220: 57 deg elevation behind the ball; the pounce is 261 px long, ~0.3-0.4 s at 650-900 px/s: readable, not a teleport |
+| `wk230b_perch_h` | **220 px** above the ball centre | the goat's underside sits ~236 px over a floor ball's floor, clear of the trampoline (the 640 px tier-3 launch was cause 2) |
+| `wk230b_perch_h_min` | **120 px** | BOX-type headroom; the pounce stays >= 200 px |
+| `wk230b_perch_radius` / `wk230b_perch_speed` | **90 px / 450 px/s** | at <= 450 px/s a goat spends >= 0.2 s (2-3 re-plans) inside the radius, so the hover reads |
+| `wk230b_approach_vmax` | **1,100 px/s** | below the 1,300-2,500 px/s fly-pasts seen; still about 1.7 x normal-boost terminal (650), so the approach reads as flight, not drift |
+| `wk230b_brake_decel` | **2,000 px/s^2** | stopping distance from 1,100 px/s is ~300 px, so braking starts at about the old orbit radius. The builder may lower it if the jetpack can't deliver it against a bounce |
+| `wk230b_pounce_range_px` | **320 px** | shortcut range: a lined-up goat within ~1 pounce length commits without stopping |
+| `wk230b_pounce_turn_max_deg` | **25 deg** | enough to track an in-place hop from 57 deg elevation (the hop is mostly along the line); more than this is a re-aim, which is a whiff |
+| `wk230b_pounce_max_s` | **0.6 s** | 1.5 x the longest planned pounce |
+| `wk230b_whiffs_max` / `wk230b_claim_timeout_s` | **2 / 3.0 s** | a third try is someone else's turn; 3 s is the outer limit of "loose ball being dealt with" |
+| `wk230b_claim_fuel_min` | **40** | approach <= 1 s (~29 at 28.6/s) + perch 0.2 s (~6) + pounce 0.35 s (~10), with floor balls refuelling on the way |
+| `wk230b_approach_fuel_floor` | **20** | below this the claimer refuels by bouncing near the ball; above it, it keeps flying |
+| perch hold by level | **0.35 / 0.30 / 0.20 / 0.12 / 0.08 s**, cap 0.5 s | anticipation long enough to read at L1-L3, near-instant at L5 (skill), never long enough to camp (Pillar 2) |
+| 7.2 knobs kept | `settle_window_s` 0.75, `settle_extent_px` 300 (7.3 may set 250-400) | F0 passed |
+| 7.2 knobs retired | `strike_dist_px`, `strike_cone_deg`, `wall_clear_px` | replaced by 7.8.2 |
+
+**Edge cases.**
+- **Two claimers mirror-hover:** they are desynced by level hold and RNG. A mid-air smash between them is allowed (comedy). A smashed
+  claimer keeps its claim and RECOVERs.
+- **Ball nudged by the rival's pounce:** the touch ends both claims. Play is live again.
+- **Ball drifts out of settle mid-approach:** the claim ends after 0.3 s un-settled. The WK-108b brain resumes, which is correct: a
+  moving ball comes to the chaser.
+- **Human nearer:** the CPU yields (WK-230 pick). A human and a CPU claimer may both go for it: fine.
+- **Closed gate (mode 0 before the whistle):** no claim until `_wk230_shot_legal()`. At the whistle a settled serve-point ball is
+  claimed at once, with no wait on the 0.75 s window if the window is already full.
+- **Pinning risk:** the pounce pushes down and forward into a bounce surface, and the steep perch is the only near-vertical case. G9
+  stays as the gate.
+- **Dropshot:** not applied, as before.
+
+**OFF.** Still the WK-108b / WK-230 brain byte for byte: no claim exists, the settle window and the counters only read.
+
+#### 7.8.2a 7.3 class responses, re-mapped (pre-committed; shape the build only)
+
+| Class | Response in the redesign |
+|---|---|
+| N | the settle trigger + drift lead cover it; `settle_extent_px` in 250-400 as 7.3 |
+| F-setup | moot: the claimer uses perch and pounce on surface balls; the pilot's share is reported |
+| F-reflex | already covered: the bypass applies in all claim states |
+| F-duel, F-fuel / other | reported; F-fuel's share > 30 % allows `claim_fuel_min` in 30-55 |
+
+#### 7.8.3 Fantasy-fit gate, restated (replaces 7.5's table; the same rig; before the build screen and the batch)
+**Placements: 24.**
+- 18 as 7.5: CENTER serve point, BOWL dish, BOX doorstep, 6 each.
+- **6 new drift-then-settle placements:** CENTER floor, ball launched along the floor at 150 px/s, from Phase 0a's |v_in| median 108 and
+  15 of 23 under 150.
+
+Window: counted from the settle unless stated. All-CPU L3, ON, real time.
+
+| # | Check (from `rows.json` plus the sheet) | Pass |
+|---|---|---|
+| F0 | settle detector (as built) | 4 / 4 (re-run only if the detector code changes) |
+| F1 | settle -> first touch, **and the first touch is a claimer's pounce** (not a pre-settle touch, not a WK-108b strike) | median <= 1.5 s, max <= 4.0 s, **>= 17 / 24 by a pounce** (pre-settle touches excluded from the denominator, reported) |
+| F2 | orbit laps around a settled ball within 400 px without a touch | < 360 deg in every placement |
+| F3 | **the pounce is one line:** over the pounce (commit -> contact or whiff), the emitted aim is within 30 deg of the decision aim, measured after the first 0.1 s (stick smoothing settling on the new heading is not a fail) | >= 90 % of pounces |
+| F3b | **no reflex override** (danger recovery, feeler steer, refuel dive) on any PERCH or POUNCE tick | 0 ticks |
+| F4 | **from the settle**, never two teammates both in a ball-going role (claim / approach / perch / pounce / fetch / line_up / strike) on the same tick. Raw "two teammates within 250 px" ticks are reported, not gated (a cover goat passing by is not a pile-on) | 0 ticks |
+| F5 | eyes on the close-up sheets: **"claims, flies above-and-behind, hangs a beat, pounces; the ball pops toward their goal."** Must not show: a fly-past at speed, a hover ring at arm's length, a goat bounced off the trampoline next to the ball, a snap at 1.5 s | written verdict + sheet paths |
+| F6 | **brake and hover:** speed at the pounce commit <= 500 px/s in >= 70 % of commits (the shortcut commits are exempt and counted separately); **no perch longer than 0.5 s** | both |
+| F7 | **no role snap:** a team's ball-going goat changes at the 1.5 s mark | 0 placements |
+| F8 | **conversion:** pounces that touch the ball within 0.6 s of commit / all pounces | >= 70 % (L3; whiffs are allowed and natural) |
+
+Any fail sends the build back to the builder. The build screen (7.3) and the batch (7.6) run only after F0-F8 pass. These are build
+gates, not A/B bars, and none of the 7.4 bars moves.
+
+**Git:** this section was written without shell access (no git in the designer's session). The orchestrator commits it.
