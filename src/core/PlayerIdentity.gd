@@ -41,6 +41,28 @@ const QA_SKINS := {
 ## Fallback when a skin id is unknown (should not happen with the shipped skins).
 const UNKNOWN_COLOR := Color(0.94, 0.94, 0.94, 1.0)
 
+## WK-241h: per-goat sprite FRAMING of the idle texture (keyed by ART skin, i.e. the bouncer_<art>_idle.png file).
+## ball_center = the round body's centre as a fraction of the idle texture (x from the left edge in the native
+## right-facing art, y from the top). Player puts this texture point on the collider centre.
+## ball_frac = the share of the idle texture WIDTH that is drawn as 2.2 x collider radius (sets the sprite scale).
+## Measured in the rendered game (BACKLOG WK-241h; probe + scripts in tools/framing/): front edge, belly bottom and ball top of
+## each goat vs its hitbox, round-ball assumption (the back of every ball is hidden by the strap/arm). The six spread
+## x 0.583-0.634 / y 0.488-0.623, so one shared constant cannot frame them all (the old shared (0.57, 0.51) drew the
+## ball 2-9 px ahead of its hitbox and PURPLE 16 px low).
+## ball_frac stays the old shared 0.66 for every goat (no size change in WK-241h). The measured ball width shares are
+## pink 0.70, blue 0.67, green 0.74, yellow 0.76, purple 0.65, orange 0.64: equalising drawn ball size is an art call.
+## A new goat adds its row here, measured on its FINAL art (the four WK-241d idles are still changing, so no rows yet).
+const SKIN_FRAMING := {  # WK-241h
+	"pink": {"ball_center": Vector2(0.606, 0.488), "ball_frac": 0.66},    # POGO  # WK-241h
+	"blue": {"ball_center": Vector2(0.630, 0.494), "ball_frac": 0.66},    # BUTCH  # WK-241h
+	"green": {"ball_center": Vector2(0.627, 0.549), "ball_frac": 0.66},   # ZIGGY  # WK-241h
+	"yellow": {"ball_center": Vector2(0.583, 0.499), "ball_frac": 0.66},  # PUFF  # WK-241h
+	"purple": {"ball_center": Vector2(0.629, 0.623), "ball_frac": 0.66},  # VEX  # WK-241h
+	"orange": {"ball_center": Vector2(0.634, 0.562), "ball_frac": 0.66},  # BILLY  # WK-241h
+}
+## WK-241h: framing for art with no row (the pre-WK-241h shared Player.SPRITE_BALL_CENTER / SPRITE_BALL_FRAC).
+const DEFAULT_FRAMING := {"ball_center": Vector2(0.57, 0.51), "ball_frac": 0.66}  # WK-241h
+
 ## WK-241b: true when the QA 10-goat roster override is on (env GB_QA_ROSTER10=1). Never on by default.
 static func qa_roster10() -> bool:
 	return OS.get_environment(QA_ROSTER_ENV) == "1"
@@ -86,6 +108,13 @@ static func art_skin(skin: String) -> String:
 	if not q.is_empty():
 		return str(q["art"])
 	return skin
+
+## WK-241h: the idle-texture framing for a goat skin (follows art_skin(), so a QA placeholder frames like the art it
+## borrows). {"ball_center": Vector2, "ball_frac": float}; DEFAULT_FRAMING when the art has no row.
+static func framing_for(skin: String) -> Dictionary:  # WK-241h
+	var art: String = art_skin(skin)
+	var d: Dictionary = SKIN_FRAMING.get(art, DEFAULT_FRAMING)
+	return d
 
 ## WK-241b QA: a placeholder's borrowed art is tinted toward its test colour where only the sprite shows (CPU tray head,
 ## title bobber), so it never reads as the goat whose art it borrows. White (no tint) for every real goat.

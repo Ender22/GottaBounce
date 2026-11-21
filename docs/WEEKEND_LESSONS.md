@@ -442,3 +442,12 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
 - WK-241b: `Remove-Item Env:X` in a PowerShell tool call is denied by the permission rules; clear an env var with `$env:X=''`.
 - WK-241b: DeviceWatch._lobby_visible() uses current_scene.find_child("HerdLobby"), which misses a STANDALONE-launched lobby (the lobby
   is the scene root), so its disconnect toast shows top-centre over the select bar in direct-scene QA runs only (shell runs place it low-left).
+- 2026-11-21 (WK-241h): to measure a sprite against its hitbox in the RENDERED game, pause the tree, pose one goat, and capture it twice
+  (goat visible / goat hidden, same paused frame): the difference is an exact silhouette with no segmentation guesswork. Zoom the
+  camera (6x) and the world px fall out of get_final_transform() * get_global_transform_with_canvas(). Tool: tools/framing/.
+- WK-241h: `PartyMatch._load_stage(path)` called from an eval while paused leaves the players HIDDEN (visible = false until the stage
+  intro would show them): set `p.visible = true` before capturing. And a path built with Git Bash `$(pwd)` is /d/... which
+  FileAccess cannot open from Godot: use `pwd -W` (D:/...).
+- WK-241h: the six idle balls are not round on the visible side and every ball's back is hidden by the strap/arm, so circle fits
+  on the silhouette latch onto horns/curls. Read front edge (skip nubs), belly bottom and ball top by hand and assume a round
+  ball; both facings then agree to 0.3 px.

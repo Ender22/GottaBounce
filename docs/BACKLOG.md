@@ -4191,6 +4191,30 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   GB_QA_ROSTER10=1 for a 10-goat test roster; stills tools/out/wk/WK-241b/; ui-ux grade per spec §11 pending; not done:
   score-screen / victory capture with new goats, the optional NEW! chip, new-goat art/names/bleats (241d-f)).
 
+### [x] WK-241h [P1][S] Per-goat sprite framing: the idle ball is not at x 0.57 for every goat (AD code look, WK-241d grade)
+- Source: docs/audit/2026-11-21_wk241d_idles_art.md "SPRITE_BALL_CENTER" · Owner: gameplay-programmer · Area: Player sprite framing.
+- Measured RENDERED (the_ascent pillars + platform, zoom 6, hitbox circle drawn, both facings, wall + floor; goat-on minus goat-off
+  silhouette): F = ball front at its widest row (nubs/beards skipped), Bo = belly bottom, T = ball top (horn bases), round-ball
+  assumption (every ball's back is hidden by strap/arm). Ball centre vs hitbox, world px (+ = forward / down), BEFORE -> AFTER:
+  POGO +5.4/-2.4 -> -0.3/+0.2 · BUTCH +8.8/-1.8 -> -1.1/+0.3 · ZIGGY +8.3/+6.0 -> 0.0/0.0 · PUFF +1.9/-1.4 -> -0.1/+0.5 ·
+  VEX +8.6/+16.4 -> -1.2/+0.4 · BILLY +9.4/+6.2 -> -0.5/+0.2 (both facings agree to 0.3 px).
+  Ball face past the collider into a facing wall: 13.0/14.0/18.3/13.5/12.0/12.5 -> 7.3/4.2/10.0/11.5/2.2/2.7 px. Belly below the
+  collider bottom on a floor: 5.3/3.5/16.0/10.3/19.8/9.3 -> 7.8/5.5/10.0/12.2/3.8/3.3 px (VEX no longer sinks into floors).
+- Spread x 0.583-0.634, y 0.488-0.623 (texture fractions), far past +-0.01 -> PER-GOAT DATA: PlayerIdentity.SKIN_FRAMING
+  {ball_center, ball_frac} keyed by art skin + framing_for(skin) (QA placeholders follow their borrowed art; no row ->
+  DEFAULT_FRAMING = the old shared values). Player reads it for the idle pose and the sprite scale. Tagged # WK-241h.
+- Unchanged on purpose: ball_frac 0.66 for all six (no size change). The measured ball width shares are 0.70/0.67/0.74/0.76/0.65/0.64,
+  so the remaining wall/floor overlap above (2-12 px) is ball SIZE, not centre: equalising drawn ball size is an art-director call.
+  Charge pose keeps the shared (0.57, 0.51): its nose reaches ~19 px past the collider front for ALL six (uniform; art call). Squash
+  pose has its own framing (untouched). Both verified pixel-identical before/after. GhostGoat still uses the old shared constant.
+- New four (not wired, art still changing; NO rows added): at the default framing MOPE +3.6/+0.4, IMP +7.8/+1.0, GRIT ~+2/-3 (beard
+  hides the front), CHIVO +10.3/+0.1 px -> x approx 0.595 / 0.623 / 0.585 / 0.640. WK-241e: measure each on FINAL art with
+  `bash tools/framing/shoot.sh <port> <dir> <art>` + `tools/framing/measure.py` and add its SKIN_FRAMING row; then the right/bottom
+  padding hacks (IMP front pad, CHIVO bottom pad) are no longer needed for framing.
+- Evidence: tools/out/wk/WK-241h/ (WK-241h_wall_1/2, floor_1/2 before|after both facings; charge_wall_before, squash_floor,
+  new4_default_framing, play). Parse gate clean; normal Brawl smoke run OK.
+- Status: DONE (commit below). Art-director look at the after sheets welcome (ZIGGY/PUFF still overhang most: size, not centre).
+
 ### [ ] WK-242 [P3][S] Pause > Options panel is slightly see-through: a goat name tag shows through the focused row
 - Area: menus · Owner: ui-ux-designer -> gameplay-programmer · Source: AUD-2 (15e36c1) still tools/out/wk/AUD-2_pause_options_classic_kb.png
 - Do: opaque panel (or a dim scrim under it) for Options opened from pause; check every pause sub-panel.

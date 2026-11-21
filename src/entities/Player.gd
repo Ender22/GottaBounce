@@ -219,7 +219,10 @@ func damage_launch_mult() -> float:
 
 # --- character sprite constants (art brief: eyeballed in-game vs the 44px collider) ---
 const SPRITE_BALL_FRAC := 0.66      # the round body is ~66% of the idle texture width (rest = jetpack)
-const SPRITE_BALL_CENTER := Vector2(0.57, 0.51)   # ball center as a fraction of the texture
+# WK-241h: the IDLE pose now frames per goat from PlayerIdentity.SKIN_FRAMING (ball_center / ball_frac, measured per skin;
+# the six spread too far for one constant). This shared value remains the CHARGE pose framing (unchanged) and the
+# fallback for art without a row (PlayerIdentity.DEFAULT_FRAMING mirrors it).
+const SPRITE_BALL_CENTER := Vector2(0.57, 0.51)   # ball center as a fraction of the texture  # WK-241h: charge pose + fallback
 const SQUASH_SWAP_TIME := 0.12      # pink swaps to its squash pose for this long on bounce
 const SHADOW_MAX_HEIGHT := 120.0    # contact shadow fades out above this height (art brief §3)
 
@@ -269,7 +272,8 @@ var _charge_tex: Texture2D         # horns-forward super-charge pose (art pass #
 var _charge_flight_t := 0.0        # keeps the charge pose through the super LAUNCH read (post-fire)
 const CHARGE_FLIGHT_TIME := 0.35   # s of horns-first read after the super fires (visual only)
 var _sprite_scale := 1.0
-var _pose := &"idle"               # current sprite pose: idle | squash | charge
+var _wk241h_frame: Dictionary = PlayerIdentity.DEFAULT_FRAMING   # WK-241h: this goat's idle framing (ball_center / ball_frac)
+var _pose := &"idle"            # current sprite pose: idle | squash | charge
 var _facing := 1
 var _shadow: Polygon2D             # contact shadow ellipse (top_level, sits on the surface below)
 var _anim_t := 0.0
@@ -414,9 +418,11 @@ func _ready() -> void:
 	_body.add_child(_skin_flip)
 	var art := PlayerIdentity.art_skin(skin)   # WK-241b: QA placeholder goats borrow an existing goat's art (identity otherwise)
 	var idle_path := "res://assets/characters/bouncer_%s_idle.png" % art
+	_wk241h_frame = PlayerIdentity.framing_for(skin)   # WK-241h: per-goat ball centre / width share
 	if not ResourceLoader.exists(idle_path):
 		push_warning("Player: missing sprite " + idle_path + " — falling back to pink")
 		idle_path = "res://assets/characters/bouncer_pink_idle.png"
+		_wk241h_frame = PlayerIdentity.framing_for("pink")   # WK-241h: frame the art actually drawn
 	_idle_tex = load(idle_path)
 	var squash_path := "res://assets/characters/bouncer_%s_squash.png" % art
 	if ResourceLoader.exists(squash_path):
@@ -425,7 +431,8 @@ func _ready() -> void:
 	if ResourceLoader.exists(charge_path):
 		_charge_tex = load(charge_path)
 	_sprite = Sprite2D.new()
-	_sprite_scale = (2.2 * _radius) / (_idle_tex.get_width() * SPRITE_BALL_FRAC)
+	var ball_frac: float = _wk241h_frame["ball_frac"]   # WK-241h (0.66 for every shipped goat = the old SPRITE_BALL_FRAC)
+	_sprite_scale = (2.2 * _radius) / (_idle_tex.get_width() * ball_frac)   # WK-241h
 	_apply_idle_sprite()
 	_skin_flip.add_child(_sprite)
 	# Cross-skin damage flush (docs/briefs/damage_pulse_visual.md): a crimson overlay of the same
@@ -537,8 +544,9 @@ func _apply_idle_sprite() -> void:
 	_sprite.texture = _idle_tex
 	_sprite.scale = Vector2.ONE * _sprite_scale
 	# offset so the BALL (not the texture rect) is centered on the collider
-	_sprite.offset = Vector2((0.5 - SPRITE_BALL_CENTER.x) * _idle_tex.get_width(),
-		(0.5 - SPRITE_BALL_CENTER.y) * _idle_tex.get_height())
+	var bc: Vector2 = _wk241h_frame["ball_center"]   # WK-241h: per-goat (PlayerIdentity.SKIN_FRAMING)
+	_sprite.offset = Vector2((0.5 - bc.x) * _idle_tex.get_width(),
+		(0.5 - bc.y) * _idle_tex.get_height())   # WK-241h
 
 func _apply_squash_sprite() -> void:
 	_sprite.texture = _squash_tex
@@ -551,6 +559,9 @@ func _apply_squash_sprite() -> void:
 
 ## Horns-forward super-charge pose (art pass #2): shown while aiming + through the launch read.
 ## Framed like the idle (ball centered on the collider), width-matched so the body size holds.
+## WK-241h: keeps the shared SPRITE_BALL_CENTER (the charge art is a flattened horns-first dash, not a ball). Rendered
+## stills: the nose reaches ~19 px past the collider front for ALL six (uniform, every charge texture spans the same
+## world width), so it is not a per-goat problem; left unchanged (art call if the ram should not poke into walls).
 func _apply_charge_sprite() -> void:
 	_sprite.texture = _charge_tex
 	var k := (_idle_tex.get_width() * _sprite_scale) / float(_charge_tex.get_width())
