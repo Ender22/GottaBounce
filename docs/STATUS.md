@@ -16,8 +16,8 @@ Done since re-rank #14: WK-232a + WK-234 7cae6fc (SKY LADDER hint "FLY HIGH, THE
 40-10.5 measured; FS5-9 hints; PENDULUM PASS "WAIT FOR THE BALL TO SWING AWAY - THEN CHASE IT ACROSS"; ux nod pending; level note: PENDULUM
 PASS window is tight even when timed right, see WK-234). WK-232b (refused-super cue) still open.
 IN FLIGHT: WK-164b confirmatory G-vs-OFF batch (headless slot; prereg 11c21be). WK-186 DONE fe39b9c (tags: arcs + ball as soft obstacles;
-over-ball -33/-12 %, flip-backs +10 % pooled = inside noise, NOT shown no-worse) + WK-231 DONE 3bef8d9 (OPEN! above the crossbar; ux nod
-pending): lane H + port 9102 free. Two rendered lanes free (9101/9103 + 9102). Headless queue: WK-164b -> WK-201c A/B -> WK-109b A/B -> WK-206 -> WK-226b ->
+over-ball -33/-12 %, flip-backs +10 % pooled = inside noise, NOT shown no-worse) + WK-231 DONE 3bef8d9 (OPEN! above the crossbar), ux Fix
+1ba5e16 applied 5844779 (also fades on name tags, 6 wpx pad, alpha 0.30; ux re-check pending): lane H free, port 9103 released. Headless queue: WK-164b -> WK-201c A/B -> WK-109b A/B -> WK-206 -> WK-226b ->
 WK-218b re-measure (slot-filler: if the next item's deps are unmet, run the first whose deps are; WK-206 has none).
 Specs ready: WK-201c HIT TO OPEN (Phase 0 -> HTF, bars re-ruled pre-data); WK-109b HEAVY BALL (Phase 0 go 472c75f; ball constants
 loop-decidable 9e76a20). Filed at re-rank #14 (CD9): WK-232 (P2), WK-233, WK-217b, WK-234, WK-CD10.

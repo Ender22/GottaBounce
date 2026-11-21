@@ -23,7 +23,7 @@ Legend: `[ ]` open · `[~]` attempted · `[x]` done · `[>]` merged into another
 ## In flight (do NOT reassign) — re-rank #14 (2026-11-21, after WK-CD9 SHIP)
 - **WK-164b** confirmatory G-vs-OFF batch on fresh seeds 121-128 (gameplay-programmer, lane B; holds the one headless batch slot). Prereg
   11c21be, bar DECISIONS 2026-11-21 (Wilson upper <= pooled OFF + 3 pts, n >= 400 `hum` goals). Pass -> `wk108b_guard_turn_mult` 2.0, else 3.0.
-- ~~**WK-186 + WK-231**~~ DONE fe39b9c + 3bef8d9 (lane H free; port 9102 released). WK-231 still wants its ux nod.
+- ~~**WK-186 + WK-231**~~ DONE fe39b9c + 3bef8d9; WK-231 ux fixes applied 5844779 (ux re-check pending).
 - Uncommitted working-tree files (`PlayerPips.gd`, `SportsFuelArc.gd`, `KickoffGate*.gd`, `Tuning.gd` hunks, `MatchRecorder.gd`,
   `WEEKEND_LESSONS.md`) belong to in-flight agents; the owner's untracked `PLAY GOTTABOUNCE.bat`: leave all of them.
 - **Godot cap (WEEKEND_LOOP):** <= 3 agents running Godot, <= 1 headless batch of <= 2 processes, one rendered game per agent on its own
@@ -3834,7 +3834,7 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Accept: headless bot pool: kickoffs with no touch > 8 s -> 0 of >= 1,000; rally/own-goal guardrails per WK-164.
 - Status: open. On deck (after WK-164b, lane B).
 
-### [~] WK-231 [P3][S] Rocketball goal "OPEN!" label over goats — built 3bef8d9; ux FIX 1ba5e16 (fade on name tags too: pad 6 wpx, tag rect from PlayerPips or 74x190 strip; fade alpha 0.45 -> 0.30) -> apply on next free rendered slot
+### [x] WK-231 [P3][S] Rocketball goal "OPEN!" label over goats — built 3bef8d9; ux FIX 1ba5e16; ux fixes applied 5844779, ux re-check pending
 - Area: sports HUD · Owner: ui-ux-designer -> gameplay-programmer · Source: WK-175e CD pass (19f9cc5), WR recording
   `tools/out/rec/WK-175e_rb_wr_center/` frames 151-175.
 - Do: lift the label above the crossbar (or fade it while a goat body overlaps), keeping the WK-155 gate cue readable.
@@ -3845,6 +3845,12 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
   {before,after}_f{151,165}.png (f165 before: OPEN! across POGO + BILLY; after: clear), WK-231_open_left_sheet_f151-175.png,
   WK-231_live_open_1080.png (the_box), WK-231_live_goat_fade_{1080,crop}.png (goat staged on the word: alpha 0.45). Residual: a goat at
   the top of the mouth hangs its tag right under / against the lifted word (f165 BILLY, f151 POGO's "CPU" partly under it).
+- **ux fixes applied 5844779 (2026-11-21), ux re-check pending.** Fade also triggers on name tags: word rect grown by wk231_fade_pad_wpx 6,
+  tested against the tag rects PlayerPips actually drew (tag_qa "r", read-only; the word is NOT a WK-186 tag obstacle), fallback strip
+  95 x 74 wpx per goat; wk231_goat_fade_alpha 0.45 -> 0.30 (0.1 s kept). Gap 34 / safe clamp / layer 2 / NOT YET! unchanged. Re-render, same
+  fixture: tools/out/wk/WK-231_uxfix_f151.png (right word over BUTCH's tag + horn at 0.30, left word opaque), WK-231_uxfix_f165.png (left word
+  over BILLY's pill at 0.30, right word opaque), crops WK-231_uxfix_f151_right_crop.png / WK-231_uxfix_f165_left_crop.png; live the_box
+  (port 9103) WK-231_uxfix_live_open_1080.png (both words opaque), WK-231_uxfix_live_goat_fade_{1080,crop}.png (goat on word: alpha 0.30).
 
 ### [ ] WK-226b [P3][S] Golden fallback can drop at a far spawner (~2,000-2,900 px from both goats, one goat off-screen); SHOWDOWN! banner hides a top-edge goat
 - Area: brawl (showdown) · Owner: gameplay-programmer · Source: WK-226 (9e58de1) recordings, tools/out/wk/WK-226_data/
