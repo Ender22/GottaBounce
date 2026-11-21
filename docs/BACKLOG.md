@@ -3935,6 +3935,8 @@ CD9 played 148592f (a `git archive` export) on a real GPU on port 9103 (1280x720
 unchanged (md5 8410119505ebdf83fb75c376cbddb5ca). Evidence paths are under `tools/out/wk/` unless stated. CD9-02 / 03 / 04 / 05 are folded
 into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 
+- Spec ready 5baa335 (docs/specs/wk218b_box_geometry_2026-11-21.md, arm R primary / B fallback); bars re-ruled pre-data (DECISIONS
+  2026-11-21). Headless after WK-201c + WK-109b (62 jobs, scratch court files in the archived build).
 ### [x] WK-232 [P2][S+S] (CD9-01) SKY LADDER's hint leads a literal player into a dead super press, and a refused super press is silent — 232a 7cae6fc/ae5fc28 (director-accepted); 232b c40255f + sound SHIP -8/-14 dB 70478cb; 232b art fixes applied 8d49642, AD Ship d8d09e9 (CD10: shake in motion, red-team neutral-stick blink vs arc; hover-hidden puff -> ring_spread 70 if flagged) (art re-grade pending)
 - Area: trials (teaching) + brawl (super feedback) · Owner: (a) ui-ux-designer (copy) -> level-designer (course JSON) · (b) game-designer +
   sound-designer -> gameplay-programmer · Source: WK-CD9 CD9-01 (WK-228 notes A + B, seen in play)
@@ -4107,6 +4109,23 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 - AD (d8d09e9): visible in shipped looks (tok puff dark half ends white; white disc under a falling goat). P3 -> P2; batches with an AD
   re-grade each: tok puff+sputter, then WK-48 puff+thrust, then the rest.
 - Status: in progress (rendered 9103).
+
+### [ ] WK-236 [P2][S] Tooling: the stuck counter counts goats held still during the kickoff countdown (inflates fast-scoring courts)
+- Area: QA tooling (harness/MatchRecorder) · Owner: gameplay-programmer · Source: WK-218b spec (5baa335): ~4.8/min of BOX's stuck count is
+  goats frozen in kickoff slots. Affects every sports "stuck" bar (WK-164/164b/218/201c guardrails).
+- Do: exclude frames where the goat is input-locked (kickoff freeze / countdown) from stuck; re-derive the OFF values of open prereg'd bars
+  that use stuck BEFORE their batches run (note in each spec), not after.
+- Accept: stuck per CPU-min recomputed on the WK-164b OFF data with and without the fix; table per court.
+- Status: open. Do before WK-218b's batch.
+
+### [ ] WK-237 [P3][S] Bots: the ceiling target limit is measured from the level bounds, not the ceiling (sits at or inside the ceiling)
+- Area: bots (InputBot) · Owner: gameplay-programmer · Source: WK-218b spec (5baa335) follow-up 1. Lane B.
+- Do: clamp bot vertical targets to (ceiling surface + margin), not bounds; A/B with the WK-164b rig (motion bars).
+- Status: open. On deck (after WK-205b's batch, lane B).
+
+### [ ] WK-238 [P3][S] Bots: sports keepers park inside the goal mouth (counts as stuck, blocks their own clears)
+- Area: bots (InputBot keeper role) · Owner: gameplay-programmer · Source: WK-218b spec (5baa335) follow-up 2. Lane B; pair with WK-230.
+- Status: open. On deck.
 
 ### [ ] WK-CD10 [P1][M] Creative-director cold playthrough #10 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #15 · Area: all

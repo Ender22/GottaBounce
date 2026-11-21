@@ -2,6 +2,11 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-21** WK-218b BARS RE-RULED BEFORE DATA (director, spec 5baa335): WK-218's cross-court bar ("BOX within 1.5x of the other
+  courts' median") is retired for THE BOX - its underside median comes from a blockless court, so CENTER/BOWL/HAUL fail it today at 2.6-4.0x
+  and BOX's best case (~1.7x stuck, ~4.5x underside) cannot pass. Ship bars are self-relative on the same rig: BOX total underside <= 0.85x
+  its current value AND block underside <= 0.70x; guardrails per spec §. Primary arm R (blocks raised/flattened to the card's position,
+  ceiling + upper posts + bounds +80 px, kickoff to mouth height); fallback B. Runs after the WK-201c and WK-109b A/Bs (BOX frozen until then).
 - **2026-11-21** WK-205b PREREG RULINGS, BEFORE DATA (director, on 732afc7 spec §14): accepted - n 2 -> 6 seeds (resampling showed a no-effect
   build fails the spec-n bars 10-31 % of the time), G1 pooled per court over setups, G3 pooled with a per-court OFF - 20 pt guard, B5 as a
   pooled proportion (>= 12/18), B2 needs >= 1,200 CPU frames per court. Added: (a) **B2 compares like with like** - HumanSim F_follow uses
