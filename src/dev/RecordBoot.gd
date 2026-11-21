@@ -17,6 +17,8 @@ extends Node
 ##   hazard_legacy=1       MovingHazard.legacy_motion = true (pre-WK-96 pendulum, for BEFORE recordings)
 ##   pendulum_test=<N>     QA fixture: drop a player into a pendulum's path N times (WK-96 contact check)
 ##   stamp=0               hide the small REC frame/time stamp (default shown)
+##   skins=pink | a,b,c,d  WK-245v3 QA mirror rig: every seat (one value) or seat k wears that skin (PartyMatch.wk245_qa_skins;
+##                         set after the mode's spawn plan, so teams / bots are unchanged). Name tags v3 spec 9.5 blind find test.
 ##   ghosts=on|baa|off     WK-37 RULES option (default on = MatchConfig default)
 ##   lives=<n>             lives per player (default 1)
 ##   eliminate=0,1         WK-37 QA fixture: ring out these seats 1.5 s into every stage (ghost recordings)
@@ -90,6 +92,12 @@ func _ready() -> void:
 		cfg.arena_mode = MatchConfig.ArenaMode.CIRCUIT
 		cfg.circuit_id = StringName(str(args["circuit"]))
 
+	var sk_over: Array = Array(str(args.get("skins", "")).split(",", false))   # WK-245v3 QA mirror rig
+	if sk_over.size() == 1:   # WK-245v3: one skin = every seat
+		for _k in range(MatchConfig.MAX_FIGHTERS - 1):
+			sk_over.append(sk_over[0])
+	PartyMatch.wk245_qa_skins = sk_over   # WK-245v3
+
 	var rec: Node = load(RECORDER_SCENE).instantiate()
 	rec.name = "MatchRecorder"
 	rec.set("cfg", {
@@ -109,6 +117,7 @@ func _ready() -> void:
 		"climb": str(args.get("climb", "0")) == "1",   # WK-210
 		"course": int(args.get("course", "-1")),   # WK-210
 		"dry_press": str(args.get("dry_press", "0")) == "1",   # WK-232b
+		"skins_override": sk_over,   # WK-245v3
 	})
 	get_tree().root.add_child.call_deferred(rec)
 	get_tree().change_scene_to_file.call_deferred(MATCH_SCENE)

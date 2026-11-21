@@ -300,7 +300,9 @@ func _sample(players: Array, st: String) -> void:
 			tg.append({"i": t["i"], "s": 1 if bool(t["s"]) else 0, "c": t["c"], "px": t["px"], "mv": 1 if bool(t["mv"]) else 0,
 				"a": t["a"], "arc": t.get("arc", 0.0), "bl": t.get("bl", 0.0), "w": t.get("w", 0),   # WK-186: px^2 over other goats' arcs / the ball
 				"r": _rect_row(t.get("r", Rect2())), "o": t.get("o", [0.0, 0.0]), "h": t.get("h", 0.0), "cv": t.get("cv", 0),   # WK-245: drawn rect (viewport px), v2 offset / tab h /
-				"sf": t.get("sf", 0), "bu": t.get("bu", 0), "th": t.get("th", 0.0), "tm": t.get("tm", -1), "cp": t.get("cp", 0), "lv": t.get("lv", -1.0)})   # WK-245: cover / soft / buried / orbit deg / team / cap side
+				"sf": t.get("sf", 0), "bu": t.get("bu", 0), "th": t.get("th", 0.0), "tm": t.get("tm", -1), "cp": t.get("cp", 0), "lv": t.get("lv", -1.0),   # WK-245: cover / soft / buried / orbit deg / team / cap side
+				"pl": t.get("pl", 0), "row": t.get("row", -1), "stem": t.get("stem", 0.0), "pin": _rect_row(t.get("pin", Rect2())), "hid": t.get("hid", 0),
+				"oc": t.get("oc", 0.0), "bp": t.get("bp", 0)})   # WK-245v3: PILED / header row / stem px / pin rect / overflow-hidden / own-core share / below pin
 	var fr := {"f": Engine.get_frames_drawn(), "t": snappedf(_game_t, 0.001), "st": st, "p": rows, "hz": hz,
 		"gh": gh, "cl": cl, "tb": tb, "tg": tg}
 	var cam := vp.get_camera_2d()   # WK-210: camera centre + zoom per frame (motion checks: step / zoom-rate / pumping)

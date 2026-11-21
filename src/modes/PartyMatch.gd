@@ -378,11 +378,17 @@ func _ready() -> void:
 
 	_start_match()
 
+## WK-245v3 QA mirror rig (name tags v3 spec 9.5): per-seat skin override applied after the mode's spawn plan ("" = keep the
+## plan's skin). Written only by RecordBoot (skins=); empty in the game.
+static var wk245_qa_skins: Array = []
+
 ## Spawn one player from a mode spawn-plan descriptor (v1_frontend_shell §3.2):
 ## {human:bool, skin:String, character:String, bot_level:int, seed_damage:int, team:int}.
 func _spawn_player(i: int, desc: Dictionary) -> void:
 	var p := Player.new()
 	p.skin = str(desc.get("skin", "pink"))
+	if i < wk245_qa_skins.size() and str(wk245_qa_skins[i]) != "":   # WK-245v3 QA mirror rig (RecordBoot skins=; never set by the game)
+		p.skin = str(wk245_qa_skins[i])
 	# v2 feel deltas: resolve this slot's character profile BEFORE add_child so Player._ready() can
 	# size the collider from it. Unknown/"bouncer" -> Standard (all identity) = today's feel.
 	p.profile = CharacterProfiles.for_id(str(desc.get("character", "bouncer")))

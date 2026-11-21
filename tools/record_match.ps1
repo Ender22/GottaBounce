@@ -18,8 +18,10 @@
 # WK-130: the recording runs with --gb-port=0, so it binds NO automation port and can run alongside other
 # agents' games/recordings (Movie Maker frames are fixed-step, so CPU sharing does not change the output).
 # -Force is kept for old command lines and is now a no-op. Never kill another agent's game.
+# -Skins pink (or a,b,c,d): WK-245v3 QA mirror rig - every seat (or seat k) wears that skin, recorder only (name tags v3 spec 9.5).
 param(
     [Parameter(Mandatory = $true)][string]$Name,
+    [string]$Skins = "",   # WK-245v3
     [string]$Mode = "brawl",
     [string]$Arena = "",
     [string]$Levels = "3,3,3,3",
@@ -105,6 +107,7 @@ if ($AimLegacy) { $user += "aim_legacy=1" }
 if ($HazardLegacy) { $user += "hazard_legacy=1" }
 if ($PendulumTest -gt 0) { $user += "pendulum_test=$PendulumTest" }
 if ($NoStamp) { $user += "stamp=0" }
+if ($Skins -ne "") { $user += "skins=$Skins" }   # WK-245v3 QA mirror rig: skin override per seat (one value = every seat)
 $user += "ghosts=$Ghosts"
 $user += "lives=$Lives"
 if ($Eliminate -ne "") { $user += "eliminate=$Eliminate" }
