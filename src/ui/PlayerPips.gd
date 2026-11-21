@@ -30,6 +30,9 @@ extends Control
 ##     one held on a tag's side for Tuning.pip_tag_soft_linger_s moves it to a fully clear side, and the return waits for them
 ##     to clear (a passing ball / arc costs no flip). Ball on both sides -> the side away from the ball. A tag drawn over the
 ##     ball (passing, both sides blocked, or held by the WK-223 dwell) fades to pip_tag_ball_alpha.
+##   - WK-186b (CD10-02): a SOFT move (arc / ball, incl. ball-away) holds its new side for Tuning.pip_tag_soft_hold_s: the WK-223
+##     cover escape is off meanwhile (a goat arriving under a ball-dodged tag sent it straight back onto the ball 3-5 frames later:
+##     the "blink"), and with pip_tag_soft_move_ahead the move only goes to a side no goat is heading into (WK-223 look-ahead).
 ##
 ## Screen space under a CanvasLayer (constant ~30 px type at every camera zoom; immune to the body's
 ## tumble rotation / spawn-blink modulate). Pure presentation: polls the runner, never feeds back.
@@ -74,6 +77,8 @@ var _ball_keep := Rect2()       # WK-186: _ball_rect grown by Tuning.pip_tag_bal
 var _ball_vel := Vector2.ZERO   # WK-186: ball screen velocity (px/s) for the WK-223 return look-ahead
 var _ball_dim: Array = []       # WK-186: 0..1 fade toward pip_tag_ball_alpha (tag drawn over the ball)
 var _soft_t: Array = []        # WK-186: s the DRAWN side has continuously overlapped a soft obstacle (another goat's arc / the ball)
+var _dw_soft: Array = []        # WK-186b: the drawn side's last change was a soft (arc / ball) move (held pip_tag_soft_hold_s)
+var _soft_mv := false           # WK-186b: the avoid rule's decision for the tag being placed this frame is a soft move
 var _why_now := {}              # WK-186 QA: player idx -> why the avoid rule changed side this frame (bits: 1 tag, 2 body, 4 arc, 8 ball on the side left; 16 return; 32 ball-away)
 var tag_moves := 0              # WK-220 QA: side changes of a tag drawn on both frames (jitter = tag_moves / tag-seconds)
 
@@ -121,6 +126,7 @@ func _sync_roster() -> void:
 	_dw_side.clear()   # WK-223
 	_dw_t.clear()   # WK-223
 	_dw_esc.clear()   # WK-223
+	_dw_soft.clear()   # WK-186b
 	_ball_dim.clear()   # WK-186
 	_soft_t.clear()   # WK-186
 	_owners = players.duplicate()
@@ -148,6 +154,7 @@ func _sync_roster() -> void:
 		_dw_side.append(-1)   # WK-223
 		_dw_t.append(0.0)   # WK-223
 		_dw_esc.append(false)   # WK-223
+		_dw_soft.append(false)   # WK-186b
 		_ball_dim.append(0.0)   # WK-186
 		_soft_t.append(0.0)   # WK-186
 
@@ -304,6 +311,7 @@ func _process(delta: float) -> void:
 		var overlap := 0.0
 		_tag_hold[i] = maxf(0.0, float(_tag_hold[i]) - tdelta)   # WK-223: was rdelta (hit-stop spike)
 		var hold0: float = float(_tag_hold[i])   # WK-223: restored when the dwell vetoes this frame's switch
+		_soft_mv = false   # WK-186b
 		if Tuning.pip_tag_avoid:
 			var pos_a: Vector2 = _carded(pip, sp if flip else dn, not flip, vp)
 			var rel_b: Rect2 = _tag_rel(pip, flip, 1.0)
@@ -336,16 +344,19 @@ func _process(delta: float) -> void:
 			var pref_clear: bool = avoiding and _side_cost(i, r_b, hy, hp, true) <= 0.0
 			_tag_clear[i] = float(_tag_clear[i]) + tdelta if pref_clear else 0.0   # WK-223: was rdelta
 			var settled: bool = not Tuning.pip_tag_body_avoid or float(_tag_clear[i]) >= Tuning.pip_tag_body_return_s
+			var soft_pick := false   # WK-186b: this frame's change (if any) was decided by a soft obstacle
 			if float(_tag_hold[i]) <= 0.0:
 				if avoiding:
 					if (pref_clear and settled) or o_a > o_b:
 						avoiding = false
-					elif soft_cur and o_a <= 0.0 and o_b <= 0.0 and _soft_cost(i, r_b, 0.0) <= 0.0:   # WK-186 (a)
+					elif soft_cur and o_a <= 0.0 and o_b <= 0.0 and _soft_cost(i, r_b, 0.0) <= 0.0 and _soft_dest_ok(i, r_b):   # WK-186 (a) / WK-186b
 						avoiding = false
+						soft_pick = true   # WK-186b
 				elif o_b > 0.0 and (o_a <= 0.0 or much_better):
 					avoiding = true
-				elif soft_cur and o_b <= 0.0 and o_a <= 0.0 and _soft_cost(i, r_a, 0.0) <= 0.0:   # WK-186 (a)
+				elif soft_cur and o_b <= 0.0 and o_a <= 0.0 and _soft_cost(i, r_a, 0.0) <= 0.0 and _soft_dest_ok(i, r_a):   # WK-186 (a) / WK-186b
 					avoiding = true
+					soft_pick = true   # WK-186b
 			elif _side_cost(i, r_a if avoiding else r_b, 0.0, 0.0, false, false) > 0.0:
 				# inside the hold the tag only moves to escape a REAL overlap (goats crossed vertically), and only to a side
 				# that clears by the full hysteresis margin, so the escape can't bounce straight back
@@ -360,6 +371,8 @@ func _process(delta: float) -> void:
 				if not alt_ok or absf(bdy) >= Tuning.pip_tag_ball_away_dead_px:   # WK-186
 					avoiding = alt_ok and ((bdy < 0.0) != flip)   # WK-186: ball above -> hang below
 					_why_now[i] = 32   # WK-186 QA
+					soft_pick = true   # WK-186b
+			_soft_mv = soft_pick and avoiding != was   # WK-186b
 			if avoiding != was:
 				_tag_hold[i] = Tuning.pip_tag_hold
 				_soft_t[i] = 0.0   # WK-186
@@ -427,6 +440,8 @@ func _dwell(i: int, pip, want: bool, sp: Vector2, dn: Vector2, ph0: float, vp: V
 			return cb   # never leave a legal side for a card / safe-line one: it would be forced straight back next frame
 		# a forced move (the drawn side became illegal) needs a LEGAL side to go to: two bad sides never ping-pong
 		var forced: bool = not cur_ok and want_ok
+		if not forced and bool(_dw_soft[i]) and age < Tuning.pip_tag_soft_hold_s:
+			return cb   # WK-186b: a soft (arc / ball) move holds its side, the cover escape included
 		if not forced and age < Tuning.pip_tag_dwell_s:
 			if bool(_dw_esc[i]) or age < Tuning.pip_tag_dwell_escape_min_s:
 				return cb
@@ -441,6 +456,7 @@ func _dwell(i: int, pip, want: bool, sp: Vector2, dn: Vector2, ph0: float, vp: V
 		_dw_esc[i] = false
 	_dw_side[i] = 1 if want else 0
 	_dw_t[i] = _clock
+	_dw_soft[i] = _soft_mv and cur >= 0   # WK-186b
 	return want
 
 ## WK-223: a side is legal when the tag fits inside the WK-216 safe lines there and no HUD card / off-screen bubble blocks it.
@@ -533,6 +549,11 @@ func _soft_cost(i: int, rg: Rect2, la2: float) -> float:
 			bk = bk.merge(Rect2(bk.position + (_ball_vel - v_i) * la2, bk.size))
 		c += rg.intersection(bk).get_area() * Tuning.pip_tag_ball_cost
 	return c
+
+## WK-186b: may a soft (arc / ball) move take player i's tag to `r`? With Tuning.pip_tag_soft_move_ahead only when no other goat
+## is heading into it over the WK-223 look-ahead (bodies swept by relative screen velocity): the move must be able to hold.
+func _soft_dest_ok(i: int, r: Rect2) -> bool:
+	return not Tuning.pip_tag_soft_move_ahead or _side_cost(i, r, 0.0, 0.0, true, false) <= 0.0
 
 ## WK-186 QA: what rect `r` (a side player i's tag is leaving) overlaps: 1 an earlier tag (+gap), 2 another goat's body keep-out,
 ## 4 another goat's shown arc band, 8 the ball keep-out.

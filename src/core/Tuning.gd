@@ -1133,6 +1133,13 @@ var pip_tag_ball_cost: float = 1.0             # x px^2 of tag over that grown b
 var pip_tag_soft_linger_s: float = 0.25       # s an arc / the ball must stay on a tag's CURRENT side before it moves the tag to a fully clear side (a ball or arc passing by gets no flip: over the ball the tag fades)  # WK-186
 var pip_tag_ball_away_dead_px: float = 12.0   # SCREEN px: both sides on the ball and its centre within this of the goat's -> keep the current side  # WK-186
 var pip_tag_ball_alpha: float = 0.6            # alpha cap of a tag drawn over the ball's rect (ball passing, both sides blocked, or held there by the dwell)  # WK-186
+# --- WK-186b (CD10-02: sports tags blink as the ball passes). A soft (arc / ball) move sent a tag to a side a goat was arriving at;  # WK-186b
+# the WK-223 cover escape then sent it back 3-5 frames later, onto the ball. A soft move now HOLDS its new side (escape off).  # WK-186b
+# Same-seed A/B (3 seeds each): Rocketball (replays frame-exact) flips < 6 frames 12 -> 9 (all 3 soft-first pairs gone; OFF 10 / 12),  # WK-186b
+# tag-over-goat 137 -> 149 (OFF 164); Dropshot inside its run-to-run noise. Most < 6-frame flips are body-first in every arm (WK-220 /  # WK-186b
+# WK-223), not WK-186. QA arm: env GB_WK186B = 0 (WK-186 as shipped) / 1 (hold) / 2 (hold + look-ahead: measured, not better).  # WK-186b
+var pip_tag_soft_hold_s: float = 0.27          # s a soft-moved tag keeps its new side, WK-223 cover escape included (8 frames at 30 fps; 0 = WK-186 as shipped)  # WK-186b
+var pip_tag_soft_move_ahead: bool = false       # a soft move also needs its new side clear of every other goat's path over pip_tag_lookahead_s  # WK-186b
 
 # --- WK-135 phase 1: bumpers kick, never cradle (docs/specs/wk135_bumper_min_bounce_2026-11-15.md §4.1/§4.4). INV-11 on  # WK-135
 # EVERY surface: a bumper contact leaves at >= max(sqrt(2|g| x bumper_min_rebound_height), bumper_min_rebound_floor) along  # WK-135
@@ -1247,6 +1254,10 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 		pip_tag_arc_avoid = w186 == "1" or w186 == "arc"  # WK-186
 		pip_tag_ball_avoid = w186 == "1" or w186 == "ball"  # WK-186
 		pip_tag_ball_alpha = pip_tag_ball_alpha if pip_tag_ball_avoid else 1.0  # WK-186
+	var w186b: String = OS.get_environment("GB_WK186B").strip_edges()  # WK-186b: QA A/B ("0" = WK-186 as shipped, "1" = hold only, "2" = hold + look-ahead)
+	if w186b != "":  # WK-186b
+		pip_tag_soft_hold_s = 0.0 if w186b == "0" else maxf(pip_tag_soft_hold_s, 0.27)  # WK-186b: 0.27 s = 8 frames at 30 fps
+		pip_tag_soft_move_ahead = w186b == "2"  # WK-186b
 	var w223e: PackedStringArray = OS.get_environment("GB_WK223_ESC").strip_edges().split(",", false)  # WK-223: QA "min_s,cover" escape override
 	if w223e.size() == 2:  # WK-223
 		pip_tag_dwell_escape_min_s = clampf(float(w223e[0]), 0.0, 1.0)  # WK-223
