@@ -23,7 +23,7 @@ Legend: `[ ]` open · `[~]` attempted · `[x]` done · `[>]` merged into another
 ## In flight (do NOT reassign) — re-rank #14 (2026-11-21, after WK-CD9 SHIP)
 - **WK-164b** confirmatory G-vs-OFF batch on fresh seeds 121-128 (gameplay-programmer, lane B; holds the one headless batch slot). Prereg
   11c21be, bar DECISIONS 2026-11-21 (Wilson upper <= pooled OFF + 3 pts, n >= 400 `hum` goals). Pass -> `wk108b_guard_turn_mult` 2.0, else 3.0.
-- **WK-186 + WK-231** sports tags avoid fuel arcs / ball + the Rocketball "OPEN!" label out of the goal mouth (lane H, rendered, port 9102).
+- ~~**WK-186 + WK-231**~~ DONE fe39b9c + 3bef8d9 (lane H free; port 9102 released). WK-231 still wants its ux nod.
 - Uncommitted working-tree files (`PlayerPips.gd`, `SportsFuelArc.gd`, `KickoffGate*.gd`, `Tuning.gd` hunks, `MatchRecorder.gd`,
   `WEEKEND_LESSONS.md`) belong to in-flight agents; the owner's untracked `PLAY GOTTABOUNCE.bat`: leave all of them.
 - **Godot cap (WEEKEND_LOOP):** <= 3 agents running Godot, <= 1 headless batch of <= 2 processes, one rendered game per agent on its own
@@ -36,7 +36,7 @@ Legend: `[ ]` open · `[~]` attempted · `[x]` done · `[>]` merged into another
   - **Lv** level data (`levels/*.json`, `levels/sports/*`; not `levels/courses/*`): WK-218b (design call now; edit THE BOX only after the
     BOX-measuring sports A/Bs) · WK-206's flagged arenas (`bounds.top`, after WK-206 reports)
   - **G** golden / showdown (`ShowdownDirector.gd`, its `Tuning.gd` block): WK-226b (+ CD9-03)
-  - **H** tags / sports HUD (`PlayerPips.gd`, `SportsHUD.gd`, gate labels): WK-186 + WK-231 (in flight). WK-223b stays unpulled (CD9-05)
+  - **H** tags / sports HUD (`PlayerPips.gd`, `SportsHUD.gd`, gate labels): WK-186 + WK-231 done (fe39b9c, 3bef8d9). WK-223b stays unpulled (CD9-05)
   - **F** fuel / super press (`Player.gd` super-press + refund path, WK-175 block): WK-232b refused-super cue
   - **T** Trials (`TrialsHUD.gd`, Trials camera, `levels/courses/*`): WK-232a Sky Ladder hint + WK-234 FS5-9 hints (one pass)
   - **S** sports rules (`SportsMode.gd`, `Ball.gd`, sports `Tuning.gd` block): WK-201c (A/B) -> WK-109b (A/B) -> WK-112 -> WK-114
@@ -3100,7 +3100,7 @@ WK-CD9 (2026-11-21_cd9_playthrough.md, triaged re-rank #14): CD9-01 232 (P2; 228
 ### [ ] WK-185 [P3][S] Bumper Gauntlet opening: two bots bonk the right face of the posts 5-7x in ~0.45 s every stage start
 - Source: wk175_rendered F3 (identical OFF/WR; costs ~15 fuel under WR). Bot motion-health bucket with WK-168 — spawn-route lean.
 
-### [ ] WK-186 [P3][S] Sports name tags should avoid other goats' fuel arcs (tag placement treats each arc band ~+28 px below a goat as occupied)
+### [x] WK-186 [P3][S] Sports name tags should avoid other goats' fuel arcs (tag placement treats each arc band ~+28 px below a goat as occupied) — fe39b9c
 - Source: docs/audit/2026-11-16_wk183_ux.md fix 6b (ZIGGY's tag sat on BUTCH's arc, ds_live_1). Own-arc clearance (6a) is in WK-183.
 - **Re-rank #11 addition (ux Final note, 93cfdb2; same `PlayerPips.gd` code):** in sports a name tag flipped below its goat can sit over the
   ball (`WK-183c_rb_crossteam_overlap_crop`, `WK-183c_rb_live_low_0`). Add the ball's screen rect + 12 px margin to the pip avoid-rects; if
@@ -3109,6 +3109,29 @@ WK-CD9 (2026-11-21_cd9_playthrough.md, triaged re-rank #14): CD9-01 232 (P2; 228
   switches per tag-second vs CD8 0.75-0.98; flip-backs within 1 s 17-30 % vs 60-75 %); residual = one crossing gives 3 side changes in 0.8 s,
   each held >= 10 frames (`tools/out/wk/WK-CD9_18_tagflip_strip_ds.png`). WK-223b stays unpulled. Accept addition: re-measure switches per
   tag-second on the CD9 Dropshot rig after this lands (more avoid-rects can raise flips); report it next to CD9's numbers.
+- **Done fe39b9c (gameplay-programmer, 2026-11-21).** Arcs (SportsFuelArc.band_rect_screen, shown arcs only) + ball rect + 12 px are SOFT
+  obstacles ranked below tags/bodies: WK-150/220 moves are decided on tags + bodies alone; a soft obstacle held on the tag's side for
+  `pip_tag_soft_linger_s` 0.25 s moves it to a fully clear side, and returns wait for soft obstacles to clear. Ball on both sides -> side
+  away (12 px dead zone). Tag over the ball -> 0.6 alpha (note: settled tags are already 0.70, so the dip is subtle). tag_qa / recorder "tg"
+  gain `arc`, `bl` (px^2) and `w` (switch-cause bits). Arm GB_WK186=0.
+  WK-93 A/B, pooled, GB_WK186=0 vs shipped (Dropshot beach s83-87 | Rocketball the_box s11-14, -KeepHuman):
+  | measure | Dropshot | Rocketball |
+  |---|---|---|
+  | switches / tag-s | 0.485 -> 0.487 (per seed 0.43-0.61; CD9 rig 0.34-0.65) | 0.750 -> 0.776 |
+  | flip-backs within 1 s | 101 -> 111 (30 -> 33 %) | 158 -> 174 (43 -> 46 %) |
+  | 1-frame flips / flips < 6 frames | 0 -> 0 / 15 -> 28 | 0 -> 0 / 13 -> 19 |
+  | tag-over-goat frames | 70 -> 71 | 214 -> 199 |
+  | tag over the ball (at full alpha) | 959 (957) -> 642 (169) | 652 (627) -> 572 (158) |
+  | tag over another goat's arc | 216 -> 225 | 431 -> 412 |
+  NOT cleanly met: "flip-backs no worse" - point estimate +10 % in both, inside same-seed run-to-run noise (30-40 %, e.g. WK-223f rb s12
+  68 vs 49 on near-identical code) but not shown no-worse; the extra < 6-frame flips are all body-driven (`w` bits), none from arcs / ball.
+  Arc overlap is unchanged because it is 1-3 frame passes (no run > 10 frames before or after): only on-contact flips remove it, and those
+  cost jitter. Dropped variants (measured): v1 immediate avoid (RB flip-backs 46 -> 56 %, ball-only triggers 24 switches/run);
+  v2 soft as full cost (DS tag-over-goat 70 -> 141: an arc / ball on the OTHER side blocked body-avoid moves). The CD9-rig re-measure was not
+  run (WK-93 fixtures instead). Evidence: tools/out/wk/WK-186_ball_{before,after}_rb_s11_f164.png (same frame: P1 tag on the ball -> below),
+  WK-186_live_arc_before_after.png (staged live, avoid off/on, linger set elapsed), WK-186_ds_ballpass_fade_f436{,_crop}.png (passing ball,
+  tag held + 0.6); data.json in tools/out/rec/WK-186_{rb,ds}_s*_{a0,a1v3} (v1 = _a1, v2 = _a1v2); scripts scratchpad/WK-186/ (tagm186.py,
+  why2.py, short6.py, arcruns.py).
 
 ## Re-rank #11 filings (WK-CD6, `docs/audit/2026-11-16_cd6_playthrough.md`)
 Evidence paths below are under `tools/out/wk/` unless stated. WK-175 FIX 1 / FIX 2 are filed inside WK-175 as WK-175c / WK-175e.
@@ -3811,12 +3834,17 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Accept: headless bot pool: kickoffs with no touch > 8 s -> 0 of >= 1,000; rally/own-goal guardrails per WK-164.
 - Status: open. On deck (after WK-164b, lane B).
 
-### [ ] WK-231 [P3][S] Rocketball goal "OPEN!" label sits in the goal mouth over the goats crowding it
+### [x] WK-231 [P3][S] Rocketball goal "OPEN!" label sits in the goal mouth over the goats crowding it — 3bef8d9
 - Area: sports HUD · Owner: ui-ux-designer -> gameplay-programmer · Source: WK-175e CD pass (19f9cc5), WR recording
   `tools/out/rec/WK-175e_rb_wr_center/` frames 151-175.
 - Do: lift the label above the crossbar (or fade it while a goat body overlaps), keeping the WK-155 gate cue readable.
 - Accept: 1080p still of a crowded mouth at the open with the label clear of goats; ux nod.
-- Status: open. On deck (lane H/U).
+- **Done 3bef8d9 (gameplay-programmer, 2026-11-21); ux nod PENDING.** OPEN! sits court-side above the crossbar (bottom 34 wpx over the mouth
+  top edge = crossbar tube centre), fades to 0.45 over 0.1 s while a living goat body overlaps it, clamped inside tv_safe_inset incl. its rise;
+  still layer 2 over tags. NOT YET! unchanged. Arm GB_WK231=0. Evidence (same fixture as the report): tools/out/wk/WK-231_crowded_open_
+  {before,after}_f{151,165}.png (f165 before: OPEN! across POGO + BILLY; after: clear), WK-231_open_left_sheet_f151-175.png,
+  WK-231_live_open_1080.png (the_box), WK-231_live_goat_fade_{1080,crop}.png (goat staged on the word: alpha 0.45). Residual: a goat at
+  the top of the mouth hangs its tag right under / against the lifted word (f165 BILLY, f151 POGO's "CPU" partly under it).
 
 ### [ ] WK-226b [P3][S] Golden fallback can drop at a far spawner (~2,000-2,900 px from both goats, one goat off-screen); SHOWDOWN! banner hides a top-edge goat
 - Area: brawl (showdown) · Owner: gameplay-programmer · Source: WK-226 (9e58de1) recordings, tools/out/wk/WK-226_data/
