@@ -3660,7 +3660,8 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 ### [ ] WK-205b [P3][S] Dropshot teaches + plays "invade": copy, CPU chaser crosses (K5 lifted for the ball-nearest CPU), enemy-half share in round_stats
 - Source: docs/specs/wk205_dropshot_halves_2026-11-20.md (ruling, DECISIONS 2026-11-21). Deps: after WK-164 settles wk108b_guard_turn_mult.
 - Accept: the spec's pre-registered A/B (B1-B5, G1, G3) on all 3 courts; copy on the mode card + in-match tip; recording viewed.
-- Status: **built 7bb349a, A/B pending** (prereg frozen 732afc7, spec §14; clean build 0b873c7 at tools/out/wk/WK-205b_data/build, harness +
+- Status: **built 7bb349a, A/B pending** (prereg frozen 732afc7, re-frozen 89db4ce with the director's pre-data rulings B2 like-for-like + B5 ON > OFF, spec §14.8; clean build
+  5a4a2d1 at tools/out/wk/WK-205b_data/build (0b873c7 superseded, moved to build_0b873c7_superseded), harness +
   jobs.txt (78 runs) + frozen wk205b_stats.py in WK-205b_data/harness; queued for the headless slot after WK-201c -> WK-226b -> WK-109b).
   Copy: tip "SMASH IT INTO THEIR FLOOR · DON'T LET IT DROP · FIRST TO %d", card "Smash it into their floor.
 Don't let it drop." (stills
