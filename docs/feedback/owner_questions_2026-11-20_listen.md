@@ -62,4 +62,9 @@ Five minutes with headphones is enough; any "too loud / too quiet / annoying" no
      own-goal "awww", the near-miss "ooooh" when the ball slams a kickoff gate (NEW only: CLASSIC has no sound there) and on the first
      pressure-net step, and the crowd murmur + clap-chant loops of a long rally. Listen for: is the ball touch a bright, hollow
      "thwock" that reads on a TV; is the crowd believable or too "stadium"?
+   - **The four new goats' bleats (WK-241f, 2026-11-21; NOT part of the A/B, they play in both sets):** MOPE (dark-blue goth) a bored
+     flat "meh." that cracks into a giggle, IMP (wine devil) a staccato cackle "meh-heh-heh", GRIT (green bearded) a low gravel "BAH"
+     (the deepest voice in the herd), CHIVO (aqua luchador) a shouted hype "MAAAH!". Hear them on the lobby READY stamp, the taunt
+     (pad Y / keyboard J) and as ghosts (+3 semitones, echoey). Level-matched in game to the six. Listen for: does each fit its goat,
+     is MOPE's giggle audible, is IMP's cackle annoying when spammed, does GRIT get lost under a brawl?
    - Keep, replace, or regenerate any of them? A "keep" per family is enough; the default flips only on your word.

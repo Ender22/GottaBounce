@@ -127,6 +127,11 @@ PASS; MOPE weakest at night: body ~ nebula, read carried by cap + eye + bone hor
 deut are pattern-only), C4 damage IMP Lv1/Lv2 >= BILLY, C5 CHIVO + Unlimited Boost PASS, C7 ghosts PASS (GRIT/CHIVO ghosts both pale teal on
 day: beard vs mask), D1 lobby 76x64 + 114x96 PASS, D2 HUD/kill list/score/victory PASS after the text fix. Stills tools/out/wk/WK-241e/.
 Not done: E blind-read (no-context agent), art-director C/D/E grade, ux grade of the 10-goat bar with real art, 241f bleats, CATALOG/bible docs.
+WK-241f DONE eb391c7: the four new goats speak with their own bleats (dd991ce files), pitch 1.0, trims from an in-game Master-bus capture
+(K-weighted 400 ms max M vs BUTCH -15.3: MOPE +1.2, IMP +1.3, GRIT -0.9, CHIVO +0.6; six span -16.5..-13.8; tools/out/wk/WK-241e/241f_*).
+Verified rendered: lobby READY stamp key per goat, keyboard J taunt (bleat_mope), bot taunts, ghost bleat_ghost_mope at x1.189.
+WK-241e F1 DONE eb391c7 (AD 739e57d): FIRST BLOOD! / MATCH POINT top band lifted to L* >= Tuning.herd_arena_text_min_l 62
+(tools/out/wk/WK-241e/F1_firstblood_sheet.png); centre + match-end text at 55. Empty-slot silhouettes F1_lobby_empty_silhouettes_new4.png.
 WK-201c CONFIRMATORY batch RUNNING (prereg b54217d, spec §9.16; build 0296e79; 225 runs from 12:15, ~3.8 h): HEADLESS SLOT TAKEN until it ends.
 WK-201c TRIED 09cd1fb (prereg a12ea69, build 0ba1be6, 117 runs): HTF NOT SHIPPED - P1 bot free goals 2/376 = 0.53 % vs the 0.49 % line (one goal, one run: BOWL bot seed 62, far-ball fallback lifts) + per-block G2 CENTER hum goals/min -24 % and G7 SCRAPHEAP bot underside outside the noise rule; everything else passed (couch F 3.3/4.3 % -> 0/328, all seats 3.4/4.1 % -> 0.28 %, lift p50 hum 0.28 s / bot 0.75 s, p90 <= 1.44 s, 0 lifts > 8 s, E <= 1.21, pooled guardrails all in). sports_gate_open_mode stays 0; HT/HTF behind GB_WK201C=ht|htf. NEXT for WK-201c = game-designer call (spec §9.13.1: confirmatory HTF re-run on fresh seeds vs HT). Headless slot FREE -> WK-109b A/B is unblocked. Data tools/out/wk/wk201c/.
 WK-164b DONE c9a84fa (G passed every pre-registered bar on fresh seeds: wk108b_guard_turn_mult 3.0 -> 2.0, couch own-goal Wilson upper 4.74 % <= 5.86 %, sharp guard turns -88 %; headless slot FREE). WK-186 DONE fe39b9c (tags: arcs + ball as soft obstacles;

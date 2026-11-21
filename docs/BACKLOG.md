@@ -4192,9 +4192,13 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   score-screen / victory capture with new goats, the optional NEW! chip, new-goat art/names/bleats (241d-f)).
   241e wired 3bdd9d8 (MOPE/IMP/GRIT/CHIVO = roster 7-10, SKIN_FRAMING rows, temp borrowed bleats # WK-241f, QA placeholders retired,
   text_on_dark fix for deep-goat names on chocolate plates; rendered C/D pass per goat in STATUS, stills tools/out/wk/WK-241e/).
-  Still open: 241f bleats (swap the BLEAT_BY_SKIN rows), E blind-read, AD + ux grades with real art, intake padding trim (CHIVO/GRIT bottom
-  rows; IMP/MOPE right pad only with a ball_frac change), CATALOG / bible / CC docs, GhostLegend + MatchHUD centre text still colour the
-  title with the raw goat colour (not checked on dark panels for the deep goats).
+  241f DONE eb391c7 (files dd991ce): own bleats wired at pitch 1.0, trims measured in game (MOPE -2.5 / IMP 0 / GRIT +1.5 / CHIVO -1;
+  all four inside the six's M band, ghosts within -0.3..+1.5 dB of BUTCH's), 8 .ogg.import. F1 DONE eb391c7: top-band announcer via
+  text_on_dark(c, Tuning.herd_arena_text_min_l 62) (MOPE on the nebula read only weakly at 55), centre + match-end text at the 55 floor; empty-slot
+  silhouettes captured (IMP / GRIT / CHIVO read by shape, MOPE a soft blob with a hair hump: weakest, not identity-critical).
+  Still open: ux grade with real art, intake padding trim (CHIVO/GRIT bottom
+  rows; IMP/MOPE right pad only with a ball_frac change), CATALOG / bible / CC docs, GhostLegend title still uses the raw goat colour
+  (not checked for the deep goats).
 
 - **AD in-game grade 739e57d: MOPE / IMP / GRIT / CHIVO all SHIP.** Blind read PASS (beb3c0d). F1 (before CD10): MatchHUD._run_top()
   announcer ("FIRST BLOOD!") uses the raw goat colour with no plate - pass it through PlayerIdentity.text_on_dark(); add
