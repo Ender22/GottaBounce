@@ -3922,7 +3922,7 @@ CD9 played 148592f (a `git archive` export) on a real GPU on port 9103 (1280x720
 unchanged (md5 8410119505ebdf83fb75c376cbddb5ca). Evidence paths are under `tools/out/wk/` unless stated. CD9-02 / 03 / 04 / 05 are folded
 into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 
-### [x] WK-232 [P2][S+S] (CD9-01) SKY LADDER's hint leads a literal player into a dead super press, and a refused super press is silent — 232a 7cae6fc/ae5fc28 (director-accepted); 232b c40255f + sound SHIP -8/-14 dB 70478cb; 232b art fixes applied 8d49642 (art re-grade pending)
+### [x] WK-232 [P2][S+S] (CD9-01) SKY LADDER's hint leads a literal player into a dead super press, and a refused super press is silent — 232a 7cae6fc/ae5fc28 (director-accepted); 232b c40255f + sound SHIP -8/-14 dB 70478cb; 232b art fixes applied 8d49642, AD Ship d8d09e9 (CD10: shake in motion, red-team neutral-stick blink vs arc; hover-hidden puff -> ring_spread 70 if flagged) (art re-grade pending)
 - Area: trials (teaching) + brawl (super feedback) · Owner: (a) ui-ux-designer (copy) -> level-designer (course JSON) · (b) game-designer +
   sound-designer -> gameplay-programmer · Source: WK-CD9 CD9-01 (WK-228 notes A + B, seen in play)
 - Evidence: FS3 SKY LADDER 2P: P1 held A straight up and pressed X at the first sputter (fuel 7.9). Super not armed (`is_super_aiming` false
@@ -4084,14 +4084,16 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   Not fixed: FS9 1P keeps the slot-1 corner touch (as the verdict predicted). Evidence tools/out/wk/WK-234b/ (gitignored): 1p/2p/4p
   before/after sheets, 4p_skyladder_midclimb, fs9_2p_climb, nk/goalrush side-effect sheets. QA arm GB_WK234B=0|1|surf|lane.
 
-### [ ] WK-235 [P3][S] ~10 particle colour ramps end on opaque white (Gradient.add_point re-sorts stops; later set_color hits the middle stop)
+### [ ] WK-235 [P2][S] ~10 particle colour ramps end on opaque white (Gradient.add_point re-sorts stops; later set_color hits the middle stop)
 - Area: VFX · Owner: gameplay-programmer + art-director · Source: WK-232b (8d49642) builder: the refusal puff ended as a white blob for this reason.
 - Evidence: same pattern in the WK-175c tok puff + sputter, flare/burst ramps, WK-48 puff + fire ramps in Player.gd, Ball.gd, GoalZone.gd; the
   pale tail under the WK-48 sputter is likely it.
 - Do: grep the add_point-then-set_color pattern; build each Gradient with all stops at once (offsets + colors arrays) keeping the INTENDED
   colours; before/after frame strips per effect; art-director grade (these looks were graded with the bug in, so each needs a look).
 - Accept: no ramp ends on unintended white; per-effect strips; AD Ship.
-- Status: open. On deck (VFX lane).
+- AD (d8d09e9): visible in shipped looks (tok puff dark half ends white; white disc under a falling goat). P3 -> P2; batches with an AD
+  re-grade each: tok puff+sputter, then WK-48 puff+thrust, then the rest.
+- Status: in progress (rendered 9103).
 
 ### [ ] WK-CD10 [P1][M] Creative-director cold playthrough #10 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #15 · Area: all
