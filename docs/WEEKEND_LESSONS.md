@@ -458,3 +458,6 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   the camera, or the sky shows a black band and a P# tag hangs over the wrong goat. Re-check positions right before each shot.
 - WK-241e: identity colour used as TEXT on the chocolate plate (CPU tag, kill-list chip) only worked because the six are all L* >= 55.
   Any deep goat colour needs PlayerIdentity.text_on_dark(); fills/rims keep the true colour.
+- 2026-11-21 (WK-201c confirm): when a batch is re-sized for one bar, recompute EVERY count-type bar at the new n. P2c's 'max 1 kickoff
+  over 8 s per arm' was set at ~400 kickoffs; the confirmatory batch doubled n for P1, which doubled the expected long waits and
+  took P(fail) from ~0.1 to ~0.3. It failed with 2. Count bars should be rates, or be re-derived whenever n changes.

@@ -1232,6 +1232,66 @@ measured along the mouth normal at the lift)
 >   `bot` 0.75 / 1.44 s; E 1.07 / 1.21; pooled guardrails all pass; per-block G2 CENTER `hum` and G7 SCRAPHEAP `bot` fail the noise rule.
 > - `sports_gate_open_mode` stays 0; HT / HTF stay behind `GB_WK201C`. Next step is the designer's call (§9.13.1 escalation).
 
+#### 9.13.2 Confirmatory A/B result (gameplay-programmer, 2026-11-21; prereg §9.16 b54217d, build `0296e79` = HEAD a7e974a)
+- **Ran:** 225 / 225 runs complete, 0 SCRIPT ERRORs, modes as pre-registered, 12:15-16:10. HTF arm: 842 `bot` goals (≥ 700; no
+  top-up needed), 446 `hum`. Files: `tools/out/wk/wk201c/` (`summary2.txt`, `summary2.json`, `raw2/`, `harness/` incl. `mkjobs2.py`,
+  `jobs2.txt`, `batch2.log`, `wk201c_stats2.py`; `build2/BUILD.txt`).
+- **Verdict (9.9 / §9.16, applied verbatim): NOT SHIPPED.**
+  - **P2c "≤ 1 kickoff per arm with a lift over 8 s" fails: 2.**
+  - One per-block guardrail fails outside the noise rule: G2 HAMMER YARD `bot` goals/min.
+  - **P1 now passes:** `bot` 3 / 842, Wilson upper 1.04 %; couch 0 / 446.
+  - `sports_gate_open_mode` stays **0**. Neither §9.5 nor §9.10 was built or run.
+
+| Bar | Scope | A0 | A0r | HTF | Line | |
+|---|---|---|---|---|---|---|
+| P1 F, Wilson 95 % upper | pooled `bot` | 44/938 (6.24 %) | 43/923 (6.22 %) | **3/842 = 0.36 % (upper 1.04 %)** | ≤ 1.5 %, n ≥ 700 | pass |
+| P1 F % | pooled `hum` | 5.15 (23/447) | 4.50 (21/467) | **0 / 446** | ≤ 0.65 | pass |
+| P1 F goals | `hum` CENTER (10 seeds) / BOWL / BOX | 12 / 4 / 7 | 8 / 6 / 7 | 0 / 0 / 0 | ≤ 1 each | pass |
+| P1 lift cause of every F | HTF | | | fallback × 3 | safety / fallback | pass |
+| P2a lift p50 (s) | pooled `bot` / `hum` | cf 0.86 / 0.33 | cf 0.88 / 0.33 | 0.75 / 0.33 | ≤ 1.2 / ≤ 0.6 | pass |
+| P2b lift p90 (s) | pooled `bot` | cf 3.12 | cf 3.28 | 1.43 | ≤ 3.5 and ≤ 3.42 | pass |
+| P2b lift p90 (s) | `hum` CENTER / BOWL / BOX | cf 1.60 / 1.66 / 1.02 | cf 1.63 / 1.77 / 0.71 | 1.11 / 1.07 / 0.90 | ≤ 2.5 and ≤ 1.90 / 1.96 / 1.32 | pass |
+| P2c waits > 3 s + tick | pooled `bot`; `hum` blocks | cf 10.9 %; ≤ 1.4 % | cf 11.3 %; ≤ 0.8 % | 1.1 %; 0 / 0 / 0 % | ≤ 15 %; ≤ 5 % | pass |
+| **P2c lifts over 8 s** | whole arm | cf 5 (max 27.3 s) | cf 2 (max 14.0 s) | **2 (10.9 s, 10.6 s)** | ≤ 1 | **FAIL** |
+| P3 E (p) | pooled `bot` / `hum` | 1.03 (.41) / 1.01 (.49) | 1.04 (.39) / 0.92 (.77) | 0.81 (.97) / 0.93 (.72) | ≤ 1.3, p ≥ .05 | pass |
+| G1 rally median (s) | pooled `bot` / `hum` | 10.15 / 8.25 | 10.53 / 7.96 | 11.54 / 8.39 | ≥ 8.00 ≤ 13.15 / ≥ 7.75 ≤ 11.25 | pass |
+| G2 goals/min | pooled `bot` / `hum` | 4.26 / 5.59 | 4.20 / 5.84 | 3.83 / 5.58 | 0.85-1.10 × A0 | pass (0.90× / 1.00×) |
+| G3 own-goal % | pooled `bot` / `hum` | 19.3 / 25.3 | 21.5 / 25.1 | 18.5 / 26.7 | ≤ 26.5 / ≤ 30.3 | pass |
+| G4 restart max (s) | all | 2.671 | 2.671 | 2.667 | ≤ 2.8 | pass |
+| G5 pre-lift goals / leak / park | all | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | pass |
+| G6 human touches/stage; boost % | pooled `hum` | 22.0; 71.5 | 20.9; 72.6 | 22.4; 72.1 | ≥ 19.8; ± 5 pts | pass |
+| G7 CPU stuck; underside /min | pooled `bot` / `hum` | 9.22; 5.97 / 10.08; 11.03 | 9.20; 5.96 / 10.34; 10.93 | 9.23; 5.92 / 9.78; 11.44 | ≤ 1.15 × A0 | pass |
+| G8 pressure steps before the lift | all | 0 | 0 | 0 | 0 | pass |
+| G2 goals/min, block (10 seeds) | `hum` CENTER | 4.85 | 5.25 | 4.85 | noise rule | pass (the §9.13.1 fail did not repeat) |
+| G7 underside /min, block (10 seeds) | `bot` SCRAPHEAP | 1.40 | 1.50 | 1.41 | noise rule | pass (the §9.13.1 fail did not repeat) |
+| **G2 goals/min, block** | `bot` HAMMER YARD | 4.56 | 3.97 | **3.53 (−22.5 %)** | noise rule | **FAIL** |
+
+- **Readings (none changes the verdict):**
+  1. **Free goals replicate.** All seats: A0 67/1,385 = 4.84 %, A0r 64/1,390 = 4.60 %, HTF 3/1,288 = 0.23 %. Couch: 0 in 446, and
+     0 in 774 across both batches. Touch lifts made 0 free goals in 919 (1,445 across both batches). All 3 F came after far-ball
+     fallback lifts (HAMMER 86, MINEFIELD 82 and 89).
+  2. **Both > 8 s lifts are the dead-ball case the rule cannot cover** (§9.13.0 item 1, §9.15 risk 4, WK-230):
+     - `htfbot.box.84` stage 14: the ball sat 273-290 px from a mouth, inside the 600 px doorstep, from the whistle on. An L3 bot
+       touched it 10.94 s later (ball speed 63 px/s at the touch).
+     - `htfbot.hammer.86` stage 11: the ball crept to 162 px from a mouth. An L3 bot touched it 10.56 s later (41 px/s).
+     - Neither logged a park episode (the ball kept creeping at or just above the 60 px/s probe).
+     - The controls show the same first-touch tail: A0 5 kickoffs over 8 s (max 27.3 s), A0r 2. HTF ends every far-ball one and
+       cannot end a ball inside a doorstep.
+  3. **The P2c count bar does not scale with n (missed in §9.16's pre-data check).** "≤ 1 per arm" was set at ≈ 400 `bot` kickoffs.
+     This batch was sized to ≈ 880 for P1, which roughly doubles the expected doorstep long waits (≈ 0.5 → ≈ 1.1 per arm), so
+     P(≥ 2) rose to ≈ 0.3. §9.16 flagged the risk but did not recompute it at the new n. Lesson filed.
+  4. **HAMMER YARD `bot`:** 4.56 → 3.53 goals/min with A0r at 3.97. HTF 127 goals, rally median 13.5 s. It is a different block from
+     §9.13.1's two (both clean now, at 10 seeds). On 9 seeds the per-block guardrails keep landing one block outside the noise rule.
+  5. **Reported:** gate hits per kickoff `bot` 0.55 / 0.54 / 0.69, `hum` 1.02 / 0.92 / 1.07; smashes + supers in [T, lift + 1 s]
+     `bot` 0.10 / 0.09 / 0.23, `hum` 0.31 / 0.34 / 0.38; touch lifts by humans 348 / CPU 40 on `hum`; G0.4 `hum` 25 / 21 / 37.
+- **Escalation (designer / director; nothing re-ruled, nothing built):**
+  - The rule now replicates its purpose twice (couch free goals 0 / 774, all-seat 0.23-0.28 % vs 3.4-4.8 %). It fails on a bot
+    dead-ball tail it can't touch by design, and on one-block goals/min noise.
+  - Options the data supports:
+    - fix WK-230 (L3 fetches a slow ball near a mouth) and re-run only P2c;
+    - re-state P2c as a rate (e.g. ≤ 0.25 % of kickoffs) before any further data;
+    - add a doorstep-ball rule (e.g. the gates lift on a far-from-goats check). That would be a new mechanism, needing its own spec.
+
 Ship template (unused: the arm did not ship):
 
 > **2026-11-xx** WK-201c HIT TO OPEN [SHIPPED | NOT SHIPPED] (spec `docs/specs/wk201_kickoff_goals_2026-11-20.md` §9).
