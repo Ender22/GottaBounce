@@ -1638,9 +1638,15 @@ var wk230b_fly_turn_mult: float = 3.0        # WK-230b: approach / perch flight-
                                               # x1 a 180 deg flip took 0.4 s of thrust in the wrong directions and the claimer overshot)  # WK-230b
 var wk230b_fly_lit_deg: float = 60.0          # WK-230b: approach / perch: no thrust while the stick is more than this off the wanted thrust  # WK-230b
 var wk230b_keepout_px: float = 120.0          # WK-230b: a non-claimer's refuel dive lands at least ball radius + body + this beside a claimed ball  # WK-230b
-var wk230b_refuel_dx: float = 260.0           # WK-230b: an approaching claimer's refuel bounce lands this far behind the ball (BOWL's slope  # WK-230b
+var wk230b_refuel_dx: float = 260.0           # WK-230b: an approaching claimer's refuel bounce lands this far beside the ball, on its own side (BOWL's slope  # WK-230b
                                               # slid a 164 px bounce into the ball)  # WK-230b
 var wk230b_near_px: float = 400.0             # WK-230b: inside this of the ball the approach never targets a point below the perch height  # WK-230b
+var wk230b_momentum_v: float = 450.0          # WK-230b: a claimer closing on the ball faster than the perch-entry speed (perch_speed)...  # WK-230b
+                                              # ...whose line meets the ball (miss < ball r + body) inside the pounce cone, and that is less  # WK-230b
+                                              # than ONE of its own reaction ticks (BotProfile.reaction_time) from contact, cannot be braked  # WK-230b
+                                              # or turned by any decision: that dive IS its strike (committed as a pounce, no extra error)  # WK-230b
+var wk230b_refuel_dive_v: float = 600.0       # WK-230b: a low-fuel claimer descends to its behind-the-ball refuel point at this (px/s,  # WK-230b
+                                              # under the 800 boost terminal: a paying bounce, not a skid) while braking its x onto the point  # WK-230b
 var wk230b_pounce_range_px: float = 320.0     # WK-230b: shortcut: a lined-up approach this close pounces without stopping...  # WK-230b
 var wk230b_shortcut_align: float = 0.6        # WK-230b: ...moving at least this fraction toward the ball...  # WK-230b
 var wk230b_shortcut_vmax: float = 900.0       # WK-230b: ...and slower than this (px/s)  # WK-230b

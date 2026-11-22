@@ -920,7 +920,8 @@ func wk230b_replan_now() -> void:   # WK-230b
 ## sag-compensated, full boost once the stick is within wk230b_pounce_lit_deg of it. RECOVER: coast (no thrust) until the bounce.
 func _wk230b_fly(it: InputIntent, st: int) -> bool:   # WK-230b
 	var pl: Dictionary = _wk230b_plan()   # WK-230b
-	if st == 1 and me.fuel < Tuning.wk230b_approach_fuel_floor:   # WK-230b
+	var refuel: bool = st == 1 and me.fuel < Tuning.wk230b_approach_fuel_floor   # WK-230b: class A - the refuel bounce is flown too
+	if refuel and not pl.has("rp"):   # WK-230b
 		return false   # WK-230b
 	wk230b_flew_f = Engine.get_physics_frames()   # WK-230b QA
 	if st == 4:   # WK-230b
@@ -940,11 +941,14 @@ func _wk230b_fly(it: InputIntent, st: int) -> bool:   # WK-230b
 		return true   # WK-230b
 	var pos: Vector2 = me.global_position   # WK-230b
 	var vel: Vector2 = me.velocity   # WK-230b
-	var to: Vector2 = (pl.get("p", pos) as Vector2) - pos   # WK-230b
+	var to: Vector2 = (pl.get("rp" if refuel else "p", pos) as Vector2) - pos   # WK-230b
 	var d: float = to.length()   # WK-230b
 	var tau: float = maxf(Tuning.wk230b_fly_tau, 0.02)   # WK-230b
 	var vw := Vector2.ZERO   # WK-230b
-	if d > 1.0:   # WK-230b
+	if refuel and bool(pl.get("rfin", false)):   # WK-230b: final leg to the refuel point: x braked onto it, a steady descent onto the floor
+		var ax: float = absf(to.x)   # WK-230b
+		vw = Vector2(signf(to.x) * minf(Tuning.wk230b_approach_vmax, minf(sqrt(2.0 * Tuning.wk230b_brake_decel * ax), ax / (2.0 * tau))), Tuning.wk230b_refuel_dive_v)   # WK-230b
+	elif d > 1.0:   # WK-230b
 		vw = to / d * minf(Tuning.wk230b_approach_vmax, minf(sqrt(2.0 * Tuning.wk230b_brake_decel * d), d / (2.0 * tau)))   # WK-230b
 	var acc: Vector2 = (vw - vel) / tau   # WK-230b
 	var g: Vector2 = GravityField.get_gravity_at(pos)   # WK-230b

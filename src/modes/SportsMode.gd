@@ -2416,7 +2416,8 @@ func _wk230b_step(runner, team: int) -> void:
 		cd["off"] = (g["P"] as Vector2) - ref
 	var kind: int = int(cd["kind"])
 	var pp: Vector2 = ref + (cd["off"] as Vector2)
-	var rx: float = ref.x - s * maxf(Tuning.wk230b_refuel_dx, reach + 60.0)   # a refuel bounce lands behind the ball, not on it
+	var rside: float = signf(me_p.x - ref.x) if absf(me_p.x - ref.x) > reach else -s   # a refuel bounce lands beside the ball on MY side
+	var rx: float = ref.x + rside * maxf(Tuning.wk230b_refuel_dx, reach + 60.0)   # (crossing over it on a dry tank burnt the last fuel)
 	wk108b_role[j] = WK230B_ROLE[cs]
 	if cs == WK230B_RECOVER:
 		var age: float = now - float(cd["st_t"])
@@ -2448,6 +2449,9 @@ func _wk230b_step(runner, team: int) -> void:
 	var db: float = to_b.length()
 	var spd: float = vel.length()
 	var dive_ok: bool = _wk230b_cone_ok(to_b, s, kind) and (db <= reach + 8.0 or _wk230_path_clear(runner, me_p, ref - to_b / maxf(db, 1.0) * reach))
+	if cs == WK230B_APPROACH and _wk230b_momentum(p, me_p, vel, to_b, db, reach, s, kind):
+		_wk230b_commit(runner, team, j, me_p, vel, ref, "momentum")   # already diving at it, too fast and too close to turn: the strike
+		return
 	if cs == WK230B_APPROACH:
 		if db <= Tuning.wk230b_pounce_range_px and spd > 1.0 and spd < Tuning.wk230b_shortcut_vmax \
 				and vel.dot(to_b / maxf(db, 1.0)) >= Tuning.wk230b_shortcut_align * spd and dive_ok:
@@ -2478,17 +2482,54 @@ func _wk230b_step(runner, team: int) -> void:
 			_wk230b_plan[team] = {"st": WK230B_PERCH, "p": pp, "P": pp, "clear": true, "rx": rx}
 			return
 	var wp: Vector2 = _wk230b_waypoint(runner, me_p, ref, pp)
-	_wk230b_plan[team] = {"st": WK230B_APPROACH, "p": wp, "P": pp, "clear": _wk230_path_clear(runner, me_p, wp), "rx": rx}
+	var pl: Dictionary = {"st": WK230B_APPROACH, "p": wp, "P": pp, "clear": _wk230_path_clear(runner, me_p, wp), "rx": rx}
+	if float(p.fuel) < Tuning.wk230b_approach_fuel_floor:   # class A: the refuel bounce is flown by the claim controller, round the ball
+		var rp: Vector2 = _wk230b_refuel_point(runner, ref, rx)
+		var clear: float = BOT_AVOID_CLEAR_MULT * (_ball.radius + BOT_BODY_RADIUS)
+		var fin: bool = _dist_to_segment(ref, me_p, rp) >= clear or ref.distance_to(rp) < 1.0
+		pl["rp"] = rp if fin else _avoid_ball_waypoint(runner, me_p, ref, rp, (ref - rp).normalized(), false)
+		pl["rfin"] = fin
+	_wk230b_plan[team] = pl
 
-## WK-230b: commit `j`'s pounce from `me_p` at the drift-led ball `ref`: heading locked, the level aim error rolled ONCE.
+## WK-230b class C: is `p` (a claimer approaching at `vel`) already diving at the ball? Closing faster than Tuning.wk230b_momentum_v,
+## its velocity line meets the ball (perpendicular miss < ball radius + body), its velocity lies in the pounce cone (a dive from above
+## and behind toward the target goal, never a floor-level skid or an own-goal push) and contact is less than one of its own reaction
+## ticks away: no decision could brake or turn it, so that flight is its strike.
+func _wk230b_momentum(p, me_p: Vector2, vel: Vector2, to_b: Vector2, db: float, reach: float, s: float, kind: int) -> bool:
+	if db < 1.0:
+		return false
+	var u: Vector2 = to_b / db
+	var vc: float = vel.dot(u)
+	if vc < Tuning.wk230b_momentum_v or not _wk230b_cone_ok(vel, s, kind):
+		return false
+	if absf(vel.normalized().cross(to_b)) >= reach:
+		return false
+	var rt: float = 0.28
+	var pr = p.provider
+	if pr != null and ("profile" in pr) and pr.profile != null:
+		rt = float(pr.profile.reaction_time)
+	return maxf(0.0, db - reach) / vc <= rt
+
+## WK-230b class A: the floor point a low-fuel claimer bounces off to refuel: `rx` (behind the ball) on the first surface below the
+## ball's height there (else just under the ball's level).
+func _wk230b_refuel_point(runner, ref: Vector2, rx: float) -> Vector2:
+	var a := Vector2(rx, ref.y - 120.0)
+	var q := PhysicsRayQueryParameters2D.create(a, a + Vector2.DOWN * 600.0, Player.MASK_SURFACES)
+	var hit: Dictionary = runner.get_world_2d().direct_space_state.intersect_ray(q)
+	return (hit["position"] as Vector2) if not hit.is_empty() else Vector2(rx, ref.y + _ball.radius)
+
+## WK-230b: commit `j`'s pounce from `me_p` at the drift-led ball `ref`: heading locked, the level aim error rolled ONCE. A "momentum"
+## commit (class C) keeps the heading it is already flying (its error is in that flight; no second roll).
 func _wk230b_commit(runner, team: int, j: int, me_p: Vector2, vel: Vector2, ref: Vector2, how: String) -> void:
 	var cd: Dictionary = _wk230b_cd[team]
 	var pr = runner.players[j].provider
 	var ae: float = 0.3
 	if pr != null and ("profile" in pr) and pr.profile != null:
 		ae = float(pr.profile.aim_error)
-	var err: float = randf_range(-ae, ae)
-	var h0: Vector2 = (ref - me_p).normalized().rotated(err)
+	var err: float = randf_range(-ae, ae) if how != "momentum" else 0.0
+	var h0: Vector2 = (ref - me_p).normalized().rotated(err) if how != "momentum" else vel.normalized()
+	if how == "momentum":
+		err = (ref - me_p).normalized().angle_to(h0)   # the re-aim keeps the flown line (same one-off offset from the commit point)
 	cd["err"] = err
 	cd["c0"] = me_p
 	cd["h0"] = h0
