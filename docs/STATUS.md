@@ -20,6 +20,11 @@ Dropshot, team worn as a rim (+ home-side crescent) and on the lobby TEAM row / 
 by mechanism), C3 2.67 s, C4 no rim in Brawl / Trials, C5 +0.21 ms GPU. B blind sets READY for the orchestrator (tools/out/wk/WK-244c/
 blind + blind_keys; score non-side-separable frames separately). G-07 rim-vs-court fails (BLUE on LONG HAUL, RED deutan on BEACH / BOX)
 and the charge flame is rimmed: design calls. Switch stays OFF until B2 + ux grade + CD felt pass (BACKLOG WK-244 "244c built").
+WK-245v3 NAME TAGS V3 PINNED FLAGS (2026-11-22): built OFF, guards FAIL, blind sets ready. 342cafa pre-build (mirror rig -Skins, spec §9.8
+frozen rules + OFF set1), 73c433e build (Tuning.tag_v3_mode 0; GB_WK245 = 3|hdr HEADER, ov|ovl OVERLAY). Guards (BACKLOG WK-245 v3 table):
+M2 / M6 / M10 / M12 = 0 and no human flag ever hidden, but HEADER fails M1 / M3 / M4 / M5 / M7 / M9 / M11 and OVERLAY fails M1 / M3 (sports)
+/ M5 / M7 / M9 / M11 -> neither can ship (§9.6). Two small bugs logged (hit-stop speed cap, own-core clamp side), not fixed. Blind material
+tools/out/wk/WK-245v3_blind (set1 OFF / set2 / set3; arms in _answers) waits for the orchestrator's no-context testers (set1 first).
 WK-245 NAME TAGS V2 (2026-11-21 late): built behind a switch, NOT shipped. a59a421 = pre-build (record_match -KeepHumans N, recorder tag rect /
 v2 QA fields / skins, OFF values frozen in docs/specs/name_tags_v2_2026-11-21.md §8.6); 13e5f6b = build (Tuning.tag_v2_on false; QA env
 GB_WK245=0|1|lift, GB_WK245_TUNE). The motion half works (0 flips, 0 reversals < 6 f, M3 0-7 %, ball cover 0-5, cap side 0 wrong), but

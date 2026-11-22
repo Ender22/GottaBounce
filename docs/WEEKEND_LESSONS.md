@@ -501,6 +501,15 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   WK-244b seat memory with it). Have the script check the screen after each hold-out and abort, not carry on. Seat memory eval:
   `get_tree().current_scene._cur.seat_memory(i)` -> {goat shown, mem (session goat), team, kit, state}.
 - 2026-11-21 (WK-245): a blind identification test must remove every cue except the one under test - colour-filled labels on four differently coloured goats let the tester answer from the label colour alone, so my first "find P#" scores (88/80/44 %) measured nothing. Use mirror stills (same skin) and point answers.
+- 2026-11-22 (WK-245v3): never JUNCTION / symlink the repo's assets/ into a scratch project copy for a parse gate: the scratch editor
+  re-imports and rewrites the REPO's .import files (net_dropshot_*.png.import came back with LF endings). Copy assets (228 MB) instead.
+- WK-245v3: Dropshot almost never has a 3-goat scrum (the net splits the teams): six seeds gave 59 (mirror) / 41 (normal) frames with 3 goats
+  within 260 px, in ~12 clusters. Any DS "scrum" sample needs a pair rule (2 goats <= 160 px) or many more seeds; and DS is NOT
+  frame-exact run to run (s84 gave 0 scrum frames once and 10 on a re-record).
+- WK-245v3: a critically damped step moves ~0.37 x its size in the first 1 / w s, i.e. ~step x w / (e x fps) per frame: a 200 px rise at
+  w 30 moves ~74 px in ONE 30 fps frame. A "no 1-frame move >= tab height" gate needs a speed cap on top of the spring.
+- WK-245v3: gbplay.py calls on the same port must be sequential - a second connection (e.g. a backgrounded hold-action while a burst runs)
+  aborts both (WinError 10053).
 - 2026-11-21 (WK-109b): run the pre-data chance-fail on the GUARDRAILS too, not just the primaries, with a null arm (HB slot = an OFF draw). WK-109b's primaries passed the best case every draw, but guardrails carried over from other specs failed an unchanged arm ~90 % at 117 runs: a Wilson-upper bar on a ~9 % rate with ~350 goals (half-width 3.3 pts vs a 3-pt margin), 'F <= max(A0, A0r) + 0.5 pts' (per-arm SE ~1 pt), a raw count (rallies > 45 s <= A0 + 2, ~7 per arm) and a band edge 0.5 s from A0. Tripling n only got it to 0.54. Tool: tools/out/wk/WK-109b_data/harness/wk109b_chancefail.py (pool = WK-230 OFF raw = HEAD sim).
 - 2026-11-21 (WK-230b): `git commit -m ... -- <paths>` is `--only`: it commits the WHOLE working-tree file and IGNORES what
   tools/stage_hunks.py staged. In a file that also holds another agent's uncommitted hunks it sweeps them into your commit (206742a took

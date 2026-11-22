@@ -4588,6 +4588,56 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   WK-245_live_rb_orbit_scorebug.png, WK-245_live_lift_rb_headbounce.png, WK-245_live_{rb,ds}_burst.png, WK-245_live_default_off_ds.png
   (default build = the old stack). Data tools/out/rec/WK-245_* (frames kept for s11 / s83 / s7 and the kh4 runs).
 
+- **v3 "pinned flags" + OVERLAY (spec §9, 4d05548): built behind the switch family, guard gates FAIL for both arms, blind sets ready
+  for the orchestrator.** gameplay-programmer 2026-11-22: pre-build 342cafa (record_match -Skins = mirror rig, recorder v3 QA fields,
+  spec §9.8 = frozen test rules + guard definitions + OFF set1, before any v3 code); build 73c433e (Tuning.tag_v3_mode = 0; QA env
+  GB_WK245 = 0 OFF | 1 / lift v2 | 3 / hdr HEADER | ov / ovl / 4 OVERLAY). Guards on the WK-186b rig (-KeepHuman, GB_WK230=0, 3 seeds
+  pooled, tools/out/wk/WK-245v3_data/tagv3m.py via groups3.sh; gates §9.5 against the §8.6 OFF values; recorded 00:27-03:28 on the
+  73c433e tree; WK-244c e18708d landed mid-batch behind its default-OFF switch, GB_WK244C unset):
+  | guard (HEADER gate / OVERLAY gate) | DS hdr | RB hdr | Brawl hdr | Scrum hdr | DS ovl | RB ovl | Brawl ovl | Scrum ovl |
+  |---|---|---|---|---|---|---|---|---|
+  | M1 relocations / tag-s (hdr <= .533 / .732 / .607 / .781; ovl <= .15) | .812 | .762 | .623 | **.719** | .513 | .630 | **.080** | **.124** |
+  | M2 reversals < 6 f (0) | **0** | **0** | **0** | **0** | **0** | **0** | **0** | **0** |
+  | M3 reversals <= 30 f (hdr <= 42 / 62 / 11 / 12; ovl <= 6 / 13 / 2 / 2) | 129 | 78 | 31 | 32 | 86 | 83 | **0** | **0** |
+  | M4 flag over goat c >= .10 (hdr <= 18 / 86 / 3 / 5; ovl report) | 160 | 214 | 38 | 43 | 419 | 704 | 197 | 178 |
+  | M5 flag over ball a > .65 (<= 117 DS / 112 RB) | 282 | 207 | - | - | 396 | 226 | - | - |
+  | M6 alpha dips (0) | **0** | **0** | **0** | **0** | **0** | **0** | **0** | **0** |
+  | M7 flag-on-flag frames, any overlap (<= 28 / 79 / 0 / 0) | 537 | 589 | 14 | 21 | 352 | 487 | 5 | 29 |
+  | M9 1-frame move >= h (0) | 6 | 17 | 8 | 5 | 2 | 1 | 1 | 1 |
+  | M10 cap wrong side (0) | **0** | **0** | n/a | n/a | **0** | **0** | n/a | n/a |
+  | M11 below pin / on own core (0) | **0** | 29 | 7 | **0** | **0** | **0** | 4 | 3 |
+  | M12 away with no stem (0) | **0** | **0** | **0** | **0** | **0** | **0** | **0** | **0** |
+  | M13 hidden by overflow human / CPU (humans 0) | **0** / 15 | **0** / 123 | **0** / 0 | **0** / 0 | n/a | n/a | n/a | n/a |
+  Reading: opaque flags, pins and stems work as drawn and every flag stays tied to its pin (M12 0, M6 0, M10 0, no human flag ever hidden),
+  but the HEADER pile logic is busier than the OFF stack it replaces (M1 / M3 above OFF in sports and Brawl) and still lands flags on
+  goats, the ball and each other while it moves: the targets are clear, the DRAWN flags lag them (w 30 rise + the speed cap) behind
+  goats and a ball that cross a slot in 2-4 frames. OVERLAY is calm in Brawl (M1 .08, M3 0) but the ball-only lift alone is busier than
+  v2 in sports, and M4 / M5 / M7 are its premise. Per §9.6 neither arm can ship on these guards whatever the blind test says (more
+  than M1 / M3 fail, so the one tuning pass does not apply).
+  Two implementation bugs found in the M9 / M11 misses, NOT fixed (the code stays as measured): (a) the speed cap is per second x dt and
+  dt is up to .05 s on hit-stop frames, so a flag can move 1.2 h in one frame - cap it per frame (<= 0.8 h); (b) the drawn own-core
+  clamp picks its side from the target, which flips across the goat under a capped orbit (RB s11 f57-58: +-126 px each frame) - latch
+  the side. Neither changes M1 / M3 / M4 / M5 / M7.
+  Build deviations from §9.2 (all in 73c433e's message): the header is the contiguous pile (the literal "highest obstacle in the column"
+  lifted flags 300+ px to far goats); no look-ahead for a goat dropping onto the head; the return also waits for the way back down;
+  HUD keep-outs act through the ceiling only (a sideways push out of the 900 px legend strip threw flags 200+ px), so a goat right under
+  the kickoff legend puts its flag over the (self-dimming) legend chip: §9.7 (d) "no flag under the strip" conflicts with M11 there;
+  the orbit is capped at pin level (§9.2 "never below its pin").
+  Blind material (§9.5; tools/out/wk/WK-245v3_blind/, README for the orchestrator): set1 = OFF (frozen in §9.8 before the build), set2 =
+  OVERLAY, set3 = HEADER (mapping only in _answers/arms.json). Each set: F1_960 + F2_640 (mirror, 30 stills / mode), F5_960 (normal, 30),
+  F4_strips (20), questions.txt; keys _answers/key_set{1,2,3}_{ds,rb}.json; grader tools/out/wk/WK-245v3_data/grade3.py. Rocketball
+  sets reuse set1's moments where they qualify (56 / 80 for HEADER). Weak-case stills: HEADER target flag PILED 19-26 / 30 RB, 24 / 30
+  DS; OVERLAY target flag on a goat 9 RB, 10-11 DS. Machine proximity (label's nearest goat is its own; not a gate): F1 OFF 29 DS / 22 RB,
+  HEADER 18 / 15, OVERLAY 12 / 16 of 30 - a raised or overlapping flag sits nearer a stranger more often than OFF's. The blind OFF scores
+  (set1) must be run and written into spec §9.8 before any set2 / set3 answers are read. Dropshot needed a pair fill (§9.8: 6 seeds give
+  only 59 / 41 three-goat scrum frames).
+  LOOKED at: tools/out/wk/WK-245v3_live_rb_kickoff.png (real game, 1 kb human + 3 CPUs, HEADER: P1 flag on its pin, BILLY's flag over the
+  dimmed legend chip), WK-245v3_live_rb_hdr_burst.png + WK-245v3_live_rb_hdr_pile.png (3-goat pile: flags in rows, a ~330 px BUTCH stem),
+  WK-245v3_live_default_off_rb.png (default build = old stack, no pins), WK-245v3_blind_look_f1.png (HEADER / OVERLAY weak stills, same
+  RB moment), WK-245v3_blind_look_f4_hdr.png (HEADER strip: P3 / P4 flags overlap in frames 1-2, P4's flag reaches the legend).
+  Next: orchestrator runs the blind sets (set1 first); then back to ui-ux with the guard table + blind scores (§9.6 last row unless the
+  blind result changes the design question). Default build unchanged (tag_v3_mode 0, tag_v2_on false).
+
 ### [ ] WK-CD11 [P1][M] Creative-director cold playthrough #11 (recurring)
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #16 · Area: all
 - When: WK-244 (a ruled + c landed, and b landed if the call sized it S or M) + WK-186b ruled + the WK-226 replication ruled, or ~6
