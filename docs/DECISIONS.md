@@ -2,6 +2,11 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-22** WK-205c PILOT UNDERSIDE GATE IS PER COURT (director, pre-data, on ed3fb3e / a73f076): the pilot's underside gate is read per
+  court (BEACH 2.38 / REEF 2.39 / DOME 3.56), matching the A/B's G1, which is per court; the pooled value is printed, not gated. Built
+  rendered checks: A1 + A2 pass (BEACH), A3-A6 not run; the T1 front post is rarely held (7 % within 120 px; the post over a broken tile
+  reads as danger) - the spec's undiagnosed (b), left to the pilot's miss probe. Pilot queued after WK-226c in the headless slot.
+
 - **2026-11-22** WK-218b PRE-DATA RULINGS (director, on 45882d9 / spec §6.5; no data seen). (1) Every OFF the spec quotes came from gated
   builds: all bars read THIS batch's own OFF arm (lines unchanged). (2) Kickoff goals (G1) become REPORT-ONLY, counted from GO (goals
   within 4 s of GO): the owner ruled instant kickoff goals are wanted, so they are not a harm. Free goals (F) report-only too (0 in every
