@@ -2,6 +2,15 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-22** WK-245 NAME TAGS v3 RULED: NOT SHIPPED, tag_v3_mode stays 0; the blind sets are NOT run (director, on 73c433e / 2e22c5c,
+  spec name_tags §9.5-9.6). Both v3 arms fail guards that §9.6 makes binding regardless of the blind test: HEADER M1 .812/.762 moves/s
+  vs <= .533/.732, flag-on-goat M4 160/214 vs 18/86, flag-on-flag M7 537/589 vs 28/79, M9 one-frame jumps 5-17; OVERLAY M3/M4/M7 also over
+  in sports. HEADER fails more than M1/M3, so the 'one tuning pass' row does not apply. A blind score cannot change the ruling, so testing
+  it would spend effort with no decision behind it (the frozen set1-3 stay on disk). Default tags (the pre-v2 OFF) remain. No sixth placer
+  rule. WK-245 closes as tried; any further tag work is a ui-ux re-think AFTER WK-244c (team rims) is ruled, since rims change what the
+  tag has to carry (P# only, not team). Lesson: a placer that follows goats/ball through a 2-4 frame crossing cannot avoid overlaps
+  without moving often; v1-v3 traded one guard for another.
+
 - **2026-11-22** WK-109b HEAVY BALL RULED: NOT SHIPPED, switch stays OFF (director, on 3be8064 / spec §16.6). 252 runs, 0 errors, bars
   frozen in §16.5 before data. M1 failed (normal touches >= 2300: 11.6 % vs < 10 %; touches come off harder than the Phase 0 replay
   predicted) and the restated bot long-rally guardrail failed for real (30/771 = 3.9 % vs ctrl 1.1 %, p < 0.001; false-alarm chance 0.043),
