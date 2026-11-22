@@ -141,7 +141,7 @@ calls (244a, 241g, 226b `synth_far`) need no Godot and run alongside.
 2. WK-238 sports keepers park inside the goal mouth (P3/S) [B, after WK-230's A/B; pair with it]
 3. WK-241 epic residuals (P3/S each): intake padding trim (CHIVO / GRIT bottom rows), CATALOG / bible / CC docs, GhostLegend title raw goat
    colour for the deep goats. WK-241b's ux grade with real art rides WK-244a (same select bar, same designer).
-4. WK-241i per-goat drawn ball size + ghost framing (P3/S) [art call -> gameplay]
+4. ~~WK-241i~~ done b6cfa85 — per-goat drawn ball size + ghost framing (P3/S) [art call -> gameplay]
 5. WK-233b hazard-court paintings (HAMMER YARD / SCRAPHEAP / MINEFIELD / CRUSHER) (P3/M) [art] -> WK-207 art seams (P3/M) [art]
 6. WK-237 bot ceiling target from the ceiling, not bounds (P3/S) [B, after WK-205b's batch]
 7. WK-209 (unverified) confirming device not auto-joined (P3/S) [L, after WK-244c]
@@ -4359,13 +4359,25 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   (4): the rows go when the owner decides): when he rules, retire the rows (back to 80 px rows) or rename them for players (e.g. SOUNDTRACK:
   ARCADE / ORCHESTRAL). "NEW" never ships as a player-facing label.
 
-### [ ] WK-241i [P3][S] Per-goat drawn ball SIZE (ball_frac) + ghost goat framing + charge-pose nose overhang (after WK-241h)
+### [x] WK-241i [P3][S] Per-goat drawn ball SIZE (ball_frac) + ghost goat framing + charge-pose nose overhang (after WK-241h) — b6cfa85
 - Owner: art-director (call) -> gameplay-programmer · Source: WK-241h (bc846e1): centres now per goat (<= 1.2 px), but ball_frac stays 0.66
   for all while real shares are ~0.70/0.67/0.74/0.76/0.65/0.64 -> 2-12 px wall overlap remains (ZIGGY, PUFF most); GhostGoat still uses the
   shared centre; the charge pose's nose reaches ~19 px past the hitbox front for all six (uniform, pre-existing).
 - Do: AD decides whether every goat's drawn ball should equal the hitbox (one number per goat in PlayerIdentity.SKIN_FRAMING); route
   GhostGoat through framing_for(); charge-pose overhang is an art call. New goats get rows when wired (WK-241e).
-- Status: open. On deck.
+- Status: DONE b6cfa85 (AD brief docs/briefs/wk241i_ball_frac_2026-11-22.md). ball_frac per goat (0.717/0.688/0.727/0.755/0.655/0.643/
+  0.700/0.648/0.688/0.684), GhostGoat through framing_for() (keeps 2.0 x R: ghost = 0.909 x its living goat for all ten, x ghost_scale).
+  Rendered (port 9101, p25 radial extent over the brief's arcs, goat-on minus goat-off): front at the wall / belly on the floor, R 44 (all
+  goats in play today): POGO +3.4..3.6/+3.7, BUTCH +4.0..4.1/+3.2, ZIGGY +2.7..2.8/+3.0..3.2, PUFF +5.9..6.0/+4.6..4.7, VEX +3.4..3.5/+4.3,
+  BILLY +2.9..3.0/+4.0, MOPE +3.3..3.6/+3.6, IMP +2.8..2.9/+4.1..4.3, GRIT +3.3..3.5/+4.0..4.1, CHIVO +3.4..3.5/+4.2: 20/20 in +-1.5. At
+  their own size_scale colliders POGO +3.2..3.3/+3.3..3.4, BUTCH +4.4..4.5/+3.5, VEX +3.2..3.4/+4.1 (all pass). Centre unchanged by
+  construction (ball_center untouched; front-vs-belly asymmetry <= 1.5 px). Charge nose lead PUFF 10.7, BILLY 20.3-20.5 px (same shape,
+  rescaled). Ghost hem (fixed 0.80 UV) lands 0.59-0.91 R below the ball centre on all ten (VEX lowest 0.59), no feet: hem_y NOT changed.
+  Evidence tools/out/wk/WK-241i/ (framing/, framing_sized/, wall_z2 sheet, line-ups z0.46 + z1.1 with/without circles, ghosts z1/z2,
+  brawl ghost frame); recordings tools/out/rec/WK-241i_brawl_ghosts + WK-241i_rocketball (sheets; no Player / GhostGoat warnings).
+  NOTE for AD/designer: in play every goat spawns with the "bouncer" profile (HerdLobby._proceed writes character "bouncer" for all), so
+  size_scale is NOT live: drawn size is equal for all but PUFF (+4 %, the 1.12 wool rule). The size order the brief expects
+  (POGO < VEX < rest < BUTCH) only shows with the hero profiles (line-up "profiles" stills).
 
 ### [x] WK-243 [P3][S] "OOPS!" burst overlaps the FLY control chip; title copyright line runs over CHIVO's trampoline bobber — ac14d06
 - Owner: ui-ux-designer -> gameplay-programmer · Source: WK-241e AD grade (739e57d). Status: done ac14d06 (CD10: no overlap seen).
