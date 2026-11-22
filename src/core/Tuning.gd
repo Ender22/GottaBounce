@@ -2638,8 +2638,8 @@ var wk247_glow_px: float = 520.0              # additive flash glow (glow_01) di
 var wk247_flash_s: float = 0.26               # flash glow + white flash ring life (s)  # WK-247
 var wk247_core_px: float = 300.0              # BOOM core (ko_blast_core) diameter at its settled scale (pops 0.35 -> 1.15 -> 1.0)  # WK-247
 var wk247_core_s: float = 0.30                # core life (s): pop 0.07 + settle 0.08 + hold, scale -> 0 in the last 0.10. AD fix 3: 0.34 -> 0.30  # WK-247
-var wk247_core_white: float = 0.92            # core tint = team colour lerped this far to wk247_core_hot. AD fix 3: 0.88 (to cream) -> 0.92  # WK-247
-var wk247_core_hot: Color = Color("#FFE9A0")  # warm hot white the core is tinted toward. AD fix 3  # WK-247
+var wk247_core_white: float = 1.0             # core tint = team colour lerped this far to wk247_core_hot. AD fix 3: 0.88 -> 0.92; director 2026-11-22: 1.0 (untinted white; the multiply tint can only darken the grey-shaded core, #FFE9A0 rendered khaki)  # WK-247
+var wk247_core_hot: Color = Color("#FFFFFF")  # core tint target. #FFE9A0 rendered khaki (v5 frames) -> white, probe v5alt_whitecore  # WK-247
 var wk247_ring_px: float = 820.0              # shockwave ring (ko_blast_ring) final diameter; its hole (~55 %) clears the core. AD fix 2: 560 -> 820  # WK-247
 var wk247_ring_s: float = 0.30                # ring expand (s); opaque for 60 %, gone in the last 40 %. AD fix 2: 0.40 -> 0.30  # WK-247
 var wk247_ring_white: float = 0.30            # ring tint = team colour lerped this far to white (lighter than the stars). AD fix 2: 0.10 -> 0.30  # WK-247
