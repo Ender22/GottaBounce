@@ -888,7 +888,7 @@ var dome_gap_pool_alpha: float = 0.6          # AD F3: was 0.35 additive (invisi
 var dome_gap_fade: float = 0.15               # s glow fade in / out  # WK-66a
 var net_tape_scale: float = 1.45              # AD F1: knobs+tape band redrawn at this x the body scale (uniform; range 1.35-1.6)  # WK-66a
 var net_dropshot_tile_wpx: float = 80.0       # AD F2: Dropshot-only mesh tile (20 wpx cell, ~2.8 diamonds across; goals keep 128)  # WK-66a
-var goal_hud_flash_alpha: float = 0.25        # AD follow-up 1: SportsHUD full-screen goal wash peak (was 0.45)  # WK-66a
+var goal_hud_flash_alpha: float = 0.12        # SportsHUD full-screen goal wash peak (was 0.45; AD follow-up 1: 0.25; WK-247 AD fix 4: 0.12, the goal burst flashes now)  # WK-66a  # WK-247
 var goal_hud_flash_in: float = 0.05           # s rise  # WK-66a
 var goal_hud_flash_hold: float = 0.05         # s hold (was 0.5)  # WK-66a
 var goal_hud_flash_out: float = 0.15          # s fade (total 0.25 s, was 0.9)  # WK-66a
@@ -2637,11 +2637,13 @@ var wk247_z: int = 50                         # absolute z: over the goal cage /
 var wk247_glow_px: float = 520.0              # additive flash glow (glow_01) diameter at its peak  # WK-247
 var wk247_flash_s: float = 0.26               # flash glow + white flash ring life (s)  # WK-247
 var wk247_core_px: float = 300.0              # BOOM core (ko_blast_core) diameter at its settled scale (pops 0.35 -> 1.15 -> 1.0)  # WK-247
-var wk247_core_s: float = 0.34                # core life (s): pop 0.07 + settle 0.08 + fade the rest  # WK-247
-var wk247_core_white: float = 0.88             # core tint = team colour lerped this far to cream  # WK-247
-var wk247_ring_px: float = 560.0              # shockwave ring (ko_blast_ring) final diameter (starts at 0.25 x)  # WK-247
-var wk247_ring_s: float = 0.4                # ring expand + fade (s)  # WK-247
-var wk247_ring_white: float = 0.1            # ring tint = team colour lerped this far to white  # WK-247
+var wk247_core_s: float = 0.30                # core life (s): pop 0.07 + settle 0.08 + hold, scale -> 0 in the last 0.10. AD fix 3: 0.34 -> 0.30  # WK-247
+var wk247_core_white: float = 0.92            # core tint = team colour lerped this far to wk247_core_hot. AD fix 3: 0.88 (to cream) -> 0.92  # WK-247
+var wk247_core_hot: Color = Color("#FFE9A0")  # warm hot white the core is tinted toward. AD fix 3  # WK-247
+var wk247_ring_px: float = 820.0              # shockwave ring (ko_blast_ring) final diameter; its hole (~55 %) clears the core. AD fix 2: 560 -> 820  # WK-247
+var wk247_ring_s: float = 0.30                # ring expand (s); opaque for 60 %, gone in the last 40 %. AD fix 2: 0.40 -> 0.30  # WK-247
+var wk247_ring_white: float = 0.30            # ring tint = team colour lerped this far to white (lighter than the stars). AD fix 2: 0.10 -> 0.30  # WK-247
+var wk247_ring_start: float = 0.45            # ring start scale (x its final size); the white flash ring keeps 0.25. AD fix 2  # WK-247
 var wk247_flash_ring_px: float = 980.0        # additive white flash ring (light_01) final diameter  # WK-247
 var wk247_shard_count: int = 14               # ball chunks (2 x 2 cuts of the ball's own sprite: shell quarters, each with its rim)  # WK-247
 var wk247_shard_life: float = 1.0             # s  # WK-247
@@ -2661,13 +2663,13 @@ var wk247_spark_life: float = 1.5             # s (randomness 0.35)  # WK-247
 var wk247_spark_speed: Vector2 = Vector2(180.0, 900.0)    # px/s  # WK-247
 var wk247_spark_gravity: float = 160.0        # px/s^2 (they hang and drift)  # WK-247
 var wk247_spark_px: Vector2 = Vector2(30.0, 80.0)         # sparkle size min / max (world px)  # WK-247
-var wk247_puff_count: int = 9                 # cream smoke blobs (puff_soft)  # WK-247
-var wk247_puff_life: float = 0.7              # s  # WK-247
-var wk247_puff_scale: Vector2 = Vector2(2.6, 4.6)         # puff_soft (128 px, ~36 px core) scale min / max  # WK-247
+var wk247_puff_count: int = 6                 # cream smoke blobs (puff_soft). AD fix 5: 9 -> 6  # WK-247
+var wk247_puff_life: float = 0.45             # s. AD fix 5: 0.7 -> 0.45  # WK-247
+var wk247_puff_scale: Vector2 = Vector2(1.6, 2.8)         # puff_soft (128 px, ~36 px core) scale min / max. AD fix 5: (2.6, 4.6) -> (1.6, 2.8)  # WK-247
 var wk247_shake: float = 0.45                 # camera trauma (x Options SCREEN SHAKE); a power shot is 0.3, a smash 0.55  # WK-247
 var wk247_pop_db: float = -4.0                # balloon_pop layer (the ball popping), on top of the goal stinger  # WK-247
 var wk247_boom_db: float = -9.0               # explosion_01 layer (low boom)  # WK-247
 var wk247_boom_pitch: float = 1.25            # boom pitch (lighter than a bomb)  # WK-247
-var wk247_view_margin_px: float = 200.0       # the burst centre stays this far (1080p screen px) inside the view: a Dropshot point latches UNDER the
+var wk247_view_margin_px: float = 300.0       # the burst centre stays this far (1080p screen px) inside the view (AD fix 6: 200 -> 300): a Dropshot point latches UNDER the
                                               # floor tiles near the screen bottom, so it bursts out of the floor instead of off-screen  # WK-247
 var wk247_life_s: float = 2.2                 # the burst node frees itself after this (s); the stage reload frees it sooner  # WK-247

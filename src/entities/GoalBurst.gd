@@ -3,9 +3,10 @@ extends Node2D
 ## Spawned by Ball._wk247_on_goal (EventBus.goal_scored, once per goal / Dropshot point at STAGE_END entry) on the ball's
 ## parent at the ball's position; the ball hides its sprite for the rest of the stage. Visual + audio only: it never touches
 ## the ball node, the goal latch, touch_log or round_stats.
-## Layers (scenes/fx/GoalBurst.tscn, back to front): additive flash glow -> cream puff -> shockwave ring (ko_blast_ring) ->
-## additive white flash ring -> cartoon BOOM core (ko_blast_core) -> chunks of the ball's own sprite (2 x 2 cuts, part
-## team-tinted) -> team-colour glossy stars (ko_blast_star) -> gold / white sparkles (additive, they linger).
+## Layers (scenes/fx/GoalBurst.tscn, back to front; AD grade docs/audit/2026-11-22_wk247_ad_grade.md fix 1): additive flash
+## glow -> cream puff -> shockwave ring (ko_blast_ring) -> chunks of the ball's own sprite (2 x 2 cuts) -> team-colour glossy
+## stars (ko_blast_star) -> additive white flash ring -> hot cartoon BOOM core (ko_blast_core, on top of the chunks and stars
+## so they burst out from behind it) -> gold / white sparkles (additive, they linger).
 ## All feel numbers: Tuning WK-247 block. Main burst ~1 s, sparkles to ~1.5 s, node frees at Tuning.wk247_life_s.  # WK-247
 
 const BALL_TEX: Texture2D = preload("res://assets/objects/ball.png")
@@ -39,8 +40,10 @@ func fire(at: Vector2, team_idx: int, team_col: Color, ball_r: float, beach: boo
 	z_index = Tuning.wk247_z
 	_fire_glow(team_col)
 	_fire_core(team_col)
-	_fire_ring(_ring, Tuning.wk247_ring_px, Tuning.wk247_ring_s, team_col.lerp(Color.WHITE, Tuning.wk247_ring_white))
-	_fire_ring(_flash_ring, Tuning.wk247_flash_ring_px, Tuning.wk247_flash_s, Color(1.0, 1.0, 1.0, 0.9))
+	# AD fix 2: the cloud ring starts wider and stays opaque while it expands, then goes in the last 40 % (no outlined ghost)
+	_fire_ring(_ring, Tuning.wk247_ring_px, Tuning.wk247_ring_s, team_col.lerp(Color.WHITE, Tuning.wk247_ring_white),
+		Tuning.wk247_ring_start, 0.6, 0.4)
+	_fire_ring(_flash_ring, Tuning.wk247_flash_ring_px, Tuning.wk247_flash_s, Color(1.0, 1.0, 1.0, 0.9), 0.25, 0.3, 0.7)
 	_fire_shards(team_col, ball_r, beach)
 	_fire_stars(team_col)
 	_fire_sparks()
@@ -86,27 +89,31 @@ func _fire_glow(col: Color) -> void:
 
 func _fire_core(col: Color) -> void:
 	var base: float = _tex_base(_core, Tuning.wk247_core_px)
-	_core.self_modulate = col.lerp(CREAM, Tuning.wk247_core_white)
+	_core.self_modulate = col.lerp(Tuning.wk247_core_hot, Tuning.wk247_core_white)   # AD fix 3: hot white, not beige
 	_core.rotation = randf_range(-0.35, 0.35)
 	_core.scale = Vector2.ONE * base * 0.35
-	var t: float = maxf(Tuning.wk247_core_s, 0.2)
+	var t: float = maxf(Tuning.wk247_core_s, 0.25)
+	# AD fix 3: pop 0.07, settle 0.08, hold, then pop OUT (scale -> 0, TRANS_BACK in) over the last 0.10 s; alpha stays 1
+	# until the final 0.05 s (no translucent outlined starburst)
 	var tw := create_tween()
 	tw.tween_property(_core, "scale", Vector2.ONE * base * 1.15, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_core, "scale", Vector2.ONE * base, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(_core, "scale", Vector2.ONE * base * 0.8, t - 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_interval(maxf(0.0, t - 0.25))
+	tw.tween_property(_core, "scale", Vector2.ZERO, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	var fa := create_tween()
-	fa.tween_interval(0.15)
-	fa.tween_property(_core, "modulate:a", 0.0, t - 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fa.tween_interval(t - 0.05)
+	fa.tween_property(_core, "modulate:a", 0.0, 0.05)
 
-func _fire_ring(sp: Sprite2D, wpx: float, life: float, col: Color) -> void:
+## `start` = first scale (x base); alpha holds 1 for `fade_delay` x life, then fades over `fade_len` x life.
+func _fire_ring(sp: Sprite2D, wpx: float, life: float, col: Color, start: float, fade_delay: float, fade_len: float) -> void:
 	var base: float = _tex_base(sp, wpx)
 	sp.self_modulate = col
 	sp.rotation = randf_range(0.0, TAU)
-	sp.scale = Vector2.ONE * base * 0.25
+	sp.scale = Vector2.ONE * base * start
 	var t: float = maxf(life, 0.1)
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(sp, "scale", Vector2.ONE * base, t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(sp, "modulate:a", 0.0, t * 0.7).set_delay(t * 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(sp, "modulate:a", 0.0, t * fade_len).set_delay(t * fade_delay).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 # ------------------------------------------------------------------ particle layers
 

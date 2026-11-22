@@ -82,14 +82,6 @@ color_ramp = SubResource("G_puff")
 texture_filter = 4
 texture = ExtResource("4_ring")
 
-[node name="FlashRing" type="Sprite2D" parent="."]
-material = SubResource("M_add")
-texture = ExtResource("5_light")
-
-[node name="Core" type="Sprite2D" parent="."]
-texture_filter = 4
-texture = ExtResource("6_core")
-
 [node name="Shards" type="CPUParticles2D" parent="."]
 material = SubResource("M_shards")
 emitting = false
@@ -143,6 +135,14 @@ scale_amount_min = 0.094
 scale_amount_max = 0.152
 scale_amount_curve = SubResource("C_shrink_late")
 color_ramp = SubResource("G_fade_late")
+
+[node name="FlashRing" type="Sprite2D" parent="."]
+material = SubResource("M_add")
+texture = ExtResource("5_light")
+
+[node name="Core" type="Sprite2D" parent="."]
+texture_filter = 4
+texture = ExtResource("6_core")
 
 [node name="Sparks" type="CPUParticles2D" parent="."]
 material = SubResource("M_add")
