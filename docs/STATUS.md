@@ -5,6 +5,7 @@
 > `docs/feedback/` — this file is a lean current-state snapshot, not a session log.
 
 **>>> RESUME HERE (2026-11-22, after the usage-limit restart: WK-244c blind test, WK-245v3 gate, WK-230b v2 build running; headless = WK-205b A/B) <<<**
+WK-247 owner bug fixed 4adb0e9: the goal burst was shoved left of a right-side net by the keep-in-view margin; margin is now vertical only (verified rendered, LONG HAUL right net).
 OWNER 2026-11-22 evening: PAUSE for today after the in-flight tasks finish (WK-218b batch, WK-CD11, WK-244c kit-3 build). Start NOTHING new until the owner resumes; then pick up the RESUME QUEUE below.
 RESUME QUEUE (2026-11-22, usage limit): in flight when cut - WK-218b BOX A/B (headless, rulings bf2100a), WK-205c build (9102), WK-CD11 playthrough (9101), AD team-jetpack brief (WK-244c kit 3). Headless queue after WK-218b: WK-226c (tools/out/wk/WK-226c_data/run226c.sh) -> WK-230b pilot/screen/A-B (harness/RUN_ORDER.txt, prereg 2aadc55, ~5h40) -> WK-205c 9-run pilot. Rendered queue: WK-244c kit 3 build after the AD brief; WK-226d; WK-238.
 WK-205c BUILT ed3fb3e (switch OFF, ships nothing): R1/R2/T1/T2/T3 + miss probe behind wk205_chaser_crosses; rendered A1/A2 pass on BEACH, A3 DOME not run (low memory); recordings tools/out/rec/WK-205c_{beach,dome}_on; PILOT P1 READY NOT RUN -> tools/out/wk/WK-205c_data/PILOT_README.txt (9 jobs, build 4b29eb1) for the next free headless slot; A/B locked behind the pilot gate.
