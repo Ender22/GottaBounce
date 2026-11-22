@@ -315,6 +315,24 @@ dropped.
 | D2 fails (contact lie) or C1 / C5 fail and a tuning pass (rim 3.5 → 2.5 px, keyline 1.5 → 1.0) doesn't fix it | Ship **jetpack alone** (`= 2`), re-run B1-B3. It must still hit B2 tags-ON ≥ 98 % / set Z 100 % |
 | Both kits fail B2 tags-ON | Stop. Escalate to the director with the stills. The floor is option E (6 goats), which does not meet the owner's ask |
 
+### 8.B results (2026-11-22, orchestrator scoring of the blind run on the e18708d build)
+Run: 20 no-context helpers, each half of one folder, one look per frame, no zoom, keys unseen; 223 frames x 10 folders = 8,850 probes
+(answers tools/out/wk/WK-244c/blind_answers_2026-11-22.txt; scorers tools/out/wk/WK-244c/scoring/score.py + grey.py). Probe/key order
+checked: 0 mismatches. side_separable frames scored separately (nonsep = teams not split by court side, the real test).
+
+| Set | Overall | Set Z | nonsep | Bar | |
+|---|---|---|---|---|---|
+| B2 tags ON, normal | 885/885 100 % | 219/219 100 % | 450/450 100 % | >= 98 % / Z 100 % | **PASS** |
+| B2 tags OFF (rim alone), normal | 879/885 99.3 % | 215/219 98.2 % | 448/450 99.6 % | >= 95 % / Z >= 95 % | **PASS** |
+| B3 grey, "thicker side" grouping, tags OFF | 673/885 76.0 % | 165/219 75.3 % | 312/450 69.3 % | >= 95 % | **FAIL** |
+| (B3 grey, tags ON, same question) | 700/885 79.1 % | 181/219 82.6 % | 313/450 69.6 % | report | - |
+| tags OFF deutan / protan / tritan (report; the B3 bar is the dE) | 97.4 / 95.8 / 97.1 % | 98.2 / 93.6 / 92.7 % | 95.8 / 94.4 / 96.9 % | report | - |
+| tags ON deutan / protan / tritan | 97.4 / 95.6 / 98.8 % | 98.2 / 96.3 / 96.3 % | 94.9 / 94.0 / 98.7 % | report | - |
+
+Tags-OFF normal misses: 6 (4 tumbling goats, 2 scrum; LONG HAUL 4, MINEFIELD 2). Grey: helpers saw no thickness difference at couch scale;
+answers came from court side (sep 83 % vs nonsep 69 %, near chance), so the +4 px home crescent is NOT a usable non-hue cue at 960x540.
+B3 rim-pixel dE2000 was not measured yet. Ruling: DECISIONS 2026-11-22 (WK-244c B-gate).
+
 ---
 
 ## 9. Docs to supersede when this ships

@@ -2,6 +2,16 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-22** WK-244c B-GATE RULED (director; spec wk244 §8.B results). B2 PASSES: tags ON 100 % / set Z 100 %; rim alone 99.3 % / Z
+  98.2 % (nonsep 99.6 %). B3 greyscale FAILS: 'thicker side' grouping 76 % (nonsep 69 %, ~chance) vs >= 95 % - the +4 px home crescent is
+  invisible at couch scale, so the rim has no non-hue cue; protan / tritan set Z reads 93-94 % back that up. The fallback table has no row
+  for a grey miss; §8 B3's own remedy applies ('deepen the RED rim's lightness, not its hue'): ONE tuning pass that lightness-codes the
+  teams (RED rim dark, BLUE rim light; keyline sandwich kept), then measure B3 rim dE2000 in all four sims AND re-run the blind B2 tags-OFF
+  + B3 sets on the tuned rim. B3 grey bar RESTATED BEFORE that data: the grey question becomes 'which goats share a rim shade' (grouping,
+  >= 95 % overall and on nonsep), since the cue under test changes from thickness to lightness; the crescent stays (harmless, world side).
+  G-07 (rim vs court) is re-measured on the tuned rim. If the lightness pass fails B3 grey: ship-blocking stays, next is rim + jetpack (= 3)
+  with a lightness-coded pack. Switch stays OFF; ux grade and CD felt pass (D) run after the tuned rim, not before.
+
 - **2026-11-22** WK-245 NAME TAGS v3 RULED: NOT SHIPPED, tag_v3_mode stays 0; the blind sets are NOT run (director, on 73c433e / 2e22c5c,
   spec name_tags §9.5-9.6). Both v3 arms fail guards that §9.6 makes binding regardless of the blind test: HEADER M1 .812/.762 moves/s
   vs <= .533/.732, flag-on-goat M4 160/214 vs 18/86, flag-on-flag M7 537/589 vs 28/79, M9 one-frame jumps 5-17; OVERLAY M3/M4/M7 also over
