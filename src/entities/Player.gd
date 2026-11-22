@@ -84,6 +84,10 @@ var wk244c_team: int = -1  # WK-244c
 var wk244c_team_color: Color = Color.WHITE  # WK-244c
 var _wk244c_rim: Sprite2D = null  # WK-244c: behind the body sprite (its child, show_behind_parent), same texture in a grown quad
 var _wk244c_tw: Tween = null  # WK-244c: the kickoff suit-up stroke
+var _wk244c_pack: ShaderMaterial = null  # WK-244c round 3: the team-jetpack material (body sprite + damage overlay share it)
+var _wk244c_pack_masks: Dictionary = {}  # WK-244c: pose texture -> [mask Texture2D, mask path, pack median luma]
+var _wk244c_pack_tex: Texture2D = null  # WK-244c: the pose texture the pack uniforms were last set for
+static var _wk244c_pack_median: Dictionary = {}  # WK-244c: masks/pack_median.json, loaded once
 # v2 character feel deltas (docs/specs/v2_character_feel_deltas.md): the thin additive multiplier
 # layer. Set by the mode BEFORE add_child so _ready() can size the collider from it. Defaults to a
 # Standard (all-identity) profile so a Player built without one (dev/test) behaves exactly as today.
@@ -449,6 +453,7 @@ func _ready() -> void:
 	_dmg_overlay.texture = _idle_tex
 	_dmg_overlay.visible = false
 	_skin_flip.add_child(_dmg_overlay)  # added after _sprite -> draws above it
+	_wk244c_make_pack()  # WK-244c round 3: the team jetpack (sports, kit 2 / 3 only)
 
 	_arrow = Polygon2D.new()
 	_arrow.polygon = PackedVector2Array([Vector2(0, -8), Vector2(0, 8), Vector2(22, 0)])
@@ -2381,6 +2386,7 @@ func _update_visual(aim_dir: Vector2, boosting: bool, aiming: bool, stunned: boo
 							* (1.0 - st232 / maxf(Tuning.wk232b_shake_s, 0.001))   # WK-232b
 			_sprite.position = Vector2(shake_x, 0.0)   # WK-232b
 			_wk244c_sync_rim()  # WK-244c: follows the pose swap (texture / offset); flip, squash, tumble and shake ride the parent
+			_wk244c_sync_pack()  # WK-244c round 3: pack mask + band widths for the pose texture
 			# hit flash (FEEL §5.2) > Star rainbow (spec 3.3) > Black Hole silhouette (spec 3.6) >
 			# damage flush (docs/briefs/damage_pulse_visual.md: crimson overlay lerps body toward red).
 			if _flash_timer > 0.0:
@@ -2767,6 +2773,68 @@ func _wk244c_suit_up() -> void:  # WK-244c
 	mat.set_shader_parameter("reveal", 0.0)  # WK-244c
 	_wk244c_tw = create_tween()  # WK-244c
 	_wk244c_tw.tween_method(func(v: float) -> void: mat.set_shader_parameter("reveal", v), 0.0, 1.0, maxf(Tuning.wk244_suitup_s, 0.01)) 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)  # WK-244c
+
+## WK-244c round 3 (art brief wk244c_team_jetpack §4.3): paint the team jetpack. One ShaderMaterial on the body sprite AND the damage  # WK-244c
+## overlay (so the crimson flush tints the painted pack, not the old orange one). Only for a goat with a sports team and kit 2 / 3:  # WK-244c
+## no material on any goat outside sports or with kit 0 / 1. Masks are preloaded per pose here, never inside a swap.  # WK-244c
+func _wk244c_make_pack() -> void:  # WK-244c
+	if wk244c_team < 0 or _sprite == null or not Tuning.wk244c_pack_on():  # WK-244c
+		return  # WK-244c
+	if _wk244c_pack_median.is_empty():  # WK-244c
+		var js: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/characters/masks/pack_median.json"))  # WK-244c
+		if js is Dictionary:  # WK-244c
+			_wk244c_pack_median = js  # WK-244c
+	var art := PlayerIdentity.art_skin(skin)  # WK-244c
+	for pose in [["idle", _idle_tex], ["squash", _squash_tex], ["charge", _charge_tex]]:  # WK-244c
+		var tex: Texture2D = pose[1]  # WK-244c
+		var path := "res://assets/characters/masks/bouncer_%s_%s_pack.png" % [art, str(pose[0])]  # WK-244c
+		if tex == null or not ResourceLoader.exists(path):  # WK-244c
+			continue  # WK-244c
+		var med: float = float(_wk244c_pack_median.get("%s_%s" % [art, str(pose[0])], 0.5))  # WK-244c
+		_wk244c_pack_masks[tex] = [load(path), path, med]  # WK-244c
+	if _wk244c_pack_masks.is_empty():  # WK-244c
+		return  # WK-244c
+	var red: bool = wk244c_team == 0  # WK-244c
+	_wk244c_pack = ShaderMaterial.new()  # WK-244c
+	_wk244c_pack.shader = load("res://assets/shaders/team_pack.gdshader")  # WK-244c
+	_wk244c_pack.set_shader_parameter("kind", Tuning.wk244_pack_red_kind if red else Tuning.wk244_pack_blue_kind)  # WK-244c
+	_wk244c_pack.set_shader_parameter("paint_a", Tuning.wk244_pack_red_a if red else Tuning.wk244_pack_blue_a)  # WK-244c
+	_wk244c_pack.set_shader_parameter("paint_b", Tuning.wk244_pack_red_b if red else Tuning.wk244_pack_blue_b)  # WK-244c
+	_wk244c_pack.set_shader_parameter("angle_deg", Tuning.wk244_pack_angle_deg)  # WK-244c
+	_wk244c_pack.set_shader_parameter("shade_gain", Tuning.wk244_pack_shade_gain)  # WK-244c
+	_wk244c_pack.set_shader_parameter("line_v", Tuning.wk244_pack_line_v)  # WK-244c
+	_wk244c_pack.set_shader_parameter("gloss_mix", Tuning.wk244_pack_gloss_mix)  # WK-244c
+	_sprite.material = _wk244c_pack  # WK-244c
+	if _dmg_overlay != null:  # WK-244c
+		_dmg_overlay.material = _wk244c_pack  # WK-244c: the SAME instance
+	_wk244c_sync_pack()  # WK-244c
+
+## WK-244c: point the pack uniforms at the current pose texture: its mask, its pack median luma and the band widths in TEXTURE px  # WK-244c
+## (D_tex = ball_frac x texture width: every pose is drawn at the idle world width, so the stripes keep one world size).  # WK-244c
+func _wk244c_sync_pack() -> void:  # WK-244c
+	if _wk244c_pack == null or _sprite == null or _sprite.texture == _wk244c_pack_tex:  # WK-244c
+		return  # WK-244c
+	var tex: Texture2D = _sprite.texture  # WK-244c
+	_wk244c_pack_tex = tex  # WK-244c
+	var e: Array = _wk244c_pack_masks.get(tex, [])  # WK-244c
+	if e.is_empty():  # WK-244c: no mask for this pose -> paint nothing
+		_wk244c_pack.set_shader_parameter("pack_mask", null)  # WK-244c
+		return  # WK-244c
+	var d_tex: float = float(_wk241h_frame["ball_frac"]) * float(tex.get_width())  # WK-244c
+	_wk244c_pack.set_shader_parameter("pack_mask", e[0])  # WK-244c
+	_wk244c_pack.set_shader_parameter("pack_median_l", float(e[2]))  # WK-244c
+	_wk244c_pack.set_shader_parameter("band_a_px", Tuning.wk244_pack_band_a_d * d_tex)  # WK-244c
+	_wk244c_pack.set_shader_parameter("band_b_px", Tuning.wk244_pack_band_b_d * d_tex)  # WK-244c
+
+## QA (eval, WK-244c round 3): this goat's team-jetpack state ({} = no pack).  # WK-244c
+func wk244c_pack_state() -> Dictionary:  # WK-244c
+	if _wk244c_pack == null:  # WK-244c
+		return {}  # WK-244c
+	var e: Array = _wk244c_pack_masks.get(_sprite.texture, [])  # WK-244c
+	return {"team": wk244c_team, "kind": _wk244c_pack.get_shader_parameter("kind"), "pose": str(_pose),  # WK-244c
+		"mask": str(e[1]) if not e.is_empty() else "", "band_a_px": _wk244c_pack.get_shader_parameter("band_a_px"),  # WK-244c
+		"band_b_px": _wk244c_pack.get_shader_parameter("band_b_px"),  # WK-244c
+		"on_overlay": _dmg_overlay != null and _dmg_overlay.material == _wk244c_pack}  # WK-244c
 
 ## QA (eval, WK-244c): this goat's rim state ({} = no rim).  # WK-244c
 func wk244c_rim_state() -> Dictionary:  # WK-244c

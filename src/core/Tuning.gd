@@ -2595,7 +2595,7 @@ func _wk175c_env_modes(g135: String, g175: String, modes: String) -> void:  # WK
 # and the §5 CPU goat picks. OFF = the WK-27 / WK-244b sports lobby and match, byte-identical. QA arm: env GB_WK244C = "1" / "0".  # WK-244c
 # Default OFF until the spec §8 B team-read bars pass (spec §10 step 2: a sports match never runs all-10 without a team carrier).  # WK-244c
 var wk244c_on: bool = false                   # master (see above)  # WK-244c
-var wk244_team_kit: int = 1                   # 0 off / 1 rim / 2 jetpack / 3 both. Only the RIM is built (2 / 3 = the jetpack fallback, not built: read as 1)  # WK-244c
+var wk244_team_kit: int = 3                   # 0 off / 1 rim / 2 team jetpack / 3 rim + jetpack (round 3, DECISIONS 2026-11-22 'WK-244c ROUND 2 RULED'); all behind wk244c_on  # WK-244c
 var wk244_rim_px: float = 3.5                 # team band, screen px at 1080 (x viewport h / 1080 via the canvas): same at every sports zoom  # WK-244c
 var wk244_rim_keyline_px: float = 1.5         # chocolate keyline outside the band (never lets the band touch the sky)  # WK-244c
 var wk244_rim_home_px: float = 4.0            # + px at the home-side extreme (RED left, BLUE right). G-06: floored at wk244_rim_px in code (home >= 2x uniform)  # WK-244c
@@ -2611,7 +2611,7 @@ var wk244_rim_keyline_color: Color = Color(0.231373, 0.141176, 0.105882, 1.0)   
 # spec §8 B3 remedy: lightness only, never hue). CIELAB hue of each team ink kept, L* moved apart: RED L* 59 -> 40 (chroma clipped to the
 # sRGB gamut), BLUE L* 67 -> 88. Flat dE2000 RED vs BLUE: normal 55, deutan 48, protan 55, tritan 57, GREY 40 (was 6.5). The rim (in play
 # and the lobby bust) uses these; panel frames / tokens / tags / goals keep the team inks (SportsMode.TEAM_COLORS).  # WK-244c
-var wk244_rim_lightness: bool = true          # false = the e18708d rim (team inks), for A/B  # WK-244c
+var wk244_rim_lightness: bool = false         # round 3: the rim is back on the round-1 team inks (round-2 ruling); true = the e1310cd lightness rim  # WK-244c
 var wk244_rim_red_color: Color = Color("#bd033f")    # RED rim: dark crimson (hue of #FF4B6A, L* 40)  # WK-244c
 var wk244_rim_blue_color: Color = Color("#c9dffe")   # BLUE rim: pale sky (hue of #3FA9FF, L* 88)  # WK-244c
 var wk244_suitup_s: float = 0.18              # the rim strokes on from the home side during the kickoff pop-in (inside sports_intro_pop_window)  # WK-244c
@@ -2635,10 +2635,30 @@ var wk244_team_edge_nudge_px: float = 6.0     # press toward the current team: t
 var wk244_suitup_pop: float = 1.10            # bust rim pop peak on a flip  # WK-244c
 var wk244_suitup_pop_t: float = 0.12          # ... duration  # WK-244c
 var wk244_team_chip_s: float = 1.2            # "BLUE IS FULL" / "MOVED TO BLUE" flash chip  # WK-244c
+# WK-244c round 3 TEAM JETPACK (art brief docs/briefs/wk244c_team_jetpack_2026-11-22.md, treatment M1c): the baked jetpack is repainted  # WK-244c
+# inside per-pose masks (assets/characters/masks, tools/art_pack_masks.py) by assets/shaders/team_pack.gdshader on the body sprite.  # WK-244c
+# RED = CANDY (crimson / cream 45-deg stripes), BLUE = COBALT (solid). Bands in units of the goat's drawn ball diameter D.  # WK-244c
+var wk244_pack_red_kind: int = 1              # 0 solid / 1 stripes / 2 chequer  # WK-244c
+var wk244_pack_blue_kind: int = 0             # WK-244c
+var wk244_pack_red_a: Color = Color("#c8102e")    # crimson band  # WK-244c
+var wk244_pack_red_b: Color = Color("#fff1dc")    # cream band  # WK-244c
+var wk244_pack_blue_a: Color = Color("#1f4fa8")   # cobalt  # WK-244c
+var wk244_pack_blue_b: Color = Color("#fff1dc")   # used only if wk244_pack_blue_kind = 2  # WK-244c
+var wk244_pack_band_a_d: float = 0.09         # crimson band width x D  # WK-244c
+var wk244_pack_band_b_d: float = 0.13         # cream band width x D  # WK-244c
+var wk244_pack_angle_deg: float = 45.0        # stripes '/' in the native (right-facing) art  # WK-244c
+var wk244_pack_shade_gain: float = 0.45       # form shading: (luma - pack median) x this, clamped -0.18..+0.22  # WK-244c
+var wk244_pack_line_v: float = 0.30           # art px darker than this (max rgb) keep the baked line art  # WK-244c
+var wk244_pack_gloss_mix: float = 0.45        # the hottest gloss (luma > 0.93) mixes this far to white  # WK-244c
 
 ## WK-244c: the team rim is drawn (sports, master on, a rim kit).  # WK-244c
 func wk244c_rim_on() -> bool:  # WK-244c
 	return wk244c_on and wk244_team_kit != 0 and wk244_team_kit != 2  # WK-244c
+
+## WK-244c round 3: the team jetpack is painted (sports, master on, kit 2 or 3). Brawl / Trials never reach it (Player builds it only  # WK-244c
+## for a goat with a sports team).  # WK-244c
+func wk244c_pack_on() -> bool:  # WK-244c
+	return wk244c_on and (wk244_team_kit == 2 or wk244_team_kit == 3)  # WK-244c
 
 ## WK-244c: the RIM colour of team `team` (0 RED / 1 BLUE): the lightness-coded rim inks, or `ink` (the team colour) when off.  # WK-244c
 func wk244_rim_color(team: int, ink: Color) -> Color:  # WK-244c
