@@ -646,3 +646,72 @@ Any fail sends the build back to the builder. The build screen (7.3) and the bat
 gates, not A/B bars, and none of the 7.4 bars moves.
 
 **Git:** this section was written without shell access (no git in the designer's session). The orchestrator commits it.
+
+### 7.9 Results of the 7.8 build (gameplay-programmer, 2026-11-22; nothing in 7.1-7.8 changed)
+
+**Build `4e1677e`** (on 7f3ba42: kickoff gates removed, `sports_kickoff_rule` 0; F gate run on that rule). Replaces the v1 settled strike
+(v1 knobs `strike_dist_px` / `strike_cone_deg` / `wall_clear_px` retired). Same switch / env / counters (`wk230b_strike_ticks` = pounce
+commits). OFF = the WK-108b / WK-230 brain: every new hook returns the HEAD value with the switch false (no claim, no RNG, no physics
+writes; the settle window only reads). Parse gate clean (repo editor pass + a scratch copy load check).
+
+**Mechanism as built** (`SportsMode._wk230b_claim_tick` per COMBAT tick; InputBot `_wk230b_fly` per frame): one claim per team (settled or
+1.5 s idle feed it; no WK-230 pick while the switch is on; sticky until touch / 0.3 s with neither trigger / death / 2 whiffs (then the
+teammate if any) / 3 s without a pounce); pick = nearest living CPU, < 40 fuel ranks +600 px, a nearer human teammate makes the CPUs yield;
+teammate forced to rank >= 1 and its keeper holds the mouth instead of challenging; both teams' CPUs re-decide the tick a claim starts or
+ends. Geometry: surface within r + 30 px under the window's lowest point and >= 220 px headroom -> perch 140 / 220 px behind / above the
+drift-led ball (centroid + half-window drift x to "now" + a decelerating lead), low ceiling shrinks h to >= 120 and widens dx (pounce >=
+200 px), behind-side wall within dx + 60 px or no room -> steep perch (~80 deg); else the WK-230 fetch through `_wk230_fetcher`. APPROACH
+= braked arrive (min(1,100, sqrt(2 x 2,000 x d), d / 0.2) px/s) via the WK-108 over-the-top orbit, never below perch height within 400 px;
+PERCH within 90 px and < 450 px/s, level hold (0.35 .. 0.08 s +- 0.05, cap 0.5), forced pounce 0.6 s after first entry if never slow;
+shortcut within 320 px, >= 60 % toward the ball, < 900 px/s; POUNCE = heading locked at commit with the level `aim_error` rolled once,
+re-aims at the ball from the commit point keep that error, > 25 deg turn or 0.6 s = whiff -> RECOVER (coast until the bounce or 0.4 s).
+Claim states skip the danger reflex; perch / pounce / recover also skip dodge, K3 guard, feeler / ascent detour, pin avoid, ceiling guard,
+bang escape, the WK-128 refuel wait and the pin release. Fuel floors: approach 20, perch / pounce / recover 2.
+
+**Builder additions beyond 7.8 (feasibility; Tuning `# WK-230b`):**
+1. The jetpack thrust is a fixed 5,400 px/s^2 along the stick, so a hover is PULSED (sigma-delta duty = needed thrust / boost accel, ~28 %
+   at rest, under a near-vertical stick).
+2. `wk230b_fly_turn_mult` 3 and `wk230b_fly_lit_deg` 60: through the normal 8 rad/s L3 stick the braked arrive needed 0.4 s to reverse and
+   thrust sideways meanwhile; the first CENTER tries overshot the perch by ~300 px and dove past the ball. Pounce: `wk230b_pounce_turn_mult`
+   3, no thrust until the stick is within 30 deg (the perch -> pounce heading change is ~150 deg).
+3. Refuel x: an approaching claimer under its floor bounces 260 px behind the ball (`wk230b_refuel_dx`; BOWL's slope slid a 164 px bounce
+   into the ball); any other goat's refuel dive lands >= r + body + 120 px beside a claimed ball (`wk230b_keepout_px`).
+
+**F gate (7.8.3), rendered port 9103, all-CPU L3, both switches ON, rule 0, real time, 24 placements. VERDICT: FAIL (F1 by-pounce; F5 partial).**
+Rig + data `tools/out/wk/WK-230b2_F/` (`fgate2.gd`, `fan2.py`, `rig.sh`, `run_court.sh`; per placement `pNN/rows.json` = every tick + 10 Hz
+frames + the mode's claim / commit / touch / whiff / end events). Report `tools/out/wk/WK-230b2_F/fgate2_report.txt`.
+
+| # | Result | |
+|---|---|---|
+| F0 | detector code unchanged since 7.7.3 (4 / 4 there); not re-run | PASS (carried) |
+| F1 | settle -> first touch median 0.80 s, max 1.47 s; **by a pounce 12 / 18** (6 of 24 touched before the settle, excluded; the 17 / 24 line scaled to 18 needs 13) | **FAIL** (timing passes) |
+| F2 | largest orbit sweep 86 deg | PASS |
+| F3 | 18 / 18 pounces one line (max 29 deg after 0.1 s) | PASS |
+| F3b | 0 reflex ticks in PERCH / POUNCE | PASS |
+| F4 | 0 ticks with two teammates in ball-going roles (raw two-within-250 px: 32 ticks, reported) | PASS |
+| F5 | see below | **partial / FAIL** |
+| F6 | 14 / 14 non-shortcut commits <= 500 px/s (4 shortcuts); longest perch 0.32 s | PASS |
+| F7 | 0 role snaps at 1.5 s (11 placements reached the mark untouched) | PASS |
+| F8 | 17 / 18 pounces touched within 0.6 s (the miss was cut short by the rival's touch) | PASS |
+
+**The 6 first touches that were not a pounce (the F1 failure classes):**
+- **A. Claimer's own low-fuel approach (2: CENTER p01, drift p03).** Under the 20-fuel approach floor the claimer takes InputBot's
+  refuel dive; it was already carrying 900-1,100 px/s toward the ball and the dive aims only at a floor x, so it slid into the ball
+  (fuel 3-8 at the touch).
+- **B. Fuel-less ballistic non-claimers (3: CENTER p05, BOWL p00, BOX p01).** Keepers at 0 fuel, two straight after a super (2,300-2,900
+  px/s), one falling from 200 px above: nothing a brain can steer.
+- **C. Momentum at the claim (1: CENTER p03).** The goat was 149 px from the ball at 856 px/s when it was claimed (touch 0.07 s later).
+With gates removed, 6 / 24 placements were touched before the ball could settle (0.1-0.5 s).
+
+**F5 (eyes on `WK-230b2_F5_{center,bowl,box,drift}_closeups.png`, 10 Hz ball-centred, role letters, perch cross):** when the pounce
+happens it IS the hawk: BOX p02 / CENTER p02 a goat hangs above-behind for 0.2-0.3 s ("H") and drops in one line; CENTER p00 and BOX
+p05 are the mirrored showdown (both goats dive from opposite perches and meet at the ball, which pops up between them). No hover ring,
+no fly-past, no snap at 1.5 s. What fails the words: (1) the ball often rests ALONE 0.6-1.0 s after the settle while both claimers fly
+in from 700-1,000 px away (claimed on time; distance is the cost), so "notice" reads late; (2) one third of the restarts are not the
+pounce but a skid or a ballistic goat (classes A-C); (3) CENTER p02's -15 deg aim error put the diver into the floor in front of the ball
+and it skidded in (a "goat off the trampoline next to the ball" frame, though it converted).
+
+**Not run (per the gate):** build screen, pilot, A/B; no build copy or jobs made. Candidate builder fixes for a re-gate (not done):
+class A = fly the claimer's low-fuel refuel through the claim controller (braked descent to the behind-the-ball floor point instead of
+the generic dive); class C = skip a claimer already closing at > ~600 px/s inside ~250 px (let its touch count, or pick the next CPU).
+Class B is outside any brain: the designer should say whether F1 counts ballistic 0-fuel touches (they are real play) or exempts them.
