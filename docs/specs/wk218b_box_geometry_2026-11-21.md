@@ -283,6 +283,45 @@ Still open for the director: the kickoff-goal guardrail (keep it on port (b), re
 false alarm on the pilot is 0.10-0.15 at +5 pts), the combined false alarm of 0.17-0.19 against WK-109b's 0.15, and whether B (I1 P(fail)
 0.32 at its own prediction) is worth its 24 jobs.
 
+### 6.6 Final pre-registration under the director's rulings (DECISIONS bf2100a; 2026-11-22, before any batch data)
+**Rulings applied.** (1) Every bar reads this batch's own OFF arm. (2) Kickoff goals (G1 = goals with `ball_t` < 4.0 s from GO) and free
+goals (F = no touch since GO) are **report only**, because the owner wants instant kickoff goals. (3) The guardrails follow the WK-109b rule:
+each false alarm <= 0.05, power >= 0.8 at its stated harm, combined <= 0.15. n is raised until that holds, capped at 16.
+
+**n = 16 runs per arm per seat type** (seeds **161-176**, none in any `jobs*.txt`). Combined false alarm by n, gated pool / rule-0 pilot
+(`pilot/restate_n.txt`): n 8 0.168 / 0.190; n 10 0.098 / 0.117; n 12 0.059 / 0.086; n 14 0.032 / 0.070; n 16 0.019 / 0.050. n 10
+already meets the combined line. I2's own false alarm on the pilot pool stays above 0.05 until 16 (0.111 / 0.088 / 0.061 / 0.052 / 0.040),
+so **16 is the smallest n that meets every part of the rule on both pools**. The pilot pool is only 4 runs per seat type.
+**Jobs (110):** BOX x {OFF, B, R} x {`bot`, `hum`} x 161-176 = 96, arms interleaved per seat; plus `bot` other 7 courts x 161-162 = 14
+(OFF, report-only W1 / W2 / W2b medians). `harness/jobs_main.txt`, 2 lanes.
+**Build rebuilt** from HEAD **65e1858** (`buildh/`, 487 blobs verified). `git log f854568..HEAD -- src/` changed SportsMode, InputBot and
+Tuning (WK-230b v2 behind its OFF switch, WK-247, WK-241i). `sports_kickoff_rule` 0, `wk230b_settled_strike` false,
+`wk205_chaser_crosses` false. Court md5s are unchanged (OFF c998..., B 47d9..., R c2d3...). The smoke is re-run on this build (`smoke2/`).
+The pilot ran on f854568 and is used only for these chance-fail numbers.
+
+**Bars and chance-fail at n = 16** (4000 / 3000 resamples; `pilot/chancefail_n16.txt`, `pilot/restate_n.txt`; scorer `harness/wk218b_stats.py`):
+| # | Bar | Kind | Line | Null false alarm gated / pilot | Power or P(fail) at prediction |
+|---|---|---|---|---|---|
+| I1 | BOX underside `bot` (motion_health) | ship | <= 0.85 x OFF | P(pass) 0.000 | P(fail) R 0.74x 0.000; B 0.84x **0.262** |
+| I3 | block underside `bot` (CPU underside contacts within 20 px of the arm's block underside, x 690-830 / 1170-1310) | ship | <= 0.70 x OFF | P(pass) 0.000 (pilot) | P(fail) at 0.56x 0.000, at 0.65x 0.005 |
+| I4a | R ceiling underside `bot` (within 20 px of the arm's ceiling underside, x 280-1720) | R-over-B | <= 0.90 x OFF | P(pass) 0.000 (pilot) | P(fail) at 0.72x 0.000 |
+| I4b | R underside `bot` | R-over-B | <= 0.92 x B | P(pass) 0.000 | P(fail) at R .74 / B .84 0.009 |
+| I2 | stuck `bot` (motion_health) | guard | <= 1.05 x OFF | 0.006 / 0.040 | 0.99 / 0.96 at x1.10 |
+| G-a | goals/min `bot` | guard | -15 / +20 % | 0.006 / 0.000 | 0.96 / 1.00 at x0.75 |
+| G-b | goals/min `hum` | guard | -10 / +15 % | 0.000 / 0.000 | 0.99 / 1.00 at x0.82 |
+| G-c | rally median `bot` | guard | >= OFF - 2.0 s, <= OFF + 3 s | 0.002 / 0.000 | 0.91 / 0.99 at -3 s |
+| G-d | rally median `hum` | guard | >= OFF - 0.9 s, <= OFF + 3 s | 0.002 / 0.009 | 0.98 / 0.93 at -1.5 s |
+| G-e | CPU own goals `bot` (share of goals) | guard | <= OFF + 8 pts | 0.003 / 0.002 | 0.88 / 0.88 at +12 pts |
+| G-f | CPU own goals `hum` (plain share) | guard | <= OFF + 2.6 pts | 0.002 / 0.000 | 0.97 / 0.98 at +5 pts |
+| | combined G-a..G-f + I2 | | <= 0.15 | **0.019 / 0.050** | |
+| G-g | slot over the blocks: `bot` stuck starts with the goat centre above the arm's block top and inside block x +- 47.5 | guard | <= OFF ceiling-press rate (centre y < ceiling underside + 77.5) + 0.5 / CPU-min | no null (different regions); pilot OFF ceiling press 0.02, so the line is about 0.52 | - |
+| G-h | PressureNets | guard | 2 mouths every stage, no `WK-116:` warning, leak 0, squash <= OFF (pilot OFF squash 0) | deterministic | - |
+| E | 110 / 110 complete, 0 SCRIPT ERROR, court md5 per arm in every run | guard | exact | - | - |
+| rep | kickoff goals < 4 s (Wilson CI), free goals, W1 / W2 / W2b, per-surface underside (post bars), recover share, `hum` stuck / underside | report | - | - | - |
+**Decision rule (§6.3, unchanged):** ship R if R passes I1, I3, I4a, I4b and every guardrail; otherwise ship B if B passes I1, I3 and every
+guardrail; otherwise no edit. The director rules. The repo's `the_box.json` is not edited by this batch. The rendered stills per arm and the
+WK-93 recording of the shipping arm follow on a port the director assigns.
+
 ## 7. Results
 (empty until the batch runs)
 
