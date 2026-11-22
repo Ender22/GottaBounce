@@ -4715,3 +4715,14 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   free, supporters braking / flying home over the net) raises underside bounces x1.6 (the K5-off reference arm does not); spec a fix; B2 and
   G1 stay as frozen in WK-205b (raise follow, don't restate); fresh seeds. Status: open, on deck (headless slot after WK-226c / WK-230b).
 - 2026-11-22 BUILT ed3fb3e (spec docs/specs/wk205c_dropshot_invade_v2_2026-11-22.md; R1/R2/T1/T2/T3 + miss probe, all behind wk205_chaser_crosses = false, constants wk205c_*; OFF = old brain, no RNG / decision writes). Parse gate clean; rendered A1 (BEACH) pass, A2 (BEACH) pass, A3 (DOME) NOT run (game reaped for low memory); WK-93 recordings tools/out/rec/WK-205c_beach_on + WK-205c_dome_on (GB_WK205=1, 40 s): fly-home over the net top, no K5-signature undersides, chaser crosses; the T1 post is held only in short spells (supporter spends ~45 % of 'front' frames in recover / refuel). PILOT P1 READY, NOT RUN (headless busy): tools/out/wk/WK-205c_data/PILOT_README.txt, build object 4b29eb1, harness/pilot_jobs.txt (9 runs), harness/pilot_stats.py. A/B stays LOCKED behind the pilot gate.
+
+### [ ] WK-248 [P1][S] CD11-01: HUD covers the kickoff, now the moment that decides the point (MATCH POINT plate over the ball toss ~1 s; KICK OFF! banner over the middle third; Brawl BOUNCE! over a spawn)
+- Owner: ui-ux-designer -> gameplay-programmer · Source: WK-CD11 (2ebaac3, docs/audit/2026-11-22_cd11_playthrough.md; CD11_rb1_ko10_sheet.png).
+- Do: move / shrink / time the kickoff banners and plates so no HUD element covers the ball toss or the goats' charge lanes from GO to the first touch. Status: open (owner pause 2026-11-22).
+
+### [ ] WK-249 [P2][S design] CD11-02: instant kickoffs on THE BOX are the same mirrored race every time (64 % of points within 4 s; first touch always 1.07-1.33 s; 4/6 own goals in the scramble)
+- Owner: game-designer · Source: WK-CD11. Frame: make instant kickoffs GREAT (owner ruled the gate a mistake, 7f3ba42) - vary the start (rotating diagonal
+  kickoff spots, ball drop with random drift, higher meeting point), give the keeper a real counter to the straight shot. Never a gate. Status: open.
+
+### [ ] WK-250 [P3][S] CD11-03: first-to-6 on THE BOX now ~84 s, 35 % of it goal freeze + intro + countdown (2.6 s reset vs 3.8 s median point) - size the goal cap / freeze to the faster pace (may fold into WK-249)
+- Owner: game-designer · Source: WK-CD11. Watch CD11-04: the goal burst fired 11x in 84 s - still good, now the most repeated big effect. Status: open.

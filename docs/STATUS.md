@@ -5,6 +5,7 @@
 > `docs/feedback/` — this file is a lean current-state snapshot, not a session log.
 
 **>>> RESUME HERE (2026-11-22, after the usage-limit restart: WK-244c blind test, WK-245v3 gate, WK-230b v2 build running; headless = WK-205b A/B) <<<**
+WK-CD11 DONE 2ebaac3 (partial: THE BOX only, Trials 1-2): Brawl / Dropshot / goal burst / Trials SHIP, Rocketball FIX. Filed WK-248 (P1 HUD over kickoff), WK-249 (vary instant kickoffs), WK-250 (match length / reset). Carry LONG HAUL, Trials 8-9, audio-by-ear to CD12.
 WK-247 owner bug fixed 4adb0e9: the goal burst was shoved left of a right-side net by the keep-in-view margin; margin is now vertical only (verified rendered, LONG HAUL right net).
 OWNER 2026-11-22 evening: PAUSE for today after the in-flight tasks finish (WK-218b batch, WK-CD11, WK-244c kit-3 build). Start NOTHING new until the owner resumes; then pick up the RESUME QUEUE below.
 RESUME QUEUE (2026-11-22, usage limit): in flight when cut - WK-218b BOX A/B (headless, rulings bf2100a), WK-205c build (9102), WK-CD11 playthrough (9101), AD team-jetpack brief (WK-244c kit 3). Headless queue after WK-218b: WK-226c (tools/out/wk/WK-226c_data/run226c.sh) -> WK-230b pilot/screen/A-B (harness/RUN_ORDER.txt, prereg 2aadc55, ~5h40) -> WK-205c 9-run pilot. Rendered queue: WK-244c kit 3 build after the AD brief; WK-226d; WK-238.
