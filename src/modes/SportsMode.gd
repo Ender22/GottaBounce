@@ -210,6 +210,11 @@ var wk164_flips_held: Dictionary = {}   # idx -> trips where the fresh swerve si
 var _wk205_probe: Dictionary = {}       # WK-205b: this stage's Dropshot side probe (round_stats["wk205_side"]; QA telemetry only)
 var _wk205_in: Dictionary = {}          # WK-205b: idx -> on the enemy half last frame (crossing edge count)
 var _wk205_stage: int = -1              # WK-205b: stage the probe belongs to (a new stage starts a NEW dict)
+var _wk205c_free: Dictionary = {}       # WK-205c T2: idx -> _wk205_chaser_free last COMBAT frame (CPU seats; written only with the rule ON)
+var _wk205c_flip_f: Dictionary = {}     # WK-205c T2: idx -> physics frame of a free flip not yet answered by a re-plan (rule ON + T2 only)
+var _wk205c_r0: Dictionary = {}         # WK-205c probe: idx -> rank 0 last COMBAT frame (QA telemetry only)
+var _wk205c_r0_f: Dictionary = {}       # WK-205c probe: idx -> physics frame this seat last became rank 0 (QA telemetry only)
+var wk205c_tgt: Dictionary = {}         # WK-205c probe: idx -> last Dropshot objective target (QA telemetry only, never read by decisions)
 var _wk164_side: Dictionary = {}        # idx -> held K3 swerve side (+1 / -1 x the perpendicular)  # WK-164
 var _wk164_pick_f: Dictionary = {}      # idx -> physics frame the held side was picked  # WK-164
 var _wk230_idle_t: float = 0.0          # WK-230: s the ball has stayed inside Tuning.wk230_idle_radius of _wk230_anchor, untouched, no hang
@@ -1503,6 +1508,8 @@ func bot_objective(runner, bot_player) -> Variant:
 	if Tuning.wk108b_dropshot_side and _sport == "dropshot" and target is Vector2 \
 			and not _wk205_chaser_free(runner, bot_player):   # WK-108b K5 (WK-205b: not for the rank-0 chaser)
 		target = _wk108b_dropshot_target(runner, bot_player, target)   # WK-108b
+	if _sport == "dropshot":   # WK-205c probe (QA telemetry; T2 lag: this call IS the objective re-plan)
+		_wk205c_planned(runner, bot_player, target)   # WK-205c
 	return target
 
 ## WK-108: never send a bot to a point tucked under the court ceiling or a mid-court block: probe up from the
@@ -2594,6 +2601,9 @@ func bot_replan_interval(_runner, bot_player) -> float:
 		return Tuning.wk108b_replan_s   # anywhere): on the L3 reaction tick its arrive aim was held ~0.3-0.6 s = 400-840 px at bounce speeds)
 	if is_instance_valid(_ball) and _wk230b_claim_team(_runner, bot_player) >= 0:   # WK-230b: a claimer re-plans this often too
 		return Tuning.wk108b_replan_s   # WK-230b
+	if Tuning.wk205_chaser_crosses and Tuning.wk205c_flip_replan and _sport == "dropshot" \
+			and _wk205c_flip_f.has(_runner.players.find(bot_player)):   # WK-205c T2: a free flip re-plans within wk205c_flip_replan_s
+		return Tuning.wk205c_flip_replan_s   # WK-205c
 	if not Tuning.wk108b_fast_replan or not is_instance_valid(_ball) or not is_instance_valid(bot_player):
 		return INF
 	if _ball.linear_velocity.length() >= Tuning.wk108b_replan_ball_speed \
@@ -2621,6 +2631,9 @@ func bot_strike_guard(runner, bot_player, recovering := false) -> Vector2:
 			return Vector2.ZERO
 		if _wk205_chaser_free(runner, bot_player):   # WK-205b: the rank-0 chaser follows the ball across (no net brake)
 			return Vector2.ZERO
+		if recovering and Tuning.wk205_chaser_crosses and Tuning.wk205c_recover_authority \
+				and _wk205c_across(runner, team, p):   # WK-205c R1: across the net a recovery keeps the stick (lands on the
+			return Vector2.ZERO   # nearest floor, legal under INVADE; the normal path brings it home with the ceiling guard on)
 		var nb: Vector2 = _wk108b_net_brake(runner, team, p, v)
 		if nb != Vector2.ZERO:
 			wk108b_guard_n[idx] = int(wk108b_guard_n.get(idx, 0)) + 1
@@ -2699,6 +2712,11 @@ func _wk108b_dropshot_target(runner, bot_player, target: Vector2) -> Vector2:
 		if _ball_chase_rank(runner, idx, team, bp) == 0:   # front court: ready at the net side, at the ball's height
 			t = Vector2(net_x + side * Tuning.wk108b_ready_back, clampf(bp.y, b.position.y + 260.0, b.end.y - 320.0))
 			wk108b_role[idx] = "ready"
+		elif Tuning.wk205_chaser_crosses and Tuning.wk205c_front_post:   # WK-205c T1: the supporter holds a net-front post (the
+			var lo: float = b.position.y + Tuning.wk205c_post_top   # chaser crossed; a rank flip is a 300 px hop, not a 1.5 s flight)
+			var hi: float = maxf(lo, b.end.y - Tuning.wk205c_post_floor_up)   # WK-205c
+			t = Vector2(net_x + side * Tuning.wk205c_front_post_back, clampf(bp.y, lo, hi))   # WK-205c
+			wk108b_role[idx] = "front"   # WK-205c
 		else:   # back court: the supporter covers deep (the two never share the front-court spot)
 			var own_goal: Vector2 = _own_goal_center(runner, team)
 			t = Vector2(own_goal.x + side * Tuning.wk108b_back_court, b.end.y - Tuning.wk108b_back_court_up)
@@ -2717,6 +2735,11 @@ func _wk108b_net_brake(runner, team: int, p: Vector2, v: Vector2) -> Vector2:
 		return Vector2.ZERO
 	var d: float = (p.x - net_x) * side
 	if d < 0.0:
+		if Tuning.wk205_chaser_crosses and Tuning.wk205c_home_gate:   # WK-205c R2: fly home to a gate above the net top (never the sky)
+			var gate := Vector2(net_x + side * Tuning.wk108b_net_margin, runner.bounds.end.y - Tuning.wk205c_home_gate_up)   # WK-205c
+			if p.y <= gate.y:   # already above the gate: level, slight descent  # WK-205c
+				return Vector2(side, 0.15).normalized()   # WK-205c
+			return (gate - p).normalized()   # WK-205c
 		return Vector2(side, -0.6).normalized()
 	var toward: float = -v.x * side
 	if toward > 120.0 and d < Tuning.wk108b_net_margin * 0.5 + toward * Tuning.wk108b_net_brake_s:
@@ -2732,7 +2755,115 @@ func _wk205_chaser_free(runner, bot_player) -> bool:
 	var idx: int = runner.players.find(bot_player)
 	if idx < 0 or idx >= _teams.size():
 		return false
-	return _ball_chase_rank(runner, idx, int(_teams[idx]), _ball.global_position) == 0
+	var team: int = int(_teams[idx])
+	var bp: Vector2 = _ball.global_position
+	if _ball_chase_rank(runner, idx, team, bp) == 0:
+		return true
+	if not Tuning.wk205c_free_hold:   # WK-205c T3 (below): hold freedom while contesting across
+		return false
+	return _wk205c_hold(runner, idx, team, bp)   # WK-205c
+
+## WK-205c T3 (spec docs/specs/wk205c_dropshot_invade_v2_2026-11-22.md §5.5): a non-rank-0 goat stays free while it AND the ball
+## are on the enemy half and its ball distance is within Tuning.wk205c_free_hold_px of its nearest living teammate's (the band
+## where two contesting goats flicker rank). Rank itself is untouched (the frozen B2 probe reads _ball_chase_rank).
+func _wk205c_hold(runner, idx: int, team: int, bp: Vector2) -> bool:
+	var net_x: float = _wk108b_net_x(runner)
+	var side: float = _wk108b_side(runner, team, net_x)
+	var mine = runner.players[idx]
+	if side == 0.0 or not is_instance_valid(mine):
+		return false
+	var mp: Vector2 = (mine as Node2D).global_position
+	if (mp.x - net_x) * side >= 0.0 or (bp.x - net_x) * side >= 0.0:
+		return false
+	var nearest: float = INF
+	for j in range(mini(runner.players.size(), _teams.size())):
+		if j == idx or int(_teams[j]) != team:
+			continue
+		var q = runner.players[j]
+		if not is_instance_valid(q) or q.is_dead():
+			continue
+		nearest = minf(nearest, (q as Node2D).global_position.distance_to(bp))
+	return nearest < INF and mp.distance_to(bp) <= nearest + Tuning.wk205c_free_hold_px
+
+## WK-205c R1: is this point on the enemy half of the Dropshot net for `team`?
+func _wk205c_across(runner, team: int, p: Vector2) -> bool:
+	var net_x: float = _wk108b_net_x(runner)
+	var side: float = _wk108b_side(runner, team, net_x)
+	return side != 0.0 and (p.x - net_x) * side < 0.0
+
+## WK-205c: bot_objective (Dropshot) just planned `target` for this bot. QA telemetry (the last target, read by the miss probe)
+## and the T2 flip lag: a pending free flip is answered by this re-plan (frames from the flip into the probe seat).
+func _wk205c_planned(runner, bot_player, target: Variant) -> void:
+	var idx: int = runner.players.find(bot_player)
+	if idx < 0:
+		return
+	if target is Vector2:
+		wk205c_tgt[idx] = target
+	if not _wk205c_flip_f.has(idx):
+		return
+	var lag: int = Engine.get_physics_frames() - int(_wk205c_flip_f[idx])
+	_wk205c_flip_f.erase(idx)
+	if _wk205_probe.is_empty() or _wk205_stage != int(runner.stage_index):
+		return
+	var seats: Array = _wk205_probe["seats"]
+	if idx < seats.size():
+		var sd: Dictionary = seats[idx]
+		sd["flip_lag_frames_sum"] = int(sd["flip_lag_frames_sum"]) + lag
+		sd["flip_lag_n"] = int(sd["flip_lag_n"]) + 1
+		sd["flip_lag_max"] = maxi(int(sd["flip_lag_max"]), lag)
+
+## WK-205c T2 (rule ON only): per COMBAT frame, track each living goat's _wk205_chaser_free; a change is a flip (counted in the
+## probe seat) and, with wk205c_flip_replan, marks the seat for a re-plan (bot_replan_interval answers wk205c_flip_replan_s until
+## bot_objective runs; only an InputBot asks, so a human seat's mark is inert). Every seat, not just probe "cpu" ones: a recorder /
+## harness may drive a human-flagged seat with an InputBot. A dead goat reads as not free (a respawn into freedom is a flip).
+func _wk205c_flip_tick(runner, seats: Array) -> void:
+	var now: int = Engine.get_physics_frames()
+	for s in seats:
+		var sd: Dictionary = s
+		var i: int = int(sd["i"])
+		var p = runner.players[i] if i < runner.players.size() else null
+		if not is_instance_valid(p) or p.is_dead():
+			_wk205c_free[i] = false
+			_wk205c_flip_f.erase(i)
+			continue
+		var f: bool = _wk205_chaser_free(runner, p)
+		if _wk205c_free.has(i) and bool(_wk205c_free[i]) != f:
+			sd["free_flips"] = int(sd["free_flips"]) + 1
+			if Tuning.wk205c_flip_replan and not _wk205c_flip_f.has(i):
+				_wk205c_flip_f[i] = now
+		_wk205c_free[i] = f
+
+## WK-205c miss-reason probe (spec §5.6; QA telemetry only, never read by a decision): a CPU frame that is rank 0 with the ball on
+## its enemy half while the goat is NOT there. Buckets the brain path, objective role, freedom, rank-0 age, a dead teammate and
+## whether the last planned target is on the own half.
+func _wk205c_miss(runner, sd: Dictionary, i: int, t: int, side: float, net_x: float) -> void:
+	sd["miss_n"] = int(sd["miss_n"]) + 1
+	var p = runner.players[i]
+	var prov = p.provider if "provider" in p else null
+	var pa: String = str(prov.get("_wk161_path")) if prov != null and "_wk161_path" in prov else "none"
+	_wk205c_bump(sd["miss_path"], pa)
+	_wk205c_bump(sd["miss_role"], str(wk108b_role.get(i, "")))
+	_wk205c_bump(sd["miss_free"], "1" if _wk205_chaser_free(runner, p) else "0")
+	var age_ms: float = float(Engine.get_physics_frames() - int(_wk205c_r0_f.get(i, Engine.get_physics_frames()))) \
+		* 1000.0 / float(Engine.physics_ticks_per_second)
+	_wk205c_bump(sd["miss_age"], "lt250" if age_ms < 250.0 else ("lt1000" if age_ms < 1000.0 else "ge1000"))
+	var mate_dead := false
+	for j in range(mini(runner.players.size(), _teams.size())):
+		if j != i and int(_teams[j]) == t:
+			var q = runner.players[j]
+			if not is_instance_valid(q) or q.is_dead():
+				mate_dead = true
+	_wk205c_bump(sd["miss_mate_dead"], "1" if mate_dead else "0")
+	if wk205c_tgt.has(i):
+		var home: bool = ((wk205c_tgt[i] as Vector2).x - net_x) * side > 0.0
+		_wk205c_bump(sd["miss_tgt_home"], "1" if home else "0")
+		if home and pa == "plan":   # joint bucket for the §9 S1 lever ("miss_tgt_home >= 30 % with miss_path.plan")
+			sd["miss_plan_tgt_home"] = int(sd["miss_plan_tgt_home"]) + 1
+	else:
+		_wk205c_bump(sd["miss_tgt_home"], "na")
+
+func _wk205c_bump(d: Dictionary, k: String) -> void:
+	d[k] = int(d.get(k, 0)) + 1
 
 ## WK-205b side probe (spec §5.3 / §10), per COMBAT physics tick (GameMode.combat_tick). Dropshot only. Net line =
 ## _wk108b_net_x (midpoint of the two floor goal strips, read from the goal_zone group directly: the strips are style
@@ -2752,10 +2883,15 @@ func combat_tick(runner) -> void:
 	if int(runner.stage_index) != _wk205_stage or _wk205_probe.is_empty():
 		_wk205_stage = int(runner.stage_index)
 		_wk205_in = {}
+		_wk205c_free = {}   # WK-205c: a new stage starts flip tracking and rank-0 ages fresh
+		_wk205c_flip_f = {}   # WK-205c
+		_wk205c_r0 = {}   # WK-205c
 		var seats: Array = []
 		for i in range(mini(runner.players.size(), _teams.size())):
 			seats.append({"i": i, "team": int(_teams[i]), "cpu": not bool(runner.is_human_player(i)), "alive": 0, "enemy": 0,
-				"r0_ball_enemy": 0, "r0_ball_enemy_in": 0, "crosses": 0, "unforced_crosses": 0, "first_unforced_rc": -1.0})
+				"r0_ball_enemy": 0, "r0_ball_enemy_in": 0, "crosses": 0, "unforced_crosses": 0, "first_unforced_rc": -1.0,
+				"miss_n": 0, "miss_path": {}, "miss_role": {}, "miss_free": {}, "miss_age": {}, "miss_mate_dead": {}, "miss_tgt_home": {},
+				"miss_plan_tgt_home": 0, "free_flips": 0, "flip_lag_frames_sum": 0, "flip_lag_n": 0, "flip_lag_max": 0})   # WK-205c probe (spec §5.6)
 		var teams: Array = []
 		for t in range(2):
 			var cpu_only := true
@@ -2766,6 +2902,8 @@ func combat_tick(runner) -> void:
 		_wk205_probe = {"net_x": snappedf(net_x, 0.1), "frames": 0, "seats": seats, "teams": teams,
 			"chaser_crosses": Tuning.wk205_chaser_crosses, "k5": Tuning.wk108b_dropshot_side}
 	_wk205_probe["frames"] = int(_wk205_probe["frames"]) + 1
+	if Tuning.wk205_chaser_crosses:   # WK-205c T2: free-flip tracking (rule ON only; OFF writes nothing)
+		_wk205c_flip_tick(runner, _wk205_probe["seats"])   # WK-205c
 	var bp: Vector2 = _ball.global_position
 	var sides: Array = [_wk108b_side(runner, 0, net_x), _wk108b_side(runner, 1, net_x)]
 	var home_occ: Array = [false, false]
@@ -2776,6 +2914,7 @@ func combat_tick(runner) -> void:
 		var p = runner.players[i] if i < runner.players.size() else null
 		if not is_instance_valid(p) or p.is_dead():
 			_wk205_in[i] = false
+			_wk205c_r0[i] = false   # WK-205c probe: a respawn starts a new rank-0 age
 			continue
 		var t: int = int(sd["team"])
 		var side: float = float(sides[t])
@@ -2794,10 +2933,16 @@ func combat_tick(runner) -> void:
 		else:
 			home_occ[t] = true
 		_wk205_in[i] = on_enemy
-		if (bp.x - net_x) * side < 0.0 and _ball_chase_rank(runner, i, t, bp) == 0:
+		var r0: bool = _ball_chase_rank(runner, i, t, bp) == 0   # WK-205c probe: rank every frame (rank-0 age); same test as before
+		if r0 and not bool(_wk205c_r0.get(i, false)):   # WK-205c
+			_wk205c_r0_f[i] = Engine.get_physics_frames()   # WK-205c
+		_wk205c_r0[i] = r0   # WK-205c
+		if (bp.x - net_x) * side < 0.0 and r0:
 			sd["r0_ball_enemy"] = int(sd["r0_ball_enemy"]) + 1
 			if on_enemy:
 				sd["r0_ball_enemy_in"] = int(sd["r0_ball_enemy_in"]) + 1
+			elif bool(sd["cpu"]):   # WK-205c: a "miss" (spec §5.6)
+				_wk205c_miss(runner, sd, i, t, side, net_x)   # WK-205c
 	var teams2: Array = _wk205_probe["teams"]
 	for t in range(2):
 		var side: float = float(sides[t])

@@ -1268,6 +1268,12 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	if w205 != "":  # WK-205b
 		wk205_chaser_crosses = w205 == "1"  # WK-205b
 		wk108b_dropshot_side = w205 != "ref"  # WK-205b: the spec §10 REF arm (best case, not a ship candidate)
+	if OS.get_environment("GB_WK205C").strip_edges() == "0":  # WK-205c: dev-only (debug), all five c-parts off
+		wk205c_recover_authority = false  # WK-205c
+		wk205c_home_gate = false  # WK-205c
+		wk205c_front_post = false  # WK-205c
+		wk205c_flip_replan = false  # WK-205c
+		wk205c_free_hold = false  # WK-205c
 	var w230: String = OS.get_environment("GB_WK230").strip_edges()  # WK-230: "1" ON, "0" OFF
 	if w230 != "":  # WK-230
 		wk230_dead_ball_fetch = w230 == "1"  # WK-230
@@ -1577,6 +1583,20 @@ var wk108b_net_recover_clear: float = 400.0   # K5: during a danger recovery the
 # (_wk205_chaser_free). Ship value decided by the spec §10 A/B (B1-B5, G1, G3 on all 3 courts); false = K5 exactly as shipped.  # WK-205b
 # QA arm without an edit: env GB_WK205 = 1 (ON) / 0 (OFF) / ref (wk108b_dropshot_side false: K5 fully off, the REF arm).  # WK-205b
 var wk205_chaser_crosses: bool = false        # WK-205b: false until the §10 A/B passes (rank-0 chaser crosses when true)  # WK-205b
+# --- WK-205c DROPSHOT INVADE v2 (spec docs/specs/wk205c_dropshot_invade_v2_2026-11-22.md §5). Every part acts ONLY with  # WK-205c
+# wk205_chaser_crosses true (GB_WK205=1) in Dropshot; with it false K5 is byte for byte as shipped (no reads that decide, no writes).  # WK-205c
+# The part switches default true so GB_WK205=1 alone is the ON arm. Dev-only env GB_WK205C=0 turns all five off (not an A/B arm).  # WK-205c
+var wk205c_recover_authority: bool = true     # WK-205c R1: a danger recovery keeps the stick while across the net (no K5 fly-home)  # WK-205c
+var wk205c_home_gate: bool = true             # WK-205c R2: across the net, fly home to a gate above the net top, not at the sky  # WK-205c
+var wk205c_home_gate_up: float = 990.0        # WK-205c R2: gate y = court bottom - this (610 on all courts; DOME net top max 750)  # WK-205c
+var wk205c_front_post: bool = true            # WK-205c T1: ball across -> the rank >= 1 goat holds a net-front post (not the deep back post)  # WK-205c
+var wk205c_front_post_back: float = 300.0     # WK-205c T1: post this far into the own half from the net line (~0.45 s at 650 px/s)  # WK-205c
+var wk205c_post_top: float = 520.0            # WK-205c T1: post y >= court top + this (ceiling 210 + body + bot_ceiling_margin + drift)  # WK-205c
+var wk205c_post_floor_up: float = 870.0       # WK-205c T1: post y <= court bottom - this (above every net top: a level hop)  # WK-205c
+var wk205c_flip_replan: bool = true           # WK-205c T2: re-plan the objective soon after a _wk205_chaser_free flip  # WK-205c
+var wk205c_flip_replan_s: float = 0.08        # WK-205c T2: = wk108b_replan_s (a 0.28-0.38 s tick flies 180-250 px the wrong way)  # WK-205c
+var wk205c_free_hold: bool = true             # WK-205c T3: keep a contesting goat free while it and the ball are across  # WK-205c
+var wk205c_free_hold_px: float = 260.0        # WK-205c T3: free while my ball distance <= nearest living mate's + this (body + ball)  # WK-205c
 # --- WK-230 DEAD-BALL FETCH (spec docs/specs/wk230_dead_ball_fetch_2026-11-21.md). Rocketball (soccer) only. Why: the WK-108 line-up  # WK-230
 # orbit (radius ~300 px) never comes inside BOT_ON_BALL_DIST (240 px), and its strike point (150 px behind the ball) always sits inside  # WK-230
 # the 166 px clearance, so a chaser circles a resting ball until a flight error brings it in (WK-201c: 6-34 s untouched kickoffs).  # WK-230
