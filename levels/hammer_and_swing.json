@@ -24,7 +24,7 @@
     { "type": "player_spawn", "x": 3410, "y": 1000 },
     { "type": "player_spawn", "x": 3760, "y": 1000 },
     { "type": "powerup_spawner", "x": 450, "y": 900 },
-    { "type": "powerup_spawner", "x": 2030, "y": 250, "_note": "WK-226c: hazard-clear centre golden spot, moved from (2030,760) inside the hammer swing: 230 px straight above the hub, outside the whole swing (+ golden radius + 60 pad) at every phase, equidistant from the two outer islands; also clear of the right pendulum" },
+    { "type": "powerup_spawner", "x": 2030, "y": 200, "_note": "WK-226c: hazard-clear centre golden spot, moved from (2030,760) inside the hammer swing: 280 px straight above the hub, outside the whole swing (+ golden radius + 60 pad) at every phase, equidistant from the two outer islands; 50 px higher than its siblings so the right pendulum's left apex dwell stays ~150 px off the tank" },
     { "type": "powerup_spawner", "x": 3610, "y": 900 }
   ],
   "backdrop_painting": "overcast_quarry"

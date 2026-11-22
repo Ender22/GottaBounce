@@ -351,7 +351,8 @@ the nearest hazard-clear spot on the same centre line. Each moved object carries
 
 | Arena | from | to | margin to the padded sweep |
 |---|---|---|---|
-| first_hammer, foundry_single_hammer, foundry_hammer_and_pour, foundry_inferno, gauntlet_pandemonium, hammer_and_swing | (2030,760) | (2030,250): 230 px above the hammer hub | 40 px |
+| first_hammer, foundry_single_hammer, foundry_hammer_and_pour, foundry_inferno, gauntlet_pandemonium | (2030,760) | (2030,250): 230 px above the hammer hub | 40 px |
+| hammer_and_swing | (2030,760) | (2030,200): 280 px above the hub (raised 50 px after the rendered pass: the right pendulum's left-apex dwell sat ~100 px off the tank at 250, now ~150) | 90 px |
 | hammer_arena | (2030,980) | (2030,250) | 40 px |
 | double_hammer | (2250,760) | (2250,310): midway between the two hubs, 170 px above them | 52 px |
 | single_stomp, foundry_press_and_crack | (2030,760) | (2030,480): 180 px above the parked-open press head | 78 px |
@@ -384,7 +385,13 @@ ruling + DECISIONS). Fail -> the filter stays off; the level moves stay (they ha
 this n by construction; report the per-run spread, the per-arena deltas and the logged paired `c226` counterfactual next to it
 (drops cluster within runs, so the binomial p is anti-conservative; arms are independent samples, never pairs).
 
-**Rendered check status:** first_hammer (2030,250) checked live on 9101 (GB_WK226B=sweep, goats pinned at (450,950) / (3610,950); run
-with the spot ADDED before the switch to a move - same position, the old (2030,760) then present but filtered):
-in-engine `wk226b_in_sweep` false, picked as the golden drop (gap 0, in view), hammer at both apexes and the bottom stay clear
-(`tools/out/wk/WK-226c/WK-226c_first_hammer_sheet.png`). The other 12 edited arenas: offline + JSON checks only (rendered pass pending).
+**Rendered check (done 2026-11-22, port 9101, GB_WK226B=sweep, seed 7, all 13 arenas):** after SHOWDOWN starts both fighters are
+held symmetric about the centre line (outer islands / ridges, (450,950)/(3610,950) on the 3-island arenas; gauntlet_pandemonium at
+(250,950)/(3810,950) off its proximity bombs), the second golden drop is logged at telegraph and 14 frames are saved after it goes live
+(0.35 s game time apart = one full hazard period). Every arena: in-engine `wk226b_in_sweep` false for every spawner; the drop picked the new
+spot (kind spawner, gap 0, in view; the paired c226 pick is the same spot, so with these levels the filter OFF already avoids the sweep
+for this layout). Sheets (hazard at both ends + lowest / press open + slam + telegraph), all LOOKED at: tools/out/wk/WK-226c/
+WK-226c_<arena>_sheet.png. Reads: the tank floats clear above the hub / parked head / pivot at every phase, nothing drawn over it
+(pendulum_heights: the tank sits in front of the pivot's anchor cloud, fully readable); double_hammer's blades cross ~120 px under it at
+their inner ends; hammer_and_swing raised to (2030,200) (above). 0 game SCRIPT ERRORs (the logs' only error is the QA harness's own
+readiness probe reading current_scene mid scene-change).

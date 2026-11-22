@@ -4540,7 +4540,17 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   golden drops on hazard arenas land in a hammer / crusher / pendulum path (B: 126/372).
 - Do: add a fair, hazard-clear spawner near each hazard arena's centre line (level JSON); then re-run the filter arm (GB_WK226B=sweep) on
   the hazard lane. Accept: 0 drops in a sweep AND decided <= B + 3 pts.
-- Status: **level half DONE (level-designer 2026-11-22), re-test PREPARED not run.** 13 arenas' swept centre spawner MOVED to a hazard-clear centre spot (spec §10 table; e.g. hammer (2030,760) -> (2030,250) over the hub, press -> (2030,480), pendulum_heights -> (1310,60)); offline: HEAD's in-sweep share on the lane 30 -> ~7 % with the filter OFF at no decided cost. Jobs tools/out/wk/WK-226c_data/run226c.sh + PREREG_226c.json (B vs C, seeds 101-110; bar (b) expected +2.1 pts, P(fail) 0.37 pre-data). Remaining: rendered pass on 12 arenas (only first_hammer looked at), then queue the batch; pandemonium_prime + 6 off-centre swept arenas not edited (spec §10).
+- Status: **level half DONE (level-designer 2026-11-22), re-test PREPARED not run.** 13 arenas' swept centre spawner MOVED to a hazard-clear centre spot (spec §10 table; e.g. hammer (2030,760) -> (2030,250) over the hub, press -> (2030,480), pendulum_heights -> (1310,60)); offline: HEAD's in-sweep share on the lane 30 -> ~7 % with the filter OFF at no decided cost. Jobs tools/out/wk/WK-226c_data/run226c.sh + PREREG_226c.json (B vs C, seeds 101-110; bar (b) expected +2.1 pts, P(fail) 0.37 pre-data). Rendered pass DONE on all 13 (9101; sheets tools/out/wk/WK-226c/WK-226c_<arena>_sheet.png; hammer_and_swing raised to (2030,200) for pendulum clearance) -> **batch READY to queue** (needs the headless slot). pandemonium_prime + 6 off-centre swept arenas -> WK-226d. Director 2026-11-22: pendulum_heights stays in the filter, no `golden: false` flag, no void-gap points.
+
+### [ ] WK-226d [P3][S] Golden spawners still inside a hazard sweep: pandemonium_prime + six off-centre arenas
+- Owner: level-designer · Source: WK-226c (spec docs/specs/wk226_golden_fairness_2026-11-21.md §10 'Not edited'); split by the director 2026-11-22.
+- Evidence: offline wk226b_in_sweep geometry (scratchpad WK-226c scan.py): swept spawners pandemonium_prime (1200,700: the centre one; clear
+  spot (1200,-90) is 1,170 px over the floor, camera view unchecked), wrecking_towers (800,-240), moving_yard (5350,980), crosswind_pillars
+  (1430,400), foundry_smelter (3300,900), gravity_gauntlet (3700,280), scrap_crusher_drum (300,920: the press fills the centre column).
+- Do: per arena, a hazard-clear replacement that keeps the drop fair (or a ruled 'leave it, the filter handles it'); rendered check of each
+  (held-goat golden drop + the hazard at both ends, camera in-view). Accept: 0 swept spawners on brawl arenas by the offline scan, each edit
+  looked at; any filter re-test rides WK-226c's result.
+- Status: open. Blocked on nothing; after WK-226c's batch.
 
 ### [ ] WK-230b [P2][S] Sports CPUs strike a settled ball (fixes the approach orbit that never closes); WK-230 fetch kept as backstop
 - Owner: gameplay-programmer · Spec: docs/specs/wk230_dead_ball_fetch_2026-11-21.md §7 (5ee858a; bars frozen: P1/P2 keep WK-230's lines;
