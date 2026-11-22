@@ -2,6 +2,16 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-22** WK-205b DROPSHOT INVADE RULED: NOT SHIPPED, wk205_chaser_crosses stays false (director, on 8b03a1a / spec §14.9; 78/78
+  runs, bars frozen 89db4ce). B1, B3, B4, B5, G3 pass on every court (CPU enemy-half share 0.5-1.2 % -> 23-24 %; first unforced crossing
+  1/18 -> 14/18). B2 FAILS on all three (CPU follow 44-56 % vs HumanSim ~73 %, gap 17-29 vs <= 15; denominators 10-14k, so behaviour,
+  not noise) and G1 underside bounces FAIL x1.55-1.66 (stuck itself improves x0.88-0.94). Per the frozen rule: no ship; designer re-rules
+  before any re-run; G1 is a routing fix. No post-hoc reading of B2: it stays as frozen for the next run, which must RAISE CPU follow
+  (fix, not restate). Next = WK-205c (designer spec: chaser follow-through on the enemy half + the supporter fly-home-over-net route that
+  the K5-off reference arm says causes the underside rise), fresh seeds. Tripwire 'invasion > 70 %': pooled per court not crossed
+  (max 68.9 %); per-setup hum cells cross in BOTH arms (HumanSims invade anyway) - read pooled, as §12 wrote 'on any court'; no RL-floor
+  rule opened. Copy + probe stay shipped.
+
 - **2026-11-22** OWNER RULING: ROCKETBALL KICKOFF GATES REMOVED. Owner: an instant goal right after GO is fun, and blocking the net
   for the first seconds was a mistake. Tuning.sports_kickoff_rule 1 -> 0 (no gate node is built: the pre-WK-131 kickoff, scoring live
   from GO). Supersedes WK-131 (gates adopted after its A/B) and every kickoff-free-goal line since (WK-201 / 201b / 201c): WK-201c v3 is

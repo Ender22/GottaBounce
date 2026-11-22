@@ -3724,7 +3724,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
   frames (12 before this change; WK-204's "tag 0" was measured with no persistent tag on screen).
 - CD8 judged residual (3) in motion: jumpy -> WK-223 (re-rank #13).
 
-### [ ] WK-205b [P3][S] Dropshot teaches + plays "invade": copy, CPU chaser crosses (K5 lifted for the ball-nearest CPU), enemy-half share in round_stats
+### [~] WK-205b [P3][S] Dropshot teaches + plays "invade": copy, CPU chaser crosses (K5 lifted for the ball-nearest CPU), enemy-half share in round_stats — attempted: WK-205b A/B 8b03a1a NOT SHIPPED - B2 CPU follow gap 17-29 pts (> 15) + G1 underside x1.55-1.66 on all courts; B1/B3/B4/B5/G3 pass; follow-up WK-205c
 - Source: docs/specs/wk205_dropshot_halves_2026-11-20.md (ruling, DECISIONS 2026-11-21). Deps: after WK-164 settles wk108b_guard_turn_mult.
 - Accept: the spec's pre-registered A/B (B1-B5, G1, G3) on all 3 courts; copy on the mode card + in-match tip; recording viewed.
 - Status: **A/B RUN 2026-11-22 (spec §14.9): NO SHIP by the frozen rule, switch stays OFF, awaits the designer's DECISIONS re-rule.** 78/78 runs,
@@ -4675,3 +4675,9 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Status: DONE d205db5 (gameplay-programmer, rendered; art-director grade still to run). Frames: tools/out/wk/WK-247/v2_box_red_*, v3_box_blue_*,
   v3_hammer_red_*, v4_beach_blue_*, v4_reef_red_* (slow-mo live captures, goal freeze stretched for the capture only) + the real-time 30 fps
   recording tools/out/rec/WK-247_rb_box (goals at f80 / f196, burst ~1 s, new ball at STAGE_INTRO).
+
+### [ ] WK-205c [P3][S] Dropshot invade v2: CPU chaser follows through on the enemy half (B2) + supporter fly-home route without underside bounces (G1)
+- Owner: game-designer (spec) -> gameplay-programmer -> headless A/B · Source: WK-205b NOT SHIPPED (8b03a1a, DECISIONS 2026-11-22).
+- Do: designer diagnoses why the rank-0 CPU stops following on the enemy half (44-56 % vs HumanSim ~73 %) and why the mixed state (chaser
+  free, supporters braking / flying home over the net) raises underside bounces x1.6 (the K5-off reference arm does not); spec a fix; B2 and
+  G1 stay as frozen in WK-205b (raise follow, don't restate); fresh seeds. Status: open, on deck (headless slot after WK-226c / WK-230b).

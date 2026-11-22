@@ -5,6 +5,7 @@
 > `docs/feedback/` — this file is a lean current-state snapshot, not a session log.
 
 **>>> RESUME HERE (2026-11-22, after the usage-limit restart: WK-244c blind test, WK-245v3 gate, WK-230b v2 build running; headless = WK-205b A/B) <<<**
+WK-205b RULED NOT SHIPPED 2026-11-22 (B2 follow gap 17-29 pts + G1 underside x1.6; rest pass) -> WK-205c designer spec. WK-246 done 5effc26; WK-247 goal burst done d205db5 (AD grade running). Headless slot FREE.
 WK-205b A/B DONE 2026-11-22 (spec §14.9, 78/78 runs, 0 errors): NO SHIP by the frozen rule - B2 follow gap 17-29 pts and G1 underside x1.55-1.66 fail on all 3 courts; B1 / B3 / B4 / B5 / G3 pass; wk205_chaser_crosses stays false pending the designer's re-rule. Headless slot free.
 WK-246 AUDIO PRIORITY RESERVE DONE 5effc26: a KO / smash no longer cuts a ringing priority sound - 16 PRIORITY-only reserve voices (Tuning.wk246_prio_reserve_voices) behind the 14-voice pool; 3-KO stage-end repro prio_cut_prio CLASSIC 8-9 -> 0, NEW 5 -> 0, prio_dropped 0; brawl recordings clean on both sets.
 WK-226c (2026-11-22, level-designer, paused for the owner's 9101 request): 13 hazard arenas' swept centre golden/powerup spawner moved to a hazard-clear centre spot (spec wk226 §10); re-test jobs + prereg in tools/out/wk/WK-226c_data (NOT queued: rendered pass on 12 arenas still owed).
