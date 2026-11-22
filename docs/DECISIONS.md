@@ -2,6 +2,15 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-22** WK-218b PRE-DATA RULINGS (director, on 45882d9 / spec §6.5; no data seen). (1) Every OFF the spec quotes came from gated
+  builds: all bars read THIS batch's own OFF arm (lines unchanged). (2) Kickoff goals (G1) become REPORT-ONLY, counted from GO (goals
+  within 4 s of GO): the owner ruled instant kickoff goals are wanted, so they are not a harm. Free goals (F) report-only too (0 in every
+  no-gate pilot run). (3) The remaining guardrails adopt the WK-109b restatement rule with the builder's candidate set (bot goals/min
+  -15/+20 %, bot rally median >= OFF - 2.0 s, hum rally median >= OFF - 0.9 s, bot CPU own goals <= OFF + 8 pts, hum CPU own goals as a
+  plain share <= OFF + 2.6 pts, I2 unchanged), each false alarm <= 0.05 and >= 0.8 power vs its stated harm. Combined false alarm is
+  0.17-0.19 at 8 runs/arm/seat: raise n (seeds beyond 161-168) until the combined set is <= 0.15; if n would pass 16 runs/arm/seat,
+  stop and report instead. I1-I4 ship bars unchanged (B at 0.84x is a coin flip on I1, as the spec already said).
+
 - **2026-11-22** WK-230b F GATE: F1 FAILED TWICE, DIRECTOR WAIVES IT FOR THE A/B ONLY (spec §7.9-7.10; 4e1677e / 7d42918). F1 is NOT
   restated and NOT called a pass: first-touch-by-pounce 12/18, then 13/20 on fresh draws (needs 13 / 15). Both builder fixes worked (A gone,
   C converted); the new miss class D is teammates (57-99 fuel, keeper / cover routes, 4/5 on THE BOX) flying through the claimed ball.
