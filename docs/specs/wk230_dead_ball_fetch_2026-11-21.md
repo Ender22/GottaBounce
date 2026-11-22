@@ -781,3 +781,66 @@ p00: both claimers perch and dive; drift p04 / BOWL p02 hold and drop). It still
 kept for the next pass. Candidate next steps (designer's call, not built):
 - D: non-claimers give a claimed ball the WK-108 clearance in their keeper / cover / recovery steering;
 - or F1 restated for touches by goats not in a ball-going role. That is a bar change, so it is not the builder's to make.
+
+### 7.11 PRE-DATA: the frozen bars re-checked for the gate-less HEAD (gameplay-programmer, 2026-11-22; before any WK-230b A/B, pilot or screen data)
+
+**Why this section exists.** DECISIONS 0e1e6ce waives the F gate for the A/B only: the pilot, screen and A/B run on the 7d42918 brain with
+the 7.4 bars frozen. A ship also needs a creative-director felt pass on a WK-93 recording. Since 7.4 was frozen, the owner removed the
+kickoff gates (7f3ba42, `sports_kickoff_rule` 0). Every number 7.4 cites was measured on GATED builds: the WK-230 OFF arm (rule 1, timed
+gates opening at 3.5 s) and WK-201c. This section restates what has to change for rule 0, before any data. **Nothing in 7.4's lines,
+n, seeds or blocks changes except what is listed here.**
+
+**Restatements (all pre-data):**
+1. **Every bar is read against THIS batch's OFF arm** (OFF = `GB_WK230=0 GB_WK230B=0` on the same rule-0 build). The "OFF (WK-230 off
+   arm)" column of 7.4 and the OFF figures in its chance-fail column are gated context only and are not used by any line. 7.4's lines
+   were already written "vs this batch's OFF" for P2, G1-G9; this makes it explicit.
+2. **P1 is the one absolute line** (ON <= floor(0.002 x ON kickoffs) on >= 2,000 ON kickoffs). It cites no OFF value, so it stands as
+   written.
+3. **T (section 4: "T = 3.5 s ball clock") becomes T = 0 (the whistle = GO).** T = 3.5 s was the timed gates' opening time. With no
+   gates, a kickoff is live and scorable from GO, so "first touch > 8 s after the whistle" is measured from GO. This only moves where cf
+   starts; P1's line and D8 / P2 are untouched (D8 already runs from GO). `wk230b_stats.py` now defaults T = 0 (env `WK230B_T`). With
+   `WK230B_T=3.5` it still reproduces section 6.1's gated P1 / P2 / G1-G8 values exactly (re-checked on the WK-230 raw).
+4. **New E check (rig, not a bar):** every run's `meta.tuning.sports_kickoff_rule` = 0. A run with the gates on is reported and
+   excluded, like a knob mismatch.
+
+**Chance-fail at the planned n.** Run with `prereg_rule0.py 2000 2311`; output `tools/out/wk/WK-230b_data/harness/prereg_rule0_out.txt`.
+
+*The pool.* There is no gate-less Rocketball headless data with this recorder, so the pool is the gated HEAD-sim OFF runs:
+- bot: WK-230 offbot + WK-109b a0bot + a0rbot, 180 runs (30 per court);
+- hum: 63 runs;
+- lad: 8 runs.
+
+It stands in for run-to-run NOISE, not for rule-0 LEVELS. That is why P1 / P2 are also given across x0.5-x2 of the pool's OFF rates.
+Arms are drawn independently with replacement per court at the planned n (bot 20 per court = 120, hum 15, lad 8).
+
+| Bar | Line (vs this batch's OFF) | Null-arm chance-fail (no effect) | Chance-fail of a real effect |
+|---|---|---|---|
+| P1 | ON <= floor(0.002 x ON kick) (<= 4 at 2,100) | the null arm should fail. Pool OFF (T = 0) 0.45 %: null PASS 0.05. At x0.5 (0.23 %): null PASS 0.47. At x2: 0.00 | best (ON 0.10 %) 0.06; plausible (0.17 %) 0.29 |
+| P2 | ON <= 0.3 x OFF | the null arm fails 1.00 (wanted) | OFF D8 x1 (0.040 per kick): best 0.19x 0.03, plausible 0.25x 0.21. x0.5: 0.10 / 0.27. x2: 0.00 / 0.14 |
+| G1 | own share ON <= OFF + 4 pts | 0.001 | |
+| G2 | rally median OFF - 1.5 .. + 3.0 s | 0.000 | |
+| G3 | bot goals/min 0.90-1.15 x OFF | 0.000 | |
+| G4 | stuck <= 1.10 x OFF | 0.000 | |
+| G5 | underside <= 1.10 x OFF | 0.000 | |
+| G6 | couch CPU own: Wilson upper ON <= OFF + 5 pts | 0.026 | |
+| G7 | hum goals/min 0.90-1.15 x OFF | 0.009 | |
+| G8 | L4 share ON >= OFF - 10 pts | 0.077 | |
+| G9 | pin stalls ON <= 2 x OFF(scaled) + 5 | <= 0.011 for OFF 0-30 (Poisson both arms) | |
+| | family-wise G1-G8 (null) | **0.110** | |
+
+**Reading:**
+- No guardrail's null-arm chance-fail is above 0.25 (the highest is G8, 0.077).
+- No bar is unreachable: P1 and P2 both pass a best-case effect with >= 0.90 probability at every OFF level tried.
+- P1 loses its power to show an effect if rule-0 OFF runs below ~0.3 % (a null arm then passes ~half the time). That was already true of
+  the gated case. P2 carries the effect, as section 4 said.
+- n: the gated pool gives a median of 2,067 bot kickoffs per 120-run arm (P(< 2,000) = 0.015). Rule 0 should add goals, not remove
+  them, and the 7.6 top-up rule covers a shortfall.
+- What this cannot know: rule-0 LEVELS (gpm, rally, D8 rate). Lines G2 / G3 / G7 are relative to this batch's OFF, so a level shift
+  changes the reference, not the chance-fail. Rule-0 dynamics may change the per-run variance; the pool's variance is the best proxy
+  available before data.
+
+**Unchanged:**
+- 7.3 pilot (WK-230 ON alone at HEAD = rule 0, seeds 900-905, 24 runs) and the build screen (both ON, seeds 906-911: floor stretches >
+  6 s per kickoff <= 0.5 x the pilot's). Both arms are gate-less, so the screen compares like with like.
+- 7.6 A/B: 288 runs, seeds 251-283, blocks, run settings and ship rule. The ship rule is now also subject to the CD felt pass of
+  DECISIONS 0e1e6ce.
