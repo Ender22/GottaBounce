@@ -4494,6 +4494,25 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
     tools/out/wk/WK-244c/blind2/tags_off/{normal,deutan,protan,tritan,grey} + PROBES.json + README.txt (grey question RESTATED: "which goats
     share a rim shade", A / B grouping); keys tools/out/wk/WK-244c/blind2_keys/KEY.json / KEY.csv (side_separable, forced, shade_group).
     Raw + masks tools/out/wk/WK-244c_data/b_raw2, measure_b2.json. Next: orchestrator blind run + scoring.
+  - **Round 3 TEAM JETPACK built ac4de42 (DECISIONS 43223a7 'ROUND 2 RULED', AD brief 1eb0fe9 / M1c; kit 3, rim back on round-1 inks,
+    switch still OFF).** tools/art_pack_masks.py -> 30 masks + pack_median.json (hand fixes: VEX charge box rule, PUFF / VEX / CHIVO squash
+    empty; build fix: charge masks keep only px inside the goat's chocolate contour, the prototype painted the flame on BILLY / IMP / GRIT /
+    MOPE); team_pack.gdshader on the body sprite + the SAME material on the damage overlay; Tuning.wk244c_pack_on() (kit 2 / 3),
+    wk244c_pack_state() eval. Pre-blind gates: **P1** contact sheet tools/out/wk/WK-244c/pack_masks_check.png (AD grade owed; known: BUTCH
+    idle pack mostly under the horn, IMP charge strap plate + some top chrome left unpainted). **P2** lineup 10 goats x RED / BLUE x idle
+    both facings / squash / charge + fuse ring / tumble at LONG HAUL 1080: tools/out/wk/WK-244c/pack_p2/P2_lineup_long_haul_1080.png,
+    P2_zoom3x.png (paint inside the tank, gloss kept, flame unpainted, rim continuous at round-1 inks; no motion scrub taken). **P3** bands
+    crimson 4.97-5.63 / cream 7.18-8.13 px at 1080 (bars 5 +- 1 / 7.5 +- 1), identical across idle / squash / charge per goat (from the
+    live shader inputs x canvas scale). **P4** (b_raw3 pack-off twins, 960, score = L* mean + std): strict worst-CANDY minus best-COBALT
+    gap NEGATIVE for idle (-31 to -39) and squash (-37 to -42) in all five visions, positive for charge (+6 to +13); one threshold splits
+    98.4 % of idle packs and 94.4 % of squash packs (p5/p95 gaps idle +19 to +26, squash +1 to +3). The locator is noisy (scrum
+    neighbours' packs and still-animating particles inside the window; worst cases are BUTCH idle, BILLY on THE BOX, MOPE squash), so the
+    strict floor is NOT met as measured: read P4 as unproven, not passed (data p4_v2.json). **P5** C4 Brawl / Trials / sports kit 1:
+    no pack (eval + C4_*.png); C5 GPU pack +0.01 ms (<= 0.1), rim + pack vs none +0.25 ms (<= 0.3); B6 day / night sheet
+    pack_p5/B6_states_sheet.png (flash whitens the cobalt pack for 0.12 s; damage tints the painted pack through the shared material; blink
+    0.75; fuse ring). Blind set 3 READY: tools/out/wk/WK-244c/blind3/tags_off/{normal,deutan,protan,tritan,grey} (224 frames, 894 goats,
+    524 nonsep; grey = 'which goats wear the same jetpack', A / B) + PROBES.json; keys tools/out/wk/WK-244c/blind3_keys (team, pack_group,
+    side_separable, forced, pose). Next: AD P1 grade, orchestrator blind run.
 
 ### [x] WK-186b [P3][S] (CD10-02) Sports tags blink: same-seed WK-186 ON/OFF flip check, then a minimum hold on arc / ball moves — 0e0c341
 - Area: sports HUD · Owner: gameplay-programmer (+ ui-ux nod) · Source: WK-CD10 CD10-02; DECISIONS 2026-11-21 "CD10 RULINGS" (2): check

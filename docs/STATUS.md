@@ -41,6 +41,9 @@ WK-244c LIGHTNESS PASS e1310cd (B-gate ruling 2026-11-22): rim RED #bd033f dark 
 dE RED vs BLUE all pass (normal >= 48.6, CVD >= 38.5, grey 33.7-40.1 vs 6.5 before); G-07 still fails BLUE on LONG HAUL (11-15) and RED
 on MINEFIELD protan (11.0). New blind set READY for the orchestrator: tools/out/wk/WK-244c/blind2 (tags OFF, 5 visions, grey = "which
 goats share a rim shade"), keys blind2_keys.
+WK-244c ROUND 3 TEAM JETPACK BUILT ac4de42 (kit 3, switch OFF): RED candy-stripe pack / BLUE cobalt pack + rim on round-1 inks. P2 / P3 / P5
+pass; P4 strict floor not met as measured (noisy locator; idle 98.4 % / squash 94.4 % split by one threshold); P1 AD grade owed
+(tools/out/wk/WK-244c/pack_masks_check.png). Blind set 3 READY: tools/out/wk/WK-244c/blind3 + blind3_keys.
 WK-245v3 NAME TAGS V3 PINNED FLAGS (2026-11-22): built OFF, guards FAIL, blind sets ready. 342cafa pre-build (mirror rig -Skins, spec §9.8
 frozen rules + OFF set1), 73c433e build (Tuning.tag_v3_mode 0; GB_WK245 = 3|hdr HEADER, ov|ovl OVERLAY). Guards (BACKLOG WK-245 v3 table):
 M2 / M6 / M10 / M12 = 0 and no human flag ever hidden, but HEADER fails M1 / M3 / M4 / M5 / M7 / M9 / M11 and OVERLAY fails M1 / M3 (sports)
