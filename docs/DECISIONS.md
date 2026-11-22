@@ -2,6 +2,14 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-22** WK-109b HEAVY BALL RULED: NOT SHIPPED, switch stays OFF (director, on 3be8064 / spec §16.6). 252 runs, 0 errors, bars
+  frozen in §16.5 before data. M1 failed (normal touches >= 2300: 11.6 % vs < 10 %; touches come off harder than the Phase 0 replay
+  predicted) and the restated bot long-rally guardrail failed for real (30/771 = 3.9 % vs ctrl 1.1 %, p < 0.001; false-alarm chance 0.043),
+  so it is a true harm, not noise: a slower ball makes all-CPU rallies longer (BOWL median 11.1 -> 16.6 s, bot goals/min 0.79x). M2-M6 and
+  the rest of the guardrails passed. §12 rule 3 applies (M1 fail -> keep OFF, no HB-L continuation step); no post-hoc re-reading.
+  Reopen only with a new spec that fixes BOTH: a harder cap on the top of the normal-touch band AND a bot-pace counterweight (e.g. CPU
+  strike-a-settled-ball, WK-230b) measured first. THE BOX (WK-218b) is unfrozen from the WK-109b side; it still waits on WK-201c v3.
+
 - **2026-11-21** WK-109b GUARDRAIL RESTATEMENT RULE, BEFORE ANY HB DATA (director, on b92f1fa / spec §16). M1-M6 stay as frozen (chance-fail
   ~0 at the best case). The four inherited guardrails that sit inside the noise at the planned n (hum G3 own-goal (a)/(b), G5 free-goal share,
   G1 bot rallies > 45 s raw count, G1 hum rally-median lower edge) are restated by ONE rule: each guardrail's false-alarm chance on a

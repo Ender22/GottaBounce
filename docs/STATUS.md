@@ -4,9 +4,9 @@
 > Durable history/rationale lives in `docs/DECISIONS.md`, `docs/specs/`, `docs/briefs/`,
 > `docs/feedback/` — this file is a lean current-state snapshot, not a session log.
 
-**>>> RESUME HERE (2026-11-21, producer re-rank #15 after WK-CD10) <<<**
+**>>> RESUME HERE (2026-11-22, after the usage-limit restart: WK-244c blind test, WK-245v3 gate, WK-230b v2 build running; headless = WK-205b A/B) <<<**
 WK-230b SETTLED-BALL STRIKE (2026-11-21 late): built OFF (206742a + f75a1b2; Tuning.wk230b_settled_strike false, env GB_WK230B), rendered fantasy-fit gate (spec §7.5) FAILED F3 / F4 / F5 -> back to game-designer, no batch. The strike seldom fires (orbit has no speed control, the 70 deg cone vs a floor ball, the 1.5 s fetch takes every chaser); details + Phase 0a in spec §7.7. Pilot / screen / A/B jobs + build ready in tools/out/wk/WK-230b_data (headless slot: WK-109b). NOTE 206742a swept in WK-244c WIP via `git commit -- paths` (undone in f75a1b2; lesson filed).
-WK-109b HEAVY BALL A/B DONE - TWO BINDING FAILS, default stays OFF, AWAITING director ruling (spec §16.6): 252/252 runs (build 01a94a4,
+WK-109b HEAVY BALL RULED NOT SHIPPED 2026-11-22 (DECISIONS; BACKLOG WK-109 tried; GB_WK109B stays OFF; BOX unfrozen from the 109b side) (spec §16.6): 252/252 runs (build 01a94a4,
 bars frozen 410a7ff). M1 normal >= 2300 HB 11.6 % vs < 10 % FAIL (hum 10.2 / bot 12.9; HEAD touches harder than the Phase 0 replay);
 G1r bot rallies > 45 s 30/771 vs ctrl 22/1947 (x3.4, p < 0.001) FAIL (real: bot goals/min 0.79x, BOWL rally 11.1 -> 16.6 s).
 Pass: M2 1581, M3 1.771 / 100 %, M4 0, M5 33.3 %, M6 1.67 strict, every other guardrail. §12 rule 3 reads keep OFF. Headless slot free.

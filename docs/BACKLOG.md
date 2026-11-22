@@ -487,7 +487,7 @@ untouched kickoff > 8 s, no two-CPU swarm); WK-201c FREE goals if v3 ships HTF. 
   - Bot half -> WK-108b.
   - The (b2) kickoff RULE with human-style seats was never run -> WK-131 (re-rank #6).
 
-### [ ] WK-109 [P2][S] Power shot gets real dynamic range: split the ball cap, trim the touch floor (SP-07)
+### [~] WK-109 [P2][S] Power shot gets real dynamic range: split the ball cap, trim the touch floor (SP-07) — attempted: WK-109b HEAVY BALL A/B 3be8064 NOT SHIPPED - M1 11.6 % vs <10 % and bot rallies >45 s 3.9 % vs ctrl 1.1 % (real, p<0.001); M2-M6 pass; switch GB_WK109B stays OFF; DECISIONS 2026-11-22
 - **2026-11-21: WK-109b proposal HEAVY BALL** (docs/specs/wk109b_power_shot_2026-11-21.md): touch mass 1.0 on goat->ball touches, floor back
   to 500, power shot constant 2800; bars M1-M6 with OFF + paper best case. Phase 0 DONE 472c75f: rule 1 -> run HB (replay M1 7.7 %, M2 1435, M3 1.95, M5 37.6 %, M6 1.62); bars frozen. Director: arm
   stays HB per the pre-set rule (HB-K's wider M1 margin noted, not switched); per-seat M6 stays report-only. A/B after WK-201c + WK-164b.
