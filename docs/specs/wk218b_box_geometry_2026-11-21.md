@@ -322,8 +322,48 @@ The pilot ran on f854568 and is used only for these chance-fail numbers.
 guardrail; otherwise no edit. The director rules. The repo's `the_box.json` is not edited by this batch. The rendered stills per arm and the
 WK-93 recording of the shipping arm follow on a port the director assigns.
 
-## 7. Results
-(empty until the batch runs)
+## 7. Results (2026-11-22, gameplay-programmer; bars as frozen in §6.2 / §6.6, scored by `harness/wk218b_stats.py`)
+**Run.** 110 / 110 runs complete, all exit 0, 0 SCRIPT ERROR, 0 `WK-116:` warnings, one court md5 per arm in every run. Build 65e1858
+(committed HEAD, `git archive`), seeds 161-176, 2 lanes, 18:35-20:39. Data: `tools/out/wk/WK-218b_data/raw`, `summary.json`,
+`stats_output.txt`. **By the §6.3 rule, neither arm ships, and `levels/sports/the_box.json` stays as it is.**
+
+| Bar | Line | OFF | B | B pass? | R | R pass? |
+|---|---|---|---|---|---|---|
+| **I1** BOX underside `bot` / CPU-min | <= 0.85 x OFF = 15.76 | 18.54 | 16.93 (0.913x) | **FAIL** | 16.30 (0.879x) | **FAIL** |
+| **I3** block underside `bot` | <= 0.70 x OFF = 5.36 | 7.66 | 5.04 (0.658x) | pass | 6.06 (0.791x) | **FAIL** |
+| I4a R ceiling underside `bot` | <= 0.90 x OFF = 4.35 | 4.84 | (4.10, 0.85x) | - | 3.30 (0.68x) | pass |
+| I4b R underside <= 0.92 x B | <= 15.58 | - | 16.93 | - | 16.30 (0.963x B) | **FAIL** |
+| I2 stuck `bot` | <= 1.05 x OFF = 16.79 | 15.99 | 16.41 | pass | 15.88 | pass |
+| goals/min `bot` | 6.03-8.51 | 7.094 | 6.516 (-8.1 %) | pass | 6.281 (-11.5 %) | pass |
+| goals/min `hum` | 10.25-13.10 | 11.390 | 10.515 (-7.7 %) | pass | 9.953 (**-12.6 %**) | **FAIL** |
+| rally median `bot` | 3.90-8.90 s | 5.90 | 6.74 | pass | 6.91 | pass |
+| rally median `hum` | 2.83-6.73 s | 3.73 | 3.90 | pass | 4.36 | pass |
+| CPU own goals `bot` | <= OFF + 8 = 24.08 % | 73/454 = 16.08 % | 76/417 = 18.23 % | pass | 85/402 = 21.14 % | pass |
+| CPU own goals `hum` | <= OFF + 2.6 = 5.21 % | 19/729 = 2.61 % | 17/673 = 2.53 % | pass | 16/637 = 2.51 % | pass |
+| slot over the blocks, stuck starts `bot` / CPU-min | <= OFF ceiling press 0.023 + 0.5 = 0.523 | - | 0.074 | pass | 0.082 | pass |
+| PressureNets (mouths / warnings / leak / squash) | 2 / 0 / 0 / <= 0 | 2 / 0 / 0 / 0 | 2 / 0 / 0 / 0 | pass | 2 / 0 / 0 / 0 | pass |
+| E (complete, errors, md5) | exact | ok | ok | pass | ok | pass |
+| **Verdict** | | | ship bars FAIL (I1), guardrails pass | **no ship** | ship bars FAIL (I1, I3, I4b), guardrail FAIL (hum goals/min) | **no ship** |
+
+**Report only.**
+- **Per-surface CPU underside `bot` / CPU-min (block / ceiling / post bars / total):** OFF 7.66 / 4.84 / 5.99 / 18.54. B 5.04 / 4.10 /
+  **7.64** / 16.93. R 6.06 / 3.30 / **6.86** / 16.30. The three classes cover 99 % of events in every arm. The block term fell less than
+  predicted (B -34 %, R -21 %, against -44 %). The ceiling fell as predicted in R (-32 %). The **post-bar term rose** (B +28 %, R +15 %),
+  and that ate most of the gain. The open mouth lane (§4) brings play to the upper post ends at y 470. R's block term is higher than B's
+  even though the blocks are identical. My hypothesis, not tested: R's 250 px slot over the blocks keeps more goats circulating around
+  them.
+- **Kickoff goals (< 4 s from GO, Wilson 95 %):** `bot` OFF 151/454 = 33.3 % [29.1, 37.7], B 26.9 % [22.8, 31.3], R 27.4 % [23.2, 31.9].
+  `hum` OFF 52.3 % [48.6, 55.9], B 51.7 %, R 46.0 % [42.2, 49.9]. Free goals: 0 in every arm.
+- **W1 / W2 / W2b** (other-7 medians: stuck 9.06, underside 2.75; block courts 7.19): OFF 1.76x / 6.74x / 2.58x, B 1.81x / 6.16x / 2.36x,
+  R 1.75x / 5.93x / 2.27x.
+- **`hum` CPU stuck / underside per CPU-min:** OFF 16.36 / 20.25, B 17.66 / 17.63, R 18.16 / 18.41. **Recover-path share `bot`:** OFF 42.8 %,
+  B 43.2 %, R 41.7 % (within ±3 pts).
+- **No-gate HEAD vs the gated §1 numbers:** BOX underside and stuck are where they were (18.5 / 16.0). Goals/min is up (7.1 `bot`,
+  11.4 `hum`) and rallies are short (`bot` median 5.9 s, `hum` 3.7 s).
+
+**Not done:** the rendered stills per arm and the WK-93 recording. Neither arm ships, so the recording has no shipping arm to film. The
+stills wait for a port from the director. A next step, if wanted, is a designer call, not a re-run: the block lever works (B -34 %), but
+opening the mouth lane moves contacts to the post ends. Any v2 has to treat the upper post ends (y 470) together with the blocks.
 
 ## Follow-ups for the producer to file (not part of this item)
 - **Lane B:** `BOT_CEILING_CLEAR` / `SUPPORT_COURT_MARGIN` clamp from `runner.bounds`, not from the ceiling surface. On every Rocketball

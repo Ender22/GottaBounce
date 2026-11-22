@@ -4047,6 +4047,11 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   Wilson form (0.47 / 0.37) and the bot rally-median lower edge (0.31). G1 / F are undefined with no gate open; port proposed in §6.5 (b).
   The ship bars are fine (R 0.00, B 0.32 at its own prediction). The candidate restatement is in §6.5. The director rules, then the 62
   jobs run.
+- Status (2026-11-22 evening): **A/B DONE, NO SHIP by the frozen rule (spec §7)**: 110/110 runs, 0 errors, n 16 per arm per seat (§6.6, seeds
+  161-176, build 65e1858). B: I1 FAIL (underside 0.913x vs <= 0.85; block term 0.658x passes I3), every guardrail passes. R: I1 0.879x,
+  I3 0.791x and I4b 0.963x FAIL, I4a ceiling 0.68x passes, and hum goals/min -12.6 % FAILS its guardrail (-10 %). The post-bar underside
+  rose +28 % (B) / +15 % (R) and ate the block gain. the_box.json is unchanged; the director rules. Data tools/out/wk/WK-218b_data/raw +
+  stats_output.txt. Rendered stills per arm are still owed (waiting for a port).
 ### [x] WK-232 [P2][S+S] (CD9-01) SKY LADDER's hint leads a literal player into a dead super press, and a refused super press is silent — 232a 7cae6fc/ae5fc28 (director-accepted); 232b c40255f + sound SHIP -8/-14 dB 70478cb; 232b art fixes applied 8d49642, AD Ship d8d09e9; CD10 PASS c80f2ec (3/3 HOME on the hint; refused press logged + puff; hover rider not flagged)
 - Area: trials (teaching) + brawl (super feedback) · Owner: (a) ui-ux-designer (copy) -> level-designer (course JSON) · (b) game-designer +
   sound-designer -> gameplay-programmer · Source: WK-CD9 CD9-01 (WK-228 notes A + B, seen in play)
