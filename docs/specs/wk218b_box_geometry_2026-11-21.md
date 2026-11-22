@@ -211,6 +211,78 @@ MatchRecorder now logs these edges as `stuck_locked`. Audit: `python -I tools/wk
   new block / ceiling y; stuck starts split into kickoff-hold (before the stage's GO) and live play; recover-path share for BOX (a mechanism
   check, since R moves the ceiling relative to nothing the bot reads, recover share should stay at OFF ±3 pts).
 
+### 6.5 Pre-data check on the no-gate HEAD (2026-11-22, gameplay-programmer; NO batch data exists) - STOPPED before data
+**Build and rig (ready, not run).** Build f854568 (`git archive`, 487 src/scenes/levels blobs hash-verified; `sports_kickoff_rule` 0 since
+7f3ba42, so no gate node is built). Courts: OFF = HEAD `levels/sports/the_box.json` md5 c99814680b29ba49e3e762aa9947bf11; B =
+`scratch_test/wk218b_box_B.json` 47d98afdc0896ecfaf73347a006211d3; R = `scratch_test/wk218b_box_R.json` c2d3da1e09498962ecb834f029085193
+(HEAD's file + the §4 diff, written by `harness/mkcourts.py`). Harness `tools/out/wk/WK-218b_data/harness` = the WK-205b / WK-164b rig plus
+the court md5, ball and slots at GO, and PressureNets QA per stage. Jobs `harness/jobs_main.txt` (62, seeds 161-168, no collision in any
+`jobs*.txt`). **Smoke** (seed 7, 60 s, 3 arms x bot / hum, not counted): 6/6 complete, 0 SCRIPT ERROR, 0 WK-116 warnings, md5 per arm in
+meta, ball at GO (1000,380) OFF / (1000,600) B and R, 2v2 slots (449,283/477) OFF / (449,503/697) B and R (mirrored), 2 mouths, leak 0,
+squash 0. Rendered stills per arm are NOT taken (three rendered agents were running; concurrency cap).
+
+**(a) Frozen values measured on gated builds.** §1's table (WK-164 A0 / A0r, WK-164b OFF), the 201a G1 / F / goals/min / rally numbers,
+§6.1's OFF column, §6.2's "OFF today" column, and the WK-236 note's I2 OFF 16.03 and W1 1.92x were all measured with
+`sports_kickoff_rule` 1. Restatement (no line moves): every ship bar and guardrail reads **this batch's OFF arm** (same build, rule 0). The
+gated numbers are context only. W1 / W2 / W2b (report only) read this batch's other-7 medians. A pre-data **OFF pilot** (4 bot + 4 hum
+runs, seeds 2181-2184, never pooled into the batch; `tools/out/wk/WK-218b_data/pilot`) shows what rule 0 changes on BOX:
+| BOX OFF | gated pool (WK-109b a0/a0r + WK-230 off) | rule-0 pilot |
+|---|---|---|
+| bot underside / stuck per CPU-min | 19.19 / 16.33 | 19.63 / 16.14 (block 8.28, ceiling 5.13, post bars 6.22) |
+| bot goals/min, rally median | 5.21, 8.80 s | 6.12, 6.60 s |
+| hum goals/min, rally median | 7.37, 6.51 s | 10.31, **4.09 s** |
+| goals within 4 s of GO, bot / hum | 5.8 / 10.0 % | **22.4 / 49.1 %** |
+| CPU own goals bot / hum | 21.3 % / 2.4 % | 15.3 % / 3.6 % |
+| PressureNets | - | 2 mouths every stage, leak 0, squash 0 |
+| ceiling-press stuck starts (centre y < ceiling underside + 77.5) | - | 0.02 / CPU-min, so the slot guard line is 0.52 / CPU-min |
+The geometry terms that I1 / I3 / I4 / I2 measure do not move with the gate. The kickoff-driven numbers (goals/min, rally, kickoff goals)
+move a lot.
+
+**(b) G1 and F are undefined as frozen.** Both count from the gate open (`kickoff_stats().gates_open_t`), which stays -1 in every stage on
+HEAD. A proposed port, for the director to rule: open = GO (ball clock 0). G1 becomes goals with `ball_t` < 4.0 s (WK-131's rule-0
+kickoff-goal measure), and F becomes a goal with no touch since GO. F is 0 in every pilot run (0/263), so it carries no information.
+Separately, the owner ruled on 2026-11-22 that instant kickoff goals are wanted. Whether a rise in kickoff goals is a harm at all is a
+director call. Note that B and R put the ball at mouth height.
+
+**(c) Chance-fail at the planned n** (8 BOX runs per arm per seat type, OFF and X drawn independently with replacement, 4000 resamples;
+`harness/wk218b_chancefail.py`, output `pilot/chancefail.txt`). Null arm = no effect, so a guardrail's P(fail) is its false-alarm rate. The
+pilot has only 4 runs per seat type, so its spread is under-sampled.
+| Bar (as frozen) | Kind | gated pool (30 bot / 21 hum runs) | rule-0 pilot (4 / 4) |
+|---|---|---|---|
+| goals/min bot -10 / +15 % | guardrail | 0.180 | 0.010 |
+| goals/min hum -10 / +15 % | guardrail | 0.008 | 0.004 |
+| rally median bot >= OFF - 0.5 s, <= OFF + 3 s | guardrail | **0.311** | 0.129 |
+| rally median hum, same | guardrail | 0.109 | 0.185 |
+| CPU own bot <= OFF + 5 pts | guardrail | 0.114 | 0.119 |
+| **CPU own hum Wilson upper <= OFF + 3 pts** | guardrail | **0.468** | **0.368** |
+| I2 stuck bot <= 1.05 OFF | guardrail | 0.039 | 0.096 |
+| kickoff goals (< 4 s, port (b)) bot / hum <= OFF + 5 pts | guardrail | n/a (gated) | 0.154 / 0.096 |
+| free goals (port (b)) <= OFF + 3 pts | guardrail | 0 | 0 |
+| any guardrail above (per arm) | - | 0.784 | 0.629 |
+| I1 underside <= 0.85 OFF | ship | null pass 0.000; P(fail) at B's 0.84x = **0.32** (the §6.2 coin flip), at R's 0.74x = 0.000 | - |
+| I3 block underside <= 0.70 OFF | ship | - | null pass 0.000; P(fail) at 0.56x 0.000, at 0.65x 0.039 |
+| I4 R ceiling <= 0.90 OFF / R underside <= 0.92 B | R-over-B | - / at R .74 + B .84: 0.045 | at 0.72x 0.000 / - |
+**Two frozen guardrails exceed the 0.25 null-arm limit.** (1) The hum CPU own-goal Wilson form: with about 240-330 hum goals at a 2.4-3.6 %
+own share, the Wilson half-width alone is about 2.5-3 pts, so an unchanged arm sits on the line. That is the WK-164b form without its
+n >= 400 and its pooled prior. (2) The bot rally-median lower edge: the null p5 of the median difference is -1.7 s on the gated pool. None
+of the ship bars is affected. **Per the pre-data rule the batch is not run.** The director rules first.
+
+**Candidate restatement (a proposal, NOT adopted).** WK-109b form: each guardrail's false alarm <= 0.05, power >= 0.8 at a stated harm
+(`harness/wk218b_restate.py`, output `pilot/restate.txt`):
+| Candidate | False alarm gated / pilot | Power at harm (gated / pilot) |
+|---|---|---|
+| goals/min bot -15 / +20 % | 0.048 / 0.000 | 0.91 / 0.98 at x0.75 |
+| goals/min hum -10 / +15 % (as frozen) | 0.011 / 0.006 | 0.96 / 0.98 at x0.82 |
+| rally median bot >= OFF - 2.0 s, <= OFF + 3 s | 0.020 / 0.001 | 0.83 / 0.96 at -3 s |
+| rally median hum >= OFF - 0.9 s, <= OFF + 3 s | 0.013 / 0.059 | 0.94 / 0.85 at -1.5 s |
+| CPU own bot <= OFF + 8 pts | 0.030 / 0.028 | 0.79 / 0.79 at +12 pts |
+| CPU own hum, point share <= OFF + 2.6 pts | 0.023 / 0.003 | 0.89 / 0.94 at +5 pts |
+| I2 stuck <= 1.05 OFF (as frozen) | 0.040 / 0.112 | 0.95 / 0.89 at x1.10 |
+| combined (any of the above) | 0.166 / 0.185 | - |
+Still open for the director: the kickoff-goal guardrail (keep it on port (b), report only, or drop it under the owner ruling; its null
+false alarm on the pilot is 0.10-0.15 at +5 pts), the combined false alarm of 0.17-0.19 against WK-109b's 0.15, and whether B (I1 P(fail)
+0.32 at its own prediction) is worth its 24 jobs.
+
 ## 7. Results
 (empty until the batch runs)
 

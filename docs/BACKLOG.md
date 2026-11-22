@@ -4041,6 +4041,12 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
 - WK-236 note (2026-11-21): the batch stuck counter has no kickoff hold, because the ~4.8 / CPU-min came from MatchRecorder
   COUNTDOWN and goal-freeze edges. I2's OFF is BOX total stuck, **16.03** (A0 16.97, A0r 15.34), not ~12.2. W1 is unchanged at 1.92x.
   Pass lines are unchanged and the director rules (spec §6.2 note).
+- Status (2026-11-22, gameplay-programmer): **pre-data check STOPPED the batch (spec §6.5); no batch data.** Build f854568 (no gates),
+  B / R scratch courts, harness, smoke 6/6 (0 errors, md5 + kickoff positions + 2 mouths OK) and 62 jobs are ready in
+  tools/out/wk/WK-218b_data. Two frozen guardrails fail a no-effect arm more than 25 % of the time at the planned n: the hum CPU own-goal
+  Wilson form (0.47 / 0.37) and the bot rally-median lower edge (0.31). G1 / F are undefined with no gate open; port proposed in §6.5 (b).
+  The ship bars are fine (R 0.00, B 0.32 at its own prediction). The candidate restatement is in §6.5. The director rules, then the 62
+  jobs run.
 ### [x] WK-232 [P2][S+S] (CD9-01) SKY LADDER's hint leads a literal player into a dead super press, and a refused super press is silent — 232a 7cae6fc/ae5fc28 (director-accepted); 232b c40255f + sound SHIP -8/-14 dB 70478cb; 232b art fixes applied 8d49642, AD Ship d8d09e9; CD10 PASS c80f2ec (3/3 HOME on the hint; refused press logged + puff; hover rider not flagged)
 - Area: trials (teaching) + brawl (super feedback) · Owner: (a) ui-ux-designer (copy) -> level-designer (course JSON) · (b) game-designer +
   sound-designer -> gameplay-programmer · Source: WK-CD9 CD9-01 (WK-228 notes A + B, seen in play)
