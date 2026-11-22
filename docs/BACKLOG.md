@@ -3749,7 +3749,7 @@ Don't let it drop." (stills
 - Do: art brief + generate 3-4 small icons (art pipeline, art-director grade), then add an icon slot to both end cards' buttons.
 - Accept: 1080p/720p end-card stills; art-director + ui-ux Ship.
 
-### [~] WK-201c [P3][S design] Kickoff free goals: redesign after B2's fail (no fallback lift on an untouched ball) — attempted: 09cd1fb HTF A/B NOT SHIPPED: P1 bot F 0.53 % (2/376) vs 0.49 % line + 2 per-block guardrails outside noise; couch F 0/328, all P2/P3 + pooled guardrails pass; designer call (spec 9.13.1) — attempted: confirmatory b54217d: NOT SHIPPED - P1 passes (bot 3/842 upper 1.04 %, couch 0/446) but P2c 2 lifts > 8 s (doorstep dead balls, WK-230) + G2 HAMMER bot block; spec 9.13.2
+### [~] WK-201c [P3][S design] Kickoff free goals: redesign after B2's fail (no fallback lift on an untouched ball) — attempted: 09cd1fb HTF A/B NOT SHIPPED: P1 bot F 0.53 % (2/376) vs 0.49 % line + 2 per-block guardrails outside noise; couch F 0/328, all P2/P3 + pooled guardrails pass; designer call (spec 9.13.1) — attempted: confirmatory b54217d: NOT SHIPPED - P1 passes (bot 3/842 upper 1.04 %, couch 0/446) but P2c 2 lifts > 8 s (doorstep dead balls, WK-230) + G2 HAMMER bot block; spec 9.13.2 — attempted: CANCELLED by owner ruling 2026-11-22: kickoff gates removed (sports_kickoff_rule 0); instant kickoff goals are wanted, not a defect
 - Source: docs/specs/wk201_kickoff_goals_2026-11-20.md §8 (46168f7; §8.4 lists what the data points to). B2 code exists OFF (5a64eef, Tuning.sports_gate_open_mode).
 - Facts: B2 removed every carried-shot free goal (21/23 -> 0) but all 14 remaining were 0.75 s fallback lifts on a loose ball; 48 % of kickoffs
   have no touch within 0.75 s. B2's "waiting" state is subtle at play zoom (padlock glyphs differ only in the shackle).
@@ -4648,3 +4648,10 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   SCRAPWORKS waits / CPU-duel tails; super-last share; LONG HAUL T2; held-through-hitstun cough; WK-230 / WK-201c if shipped.
 - Accept: findings doc in `docs/audit/`, every finding mapped to a WK id, then producer re-rank #16.
 - Status: open (trigger above).
+
+### [ ] WK-247 [P1][S] OWNER REQUEST: the ball explodes into a cool particle burst when a goal is scored (Rocketball goals + Dropshot points)
+- Owner: gameplay-programmer (+ art-director grade) · Source: owner 2026-11-22 (same message removed the kickoff gates; DECISIONS).
+- Do: on EventBus.goal_scored the ball's visual bursts at its position (team-colour shards / confetti + shockwave ring + flash + small
+  shake), the ball sprite hides until the kickoff reload; physics / QA state of the ball node unchanged. Constants in Tuning; existing FX
+  textures + existing sounds only. Accept: rendered stills + burst frames of a goal on 2 courts, both teams' colours, LOOKED at; AD Ship.
+- Status: open, IN FLIGHT.

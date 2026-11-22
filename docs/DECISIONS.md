@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-22** OWNER RULING: ROCKETBALL KICKOFF GATES REMOVED. Owner: an instant goal right after GO is fun, and blocking the net
+  for the first seconds was a mistake. Tuning.sports_kickoff_rule 1 -> 0 (no gate node is built: the pre-WK-131 kickoff, scoring live
+  from GO). Supersedes WK-131 (gates adopted after its A/B) and every kickoff-free-goal line since (WK-201 / 201b / 201c): WK-201c v3 is
+  CANCELLED, its reserved seeds freed; 'kickoff free goals' is no longer a defect and must not be re-opened as one. Gate code / art stay
+  as a dead path for now (rule 0 never instantiates them). Batches prepared on a gated build (WK-230b) are re-made from the new HEAD.
+  THE BOX re-measure (WK-218b) is no longer blocked by WK-201c. Same request: the ball bursts into a particle explosion on a goal (WK-247).
+
 - **2026-11-22** WK-244c B-GATE RULED (director; spec wk244 §8.B results). B2 PASSES: tags ON 100 % / set Z 100 %; rim alone 99.3 % / Z
   98.2 % (nonsep 99.6 %). B3 greyscale FAILS: 'thicker side' grouping 76 % (nonsep 69 %, ~chance) vs >= 95 % - the +4 px home crescent is
   invisible at couch scale, so the rim has no non-hue cue; protan / tritan set Z reads 93-94 % back that up. The fallback table has no row

@@ -5,6 +5,7 @@
 > `docs/feedback/` — this file is a lean current-state snapshot, not a session log.
 
 **>>> RESUME HERE (2026-11-22, after the usage-limit restart: WK-244c blind test, WK-245v3 gate, WK-230b v2 build running; headless = WK-205b A/B) <<<**
+OWNER 2026-11-22: kickoff gates REMOVED (Tuning.sports_kickoff_rule 0; instant goals wanted) - WK-201c cancelled, WK-230b re-made on the new HEAD; WK-247 goal ball-explosion FX in flight.
 WK-230b SETTLED-BALL STRIKE (2026-11-21 late): built OFF (206742a + f75a1b2; Tuning.wk230b_settled_strike false, env GB_WK230B), rendered fantasy-fit gate (spec §7.5) FAILED F3 / F4 / F5 -> back to game-designer, no batch. The strike seldom fires (orbit has no speed control, the 70 deg cone vs a floor ball, the 1.5 s fetch takes every chaser); details + Phase 0a in spec §7.7. Pilot / screen / A/B jobs + build ready in tools/out/wk/WK-230b_data (headless slot: WK-109b). NOTE 206742a swept in WK-244c WIP via `git commit -- paths` (undone in f75a1b2; lesson filed).
 WK-109b HEAVY BALL RULED NOT SHIPPED 2026-11-22 (DECISIONS; BACKLOG WK-109 tried; GB_WK109B stays OFF; BOX unfrozen from the 109b side) (spec §16.6): 252/252 runs (build 01a94a4,
 bars frozen 410a7ff). M1 normal >= 2300 HB 11.6 % vs < 10 % FAIL (hum 10.2 / bot 12.9; HEAD touches harder than the Phase 0 replay);
