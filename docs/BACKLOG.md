@@ -4649,9 +4649,11 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Accept: findings doc in `docs/audit/`, every finding mapped to a WK id, then producer re-rank #16.
 - Status: open (trigger above).
 
-### [ ] WK-247 [P1][S] OWNER REQUEST: the ball explodes into a cool particle burst when a goal is scored (Rocketball goals + Dropshot points)
+### [x] WK-247 [P1][S] OWNER REQUEST: the ball explodes into a cool particle burst when a goal is scored (Rocketball goals + Dropshot points) — d205db5
 - Owner: gameplay-programmer (+ art-director grade) · Source: owner 2026-11-22 (same message removed the kickoff gates; DECISIONS).
 - Do: on EventBus.goal_scored the ball's visual bursts at its position (team-colour shards / confetti + shockwave ring + flash + small
   shake), the ball sprite hides until the kickoff reload; physics / QA state of the ball node unchanged. Constants in Tuning; existing FX
   textures + existing sounds only. Accept: rendered stills + burst frames of a goal on 2 courts, both teams' colours, LOOKED at; AD Ship.
-- Status: open, IN FLIGHT.
+- Status: DONE d205db5 (gameplay-programmer, rendered; art-director grade still to run). Frames: tools/out/wk/WK-247/v2_box_red_*, v3_box_blue_*,
+  v3_hammer_red_*, v4_beach_blue_*, v4_reef_red_* (slow-mo live captures, goal freeze stretched for the capture only) + the real-time 30 fps
+  recording tools/out/rec/WK-247_rb_box (goals at f80 / f196, burst ~1 s, new ball at STAGE_INTRO).

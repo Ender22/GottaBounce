@@ -538,3 +538,10 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
   A WK-93 recording's audio is `tools/out/rec/<name>/audio.wav` (not the AVI); data.json now carries an "audio" block (prio_cut_prio,
   prio_reserve_used / peak, steals). Natural 40-60 s brawl recordings never filled the 14-voice pool (reserve_used 0): the cut needs ~2
   supers + 3 KOs inside ~1 s, which is why Soak #3 saw it only twice in 147 stages.
+- 2026-11-22 (WK-247): slow-motion FX capture (Engine.time_scale 0.25 + get_image per mark from a gbplay eval) works for the effect
+  itself, but PartyMatch ticks STAGE_END / intro on the REAL delta (rdelta), so the goal freeze still ends after 1.2 real s and the stage
+  reload frees the FX mid-capture. Stretch Tuning.sports_goal_freeze for the capture only (restore after), then confirm the real timing
+  with a Movie Maker recording (-BallShot x,y,vx,vy forces a goal 1 s into every stage).
+- WK-247: to shatter a sprite into its own pieces use CPUParticles2D + a CanvasItemMaterial with particles_animation (h/v frames) and
+  anim_offset_min/max 0..0.999, anim_speed 0: each particle shows one random cut. Use 2 x 2 (every chunk keeps a rim arc); 3 x 3 gives a
+  rim-less centre square that reads as a debug rectangle. Don't multiply-tint those chunks by a team colour: gold x BLUE comes out green.
