@@ -4687,7 +4687,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   recording tools/out/rec/WK-247_rb_box (goals at f80 / f196, burst ~1 s, new ball at STAGE_INTRO).
   AD grade FIX (8e18c30, docs/audit/2026-11-22_wk247_ad_grade.md); fix pass 38bd78b (fixes 1-6 as written). Re-capture v5_box_blue_*,
   v5_hammer_red_*, v5_beach_blue_* + rec WK-247_rb_box_v5 (goal f80): checks 2-6 pass, check 1 fails (core reads khaki and is dimmer
-  than the ring: a multiply toward #FFE9A0 on the grey-shaded core art; probe v5alt_whitecore_box_blue_* = untinted core). Awaiting AD re-grade.
+  than the ring: a multiply toward #FFE9A0 on the grey-shaded core art; probe v5alt_whitecore_box_blue_* = untinted core). CLOSED by the director 112a3c2: core untinted white (probe frames: brightest shape, white); SHIPPED.
 
 ### [ ] WK-205c [P3][S] Dropshot invade v2: CPU chaser follows through on the enemy half (B2) + supporter fly-home route without underside bounces (G1)
 - Owner: game-designer (spec) -> gameplay-programmer -> headless A/B · Source: WK-205b NOT SHIPPED (8b03a1a, DECISIONS 2026-11-22).
