@@ -333,6 +333,23 @@ Tags-OFF normal misses: 6 (4 tumbling goats, 2 scrum; LONG HAUL 4, MINEFIELD 2).
 answers came from court side (sep 83 % vs nonsep 69 %, near chance), so the +4 px home crescent is NOT a usable non-hue cue at 960x540.
 B3 rim-pixel dE2000 was not measured yet. Ruling: DECISIONS 2026-11-22 (WK-244c B-gate).
 
+### 8.B results, round 2: lightness-coded rim (2026-11-22, build e1310cd; RED #bd033f L* 40, BLUE #c9dffe L* 88)
+Fresh live captures (224 frames x 5 folders, 896 goats/folder, 480 nonsep), 10 no-context helpers, keys unseen
+(answers tools/out/wk/WK-244c/blind2_answers_2026-11-22.txt; scorer scoring/score2.py). Grey = restated question (shared rim shade, grouping).
+
+| Folder (tags OFF) | Overall | Set Z (Z+Zd) | nonsep | worst court | Round 1 overall / Z | Bar |
+|---|---|---|---|---|---|---|
+| normal | 98.1 % | 98.4 % | 97.9 % | BOX 97.3 | 99.3 / 98.2 | >= 95 / Z >= 95: **PASS** |
+| grey (shared shade) | 80.5 % | 79.9 % | 74.2 % | MINEFIELD 71.4 | 76.0 / 75.3 (thickness q.) | >= 95 overall + nonsep: **FAIL** |
+| deutan | 93.3 % | 91.3 % | 91.2 % | BOX 90.2 | 97.4 / 98.2 | report (worse) |
+| protan | 89.1 % | 87.5 % | 85.8 % | MINEFIELD 83.0 | 95.8 / 93.6 | report (worse) |
+| tritan | 97.4 % | 98.2 % | 96.9 % | MINEFIELD 95.1 | 97.1 / 92.7 | report |
+
+Rim-pixel dE2000 passed every B3 line, yet the perceptual read got WORSE for deutan / protan and grey only reached 80 %: the dark RED rim
+sits against the chocolate keyline and the goats' own dark outline, so at couch scale it reads as "a thick outline", not a ring (helpers:
+"light ring vs barely a ring"; misses cluster on the dark courts MINEFIELD / THE BOX). Lesson: a pixel dE between the two rims does not
+measure whether the rim is SEEN against its own neighbours. Ruling: DECISIONS 2026-11-22 (WK-244c round 2).
+
 ---
 
 ## 9. Docs to supersede when this ships

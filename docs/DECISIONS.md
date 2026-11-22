@@ -2,6 +2,16 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-22** WK-244c ROUND 2 RULED (director; spec wk244 §8.B round 2). The lightness-coded rim keeps B2 (normal 98.1 % / Z 98.4 %)
+  but FAILS the restated grey bar (80.5 %, nonsep 74.2 % vs >= 95 %) and makes dichromat reads worse (deutan 97.4 -> 93.3 %, protan
+  95.8 -> 89.1 %): a dark rim against the chocolate keyline / outline reads as no rim. As pre-committed (round-1 ruling), the next step is
+  RIM + JETPACK (wk244_team_kit = 3) - and the rim goes BACK to the round-1 team inks (better dichromat reads). The non-hue team cue moves
+  to the jetpack, the largest flat area on a goat: RED pack and BLUE pack differ by LIGHTNESS AND PATTERN (e.g. solid vs striped/
+  chequered panel), so greyscale and every dichromacy see a shape difference, not a shade. Bars for round 3, set BEFORE data: B2 tags-OFF
+  normal >= 95 % overall + Z; grey grouping 'which goats wear the same pack' >= 95 % overall + nonsep; deutan / protan / tritan >= 95 %
+  overall (promoted from report-only: they are what the grey bar stands for). One more miss -> escalate to option review (shape-coded team
+  badge over the head, or teams keep TEAM_SKINS only for colour-blind settings) rather than a fourth tint pass. Switch stays OFF.
+
 - **2026-11-22** WK-205b DROPSHOT INVADE RULED: NOT SHIPPED, wk205_chaser_crosses stays false (director, on 8b03a1a / spec §14.9; 78/78
   runs, bars frozen 89db4ce). B1, B3, B4, B5, G3 pass on every court (CPU enemy-half share 0.5-1.2 % -> 23-24 %; first unforced crossing
   1/18 -> 14/18). B2 FAILS on all three (CPU follow 44-56 % vs HumanSim ~73 %, gap 17-29 vs <= 15; denominators 10-14k, so behaviour,
