@@ -556,3 +556,7 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
 - WK-230b v2: never hand a Git-Bash path (/d/Projects/...) to the game through gbplay eval: Godot treats it as a drive-relative path,
   DirAccess.make_dir_recursive_absolute fails and FileAccess.open returns null with no visible error - a 15-minute rendered F run saved
   nothing. Pass D:/Projects/... (and check DirAccess.dir_exists_absolute(out_dir) right after the first save).
+- WK-241i: CharacterProfile.size_scale is NOT live in normal play - HerdLobby._proceed writes character "bouncer" for every seat, so every
+  goat's collider is 44 (POGO / BUTCH / VEX sizes only exist via CharacterProfiles.for_id("pogo") etc.). Size-order art checks must say
+  which. Also: a rig node's _draw() renders UNDER its children, so hitbox circles drawn by a parent of real Player nodes are hidden inside
+  the opaque goat - set the Players' z_index = -1 (relative) or draw from a sibling added after them.
