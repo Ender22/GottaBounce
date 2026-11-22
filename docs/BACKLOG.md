@@ -3727,7 +3727,12 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 ### [ ] WK-205b [P3][S] Dropshot teaches + plays "invade": copy, CPU chaser crosses (K5 lifted for the ball-nearest CPU), enemy-half share in round_stats
 - Source: docs/specs/wk205_dropshot_halves_2026-11-20.md (ruling, DECISIONS 2026-11-21). Deps: after WK-164 settles wk108b_guard_turn_mult.
 - Accept: the spec's pre-registered A/B (B1-B5, G1, G3) on all 3 courts; copy on the mode card + in-match tip; recording viewed.
-- Status: **built 7bb349a, A/B pending** (prereg frozen 732afc7, re-frozen 89db4ce with the director's pre-data rulings B2 like-for-like + B5 ON > OFF, spec §14.8; clean build
+- Status: **A/B RUN 2026-11-22 (spec §14.9): NO SHIP by the frozen rule, switch stays OFF, awaits the designer's DECISIONS re-rule.** 78/78 runs,
+  0 errors. FAIL: B2 on all 3 courts (CPU F_follow 44.1 / 55.6 / 52.0 vs HumanSim 72.8 / 72.8 / 73.1 %, gap 28.7 / 17.1 / 21.1 > 15) and
+  G1 underside on all 3 (x1.66 / 1.55 / 1.62 > 1.25; stuck x0.94 / 0.88 / 0.89 ok). PASS: B1 23.5 / 23.3 / 24.4 %, B3 all 6 cells (DOME bot 9.7 s),
+  B4 3.1 / 4.2 / 2.6 %, B5 14/18 vs OFF 1/18, G3 pooled 43.3 vs 43.1 % + guards. Invasion pts pooled per court 67-69 % (ON hum 74-81 %, OFF hum
+  ~80 %): §12 tripwire reading left to the designer. Data tools/out/wk/WK-205b_data/{raw,summary.json,stats_output.txt}.
+  Before: built 7bb349a (prereg frozen 732afc7, re-frozen 89db4ce with the director's pre-data rulings B2 like-for-like + B5 ON > OFF, spec §14.8; clean build
   5a4a2d1 at tools/out/wk/WK-205b_data/build (0b873c7 superseded, moved to build_0b873c7_superseded), harness +
   jobs.txt (78 runs) + frozen wk205b_stats.py in WK-205b_data/harness; queued for the headless slot after WK-201c -> WK-226b -> WK-109b).
   Copy: tip "SMASH IT INTO THEIR FLOOR · DON'T LET IT DROP · FIRST TO %d", card "Smash it into their floor.

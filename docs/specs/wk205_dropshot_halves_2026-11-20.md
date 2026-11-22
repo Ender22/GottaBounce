@@ -410,6 +410,51 @@ Not started. The headless slot is queued: WK-201c (running), WK-226b, then WK-10
   (§14.2), and the object id is in `build/BUILD.txt` and the BACKLOG line. The stats script was re-checked on the smoke run and on a
   scratch fixture (the smoke file copied into all 12 OFF/ON cells; B5 ON = OFF → FAIL as intended).
 
+### 14.9 A/B RESULTS (qa, 2026-11-22; bars applied exactly as frozen in 14.3 / 14.4 / 14.8, no re-reading after data)
+- **Fixture:** build `5a4a2d1` (tree of `89db4ce` + `scratch_test/`; 479 src/scenes/levels/scratch_test blobs re-verified before the
+  batch; src/scenes/levels identical to `7bb349a`), `tools/out/wk/WK-205b_data/build/proj`. `raw/` was empty before the batch (no
+  superseded runs to set aside). 78 jobs from the frozen `jobs.txt`, `run_jobs.sh` 2 lanes, 13:08-14:13. Frozen `wk205b_stats.py` run
+  unchanged: `python -I wk205b_stats.py ../raw --json ../summary.json` (stdout in `stats_output.txt`).
+- **Run health:** 78 / 78 reached MATCH_END, 0 SCRIPT ERROR, 0 stalls, 0 runs without the probe, every job exit 0. No re-runs needed.
+
+| Bar | Court / cell | OFF | ON | Line (frozen) | Result |
+|---|---|---|---|---|---|
+| B1 mean CPU S_seat, `bot` | BEACH / REEF / DOME | 0.5 / 0.6 / 1.2 % | **23.5 / 23.3 / 24.4 %** | 15-45 % | **PASS** x3 (REF 35.6 / 35.1 / 37.5 %) |
+| B2 CPU F_follow vs HumanSim, `hum` ON | BEACH | CPU 6.1, Hum 75.9 % | CPU **44.1** vs Hum 72.8 % (gap **28.7**; CPU den 12 442) | gap ≤ 15 pts, den ≥ 1 200 | **FAIL** |
+| | REEF | CPU 8.2, Hum 72.0 % | CPU **55.6** vs Hum 72.8 % (gap **17.1**; den 13 882) | same | **FAIL** |
+| | DOME | CPU 1.6, Hum 73.9 % | CPU **52.0** vs Hum 73.1 % (gap **21.1**; den 10 648) | same | **FAIL** |
+| B3 rally median, `bot` | BEACH / REEF / DOME | 15.7 / 17.1 / 12.5 s | 13.1 / 16.0 / **9.7 s** | 8-20 s and ON ≥ OFF − 4 s | **PASS** x3 (DOME 1.7 s above the floor, −2.8 s vs OFF) |
+| B3 rally median, `hum` | BEACH / REEF / DOME | 14.2 / 13.3 / 12.8 s | 12.0 / 14.6 / 12.2 s | same | **PASS** x3 |
+| B4 H_empty, `bot` | BEACH / REEF / DOME | 0.1 / 0.1 / 0.2 % | 3.1 / 4.2 / 2.6 % | ≤ 15 % | **PASS** x3 (REF 5.2 / 13.6 / 12.9 %) |
+| B5 first unforced CPU crossing in point 1-2, `hum` | pooled | 1 / 18 | **14 / 18** | ≥ 12 / 18 AND ON > OFF | **PASS** (discriminating: OFF < 12 / 18) |
+| G1 stuck / CPU-min, setups pooled | BEACH / REEF / DOME | 10.28 / 10.26 / 11.56 | 9.63 / 9.03 / 10.34 (x0.94 / 0.88 / 0.89) | ON ≤ OFF x 1.25 | pass x3 |
+| G1 underside / CPU-min, setups pooled | BEACH / REEF / DOME | 2.21 / 2.15 / 2.73 | **3.67 / 3.33 / 4.43 (x1.66 / 1.55 / 1.62)** | ON ≤ OFF x 1.25 | **FAIL** x3 → **G1 FAIL** on all three courts |
+| G3 BLUE point share, `hum`, pooled | 3 courts | 43.1 % (69 / 160) | 43.3 % (65 / 150) | ON ≥ OFF − 10 pts | **PASS** |
+| G3 per-court guard | BEACH / REEF / DOME | 38.2 / 39.3 / 53.1 % | 34.6 / 30.6 / 65.3 % | ON ≥ OFF − 20 pts | **PASS** x3 |
+
+**Verdict under the frozen decision rule: NO SHIP.** B2 fails on all three courts (gap 17-29 pts; the CPU denominator is ample
+everywhere, so it is behaviour, not insufficiency) and G1 fails on all three courts on underside bounces (stuck improves). B1, B3, B4,
+B5, G3 pass. `Tuning.wk205_chaser_crosses` stays **false** (not touched). Per §10 / §14.4 the designer re-rules in DECISIONS before any
+re-run; the G1 fail is, by the frozen rule, a routing fix and not a reversal of the ruling. The copy and the probe stay shipped.
+
+**Report-only (no bar):**
+- HumanSim S_seat (sanity band 25-55 %): OFF 42.9 / 42.2 / 42.1 %, ON 42.9 / 42.5 / 40.0 % (BEACH / REEF / DOME). In band.
+- CPU S_seat in `hum`: OFF 1.4 / 1.4 / 0.8 % → ON 13.5 / 24.3 / 20.5 %.
+- G1 underside by setup (per CPU-min, OFF → ON): `bot` 1.90 → 3.33, 1.91 → 2.50, 2.85 → 4.09; `hum` 3.53 → 5.39, 3.37 → 7.21,
+  2.13 → 5.92 (BEACH / REEF / DOME). REF `bot` (n = 1): 0.76 / 0.87 / 2.54, i.e. K5 fully off does not show the rise; the ON arm's
+  extra underside sits in the mixed K5 state (chaser free, supporters braking / flying home over the net). Not diagnosed further.
+- Invasion points (scoring team's last touch on the conceding half), OFF → ON: `bot` 1.8 → 56.7 %, 5.1 → 61.1 %, 0.0 → 63.2 %;
+  `hum` 80.0 → 80.8 %, 80.4 → 73.5 %, 79.6 → 75.5 %; pooled per court 40.5 → 67.9 %, 41.7 → 67.0 %, 38.2 → 68.9 % (BEACH / REEF /
+  DOME). **§12 tripwire "invasion points > 70 % on any court":** pooled per court it is not crossed (max 68.9 %); per setup the ON `hum`
+  cells are > 70 % on all three courts, but so is OFF `hum` (~80 %, HumanSims invading under K5). Which reading the tripwire means is the
+  designer's call; flagged, not ruled here.
+- §12 tripwire "rally median < 8 s": not crossed (lowest 9.7 s, DOME `bot` ON). "B3 failing low on two courts": not crossed.
+- Smashes per combat-minute, OFF → ON: `bot` 2.49 → 3.01, 3.21 → 3.26, 3.05 → 3.06; `hum` 4.05 → 4.40, 2.62 → 3.87, 3.29 → 4.05.
+- vs the §14.4 predictions: B1 23-24 % (pred 18-30) · B2 gap 17-29 (pred 5-15, missed) · B3 −1.1 to −2.8 s `bot`, DOME stayed in
+  band · B4 2.6-4.2 % (pred 1-5) · B5 14 / 18 (pred 14-18) · G1 underside +55 to +66 % (pred +5 to +20, missed), stuck −6 to −12 % ·
+  G3 pooled +0.2 pts (pred −5 to +10) · invasion 57-63 % `bot` / 67-69 % pooled (pred 25-50, high).
+- Data: `tools/out/wk/WK-205b_data/raw/` (78 json + log), `summary.json`, `stats_output.txt`, `batch.log`.
+
 ---
 
 ## Sources (genre section)
