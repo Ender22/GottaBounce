@@ -2619,3 +2619,49 @@ func wk244_rim_color(team: int, ink: Color) -> Color:  # WK-244c
 	if not wk244_rim_lightness:  # WK-244c
 		return ink  # WK-244c
 	return wk244_rim_red_color if team == 0 else wk244_rim_blue_color  # WK-244c
+
+# --- WK-247 GOAL BURST (owner 2026-11-22: "have the ball explode into cool particle effects when a goal is scored"). On  # WK-247
+# EventBus.goal_scored the ball's VISUAL bursts where it is (scenes/fx/GoalBurst.tscn, src/entities/GoalBurst.gd): flash glow +  # WK-247
+# cartoon BOOM core + shockwave rings, chunks of the ball itself (team-tinted), team-colour glossy stars, gold / white sparkles,  # WK-247
+# a cream puff, a camera kick and a pop + boom SFX layered under the goal stinger. In sports it replaces GoalZone's old  # WK-247
+# untextured square confetti (owner item 4, 2026-07); Trials keeps that. The ball sprite hides until the kickoff reload builds a  # WK-247
+# new ball; the ball NODE (physics, goal latch, touch_log, QA state) is untouched. Sizes in world px (the ball is r 60).  # WK-247
+var wk247_goal_burst: bool = true             # master switch (false = no burst, the ball stays drawn)  # WK-247
+var wk247_z: int = 50                         # absolute z: over the goal cage / tiles / goats (ball 40), under the HUD layers  # WK-247
+var wk247_glow_px: float = 520.0              # additive flash glow (glow_01) diameter at its peak  # WK-247
+var wk247_flash_s: float = 0.26               # flash glow + white flash ring life (s)  # WK-247
+var wk247_core_px: float = 300.0              # BOOM core (ko_blast_core) diameter at its settled scale (pops 0.35 -> 1.15 -> 1.0)  # WK-247
+var wk247_core_s: float = 0.34                # core life (s): pop 0.07 + settle 0.08 + fade the rest  # WK-247
+var wk247_core_white: float = 0.88             # core tint = team colour lerped this far to cream  # WK-247
+var wk247_ring_px: float = 560.0              # shockwave ring (ko_blast_ring) final diameter (starts at 0.25 x)  # WK-247
+var wk247_ring_s: float = 0.4                # ring expand + fade (s)  # WK-247
+var wk247_ring_white: float = 0.1            # ring tint = team colour lerped this far to white  # WK-247
+var wk247_flash_ring_px: float = 980.0        # additive white flash ring (light_01) final diameter  # WK-247
+var wk247_shard_count: int = 14               # ball chunks (2 x 2 cuts of the ball's own sprite: shell quarters, each with its rim)  # WK-247
+var wk247_shard_life: float = 1.0             # s  # WK-247
+var wk247_shard_speed: Vector2 = Vector2(700.0, 1500.0)   # initial speed min / max (px/s)  # WK-247
+var wk247_shard_gravity: float = 2200.0       # px/s^2 down  # WK-247
+var wk247_shard_damping: Vector2 = Vector2(250.0, 550.0)  # px/s^2  # WK-247
+var wk247_shard_scale: Vector2 = Vector2(0.8, 1.15)        # chunk size x the ball sprite's own draw scale  # WK-247
+var wk247_shard_spin: float = 720.0           # deg/s (+-)  # WK-247
+var wk247_shard_team_share: float = 0.0       # share of chunks tinted the team colour (0: a multiply turns the gold band / beach yellow green for BLUE)  # WK-247
+var wk247_star_count: int = 14                # team-colour glossy stars (ko_blast_star)  # WK-247
+var wk247_star_life: float = 1.1              # s  # WK-247
+var wk247_star_speed: Vector2 = Vector2(550.0, 1250.0)    # px/s  # WK-247
+var wk247_star_gravity: float = 1500.0        # px/s^2  # WK-247
+var wk247_star_px: Vector2 = Vector2(60.0, 100.0)          # star size min / max (world px)  # WK-247
+var wk247_spark_count: int = 26               # gold / white sparkles (star_sparkle, additive) - they linger  # WK-247
+var wk247_spark_life: float = 1.5             # s (randomness 0.35)  # WK-247
+var wk247_spark_speed: Vector2 = Vector2(180.0, 900.0)    # px/s  # WK-247
+var wk247_spark_gravity: float = 160.0        # px/s^2 (they hang and drift)  # WK-247
+var wk247_spark_px: Vector2 = Vector2(30.0, 80.0)         # sparkle size min / max (world px)  # WK-247
+var wk247_puff_count: int = 9                 # cream smoke blobs (puff_soft)  # WK-247
+var wk247_puff_life: float = 0.7              # s  # WK-247
+var wk247_puff_scale: Vector2 = Vector2(2.6, 4.6)         # puff_soft (128 px, ~36 px core) scale min / max  # WK-247
+var wk247_shake: float = 0.45                 # camera trauma (x Options SCREEN SHAKE); a power shot is 0.3, a smash 0.55  # WK-247
+var wk247_pop_db: float = -4.0                # balloon_pop layer (the ball popping), on top of the goal stinger  # WK-247
+var wk247_boom_db: float = -9.0               # explosion_01 layer (low boom)  # WK-247
+var wk247_boom_pitch: float = 1.25            # boom pitch (lighter than a bomb)  # WK-247
+var wk247_view_margin_px: float = 200.0       # the burst centre stays this far (1080p screen px) inside the view: a Dropshot point latches UNDER the
+                                              # floor tiles near the screen bottom, so it bursts out of the floor instead of off-screen  # WK-247
+var wk247_life_s: float = 2.2                 # the burst node frees itself after this (s); the stage reload frees it sooner  # WK-247

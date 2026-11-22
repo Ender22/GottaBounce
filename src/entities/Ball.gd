@@ -99,6 +99,8 @@ var wk109_last_tier: String = ""       # QA: "soft" / "drive" / "power" of the l
 var wk109_power_n: int = 0             # QA: POWER touches on this ball  # WK-109
 var wk109_blunt_n: int = 0             # QA: power windows ended by a non-power touch  # WK-109
 var wk109_pops: int = 0                # QA: POWER SHOT! pops this ball spawned  # WK-109
+const WK247_BURST_SCENE_PATH := "res://scenes/fx/GoalBurst.tscn"  # WK-247
+var wk247_burst: bool = false          # QA: this ball burst on a goal (its sprite is hidden; the NODE plays on unchanged)  # WK-247
 var _wk109_pw_t: float = -1.0          # s since the POWER touch (-1 = no power window)  # WK-109
 var _wk109_last_power: bool = false    # the latest _drive_from's tier was POWER (feeds Ball.touched)  # WK-109
 var _wk109_trail: Node2D = null        # top-level streak node (two Line2Ds), created on the first power shot  # WK-109
@@ -153,6 +155,8 @@ func _ready() -> void:
 	hcs.shape = hc
 	_sense_area.add_child(hcs)
 	add_child(_sense_area)
+	if not EventBus.goal_scored.is_connected(_wk247_on_goal):  # WK-247
+		EventBus.goal_scored.connect(_wk247_on_goal)  # WK-247: the goal burst (visual only)
 
 func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	# field gravity (READ-ONLY Tuning.gravity, exactly StormBall's read) + a hard max-speed cap so even a
@@ -301,7 +305,7 @@ func _hit_reaction(dir: Vector2, impact: float, is_power: bool, p: Player) -> vo
 	_hit_fx = 1.0
 	_hit_dir = dir
 	var host := get_parent()
-	if host == null:
+	if host == null or wk247_burst:  # WK-247: no strike sparks off a burst (hidden) ball
 		return
 	var team: int = last_striker_team
 	var col: Color = Color(1.0, 0.95, 0.8)
@@ -341,7 +345,7 @@ func _process(delta: float) -> void:
 		_hit_fx = maxf(0.0, _hit_fx - delta / HIT_FX_TIME)
 		if _gloss != null:
 			_gloss.queue_redraw()
-	if wk109_on:  # WK-109
+	if wk109_on and not wk247_burst:  # WK-109 (WK-247: a burst ball draws no streak)
 		_wk109_trail_update(delta)  # WK-109
 
 ## The ONE mode-owned hazard->ball entry point (v8_sports_courts.md §3.1). A hazard (bomb blast,
@@ -555,6 +559,30 @@ func _wk109_pop(at: Vector2) -> void:  # WK-109
 	pop.call("present", at + Vector2(0.0, -90.0), col, Tuning.wk109_pop_cap_wpx)  # WK-109
 	_wk109_pop_ref = weakref(pop)  # WK-109
 	wk109_pops += 1  # WK-109
+
+## WK-247 goal burst: on EventBus.goal_scored (once per goal / Dropshot point, STAGE_END entry) the ball's VISUAL explodes
+## where it is (scenes/fx/GoalBurst.tscn on our parent, so the stage reload frees it) and the sprite + power streak hide
+## until the kickoff reload builds a new ball. Physics, live, touch_log and every QA field stay exactly as they were.  # WK-247
+func _wk247_on_goal(team, _scorer, _own_goal) -> void:  # WK-247
+	if wk247_burst or not Tuning.wk247_goal_burst or not is_inside_tree():  # WK-247
+		return  # WK-247
+	var host: Node = get_parent()  # WK-247
+	var ps: PackedScene = load(WK247_BURST_SCENE_PATH) as PackedScene  # WK-247
+	if host == null or ps == null:  # WK-247
+		return  # WK-247
+	wk247_burst = true  # WK-247
+	if _gloss != null:  # WK-247
+		_gloss.visible = false  # WK-247
+	if is_instance_valid(_wk109_trail):  # WK-247
+		_wk109_trail.visible = false  # WK-247
+	var t: int = int(team) if team != null else -1  # WK-247
+	var col: Color = Color(1.0, 0.95, 0.8)  # WK-247
+	if t >= 0 and t < SportsMode.TEAM_COLORS.size():  # WK-247
+		col = SportsMode.TEAM_COLORS[t]  # WK-247
+	var b: Node2D = ps.instantiate() as Node2D  # WK-247
+	b.name = "WK247GoalBurst"  # WK-247
+	host.add_child(b)  # WK-247
+	b.call("fire", global_position, t, col, radius, use_beach_tex)  # WK-247
 
 ## Glossy team-neutral hero ball: the ball.png sprite drawn centred on the origin. As a child Node2D it
 ## inherits the RigidBody's transform, so the baked gold seam ROLLS with the ball's physics spin.

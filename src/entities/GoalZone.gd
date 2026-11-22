@@ -275,6 +275,8 @@ func _score_burst(at: Vector2) -> void:
 	var host := get_parent()
 	if host == null:
 		return
+	if Tuning.wk247_goal_burst and style != "trials":  # WK-247: in sports the ball's own goal burst replaces this confetti
+		return  # WK-247
 	var out := _mouth_dir()
 	var scoring_col: Color = TEAM_COLORS[(1 - team) % TEAM_COLORS.size()]
 	var sparkle_col: Color = GOLD
