@@ -6,11 +6,10 @@
 
 **>>> RESUME HERE (2026-11-21, producer re-rank #15 after WK-CD10) <<<**
 WK-230b SETTLED-BALL STRIKE (2026-11-21 late): built OFF (206742a + f75a1b2; Tuning.wk230b_settled_strike false, env GB_WK230B), rendered fantasy-fit gate (spec §7.5) FAILED F3 / F4 / F5 -> back to game-designer, no batch. The strike seldom fires (orbit has no speed control, the 70 deg cone vs a floor ball, the 1.5 s fetch takes every chaser); details + Phase 0a in spec §7.7. Pilot / screen / A/B jobs + build ready in tools/out/wk/WK-230b_data (headless slot: WK-109b). NOTE 206742a swept in WK-244c WIP via `git commit -- paths` (undone in f75a1b2; lesson filed).
-WK-109b HEAVY BALL A/B RUNNING (headless slot held; started 23:03 2026-11-21, ~4.5-5 h): director ruling b61c8d6 -> four guardrails
-restated + layout hum 8 / bot 10 per court, frozen in spec §16.5 (410a7ff) BEFORE data (no-change false alarm 0.093, paper best
-0.070, power 0.84-0.99). Build 01a94a4 = tree of 410a7ff (incl. WK-230b / WK-244c code, both OFF); smoke passed. Raw:
-tools/out/wk/WK-109b_data/raw, stats: harness/wk109b_stats.py raw smoke. If this agent's context is lost: let run_jobs finish, then run
-the stats and apply §12 with the §16.5 bars as written.
+WK-109b HEAVY BALL A/B DONE - TWO BINDING FAILS, default stays OFF, AWAITING director ruling (spec §16.6): 252/252 runs (build 01a94a4,
+bars frozen 410a7ff). M1 normal >= 2300 HB 11.6 % vs < 10 % FAIL (hum 10.2 / bot 12.9; HEAD touches harder than the Phase 0 replay);
+G1r bot rallies > 45 s 30/771 vs ctrl 22/1947 (x3.4, p < 0.001) FAIL (real: bot goals/min 0.79x, BOWL rally 11.1 -> 16.6 s).
+Pass: M2 1581, M3 1.771 / 100 %, M4 0, M5 33.3 %, M6 1.67 strict, every other guardrail. §12 rule 3 reads keep OFF. Headless slot free.
 WK-244b SEAT MEMORY DONE 8657563 (spec wk244 §4 / §10 step 1; the BACKLOG's (c) split): each seat keeps ONE goat for the session in every
 mode + its last sports team / goat; the WK-193 sports re-seat is gone. Sports still offers the 4 TEAM_SKINS, so MOPE & co. get a stand-in
 there (last sports goat -> first free goat of the remembered team -> balanced default) and come back in Brawl / Trials. CD10-01 repro and a

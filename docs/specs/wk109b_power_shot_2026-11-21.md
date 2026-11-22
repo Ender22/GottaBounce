@@ -861,3 +861,90 @@ narrows.
 
 **Build:** rebuilt from HEAD right before the batch (`harness/rebuild.sh`, temporary index -> commit-tree -> archive). Its hash is in
 `build/BUILD.txt` and in the result entry. Since `b5af691` only WK-244b landed: GameConfig comments and HerdLobby UI, no sim code.
+
+### 16.6 A/B results (2026-11-22; bars applied exactly as frozen in §9 + §16.5, no post-hoc change). TWO BINDING FAILS: M1, G1r-long
+
+**Run.**
+- Build `01a94a4` = the tree of `410a7ff`, which includes WK-230b and WK-244c code, both OFF.
+- 252 / 252 runs complete, 0 SCRIPT ERRORs, 0 stalls.
+- Per arm: `hum` 24 runs (8 per court) and `bot` 60 runs (10 per court).
+- Every run logged its arm's values (A0 / A0r: master OFF, touch mass 0.6; HB: `hb`, 500 / 1400 / 1.0), and `wk109_on` matched the arm
+  in every stage.
+- The batch ended 03:10; the wrapper was later reaped for low memory (no run lost).
+- Stats: `harness/wk109b_stats.py raw smoke`; output in `tools/out/wk/WK-109b_data/summary.txt`.
+
+**Primary bars (pooled `hum` + `bot`).**
+
+| Bar | A0 | HB | A0r | Line | |
+|---|---|---|---|---|---|
+| **M1** normal >= 2300 | 47.8 % | **11.6 %** (`hum` 10.2, `bot` 12.9) | 47.4 % | < 10 % | **FAIL** |
+| M2 median normal | 2233 | 1581 (`hum` 1501, `bot` 1652) | 2223 | 1300-1600 | pass |
+| M3 POWER at 2800 +- 5 | - | 100 % (634 POWER touches) | - | >= 95 % | pass |
+| M3 2800 / median | 1.25 | 1.771 | 1.26 | >= 1.75 | pass |
+| M4 bad trail ticks | 0 | 0 | 0 | 0 | pass |
+| M5 normal < 1200 | 16.1 % | 33.3 % | 16.1 % | >= 25 % | pass |
+| M6 quartiles, Q4 / Q1 | 1.45 (`bot` Q3 = Q4 = 2400) | strict, 1.67 (`hum` 1265 / 1355 / 1553 / 2020, `bot` 1266 / 1460 / 1755 / 2134) | 1.48 | strict, >= 1.25 | pass |
+
+**Guardrails.** Every one passes except G1r-long:
+
+| Bar | A0 | HB | A0r | Line | |
+|---|---|---|---|---|---|
+| **G1r-long** `bot` rallies > 45 s per goal | 11 | **30 / 771 = 3.9 %** | 11 | ctrl 22 / 1947 = 1.1 %; one-sided p >= 0.05 | **FAIL** (p < 0.001; rate x3.4) |
+| G1r-lo `hum` rally median | 7.64 | 8.58 | 7.66 | >= 6.86 | pass |
+| G1 `hum` upper edge, pooled / per block | | 8.58; CENTER 10.26 / BOWL 9.20 / BOX 7.23 | | <= 11.64; 13.51 / 11.95 / 10.66 | pass |
+| G2 goals/min `hum` / `bot` | 6.16 / 4.07 | 5.48 (0.89x) / 3.21 (0.79x) | 5.92 / 4.05 | >= 0.70x / >= 0.60x | pass |
+| G3 `bot` CPU own (a) / (b) | 19.5 / 47.8 % | 15.4 / 49.0 % | 17.2 / 43.6 % | <= max + 5 pts | pass |
+| G3r `hum` CPU own (a) | 4.2 % | 1.7 % | 2.5 % | <= ctrl 3.4 + 2.5 pts | pass |
+| G4 restart max | 2.667 / 2.671 | same | same | <= 2.8 | pass |
+| G5 before open / mouth ticks / E | 0 / 0 / 0.97, 0.98 | 0 / 0 / 0.90, 1.06 | 0 / 0 | 0 / 0 / <= 1.3 | pass |
+| G5r F, both seat types | 4.21 % | 2.70 % | 4.42 % | <= ctrl 4.31 + 1.2 pts | pass |
+| G6 stuck / underside / guard frames (`hum`; `bot`) | 10.8 / 12.8 / 323; 9.25 / 6.03 / 264 | 11.0 / 12.3 / 312; 9.21 / 5.83 / 245 | | <= 1.15x; +-25 % | pass |
+| G7 human touches per stage / boost share | 21.2 / 74.0 % | 26.8 (+23 % vs ctrl) / 72.4 % | 22.3 / 73.1 % | >= 0.9x / +-5 pts | pass |
+| G8 super-touch share `hum` / `bot` | 4.62 / 0.85 % | 4.39 / 0.90 % | 4.88 / 0.95 % | +-1 pp | pass |
+| G9 Dropshot | | `wk109_on` false in every stage, touch mass 0.6 under `hb`; touch rows identical for the first 54 (seed divergence after that) | | | pass |
+| G10 errors / incomplete; G11 parked (gates closed) | 0; 0 | 0; 0 | 0; 0 | 0 | pass |
+
+**Reported.**
+- Open-play parked episodes: 0 in every arm.
+- Per court, `bot` goals/min HB / A0: CENTER 0.78, BOWL 0.72, BOX 0.82, HAMMER 0.83, MINEFIELD 0.83, SCRAPHEAP 0.75.
+- `bot` rally medians rise +0.8 to +5.5 s; BOWL goes 11.1 -> 16.6 s.
+- POWER (HB):
+  - 634 POWER touches; 405 blunted (63.9 %);
+  - post-blunt exit median 1883;
+  - power-goal share 2.5 % of 1297 goals;
+  - conversion 7.4 % (well under the 40 % flag);
+  - starved share: humans 18.6 %, CPUs 9.1 %.
+- From-rest HB touches follow §3.2: ps 240 -> 686, 740 -> 1173, 974 -> 1362, 1441 -> 1781.
+
+**Predictions (§10).**
+- P3:
+  - M1 3-9 %: miss (11.6);
+  - M2 1350-1550: miss (1581);
+  - ratio >= 1.8: miss (1.77);
+  - M5: hit;
+  - M6: hit.
+- P4:
+  - `hum` rally +1-3 s: borderline (+0.93 vs ctrl);
+  - `hum` goals/min 0.78-0.92x: hit (0.91);
+  - `bot` 0.70-0.90x: hit (0.79).
+- P5: miss. `bot` (b) rose (49.0 vs 45.7 ctrl); (a) fell 2.9 pts.
+- P6:
+  - blunted 50-62 %: miss (63.9);
+  - conversion >= 12 %: miss (7.4);
+  - power-goal share 2-5 %: hit.
+- P7:
+  - human touches +5-20 %: miss (+23 %);
+  - super share: hit.
+- P8: hit. P9: hit.
+
+**Why M1 missed.** HEAD's touches exit harder than the Phase 0 replay of the 7005cf1 A2 population predicted:
+- `bot` M2 1652 vs replay 1557; `hum` 1501 vs 1353;
+- per seat type, M1 is 10.2 % (`hum`) vs 6.7 and 12.9 % (`bot`) vs 8.8.
+
+**Why G1r-long failed.** It catches a real effect, not noise (its no-change false alarm was 0.043). A slower ball makes the all-CPU
+rallies longer and lowers `bot` goals/min (0.79x), which pushes more rallies past 45 s.
+
+**§12 reading (for the director; the default is NOT flipped).**
+- Rule 3 applies: M1 failed, so keep OFF, with no knee continuation.
+- G1r-long is not in rule 4's list. Rule 2 (too soft) does not apply: M1 fails, and M2 is at the high end of its band.
+- The switch stays `GB_WK109B` (default OFF, code `4cef21d`). No R10 recording was made; it is gated on a pass.

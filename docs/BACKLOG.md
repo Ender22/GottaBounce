@@ -495,6 +495,9 @@ untouched kickoff > 8 s, no two-CPU swarm); WK-201c FREE goals if v3 ships HTF. 
   best case; guardrails as frozen fail an unchanged arm 0.90 (paper best 0.89, 315-run layout 0.54): G3 hum Wilson (b) 0.59 / (a) 0.21,
   G5 F 0.17-0.20, G1 bot >45 s count 0.22, G1 hum lower edge 0.14. Needs a ruling to restate those four before data (§16.4); then re-run
   the check (`harness/wk109b_chancefail.py`) and `mkjobs.py main 5 4`. Build b5af691 + harness on D:, seeds 711+/741+ reserved.
+- **2026-11-22: A/B DONE (spec §16.6), two binding fails -> awaiting director ruling, default OFF.** Restated bars frozen 410a7ff; 252/252
+  runs, build 01a94a4. M1 11.6 % vs < 10 % (hum 10.2 / bot 12.9); G1r bot long-rally rate x3.4 (30/771 vs 22/1947). M2 1581, M3 1.771,
+  M5 33.3 %, M6 1.67, all other guardrails pass; bot goals/min 0.79x. §12 rule 3 = keep OFF, no continuation.
 - **Re-rank #14: Next-10 #3, headless #3** (after WK-201c's ruling commits). If its rig includes THE BOX, WK-218b's court edit waits for it.
 - **Re-rank #10: P1 -> P2, design-only.** Not shipped (A/B b1ca88b; DECISIONS 2026-11-16). WK-CD5 ships sports without it. Next step is a
   game-designer proposal rebased on the measured touch population (striker ~1000 px/s, ball v_in ~1400; audit §9.1). Two of the three
