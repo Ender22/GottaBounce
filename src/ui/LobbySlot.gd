@@ -981,7 +981,7 @@ func _apply_kit_look() -> void:  # WK-244c
 		_set_joined_plate()  # WK-244c
 	var mat := _bust_rim.material as ShaderMaterial  # WK-244c
 	if mat != null:  # WK-244c
-		mat.set_shader_parameter("team_color", TEAM_COLORS_244[kit_team])  # WK-244c
+		mat.set_shader_parameter("team_color", Tuning.wk244_rim_color(kit_team, TEAM_COLORS_244[kit_team]))  # WK-244c: lightness-coded rim ink
 		mat.set_shader_parameter("home_sign", -1.0 if kit_team == 0 else 1.0)  # WK-244c: screen-fixed (Fix 8)
 	_layout_bust_rim()  # WK-244c
 
@@ -1034,7 +1034,7 @@ func _layout_bust_rim() -> void:  # WK-244c
 		mat.set_shader_parameter("keyline_color", Tuning.wk244_rim_keyline_color)  # WK-244c
 		mat.set_shader_parameter("alpha_cut", Tuning.wk244_rim_alpha_cut)  # WK-244c (Fix 8: threshold the soft portrait halo at 0.5)
 		mat.set_shader_parameter("dirs", Tuning.wk244_rim_dirs)  # WK-244c
-		mat.set_shader_parameter("team_color", TEAM_COLORS_244[kit_team])  # WK-244c
+		mat.set_shader_parameter("team_color", Tuning.wk244_rim_color(kit_team, TEAM_COLORS_244[kit_team]))  # WK-244c: lightness-coded rim ink
 		mat.set_shader_parameter("home_sign", -1.0 if kit_team == 0 else 1.0)  # WK-244c
 
 ## WK-244c (Fix 7): a refused flip into a READY-full team: the knob travels 30 % of the way and springs back.  # WK-244c

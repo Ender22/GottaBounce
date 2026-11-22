@@ -2540,6 +2540,13 @@ var wk244_rim_dirs: int = 16                  # shader dilation directions (scre
 var wk244_rim_march_px: float = 1.5           # ray step in framebuffer px (the alpha crossing is interpolated: sub-px edges at 1.5)  # WK-244c
 var wk244_rim_alpha_cut: float = 0.5          # silhouette = texture alpha >= this (portrait halos are soft: ux Fix 8)  # WK-244c
 var wk244_rim_keyline_color: Color = Color(0.231373, 0.141176, 0.105882, 1.0)   # chocolate #3B241B  # WK-244c
+# WK-244c lightness pass (DECISIONS 2026-11-22 "WK-244c B-GATE RULED": greyscale 'thicker side' 76 %, so the rim is lightness-coded;
+# spec §8 B3 remedy: lightness only, never hue). CIELAB hue of each team ink kept, L* moved apart: RED L* 59 -> 40 (chroma clipped to the
+# sRGB gamut), BLUE L* 67 -> 88. Flat dE2000 RED vs BLUE: normal 55, deutan 48, protan 55, tritan 57, GREY 40 (was 6.5). The rim (in play
+# and the lobby bust) uses these; panel frames / tokens / tags / goals keep the team inks (SportsMode.TEAM_COLORS).  # WK-244c
+var wk244_rim_lightness: bool = true          # false = the e18708d rim (team inks), for A/B  # WK-244c
+var wk244_rim_red_color: Color = Color("#bd033f")    # RED rim: dark crimson (hue of #FF4B6A, L* 40)  # WK-244c
+var wk244_rim_blue_color: Color = Color("#c9dffe")   # BLUE rim: pale sky (hue of #3FA9FF, L* 88)  # WK-244c
 var wk244_suitup_s: float = 0.18              # the rim strokes on from the home side during the kickoff pop-in (inside sports_intro_pop_window)  # WK-244c
 var wk244_cpu_min_de: float = 30.0            # §5 step 1: a CPU goat >= this CIEDE2000 (min over normal / deutan / protan, G-09) from every human + the other team  # WK-244c
 var wk244_red_pool: Array[String] = ["pink", "orange", "wine", "yellow"]          # §5 warm pool (POGO, BILLY, IMP, PUFF) = §2.2 RED default list  # WK-244c
@@ -2565,3 +2572,9 @@ var wk244_team_chip_s: float = 1.2            # "BLUE IS FULL" / "MOVED TO BLUE"
 ## WK-244c: the team rim is drawn (sports, master on, a rim kit).  # WK-244c
 func wk244c_rim_on() -> bool:  # WK-244c
 	return wk244c_on and wk244_team_kit != 0 and wk244_team_kit != 2  # WK-244c
+
+## WK-244c: the RIM colour of team `team` (0 RED / 1 BLUE): the lightness-coded rim inks, or `ink` (the team colour) when off.  # WK-244c
+func wk244_rim_color(team: int, ink: Color) -> Color:  # WK-244c
+	if not wk244_rim_lightness:  # WK-244c
+		return ink  # WK-244c
+	return wk244_rim_red_color if team == 0 else wk244_rim_blue_color  # WK-244c

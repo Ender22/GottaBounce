@@ -413,7 +413,7 @@ func _spawn_player(i: int, desc: Dictionary) -> void:
 		var t244: int = int(desc.get("team", -1))  # WK-244c
 		if t244 >= 0 and t244 < SportsMode.TEAM_COLORS.size():  # WK-244c
 			p.wk244c_team = t244  # WK-244c
-			p.wk244c_team_color = SportsMode.TEAM_COLORS[t244]  # WK-244c
+			p.wk244c_team_color = Tuning.wk244_rim_color(t244, SportsMode.TEAM_COLORS[t244])  # WK-244c: lightness-coded rim ink
 	add_child(p)
 	p.global_position = _spawn_at(i)
 	players.append(p)
