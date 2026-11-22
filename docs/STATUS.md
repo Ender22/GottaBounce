@@ -14,6 +14,7 @@ WK-244b SEAT MEMORY DONE 8657563 (spec wk244 §4 / §10 step 1; the BACKLOG's (c
 mode + its last sports team / goat; the WK-193 sports re-seat is gone. Sports still offers the 4 TEAM_SKINS, so MOPE & co. get a stand-in
 there (last sports goat -> first free goat of the remembered team -> balanced default) and come back in Brawl / Trials. CD10-01 repro and a
 2P kb + pad four-mode run pass rendered (tools/out/wk/WK-244b_*.png). Still open in WK-244: rim / TEAM row / all-10 sports roster / CPU picks.
+WK-244c BLIND READ SCORED df0077d: B2 PASS (tags ON 100 %, rim alone 99.3 % / Z 98.2 %); B3 grey FAIL 76 % (crescent invisible at couch scale) -> lightness-coded rim tuning pass + re-run B2-off/B3 (grey bar restated pre-data), then ux + CD. Queued for the next free rendered port.
 WK-244c BUILT BEHIND A SWITCH (c2267f1 + 3018117 + e18708d; Tuning.wk244c_on / GB_WK244C=1, default OFF): all 10 goats in Rocketball /
 Dropshot, team worn as a rim (+ home-side crescent) and on the lobby TEAM row / frame / bust / token / CPU chip; READY-only team seats (no
 2+2 deadlock); spec 5 CPU picks. Rendered A-checks all pass (A6c / rematch not driven); C1 DS inside noise, RB over-ball +13 % (noise
