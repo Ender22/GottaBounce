@@ -68,7 +68,7 @@
     { "type": "player_spawn", "x": 450, "y": 700 },
     { "type": "player_spawn", "x": 3220, "y": 1000 },
     { "type": "powerup_spawner", "x": 400, "y": 900 },
-    { "type": "powerup_spawner", "x": 2030, "y": 760 },
+    { "type": "powerup_spawner", "x": 2030, "y": 250, "_note": "WK-226c: hazard-clear centre golden spot, moved from (2030,760) inside the hammer swing: 230 px straight above the hub, outside the whole swing (+ golden radius + 60 pad) at every phase, equidistant from the two outer islands" },
     { "type": "powerup_spawner", "x": 3300, "y": 900 }
   ],
   "backdrop_painting": "ember_foundry"

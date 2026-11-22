@@ -340,3 +340,51 @@ arm on the main lane, ~390 per arm on the hazard lane (WK-226b: 158 drops / 12 h
 **Result (appended after the batch; nothing above changed):** bar 1 PASS (A 25.4 % -> B 12.2 %, ratio 0.48, p < 1e-6; WK-226 confirmed).
 Bar 2 FAIL on (b): C 0 sweep drops (B 34 %) and G1-G4 pass, but decided C 31.8 % vs B 18.0 % (+13.8 pts). The identity smoke failed
 because the headless sim is not run-to-run deterministic, so C also ran the main lane (13.8 % decided, 0 sweep). DECISIONS 2026-11-21.
+
+## 10. WK-226c: hazard-clear centre spawners + filter re-test (FROZEN 2026-11-22, before any data)
+
+Level designer, BACKLOG WK-226c. Mirror: `tools/out/wk/WK-226c_data/PREREG_226c.json`; job file `tools/out/wk/WK-226c_data/run226c.sh`.
+
+**Level change (data only).** On every brawl arena whose CENTRE-line `powerup_spawner` sat inside a hazard sweep (offline
+`an226b.offline_sweep` = `ShowdownDirector.wk226b_in_sweep`, pad = golden radius 43.2 + 60), that spawner is MOVED (not added) to
+the nearest hazard-clear spot on the same centre line. Each moved object carries a `_note` (the loader reads only x / y):
+
+| Arena | from | to | margin to the padded sweep |
+|---|---|---|---|
+| first_hammer, foundry_single_hammer, foundry_hammer_and_pour, foundry_inferno, gauntlet_pandemonium, hammer_and_swing | (2030,760) | (2030,250): 230 px above the hammer hub | 40 px |
+| hammer_arena | (2030,980) | (2030,250) | 40 px |
+| double_hammer | (2250,760) | (2250,310): midway between the two hubs, 170 px above them | 52 px |
+| single_stomp, foundry_press_and_crack | (2030,760) | (2030,480): 180 px above the parked-open press head | 78 px |
+| foundry_first_pour | (2030,760) | (2030,480) | 68 px |
+| foundry_press_gauntlet | (2680,760) | (2580,480): the arena's true centre line, above the heads | 78 px |
+| pendulum_heights | (1310,480) | (1310,60): 260 px above the pendulum pivot | 52 px |
+
+Why MOVE, not add (offline counterfactual on the 380 WK-226r C-arm drops, paired, in-view filter ignored, script
+scratchpad WK-226c `cf_paired.py`): with an ADDED spot the plain WK-226 rule still prefers the swept spot on ties (smaller max), so B keeps
+17 % of drops in a sweep and the filter costs +4.2 pts decided (C' 21.6 vs B'' 17.4 %); with the spot MOVED, B itself drops to 7.1 % in
+a sweep at no fairness cost (decided 19.5 %, = plain WK-226 on the old levels, 19.5 %) and the filter's residual cost is +2.1 pts
+(first_hammer +3.3, pendulum_heights +3.8, single_stomp 0.0) - the residue is drops whose two goats' midpoint lies inside the
+hazard (a lopsided pick is the only clear choice there). Cost: regular power-ups no longer spawn inside those swings either.
+Not edited (the swept spawner is not the centre one, or no clear centre spot): wrecking_towers (800,-240), moving_yard (5350,980),
+scrap_crusher_drum (300,920: the press fills the centre column), crosswind_pillars (1430,400), foundry_smelter (3300,900),
+gravity_gauntlet (3700,280), and pandemonium_prime (1200,700 -> 1200,-90 is clear but 1,170 px over the floor; camera view unchecked).
+
+**Arms** (one build = the WK-226c commit, env only): **B** `GB_WK226=1 GB_WK226B=0` (HEAD) · **C** `GB_WK226=1 GB_WK226B=sweep`.
+**Rig:** §9's (RecordBoot headless --fixed-fps 30, brawl, L3 x4, lives 1, eliminate=2,3, 300 s). Lane first_hammer / single_stomp /
+pendulum_heights x FRESH seeds 101-110 = 30 runs per arm (~375 drops per arm); remedy once if < 300 drops per arm: seeds 111-112.
+Max 2 Godot (one stream per arm).
+
+**Bars** (C ships iff all): (a) C 0 drops with `sweep == true`, 0 by the offline JSON check, 0 records missing the field; (b) C decided
+share <= B decided share + 3.0 pts (decided = §3.1, every drop, pooled over the lane); (c) G1 0 `SCRIPT ERROR`; G2 self-KO C <= B + 0.10;
+G3 collected C >= B - 0.05; G4 P(t2 > 15 s) C <= B + 5 pts. Pass -> recommend `wk226b_on = true`, `wk226b_far_cap = false` (director
+ruling + DECISIONS). Fail -> the filter stays off; the level moves stay (they halve-and-more the sweep share with the filter off).
+
+**Expected and chance-fail at n = 375 / arm** (binomial, pre-data): (a) ~1.0 (deterministic filter). (b) expected B 19.5 / C 21.6 %
+(+2.1): P(fail) 0.37; if the true delta is 0: 0.15; +3.0: 0.49; the add-only variant (+4.2): 0.66. Bar (b) is near a coin flip at
+this n by construction; report the per-run spread, the per-arena deltas and the logged paired `c226` counterfactual next to it
+(drops cluster within runs, so the binomial p is anti-conservative; arms are independent samples, never pairs).
+
+**Rendered check status:** first_hammer (2030,250) checked live on 9101 (GB_WK226B=sweep, goats pinned at (450,950) / (3610,950); run
+with the spot ADDED before the switch to a move - same position, the old (2030,760) then present but filtered):
+in-engine `wk226b_in_sweep` false, picked as the golden drop (gap 0, in view), hammer at both apexes and the bottom stay clear
+(`tools/out/wk/WK-226c/WK-226c_first_hammer_sheet.png`). The other 12 edited arenas: offline + JSON checks only (rendered pass pending).

@@ -99,7 +99,8 @@
     {
       "type": "powerup_spawner",
       "x": 2030,
-      "y": 980
+      "y": 250,
+      "_note": "WK-226c: hazard-clear centre golden spot, moved from (2030,980) inside the hammer swing: 230 px straight above the hub, outside the whole swing (+ golden radius + 60 pad) at every phase, equidistant from the two outer islands"
     },
     {
       "type": "powerup_spawner",

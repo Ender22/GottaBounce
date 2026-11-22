@@ -24,7 +24,7 @@
     { "type": "player_spawn", "x": 1920, "y": 780 },
     { "type": "player_spawn", "x": 2320, "y": 780 },
     { "type": "player_spawn", "x": -740, "y": 780 },
-    { "type": "powerup_spawner", "x": 1310, "y": 480 },
+    { "type": "powerup_spawner", "x": 1310, "y": 60, "_note": "WK-226c: hazard-clear centre golden spot, moved from (1310,480) inside the pendulum swing: 260 px straight above the pivot, outside the whole swing (+ golden radius + 60 pad) at every phase, equidistant from both ridges" },
     { "type": "powerup_spawner", "x": 500,  "y": 780 },
     { "type": "powerup_spawner", "x": 2120, "y": 780 }
   ]

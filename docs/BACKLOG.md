@@ -4523,7 +4523,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   golden drops on hazard arenas land in a hammer / crusher / pendulum path (B: 126/372).
 - Do: add a fair, hazard-clear spawner near each hazard arena's centre line (level JSON); then re-run the filter arm (GB_WK226B=sweep) on
   the hazard lane. Accept: 0 drops in a sweep AND decided <= B + 3 pts.
-- Status: open. On deck (lane Lv + headless).
+- Status: **level half DONE (level-designer 2026-11-22), re-test PREPARED not run.** 13 arenas' swept centre spawner MOVED to a hazard-clear centre spot (spec §10 table; e.g. hammer (2030,760) -> (2030,250) over the hub, press -> (2030,480), pendulum_heights -> (1310,60)); offline: HEAD's in-sweep share on the lane 30 -> ~7 % with the filter OFF at no decided cost. Jobs tools/out/wk/WK-226c_data/run226c.sh + PREREG_226c.json (B vs C, seeds 101-110; bar (b) expected +2.1 pts, P(fail) 0.37 pre-data). Remaining: rendered pass on 12 arenas (only first_hammer looked at), then queue the batch; pandemonium_prime + 6 off-centre swept arenas not edited (spec §10).
 
 ### [ ] WK-230b [P2][S] Sports CPUs strike a settled ball (fixes the approach orbit that never closes); WK-230 fetch kept as backstop
 - Owner: gameplay-programmer · Spec: docs/specs/wk230_dead_ball_fetch_2026-11-21.md §7 (5ee858a; bars frozen: P1/P2 keep WK-230's lines;

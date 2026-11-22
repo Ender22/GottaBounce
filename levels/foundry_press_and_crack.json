@@ -46,7 +46,7 @@
     { "type": "player_spawn", "x": 1650, "y": 1000 },
     { "type": "player_spawn", "x": 2410, "y": 1000 },
     { "type": "powerup_spawner", "x": 450, "y": 900 },
-    { "type": "powerup_spawner", "x": 2030, "y": 760 },
+    { "type": "powerup_spawner", "x": 2030, "y": 480, "_note": "WK-226c: hazard-clear centre golden spot, moved from (2030,760) inside the press lane: 180 px above the parked-open head, outside its whole working box (+ golden radius + 60 pad) at every phase, equidistant from the two outer islands" },
     { "type": "powerup_spawner", "x": 3760, "y": 900 }
   ],
   "backdrop_painting": "ember_foundry"

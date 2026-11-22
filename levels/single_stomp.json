@@ -103,7 +103,8 @@
     {
       "type": "powerup_spawner",
       "x": 2030,
-      "y": 760
+      "y": 480,
+      "_note": "WK-226c: hazard-clear centre golden spot, moved from (2030,760) inside the press lane: 180 px above the parked-open head, outside its whole working box (+ golden radius + 60 pad) at every phase, equidistant from the two outer islands"
     },
     {
       "type": "powerup_spawner",

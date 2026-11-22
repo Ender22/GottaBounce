@@ -76,7 +76,7 @@
     { "type": "player_spawn", "x": 4910, "y": 1000 },
     { "type": "player_spawn", "x": 450, "y": 700 },
     { "type": "powerup_spawner", "x": 450, "y": 900 },
-    { "type": "powerup_spawner", "x": 2680, "y": 760 },
+    { "type": "powerup_spawner", "x": 2580, "y": 480, "_note": "WK-226c: hazard-clear centre golden spot, moved from (2680,760) inside the middle press lane to the arena's centre line x2580, above the parked-open heads, outside every press box (+ golden radius + 60 pad) at every phase" },
     { "type": "powerup_spawner", "x": 4710, "y": 900 }
   ],
   "backdrop_painting": "ember_foundry"
