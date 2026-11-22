@@ -715,3 +715,69 @@ and it skidded in (a "goat off the trampoline next to the ball" frame, though it
 class A = fly the claimer's low-fuel refuel through the claim controller (braked descent to the behind-the-ball floor point instead of
 the generic dive); class C = skip a claimer already closing at > ~600 px/s inside ~250 px (let its touch count, or pick the next CPU).
 Class B is outside any brain: the designer should say whether F1 counts ballistic 0-fuel touches (they are real play) or exempts them.
+
+### 7.10 Re-gate after the class A / C fixes (gameplay-programmer, 2026-11-22; ruling: class B stays counted, F1 not restated)
+
+**Build `7d42918`** (on top of 4e1677e; switch still OFF, OFF = HEAD brain). Fixes, thresholds from first principles (not fitted to the
+7.9 placements):
+- **Class A:** an approaching claimer under the 20-fuel floor no longer takes InputBot's generic refuel dive. The claim controller flies
+  it to a floor point 260 px beside the ball **on its own side** (`wk230b_refuel_dx`). x is braked onto that point, the descent is a
+  steady 600 px/s (`wk230b_refuel_dive_v`, under the 800 boost terminal: a paying bounce, not a skid), and it goes over the top if the
+  line clips the ball. Own side, not "behind": in a dev probe the behind-side point made a 10-fuel goat burn its tank climbing over the
+  ball.
+  Dev check (forced 10 fuel at the claim, 4 placements, not gate data, `scratchpad .../WK-230b2/devA*`): every dry claimer descended
+  beside the ball, bounced back to ~20 fuel, then perched and pounced; no skid.
+- **Class C:** a claimer is already diving at the ball when all of these hold:
+  - it is closing faster than the perch-entry speed (`wk230b_momentum_v` 450);
+  - its velocity line meets the ball (miss < ball r + body);
+  - its velocity lies inside the pounce cone (15-75 deg below horizontal, toward the target goal: a floor skid or an own-goal push
+    never qualifies);
+  - contact is less than one of its own reaction ticks away (`BotProfile.reaction_time`, 0.28 s at L3).
+
+  That flight is committed as its pounce ("momentum": heading = its velocity, no second error roll).
+
+**Paper check (before the run):** 12 + 2 (A) + 1 (C) = 15 / 18 against 13 needed, with B counted. It held on paper, so the gate was run.
+
+**Fresh F gate:** port 9103, all-CPU L3, both switches ON, rule 0, real time, the same F0-F8 rules and spots. New draws:
+- free-play time before each placement is drawn 2.0-4.0 s from seeds 2311 / 2312 / 2313 / 2314 (CENTER / BOWL / BOX / drift);
+- the six drift starts are drawn from seed 2311 (x 1031, 1191, 1058 at +150 px/s; 1663, 1634, 1633 at -150 px/s).
+
+Rig and data are in `tools/out/wk/WK-230b2_F2/`; the report is `fgate2_report.txt` there. **VERDICT: FAIL (F1 by-pounce again; F5
+partial).**
+
+| # | Result | |
+|---|---|---|
+| F0 | detector unchanged (4 / 4 in 7.7.3) | PASS (carried) |
+| F1 | settle -> first touch median 0.80 s, max 1.43 s; **by a pounce 13 / 20** (4 of 24 touched before the settle, excluded; 17 / 24 scaled to 20 needs 15) | **FAIL** (timing passes) |
+| F2 | largest orbit sweep 165 deg | PASS |
+| F3 | 17 / 18 pounces one line (94 %) | PASS |
+| F3b | 0 reflex ticks in PERCH / POUNCE | PASS |
+| F4 | 0 ticks (raw two-within-250 px: 77, reported) | PASS |
+| F5 | see below | **partial** |
+| F6 | 12 / 13 non-shortcut commits <= 500 px/s (shortcut 4 + momentum 1 exempt; strict reading with momentum counted 12 / 14, also passes); longest perch 0.34 s | PASS |
+| F7 | 0 snaps (12 placements reached 1.5 s untouched) | PASS |
+| F8 | 16 / 18 pounces touched within 0.6 s (both misses cut short by another goat's touch) | PASS |
+
+**What the fixes did:**
+- **Class A: gone.** 0 claimer low-fuel skids.
+- **Class C: converted once.** drift p03: BUTCH's 1,150 px/s dive was committed as its pounce and hit 0.06 s later.
+- **Class B: 2.** drift p01 is a refuel-diving cover at 7-18 fuel. drift p02 is a claimer with 0 fuel falling across the ball 105 px
+  away at the claim tick, outside the cone, so it was not counted as momentum.
+- **New dominant class D: 5 of 7.** Non-claimers WITH fuel (57-99) fly through a claimed ball. These are mostly keepers and covers in the
+  danger-recovery reflex (`_wk161_path` "recover") or on a keeper route at 1,300-1,750 px/s: bowl p05, box p02 / p03 / p04 / p05.
+  4 of the 5 are on THE BOX, where the keepers' mouth routes and the recovery dives cross a doorstep ball. In 7.9 this class did not
+  show (all 3 non-claimer touches there were 0 fuel). The fixed placements had not sampled it, which is why the 7.9 paper check (15 / 18)
+  missed it.
+
+**F5** (`WK-230b2_F5_{center,bowl,box,drift}_closeups.png`, looked at): where it happens it is still the hawk and the showdown (BOX
+p00: both claimers perch and dive; drift p04 / BOWL p02 hold and drop). It still fails the words because:
+- the ball sits alone 0.6-1.0 s (BOX p02 and CENTER rows) — **not the same cause as A / C**: it is the claimers' distance at the claim
+  (700-1,000 px) plus approach braking, so it is noted, not fixed;
+- non-claimers barrel through the claimed ball (class D);
+- on BOX the approach often comes in at ball height beside the ball before climbing to the perch (BOX p05 ZIGGY, ~0.4 s at arm's
+  length). The "never below perch height inside 400 px" rule bounds the TARGET, not where the goat already is.
+
+**Not run:** build screen, pilot, A/B; no build copy or jobs. The 7.9 raw frames are deleted (rows / sheets kept); the 7.10 frames are
+kept for the next pass. Candidate next steps (designer's call, not built):
+- D: non-claimers give a claimed ball the WK-108 clearance in their keeper / cover / recovery steering;
+- or F1 restated for touches by goats not in a ball-going role. That is a bar change, so it is not the builder's to make.
