@@ -227,11 +227,26 @@ var _wk230b_ts: PackedFloat32Array = PackedFloat32Array()    # WK-230b: their wi
 var _wk230b_clock: float = 0.0          # WK-230b: s of window clock since the last reset (touch, hang, dead ball, new stage)
 var _wk230b_settled: bool = false       # WK-230b: the ball reads settled this tick (computed ON and OFF; acted on only ON)
 var _wk230b_centroid: Vector2 = Vector2.INF   # WK-230b: mean ball position over the settle window (the orbit centre)
-var _wk230b_chase_f: Dictionary = {}    # WK-230b: idx -> physics frame of its last settled-ball chaser decision (strike or orbit)
-var _wk230b_strike_f: Dictionary = {}   # WK-230b: idx -> physics frame of its last settled strike (a shape-cast-clear leg)
-var _wk230b_struck: bool = false        # WK-230b: the objective just computed was a settled strike (bot_objective skips _below_ceiling)
 var wk230b_settle_eps: int = 0          # WK-230b QA: settled episodes this stage (rising edges; counted ON and OFF)
-var wk230b_strike_ticks: int = 0        # WK-230b QA: settled-strike decisions this stage (0 with the rule OFF)
+var wk230b_strike_ticks: int = 0        # WK-230b QA: pounce commits this stage (0 with the rule OFF; name kept from v1 for the A/B rig)
+const WK230B_APPROACH := 1   # WK-230b claim states (0 = no claim)
+const WK230B_PERCH := 2      # WK-230b
+const WK230B_POUNCE := 3     # WK-230b
+const WK230B_RECOVER := 4    # WK-230b
+const WK230B_FETCH := 5      # WK-230b: not a surface-resting ball with headroom -> the WK-230 fetch geometry (via _wk230_fetcher)
+const WK230B_ROLE := ["", "claim_approach", "claim_perch", "claim_pounce", "claim_recover", "fetch"]   # WK-230b telemetry
+var _wk230b_claim: Array = [-1, -1]     # WK-230b: team -> claimer player idx (-1 none; only while the rule is ON)
+var _wk230b_cs: Array = [0, 0]          # WK-230b: team -> claim state (WK230B_*)
+var _wk230b_cd: Array = [{}, {}]        # WK-230b: team -> claim data (timers, perch kind, commit heading / point / error, whiffs)
+var _wk230b_plan: Array = [{}, {}]      # WK-230b: team -> this tick's flight plan for its claimer (InputBot reads it via wk230b_plan)
+var _wk230b_off_t: float = 0.0          # WK-230b: s neither claim trigger (settled / WK-230 idle >= wk230_idle_s) has held
+var _wk230b_clk: float = 0.0            # WK-230b: claim clock (s of COMBAT physics ticks this stage)
+var wk230b_claims: int = 0              # WK-230b QA: claims started this stage
+var wk230b_pounce_hits: int = 0         # WK-230b QA: pounces that touched the ball
+var wk230b_whiffs: int = 0              # WK-230b QA: pounces that did not
+var wk230b_log: Array = []              # WK-230b QA: claim / commit / hit / whiff / end events this stage (capped; ON only)
+var _wk230b_late: Dictionary = {}       # WK-230b QA: idx -> commit clock of a pounce cut short by someone else's touch (its own touch
+                                        # within wk230b_pounce_max_s still counts as converted: F8)
 
 # --- DROPSHOT serve geometry (owner 2026-07-19): after each point the ball waits FROZEN in the middle,
 # above the net, then on GO launches toward the team that scored last (pressure to make the first touch). ---
@@ -790,10 +805,16 @@ func on_stage_ready(runner) -> void:
 	wk230_eps = 0   # WK-230
 	wk230_fetch_ticks = 0   # WK-230
 	_wk230b_reset()   # WK-230b
-	_wk230b_chase_f = {}   # WK-230b
-	_wk230b_strike_f = {}   # WK-230b
+	_wk230b_clear_claims(runner, "")   # WK-230b
+	_wk230b_clk = 0.0   # WK-230b
+	_wk230b_off_t = 0.0   # WK-230b
 	wk230b_settle_eps = 0   # WK-230b
 	wk230b_strike_ticks = 0   # WK-230b
+	wk230b_claims = 0   # WK-230b
+	wk230b_pounce_hits = 0   # WK-230b
+	wk230b_whiffs = 0   # WK-230b
+	wk230b_log = []   # WK-230b
+	_wk230b_late = {}   # WK-230b
 
 ## GO! (dropshot only): unfreeze the ball held above the net and serve it toward the LAST SCORER's half,
 ## so the team that just scored must make the first touch (owner 2026-07-19 pressure inversion). Before
@@ -1258,6 +1279,7 @@ func _on_ball_touched(p, is_power, runner) -> void:
 	_wk135_touch_refuel(p)   # WK-135 S1
 	_kickoff_touch(int(_teams[idx]), idx)   # WK-131 H3 (WK-201c: + the toucher for lift_idx)
 	_wk230_idle_t = 0.0   # WK-230: any goat touch makes the ball live again
+	_wk230b_touch(runner, idx)   # WK-230b: a touch ends every claim (a pounce that lands is logged as a hit)
 	_wk230b_reset()   # WK-230b: a touched ball is live; the settle window starts again
 	_wk230_anchor = Vector2.INF   # WK-230
 	_wk230_fetcher = [-1, -1]   # WK-230
@@ -1474,10 +1496,9 @@ func goal_word() -> String:
 ## the ball, aim THROUGH it toward the goal so the boosting contact drives it goalward. Returns a world
 ## Vector2 the bot flies to via its existing movement, or null (no ball yet) -> bot uses its default path.
 func bot_objective(runner, bot_player) -> Variant:
-	_wk230b_struck = false   # WK-230b
 	var target: Variant = _bot_objective_raw(runner, bot_player)
-	var wk230_f: bool = _wk230_fetch_team(runner, bot_player) >= 0   # WK-230
-	if wk108_bots and wk108_enclosed and target is Vector2 and not wk230_f and not _wk230b_struck:   # WK-230: a fetch goes to the ball, wherever it rests (WK-230b: so does a settled strike)
+	var wk230_f: bool = _wk230_fetch_team(runner, bot_player) >= 0 or _wk230b_claim_team(runner, bot_player) >= 0   # WK-230 (WK-230b: + a claimer)
+	if wk108_bots and wk108_enclosed and target is Vector2 and not wk230_f:   # WK-230: a fetch goes to the ball, wherever it rests (WK-230b: so does a claim)
 		target = _below_ceiling(runner, target)
 	if Tuning.wk108b_dropshot_side and _sport == "dropshot" and target is Vector2 \
 			and not _wk205_chaser_free(runner, bot_player):   # WK-108b K5 (WK-205b: not for the rank-0 chaser)
@@ -1509,12 +1530,15 @@ func _bot_objective_raw(runner, bot_player) -> Variant:
 	# so a bot yields the ball to a nearer human instead of piling on.
 	# WK-108b K1: one sticky keeper per team. The designated keeper keeps goal whatever its ball distance; its teammate
 	# ranks as if the keeper were not there (so it stays the chaser instead of both swapping on every challenge).
+	if my_team >= 0 and my_team < 2 and int(_wk230b_claim[my_team]) == idx and int(_wk230b_cs[my_team]) != WK230B_FETCH:   # WK-230b: my
+		wk108b_role[idx] = WK230B_ROLE[int(_wk230b_cs[my_team])]   # WK-230b: team's claim on a surface-resting ball (perch and pounce;
+		return (_wk230b_plan[my_team] as Dictionary).get("p", ball_pos)   # WK-230b: InputBot flies the plan per frame)
 	if my_team >= 0 and my_team < 2 and int(_wk230_fetcher[my_team]) == idx:   # WK-230: I am my team's dead-ball fetcher (rule ON only)
 		wk108b_role[idx] = "fetch"   # WK-230
 		wk230_fetch_ticks += 1   # WK-230
 		wk230_last_target = _wk230_fetch_target(runner, my_team, bot_player, ball_pos)   # WK-230
 		return wk230_last_target   # WK-230
-	var wk230_mate: bool = my_team >= 0 and my_team < 2 and int(_wk230_fetcher[my_team]) >= 0   # WK-230 (not me: that returned above)
+	var wk230_mate: bool = my_team >= 0 and my_team < 2 and (int(_wk230_fetcher[my_team]) >= 0 or int(_wk230b_claim[my_team]) >= 0)   # WK-230 (not me: that returned above; WK-230b: + a claim)
 	var sticky: bool = Tuning.wk108b_sticky_keeper and wk108_bots and _sport == "soccer"   # WK-108b
 	if sticky and _wk108b_keeper_update(runner, my_team, ball_pos) == idx:   # WK-108b
 		return _wk108b_keeper_target(runner, idx, my_team, bot_player, ball_pos)   # WK-108b
@@ -1540,9 +1564,6 @@ func _bot_objective_raw(runner, bot_player) -> Variant:
 	if to_goal.length() < 1.0:
 		return ball_pos
 	to_goal = to_goal.normalized()
-	var wk230b_t: Variant = _wk230b_chaser_target(runner, idx, my_team, bot_player, ball_pos, enemy_goal)   # WK-230b: settled ball (null = OFF /
-	if wk230b_t is Vector2:   # WK-230b: not settled / no legal shot / track-back: the WK-108b chaser below, unchanged)
-		return wk230b_t   # WK-230b
 	# The strike point behind the ball, on the side AWAY from the enemy goal.
 	var behind: Vector2 = ball_pos - to_goal * BOT_APPROACH_OFFSET
 	# Only DRIVE THROUGH when we are BOTH close AND actually behind the ball (on the away-from-goal
@@ -1651,7 +1672,7 @@ func _keeper_point(runner, my_team: int, bot_player, ball_pos: Vector2) -> Varia
 		return null
 	var box: Rect2 = runner.bounds.grow(-SUPPORT_COURT_MARGIN)
 	var mouth := Vector2(clampf(own_goal.x, box.position.x, box.end.x), clampf(own_goal.y, box.position.y, box.end.y))
-	if ball_pos.distance_to(mouth) <= _wk108b_challenge():   # WK-108b K1: knob while sticky (else BOT_KEEPER_CHALLENGE)
+	if ball_pos.distance_to(mouth) <= _wk108b_challenge() and not _wk230b_mate_claims(runner, my_team, bot_player):   # WK-108b K1: knob while sticky (else BOT_KEEPER_CHALLENGE) (WK-230b: not while a teammate claims the ball)
 		# challenge: clear it AWAY from my goal (we come from the goal side, so driving through pushes it out)
 		var away: Vector2 = (ball_pos - own_goal).normalized()
 		return ball_pos + away * BOT_DRIVE_THROUGH
@@ -1888,6 +1909,8 @@ func _wk230_tick(runner) -> void:
 		return
 	if not was:
 		wk230_eps += 1
+	if Tuning.wk230b_settled_strike:   # WK-230b: the 1.5 s window only feeds the team claim (no second pick, no snap)
+		return   # WK-230b
 	for t in range(2):
 		_wk230_fetcher[t] = _wk230_pick(runner, t) if Tuning.wk230_dead_ball_fetch else -1
 
@@ -2106,84 +2129,430 @@ func _wk230b_reset() -> void:
 	_wk230b_settled = false
 	_wk230b_centroid = Vector2.INF
 
-## WK-230b: the rank-0 chaser's target while the ball is settled and a shot is legal (Tuning.wk230b_settled_strike), else null (the
-## WK-108b chaser code runs unchanged). STRIKE through the ball from where I am (target = ball + push x BOT_DRIVE_THROUGH, not the
-## goal line: from above and behind that line passes over a floor ball) when I am within wk230b_strike_dist_px of the averaged ball
-## position, the push lies within wk230b_strike_cone_deg of the ball -> enemy goal line, no wall / ceiling face sits just past the ball
-## on it (rule 7) and the goat-body path to the contact point is clear (WK-230's shape cast). Otherwise ORBIT the averaged position
-## (the WK-108b over-the-top orbit with no velocity lead: a hopping ball's lead flips ~300 px a bounce). No cross on a settled ball.
-## A chaser on the wrong side with the WK-108 track-back live keeps the track-back (null).
-func _wk230b_chaser_target(runner, idx: int, my_team: int, bot_player, ball_pos: Vector2, enemy_goal: Vector2) -> Variant:
-	if not Tuning.wk230b_settled_strike or not wk108_bots or _sport != "soccer" or not _wk230b_settled \
-			or _wk230b_centroid == Vector2.INF or not _wk230_shot_legal():
-		return null
-	var c: Vector2 = _wk230b_centroid
-	var to_goal: Vector2 = enemy_goal - c
-	if to_goal.length() < 1.0:
-		return null
-	to_goal = to_goal.normalized()
-	var me_p: Vector2 = (bot_player as Node2D).global_position
-	var now: int = Engine.get_physics_frames()
-	var push: Vector2 = ball_pos - me_p
-	var pl: float = push.length()
-	if pl >= 1.0 and me_p.distance_to(c) <= Tuning.wk230b_strike_dist_px:
-		var d: Vector2 = push / pl
-		var reach: float = _ball.radius + BOT_BODY_RADIUS
-		if d.dot(to_goal) >= cos(deg_to_rad(Tuning.wk230b_strike_cone_deg)) and not _wk230b_wall_bound(runner, my_team, ball_pos, d) \
-				and (pl <= reach + 8.0 or _wk230_path_clear(runner, me_p, ball_pos - d * reach)):
-			_wk230b_chase_f[idx] = now
-			_wk230b_strike_f[idx] = now
-			_wk230b_struck = true
-			wk108b_role[idx] = "settled_strike"   # telemetry
-			wk230b_strike_ticks += 1
-			return ball_pos + d * BOT_DRIVE_THROUGH
-	if (me_p - c).dot(-to_goal) <= 0.0 and _trackback_point(runner, my_team, ball_pos) is Vector2:
-		return null
-	_wk230b_chase_f[idx] = now
-	wk108b_role[idx] = "settled_orbit"   # telemetry
-	return _avoid_ball_waypoint(runner, me_p, c, c - to_goal * BOT_APPROACH_OFFSET, to_goal, false)
+## WK-230b v2 "perch and pounce" (spec section 7.8; replaces the v1 settled strike). Per COMBAT physics tick, soccer, rule ON only.
+## ONE CLAIM PER TEAM on a dead ball. Triggers: the ball reads settled (window above) or the WK-230 idle window reaches
+## Tuning.wk230_idle_s; both feed the same claim, so the 1.5 s mark never re-picks or snaps. No claim until _wk230_shot_legal().
+## The claim ends on a touch, on Tuning.wk230b_unsettle_s with neither trigger, the claimer's death, wk230b_whiffs_max missed
+## pounces (then the teammate gets it if there is one), or wk230b_claim_timeout_s without a pounce; then it is re-picked.
+## Surface-resting ball with headroom: APPROACH -> PERCH -> POUNCE (-> RECOVER on a whiff); anything else: the WK-230 fetch
+## geometry, flown through _wk230_fetcher (the WK-230 InputBot hooks and fetch target, unchanged).
+func _wk230b_claim_tick(runner) -> void:
+	if not Tuning.wk230b_settled_strike or _sport != "soccer" or not is_instance_valid(_ball):
+		return
+	var dt: float = runner.get_physics_process_delta_time()
+	_wk230b_clk += dt
+	var trig: bool = bool(_ball.live) and float(_ball._hang_t) < 0.0 \
+			and (_wk230b_settled or _wk230_idle_t >= Tuning.wk230_idle_s) and _wk230_shot_legal()
+	_wk230b_off_t = 0.0 if trig else _wk230b_off_t + dt
+	for t in range(2):
+		var cur: int = int(_wk230b_claim[t])
+		var excl := -1
+		if cur >= 0:
+			var why: String = _wk230b_end_why(runner, t, cur)
+			if why != "":
+				if why == "whiffs":
+					excl = cur   # a third try is someone else's turn
+				_wk230b_end(runner, t, why)
+		if int(_wk230b_claim[t]) < 0 and trig:
+			var j: int = _wk230b_pick(runner, t, excl)
+			if j < 0 and excl >= 0:
+				j = _wk230b_pick(runner, t, -1)   # no other CPU on the team: the same goat goes again
+			if j >= 0:
+				_wk230b_start(runner, t, j)
+		if int(_wk230b_claim[t]) >= 0:
+			_wk230b_step(runner, t)
+		else:
+			_wk230b_plan[t] = {}
+		_wk230_fetcher[t] = int(_wk230b_claim[t]) if int(_wk230b_cs[t]) == WK230B_FETCH else -1
 
-## WK-230b rule 7: would a push along `d` drive the ball at `bp` into a wall or ceiling face within Tuning.wk230b_wall_clear_px of the
-## ball? An upward-facing face (floor, block top) is fine: the ball pops up off it. A face in the enemy goal (zone grown 40 px) is a shot.
-func _wk230b_wall_bound(runner, my_team: int, bp: Vector2, d: Vector2) -> bool:
-	var q := PhysicsRayQueryParameters2D.create(bp, bp + d * (_ball.radius + Tuning.wk230b_wall_clear_px), Player.MASK_SURFACES)
-	var hit: Dictionary = runner.get_world_2d().direct_space_state.intersect_ray(q)
-	if hit.is_empty() or (hit["normal"] as Vector2).y <= -0.5:
+## WK-230b: why `team`'s claim by `cur` ends this tick ("" = it holds).
+func _wk230b_end_why(runner, team: int, cur: int) -> String:
+	if _wk230b_off_t >= Tuning.wk230b_unsettle_s:
+		return "unsettled"
+	if cur >= runner.players.size() or not _wk108b_is_bot(runner.players[cur]) or runner.players[cur].is_dead():
+		return "dead"
+	var cd: Dictionary = _wk230b_cd[team]
+	if int(cd.get("wh", 0)) >= Tuning.wk230b_whiffs_max:
+		return "whiffs"
+	var cs: int = int(_wk230b_cs[team])
+	if cs != WK230B_POUNCE and cs != WK230B_RECOVER and _wk230b_clk - float(cd.get("t0", 0.0)) >= Tuning.wk230b_claim_timeout_s:
+		return "timeout"
+	return ""
+
+## WK-230b: `team`'s claimer: its living CPU nearest the ball (a CPU under Tuning.wk230b_claim_fuel_min ranks wk230_lowfuel_px
+## farther: the claim prefers a goat that can finish the move), never `excl`. A living human teammate nearer the ball than that CPU
+## plays it himself: the team's CPUs yield (-1).
+func _wk230b_pick(runner, team: int, excl: int) -> int:
+	var bp: Vector2 = _ball.global_position
+	var best := -1
+	var best_d := INF
+	var best_raw := INF
+	var human_d := INF
+	for j in range(mini(runner.players.size(), _teams.size())):
+		var p = runner.players[j]
+		if int(_teams[j]) != team or not is_instance_valid(p) or p.is_dead():
+			continue
+		var d: float = (p as Node2D).global_position.distance_to(bp)
+		if not _wk108b_is_bot(p):
+			human_d = minf(human_d, d)
+			continue
+		if j == excl:
+			continue
+		var dr: float = d
+		if float(p.fuel) < Tuning.wk230b_claim_fuel_min:
+			d += Tuning.wk230_lowfuel_px
+		if d < best_d:
+			best_d = d
+			best = j
+			best_raw = dr
+	if best >= 0 and human_d < best_raw:
+		return -1
+	return best
+
+## WK-230b: `j` claims for `team`: APPROACH, fresh timers, a level hold rolled; every CPU of the team re-decides now (the teammate
+## drops a ball-going role the same tick: F4).
+func _wk230b_start(runner, team: int, j: int) -> void:
+	_wk230b_claim[team] = j
+	_wk230b_cs[team] = WK230B_APPROACH
+	_wk230b_cd[team] = {"t0": _wk230b_clk, "wh": 0, "st_t": _wk230b_clk, "in_t": -1.0, "perch_t": -1.0,
+		"hold": _wk230b_roll_hold(runner.players[j]), "kind": 0, "off": Vector2.ZERO}
+	_wk230_direct[team] = false
+	wk230b_claims += 1
+	_wk230b_note({"ev": "claim", "i": j, "tm": team, "fu": int(runner.players[j].fuel)})
+	_wk230b_poke(runner, team)
+
+## WK-230b: end `team`'s claim (logged with `why`); the team's CPUs re-decide now.
+func _wk230b_end(runner, team: int, why: String) -> void:
+	_wk230b_note({"ev": "end", "i": int(_wk230b_claim[team]), "tm": team, "why": why, "cs": int(_wk230b_cs[team])})
+	_wk230b_claim[team] = -1
+	_wk230b_cs[team] = 0
+	_wk230b_cd[team] = {}
+	_wk230b_plan[team] = {}
+	_wk230_fetcher[team] = -1
+	_wk230b_poke(runner, team)
+
+## WK-230b: drop every claim (`why` "" = silent, for a new stage).
+func _wk230b_clear_claims(runner, why: String) -> void:
+	for t in range(2):
+		if int(_wk230b_claim[t]) >= 0 and why != "":
+			_wk230b_end(runner, t, why)
+	_wk230b_claim = [-1, -1]
+	_wk230b_cs = [0, 0]
+	_wk230b_cd = [{}, {}]
+	_wk230b_plan = [{}, {}]
+
+## WK-230b (from _on_ball_touched): a touch ends both claims; a pounce that lands is a hit (QA).
+func _wk230b_touch(runner, idx: int) -> void:
+	if not Tuning.wk230b_settled_strike:
+		return
+	var tt: int = int(_teams[idx])
+	var mine: bool = tt >= 0 and tt < 2 and int(_wk230b_claim[tt]) == idx
+	var pounce: bool = mine and int(_wk230b_cs[tt]) == WK230B_POUNCE
+	if pounce:
+		wk230b_pounce_hits += 1
+	if not pounce and _wk230b_late.has(idx) and _wk230b_clk - float(_wk230b_late[idx]) <= Tuning.wk230b_pounce_max_s:
+		_wk230b_note({"ev": "late_touch", "i": idx, "tm": tt, "dt": _wk230b_clk - float(_wk230b_late[idx])})
+	_wk230b_late = {}
+	for t2 in range(2):
+		var c2: int = int(_wk230b_claim[t2])
+		if c2 >= 0 and c2 != idx and int(_wk230b_cs[t2]) == WK230B_POUNCE:
+			_wk230b_late[c2] = float((_wk230b_cd[t2] as Dictionary).get("c_t", _wk230b_clk))
+	if int(_wk230b_claim[0]) >= 0 or int(_wk230b_claim[1]) >= 0:
+		var cdt: float = _wk230b_clk - float((_wk230b_cd[tt] as Dictionary).get("c_t", _wk230b_clk)) if pounce else -1.0
+		_wk230b_note({"ev": "touch", "i": idx, "tm": tt, "pounce": pounce, "cs": int(_wk230b_cs[tt]) if mine else 0, "dt": cdt})
+	_wk230b_clear_claims(runner, "touch")
+
+## WK-230b: every CPU of `team` re-decides on its next poll (InputBot.wk230b_replan_now).
+func _wk230b_poke(runner, team: int) -> void:
+	for j in range(mini(runner.players.size(), _teams.size())):
+		var p = runner.players[j]
+		if int(_teams[j]) == team and _wk108b_is_bot(p) and p.provider.has_method("wk230b_replan_now"):
+			p.provider.wk230b_replan_now()
+
+## WK-230b QA: append an event (stamped with the claim clock) to wk230b_log, capped.
+func _wk230b_note(e: Dictionary) -> void:
+	if wk230b_log.size() >= 600:
+		return
+	e["t"] = snappedf(_wk230b_clk, 0.001)
+	wk230b_log.append(e)
+
+## WK-230b: this attempt's perch hold: Tuning.wk230b_perch_hold by level, +- wk230b_hold_jitter, capped at wk230b_perch_cap_s.
+func _wk230b_roll_hold(p) -> float:
+	var arr: Array[float] = Tuning.wk230b_perch_hold
+	var lv: int = _bot_level(p)
+	var h: float = arr[clampi(lv - 1, 0, arr.size() - 1)] if not arr.is_empty() else 0.2
+	return clampf(h + randf_range(-Tuning.wk230b_hold_jitter, Tuning.wk230b_hold_jitter), 0.0, Tuning.wk230b_perch_cap_s)
+
+## WK-230b: the DRIFT-LED ball for a goat at `me_p`. The settle window's centroid (no hop jitter), moved along the window's
+## horizontal drift (second-half mean minus first-half mean over half the window: smooth, unlike the instantaneous velocity) to
+## "now" (half the window ahead of the centroid) and on by the time to contact (distance / wk230b_lead_speed, capped), with a
+## rolling ball's deceleration (wk230b_drift_decel) so a slowing ball is not led past where it stops. A resting ball has no
+## vertical drift: y stays the centroid's.
+func _wk230b_ref(me_p: Vector2) -> Vector2:
+	var n: int = _wk230b_pts.size()
+	if n < 4:
+		return _ball.global_position
+	var h: int = n / 2
+	var s0 := Vector2.ZERO
+	var s1 := Vector2.ZERO
+	for k in range(n):
+		if k < h:
+			s0 += _wk230b_pts[k]
+		else:
+			s1 += _wk230b_pts[k]
+	var c: Vector2 = (s0 + s1) / float(n)
+	var span: float = float(_wk230b_ts[n - 1] - _wk230b_ts[0])
+	if span < 0.1:
+		return c
+	var vx: float = ((s1 / float(n - h)).x - (s0 / float(h)).x) / (span * 0.5)
+	var tl: float = clampf(me_p.distance_to(c) / Tuning.wk230b_lead_speed, 0.0, Tuning.wk230b_lead_max_s)
+	var a: float = maxf(Tuning.wk230b_drift_decel, 1.0)
+	var sp: float = absf(vx)
+	var fut: float = sp * tl - 0.5 * a * tl * tl if sp > a * tl else sp * sp / (2.0 * a)
+	return Vector2(c.x + vx * span * 0.5 + signf(vx) * fut, c.y)
+
+## WK-230b: +1 / -1, the x direction from `ref` to `team`'s target goal.
+func _wk230b_goal_side(runner, team: int, ref: Vector2) -> float:
+	var eg: Vector2 = _enemy_goal_center(runner, team)
+	if eg == Vector2.INF or absf(eg.x - ref.x) < 1.0:
+		return 1.0 if team == 0 else -1.0
+	return signf(eg.x - ref.x)
+
+## WK-230b: where to perch for `team` over the ball at `ref`. {"kind": 0 normal | 1 steep | 2 none (-> WK-230 fetch), "P"}.
+## Surface-resting = a surface within ball radius + wk230b_rest_gap below the window's lowest point; headroom = ceiling at least
+## wk230b_perch_h_min + wk230b_ceiling_room above the ball. Low ceiling: perch_h shrinks, dx widens (pounce >= wk230b_pounce_min_len).
+## A wall within dx + wk230b_wall_gap on the behind side (or no room for a goat there): the steep perch (~80 deg).
+func _wk230b_geom(runner, team: int, ref: Vector2) -> Dictionary:
+	var space: PhysicsDirectSpaceState2D = runner.get_world_2d().direct_space_state
+	var br: float = _ball.radius
+	var low: float = ref.y
+	for q: Vector2 in _wk230b_pts:
+		low = maxf(low, q.y)
+	var qd := PhysicsRayQueryParameters2D.create(Vector2(ref.x, low), Vector2(ref.x, low + br + Tuning.wk230b_rest_gap), Player.MASK_SURFACES)
+	if space.intersect_ray(qd).is_empty():
+		return {"kind": 2}
+	var room: float = Tuning.wk230b_perch_h + Tuning.wk230b_ceiling_room
+	var qu := PhysicsRayQueryParameters2D.create(ref, ref + Vector2.UP * room, Player.MASK_SURFACES)
+	var hu: Dictionary = space.intersect_ray(qu)
+	var ch: float = room if hu.is_empty() else ref.y - (hu["position"] as Vector2).y
+	if ch < Tuning.wk230b_perch_h_min + Tuning.wk230b_ceiling_room:
+		return {"kind": 2}
+	var h: float = minf(Tuning.wk230b_perch_h, ch - Tuning.wk230b_ceiling_room)
+	var dx: float = maxf(Tuning.wk230b_perch_dx, sqrt(maxf(0.0, Tuning.wk230b_pounce_min_len * Tuning.wk230b_pounce_min_len - h * h)))
+	var b: float = -_wk230b_goal_side(runner, team, ref)
+	var reach: float = br + BOT_BODY_RADIUS
+	var qw := PhysicsRayQueryParameters2D.create(ref, ref + Vector2(b * (dx + Tuning.wk230b_wall_gap), 0.0), Player.MASK_SURFACES)
+	if space.intersect_ray(qw).is_empty():
+		var p0: Vector2 = ref + Vector2(b * dx, -h)
+		if _wk230b_perch_ok(runner, p0, ref, reach):
+			return {"kind": 0, "P": p0}
+	var p1: Vector2 = ref + Vector2(b * minf(Tuning.wk230b_steep_dx, h * 0.18), -h)
+	if _wk230b_perch_ok(runner, p1, ref, reach):
+		return {"kind": 1, "P": p1}
+	return {"kind": 2}
+
+## WK-230b: a goat fits at the perch `p` and its body can dive from there to the contact point on the ball at `ref`.
+func _wk230b_perch_ok(runner, p: Vector2, ref: Vector2, reach: float) -> bool:
+	if not runner.bounds.has_point(p) or not _wk230_fits(runner, p):
 		return false
-	var hp: Vector2 = hit["position"]
-	for z in runner.get_tree().get_nodes_in_group("goal_zone"):
-		if int(z.team) != my_team:
-			var sz := Vector2(float(z.w), float(z.h))
-			if Rect2((z as Node2D).global_position - sz * 0.5, sz).grow(40.0).has_point(hp):
-				return false
-	return true
+	return _wk230_path_clear(runner, p, ref - (ref - p).normalized() * reach)
 
-## WK-230b: was `idx`'s last stamp in `stamps` (physics frame) within 2.5 re-plan intervals?
-func _wk230b_fresh(stamps: Dictionary, idx: int) -> bool:
-	if idx < 0 or not stamps.has(idx):
+## WK-230b: is a push along `d` legal for a pounce? Horizontal part toward the target goal (`s`), and wk230b_cone_lo..hi deg below
+## horizontal (steep perch, `kind` 1: wk230b_cone_hi..wk230b_cone_steep_hi). An own-goal component is impossible by construction.
+func _wk230b_cone_ok(d: Vector2, s: float, kind: int) -> bool:
+	if d.length() < 1.0:
 		return false
-	var age_s: float = float(Engine.get_physics_frames() - int(stamps[idx])) / float(Engine.physics_ticks_per_second)
-	return age_s <= Tuning.wk108b_replan_s * 2.5
+	var u: Vector2 = d.normalized()
+	if u.x * s < -0.02:
+		return false
+	var elev: float = rad_to_deg(atan2(u.y, absf(u.x)))
+	if kind == 1:
+		return elev >= Tuning.wk230b_cone_hi and elev <= Tuning.wk230b_cone_steep_hi
+	return elev >= Tuning.wk230b_cone_lo and elev <= Tuning.wk230b_cone_hi
 
-## WK-230b (InputBot hook, per poll): 2 while `bot_player` strikes a settled ball on a leg the mode shape-cast as clear (InputBot then
-## skips the arena-exit / void look-aheads and the feeler steer, like a WK-230 fetcher in state 2), else 0 (always with the rule OFF).
-func wk230b_strike_state(runner, bot_player) -> int:
-	if not Tuning.wk230b_settled_strike or not _wk230b_settled or _sport != "soccer":
-		return 0
-	return 2 if _wk230b_fresh(_wk230b_strike_f, runner.players.find(bot_player)) else 0
+## WK-230b: the APPROACH waypoint to the perch `pp`: straight there when the line keeps the WK-108 clearance from the ball, else
+## the WK-108 over-the-top orbit round the drift-led ball (never through it). Within wk230b_near_px of the ball it never targets a
+## point below the perch height (a floor-level target bounced goats off the trampoline next to the ball: 7.7.3 cause 2).
+func _wk230b_waypoint(runner, me_p: Vector2, ref: Vector2, pp: Vector2) -> Vector2:
+	var clear: float = BOT_AVOID_CLEAR_MULT * (_ball.radius + BOT_BODY_RADIUS)
+	var wp: Vector2 = pp
+	if _dist_to_segment(ref, me_p, pp) < clear and ref.distance_to(pp) >= 1.0:
+		wp = _avoid_ball_waypoint(runner, me_p, ref, pp, (ref - pp).normalized(), false)
+	if me_p.distance_to(ref) <= Tuning.wk230b_near_px:
+		wp.y = minf(wp.y, pp.y)
+	return wp
+
+## WK-230b: set `team`'s claim state (timer + telemetry role).
+func _wk230b_set(team: int, cs: int) -> void:
+	_wk230b_cs[team] = cs
+	(_wk230b_cd[team] as Dictionary)["st_t"] = _wk230b_clk
+	wk108b_role[int(_wk230b_claim[team])] = WK230B_ROLE[cs]
+
+## WK-230b: one tick of `team`'s claim state machine; leaves the claimer's flight plan in _wk230b_plan[team] ({} = fetch geometry).
+func _wk230b_step(runner, team: int) -> void:
+	var j: int = int(_wk230b_claim[team])
+	var p = runner.players[j]
+	var me_p: Vector2 = (p as Node2D).global_position
+	var vel: Vector2 = (p as CharacterBody2D).velocity
+	var cd: Dictionary = _wk230b_cd[team]
+	var cs: int = int(_wk230b_cs[team])
+	var ref: Vector2 = _wk230b_ref(me_p)
+	var s: float = _wk230b_goal_side(runner, team, ref)
+	var now: float = _wk230b_clk
+	var reach: float = _ball.radius + BOT_BODY_RADIUS
+	if cs == WK230B_APPROACH or cs == WK230B_FETCH or cs == WK230B_RECOVER:   # where to perch (fixed once perched / pouncing)
+		var g: Dictionary = _wk230b_geom(runner, team, ref)
+		if int(g["kind"]) == 2:
+			if cs != WK230B_FETCH:
+				_wk230b_set(team, WK230B_FETCH)
+				_wk230_direct[team] = false
+			_wk230b_plan[team] = {}
+			return
+		if cs == WK230B_FETCH:
+			cs = WK230B_APPROACH
+			_wk230b_set(team, cs)
+			cd["in_t"] = -1.0
+		cd["kind"] = int(g["kind"])
+		cd["off"] = (g["P"] as Vector2) - ref
+	var kind: int = int(cd["kind"])
+	var pp: Vector2 = ref + (cd["off"] as Vector2)
+	var rx: float = ref.x - s * maxf(Tuning.wk230b_refuel_dx, reach + 60.0)   # a refuel bounce lands behind the ball, not on it
+	wk108b_role[j] = WK230B_ROLE[cs]
+	if cs == WK230B_RECOVER:
+		var age: float = now - float(cd["st_t"])
+		if age < Tuning.wk230b_recover_s and not (age >= 0.1 and vel.y < -50.0):
+			_wk230b_plan[team] = {"st": WK230B_RECOVER, "p": me_p, "P": pp, "rx": rx}
+			return
+		cs = WK230B_APPROACH   # bounced (or coasted long enough): fly back up to the perch
+		_wk230b_set(team, cs)
+		cd["in_t"] = -1.0
+		cd["hold"] = _wk230b_roll_hold(p)
+	if cs == WK230B_POUNCE:
+		var c0: Vector2 = cd["c0"]
+		var h0: Vector2 = cd["h0"]
+		var bp: Vector2 = _ball.global_position
+		var hd: Vector2 = h0
+		if bp.distance_to(c0) >= 1.0:
+			hd = (bp - c0).normalized().rotated(float(cd["err"]))   # re-aim at the ball now, same one-off error, from the commit point
+		var turn: float = absf(h0.angle_to(hd))
+		if turn > deg_to_rad(Tuning.wk230b_pounce_turn_max_deg) or now - float(cd["c_t"]) >= Tuning.wk230b_pounce_max_s:
+			cd["wh"] = int(cd["wh"]) + 1
+			wk230b_whiffs += 1
+			_wk230b_note({"ev": "whiff", "i": j, "tm": team, "why": "turn" if turn > deg_to_rad(Tuning.wk230b_pounce_turn_max_deg) else "time"})
+			_wk230b_set(team, WK230B_RECOVER)
+			_wk230b_plan[team] = {"st": WK230B_RECOVER, "p": me_p, "P": pp, "rx": rx}
+			return
+		_wk230b_plan[team] = {"st": WK230B_POUNCE, "p": bp + hd * BOT_DRIVE_THROUGH, "head": hd, "P": pp, "clear": true, "rx": rx}
+		return
+	var to_b: Vector2 = ref - me_p
+	var db: float = to_b.length()
+	var spd: float = vel.length()
+	var dive_ok: bool = _wk230b_cone_ok(to_b, s, kind) and (db <= reach + 8.0 or _wk230_path_clear(runner, me_p, ref - to_b / maxf(db, 1.0) * reach))
+	if cs == WK230B_APPROACH:
+		if db <= Tuning.wk230b_pounce_range_px and spd > 1.0 and spd < Tuning.wk230b_shortcut_vmax \
+				and vel.dot(to_b / maxf(db, 1.0)) >= Tuning.wk230b_shortcut_align * spd and dive_ok:
+			_wk230b_commit(runner, team, j, me_p, vel, ref, "shortcut")   # already lined up: no wind-up needed
+			return
+		if me_p.distance_to(pp) <= Tuning.wk230b_perch_radius:
+			if float(cd["in_t"]) < 0.0:
+				cd["in_t"] = now
+			if spd < Tuning.wk230b_perch_speed:
+				cs = WK230B_PERCH
+				_wk230b_set(team, cs)
+				cd["perch_t"] = now
+		if cs == WK230B_APPROACH and float(cd["in_t"]) >= 0.0 and now - float(cd["in_t"]) >= Tuning.wk230b_perch_force_s and dive_ok:
+			_wk230b_commit(runner, team, j, me_p, vel, ref, "forced")   # never slowed enough: pounce from wherever it is
+			return
+	if cs == WK230B_PERCH:
+		var held: float = now - float(cd["perch_t"])
+		if held >= minf(float(cd["hold"]), Tuning.wk230b_perch_cap_s):
+			if dive_ok:
+				_wk230b_commit(runner, team, j, me_p, vel, ref, "perch")
+				return
+			if held >= Tuning.wk230b_perch_cap_s:   # anti-camp: no dive from here -> a fresh approach to the perch
+				cs = WK230B_APPROACH
+				_wk230b_set(team, cs)
+				cd["in_t"] = -1.0
+				cd["hold"] = _wk230b_roll_hold(p)
+		if cs == WK230B_PERCH:
+			_wk230b_plan[team] = {"st": WK230B_PERCH, "p": pp, "P": pp, "clear": true, "rx": rx}
+			return
+	var wp: Vector2 = _wk230b_waypoint(runner, me_p, ref, pp)
+	_wk230b_plan[team] = {"st": WK230B_APPROACH, "p": wp, "P": pp, "clear": _wk230_path_clear(runner, me_p, wp), "rx": rx}
+
+## WK-230b: commit `j`'s pounce from `me_p` at the drift-led ball `ref`: heading locked, the level aim error rolled ONCE.
+func _wk230b_commit(runner, team: int, j: int, me_p: Vector2, vel: Vector2, ref: Vector2, how: String) -> void:
+	var cd: Dictionary = _wk230b_cd[team]
+	var pr = runner.players[j].provider
+	var ae: float = 0.3
+	if pr != null and ("profile" in pr) and pr.profile != null:
+		ae = float(pr.profile.aim_error)
+	var err: float = randf_range(-ae, ae)
+	var h0: Vector2 = (ref - me_p).normalized().rotated(err)
+	cd["err"] = err
+	cd["c0"] = me_p
+	cd["h0"] = h0
+	cd["c_t"] = _wk230b_clk
+	cd["t0"] = _wk230b_clk   # the 3 s timeout counts from the last pounce
+	_wk230b_set(team, WK230B_POUNCE)
+	wk230b_strike_ticks += 1
+	_wk230b_note({"ev": "commit", "i": j, "tm": team, "how": how, "spd": snappedf(vel.length(), 0.1), "err": snappedf(err, 0.001),
+		"kind": int(cd["kind"])})
+	_wk230b_plan[team] = {"st": WK230B_POUNCE, "p": ref + h0 * BOT_DRIVE_THROUGH, "head": h0, "P": me_p, "clear": true, "rx": me_p.x}
+
+## WK-230b: `bot_player`'s team if it holds that team's claim right now, else -1 (always -1 with the rule OFF).
+func _wk230b_claim_team(runner, bot_player) -> int:
+	if not Tuning.wk230b_settled_strike:
+		return -1
+	var idx: int = runner.players.find(bot_player)
+	if idx < 0 or idx >= _teams.size():
+		return -1
+	var t: int = int(_teams[idx])
+	return t if t >= 0 and t < 2 and int(_wk230b_claim[t]) == idx else -1
+
+## WK-230b: does a teammate of `bot_player` hold `team`'s claim? (Its keeper then holds the mouth instead of challenging.)
+func _wk230b_mate_claims(runner, team: int, bot_player) -> bool:
+	if not Tuning.wk230b_settled_strike or team < 0 or team > 1:
+		return false
+	var c: int = int(_wk230b_claim[team])
+	return c >= 0 and c != runner.players.find(bot_player)
+
+## WK-230b (InputBot hook, refuel dive): while a claim exists, a goat that is not a claimer dives to refuel beside the ball, at least
+## ball radius + body + Tuning.wk230b_keepout_px from it on its own side, so a supporter's refuel bounce is not the touch that
+## restarts the ball. `x` unchanged with the rule OFF / no claim / a claimer.
+func wk230b_refuel_x(runner, bot_player, x: float) -> float:
+	if not Tuning.wk230b_settled_strike or _sport != "soccer" or not is_instance_valid(_ball) 			or (int(_wk230b_claim[0]) < 0 and int(_wk230b_claim[1]) < 0) or _wk230b_claim_team(runner, bot_player) >= 0:
+		return x
+	var bx: float = _ball.global_position.x
+	var keep: float = _ball.radius + BOT_BODY_RADIUS + Tuning.wk230b_keepout_px
+	if absf(x - bx) >= keep:
+		return x
+	var side: float = signf((bot_player as Node2D).global_position.x - bx)
+	return bx + (side if side != 0.0 else 1.0) * keep
+
+## WK-230b (InputBot hook, per frame): my claim's flight plan this tick, or {} (no claim, a fetch-geometry claim, or the rule OFF).
+## "st" 1 APPROACH / 2 PERCH / 3 POUNCE / 4 RECOVER, "p" the point to fly to, "head" (POUNCE) the locked heading, "clear" the leg
+## was shape-cast clear (no feeler steer), "rx" the x for a refuel bounce.
+func wk230b_plan(runner, bot_player) -> Dictionary:
+	var t: int = _wk230b_claim_team(runner, bot_player)
+	if t < 0 or _sport != "soccer" or int(_wk230b_cs[t]) == WK230B_FETCH:
+		return {}
+	return _wk230b_plan[t]
 
 ## WK-230b QA (recorders / probes, read-only): settled now, the averaged position, this stage's counters.
 func wk230b_qa() -> Dictionary:
-	return {"settled": _wk230b_settled, "centroid": _wk230b_centroid, "eps": wk230b_settle_eps, "strike_ticks": wk230b_strike_ticks}
+	return {"settled": _wk230b_settled, "centroid": _wk230b_centroid, "eps": wk230b_settle_eps, "strike_ticks": wk230b_strike_ticks,
+		"claim": _wk230b_claim.duplicate(), "cs": _wk230b_cs.duplicate(), "claims": wk230b_claims, "hits": wk230b_pounce_hits,
+		"whiffs": wk230b_whiffs, "log_n": wk230b_log.size(), "off_t": _wk230b_off_t, "clk": _wk230b_clk,
+		"plan": [(_wk230b_plan[0] as Dictionary).duplicate(), (_wk230b_plan[1] as Dictionary).duplicate()]}
 
 ## WK-108b K2 (InputBot hook): s between sports-objective re-plans for this bot right now, or INF (normal reaction tick).
 ## Fast or near ball -> Tuning.wk108b_replan_s (a 0.28 s L3 tick let a cleared ball move ~300 px between plans).
 func bot_replan_interval(_runner, bot_player) -> float:
 	if is_instance_valid(_ball) and _wk230_fetch_team(_runner, bot_player) >= 0:   # WK-230: a fetcher re-plans this often (K2 on or off,
 		return Tuning.wk108b_replan_s   # anywhere): on the L3 reaction tick its arrive aim was held ~0.3-0.6 s = 400-840 px at bounce speeds)
-	if Tuning.wk230b_settled_strike and _wk230b_settled and is_instance_valid(bot_player) \
-			and _wk230b_fresh(_wk230b_chase_f, _runner.players.find(bot_player)):   # WK-230b: a settled-ball chaser re-plans this often too
-		return Tuning.wk108b_replan_s   # WK-230b: (on the 0.3 s L3 tick the aim at a hopping ball goes stale)
+	if is_instance_valid(_ball) and _wk230b_claim_team(_runner, bot_player) >= 0:   # WK-230b: a claimer re-plans this often too
+		return Tuning.wk108b_replan_s   # WK-230b
 	if not Tuning.wk108b_fast_replan or not is_instance_valid(_ball) or not is_instance_valid(bot_player):
 		return INF
 	if _ball.linear_velocity.length() >= Tuning.wk108b_replan_ball_speed \
@@ -2333,6 +2702,7 @@ func _wk205_chaser_free(runner, bot_player) -> bool:
 func combat_tick(runner) -> void:
 	_wk230_tick(runner)   # WK-230: dead-ball timer (soccer; acts only with Tuning.wk230_dead_ball_fetch)
 	_wk230b_tick(runner)   # WK-230b: settle window (soccer; read-only, acted on only with Tuning.wk230b_settled_strike)
+	_wk230b_claim_tick(runner)   # WK-230b: one claim per team (perch and pounce); returns at once with the rule OFF
 	if _sport != "dropshot" or not is_instance_valid(_ball):
 		return
 	var net_x: float = _wk108b_net_x(runner)

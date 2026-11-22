@@ -211,7 +211,11 @@ var wk108b_replans := 0          # WK-108b: telemetry - fast re-plans run
 var wk108b_guards := 0           # WK-108b: telemetry - frames the strike guard / net brake replaced the aim
 var _wk108b_has_guard := -1      # WK-108b: -1 unknown, 1 the mode has bot_strike_guard (sports), 0 not
 var _wk230_has := -1             # WK-230: -1 unknown, 1 the mode has wk230_fetch_state (sports), 0 not
-var _wk230b_has := -1            # WK-230b: -1 unknown, 1 the mode has wk230b_strike_state (sports), 0 not
+var _wk230b_has := -1            # WK-230b: -1 unknown, 1 the mode has wk230b_plan (sports), 0 not
+var _wk230b_pf := -1             # WK-230b: physics frame of the cached claim plan
+var _wk230b_pc: Dictionary = {}  # WK-230b: my claim's flight plan this frame ({} = no perch-and-pounce claim)
+var _wk230b_pwm := 0.0           # WK-230b: sigma-delta thrust accumulator of the hover / braked-approach controller
+var wk230b_flew_f := -1          # WK-230b QA: physics frame _wk230b_fly last drove the stick (F3b reads it)
 var wk164_lookahead_skips := 0   # WK-164 r3 QA: frames the Rocketball court skipped the out-of-arena look-ahead (never reset)
 # --- WK-94 (owner 2026-11-14: bot super-aim "spins like nuts"). A bot's aim is a HUMAN STICK: the emitted
 # super-aim direction sweeps toward the solution at <= Tuning.bot_aim_turn_rate[level] rad/s (never a
@@ -351,7 +355,8 @@ func poll() -> InputIntent:
 	_bang_t = maxf(0.0, _bang_t - dt)
 	_braking = false
 	_pin_avoiding = false   # WK-135
-	if _danger_recover(it):
+	var wk230b_st: int = _wk230b_st()   # WK-230b: my perch-and-pounce claim state (0 none; always 0 with the rule OFF)
+	if wk230b_st == 0 and _danger_recover(it):   # WK-230b: no danger reflex in a claim state (a Rocketball court has no void)
 		_wk161_path = "recover"   # WK-161
 		it.aim = _bang_escape(it.aim, it.boost)
 		if it.boost:
@@ -369,7 +374,7 @@ func poll() -> InputIntent:
 	if _react <= 0.0:
 		_react = profile.reaction_time
 		# dodge-super roll first (§3.2 rule 5): the human commits to an aim, the menace bots MOVE
-		if _check_dodge():
+		if not (wk230b_st == 2 or wk230b_st == 3) and _check_dodge():   # WK-230b: no dodge while perched / pouncing
 			_cached_super = true
 			_super_purpose = "dodge"
 		else:
@@ -380,16 +385,18 @@ func poll() -> InputIntent:
 		_wk169c_steer(me.global_position, _wk169c_latch_gp, true)   # WK-169c
 	it.aim = _cached_aim
 	it.boost = _cached_boost
+	var wk230b_fly: bool = wk230b_st > 0 and not _cached_super and _wk230b_fly(it, wk230b_st)   # WK-230b: the claim flies its plan this frame
+	var wk230b_lock: bool = wk230b_fly and wk230b_st >= 2   # WK-230b: perch / pounce / recover: no reflex touches the stick
 	_wk161_path = "refuel" if _refuel_dive else ("hunt" if _hunt else "plan")   # WK-161
 	if _wk161b_live:   # WK-161b telemetry
 		_wk161b_frames += 1   # WK-161b
 	# WK-128 BR-128 (reflex, every frame — a cached dive boost can outlive the bounce it was decided before)
-	if it.boost and _refuel_dive and not _refuel_cross and wk128_refuel_wait and me.refund_rearm_pending(_refuel_dir):
+	if it.boost and _refuel_dive and not _refuel_cross and wk128_refuel_wait and not wk230b_lock and me.refund_rearm_pending(_refuel_dir):   # WK-230b: not perched / pouncing
 		it.boost = false
-	if _pin_release_t > 0.0 and wk135_no_pin:   # WK-135 BR-135b: the pin breaker's one-reaction-tick boost release
+	if _pin_release_t > 0.0 and wk135_no_pin and not wk230b_lock:   # WK-135 BR-135b: the pin breaker's one-reaction-tick boost release (WK-230b: not perched / pouncing)
 		it.boost = false
 	var guarded := false   # WK-108b
-	if not _cached_super:   # WK-108b K3/K5: goal-mouth clear rule / Dropshot net brake (per-frame reflex; every sports path)
+	if not _cached_super and not wk230b_lock:   # WK-108b K3/K5: goal-mouth clear rule / Dropshot net brake (per-frame reflex; every sports path)
 		var guard: Vector2 = _wk108b_guard(false)   # WK-108b
 		guarded = guard != Vector2.ZERO   # WK-108b
 		if guarded:   # WK-108b
@@ -415,14 +422,17 @@ func poll() -> InputIntent:
 	# Steer the thrust around walls/platforms so the bot stops boosting straight into geometry.
 	# Ascent-detour first (macro lateral routing around an overhead platform edge), then the local
 	# feeler-steer for fine avoidance.
-	if it.boost:
-		if _wk230_state() < 2 and _wk230b_state() < 2:   # WK-230: a fetch leg the mode shape-cast as clear keeps its line (the 240 px feeler saw the floor / (WK-230b: so does a settled strike)
+	if it.boost and not wk230b_lock:   # WK-230b: perch / pounce keep their line
+		if _wk230_state() < 2 and not (wk230b_fly and bool(_wk230b_plan().get("clear", false))):   # WK-230: a fetch leg the mode shape-cast as clear keeps its line (the 240 px feeler saw the floor / (WK-230b: so does a claim's clear approach leg)
 			it.aim = _ascent_detour(it.aim)   # block / ceiling just past a resting ball and turned every such approach away)
 			it.aim = _steer(it.aim)
 		it.aim = _pin_avoid(it.aim)   # WK-135 BR-135b: no thrust into an excluded (just-pinned) bumper face
 	if not it.super_hold:
-		it.aim = _ceiling_guard(_bang_escape(it.aim, it.boost), it.boost)
+		if not wk230b_lock:   # WK-230b
+			it.aim = _ceiling_guard(_bang_escape(it.aim, it.boost), it.boost)
 		var tm: float = Tuning.bot_pin_turn_mult if _pin_avoiding else 1.0   # WK-135: snap off an excluded face
+		if wk230b_fly:   # WK-230b: a claimer's stick flicks (pounce heading; the braked arrive's reversals); no thrust until aligned
+			tm = Tuning.wk230b_pounce_turn_mult if wk230b_st == 3 else Tuning.wk230b_fly_turn_mult   # WK-230b
 		if guarded:   # WK-108b: the clear-rule swerve / net brake snaps the stick
 			tm = maxf(tm, Tuning.wk108b_guard_turn_mult)   # WK-108b
 		it.aim = _smooth_fly(it.aim, dt, tm)   # WK-135 / WK-108b
@@ -841,7 +851,7 @@ func _in_danger() -> bool:
 	if outside_soon and _wk164_court():   # WK-164 r3 (arm C): a Rocketball court has no blast line to look ahead for
 		wk164_lookahead_skips += 1   # WK-164
 		outside_soon = false   # WK-164
-	var wk230_f: bool = _wk230_state() > 0 or _wk230b_state() > 0   # WK-230: a dead-ball fetcher on a Rocketball court skips both look-aheads (no void there: (WK-230b: + a settled striker on a clear leg)
+	var wk230_f: bool = _wk230_state() > 0 or _wk230b_st() > 0   # WK-230: a dead-ball fetcher on a Rocketball court skips both look-aheads (no void there: (WK-230b: + a claimer)
 	if wk230_f:   # WK-230: the floor / walls stop it, and the brawl reflex turned every dive at a floor ball into a pull-out)
 		outside_soon = false   # WK-230
 	if outside_soon:
@@ -877,18 +887,95 @@ func _wk230_state() -> int:   # WK-230
 		_wk230_has = 1 if arena != null and ("_mode" in arena) and arena._mode != null and arena._mode.has_method("wk230_fetch_state") else 0   # WK-230
 	return int(arena._mode.wk230_fetch_state(arena, me)) if _wk230_has == 1 else 0   # WK-230
 
-## WK-230b: 2 while I strike a settled Rocketball ball on a leg the mode shape-cast as clear, else 0 (always off Rocketball / with the
-## rule OFF). Mode method looked up once, like _wk230_state.
-func _wk230b_state() -> int:   # WK-230b
+## WK-230b: my perch-and-pounce claim's plan this frame ({} = none; always {} off Rocketball / with the rule OFF). Mode method
+## looked up once, like _wk230_state; the plan is fetched once per physics frame.
+func _wk230b_plan() -> Dictionary:   # WK-230b
 	if _wk230b_has < 0:   # WK-230b
-		_wk230b_has = 1 if arena != null and ("_mode" in arena) and arena._mode != null and arena._mode.has_method("wk230b_strike_state") else 0   # WK-230b
-	return int(arena._mode.wk230b_strike_state(arena, me)) if _wk230b_has == 1 else 0   # WK-230b
+		_wk230b_has = 1 if arena != null and ("_mode" in arena) and arena._mode != null and arena._mode.has_method("wk230b_plan") else 0   # WK-230b
+	if _wk230b_has == 0:   # WK-230b
+		return _wk230b_pc   # WK-230b: stays {}
+	var f: int = Engine.get_physics_frames()   # WK-230b
+	if f != _wk230b_pf:   # WK-230b
+		_wk230b_pf = f   # WK-230b
+		_wk230b_pc = arena._mode.wk230b_plan(arena, me)   # WK-230b
+	return _wk230b_pc   # WK-230b
+
+## WK-230b: my claim state: 0 none, 1 APPROACH, 2 PERCH, 3 POUNCE, 4 RECOVER.
+func _wk230b_st() -> int:   # WK-230b
+	return int(_wk230b_plan().get("st", 0))   # WK-230b
+
+## WK-230b (SportsMode hook): re-decide NOW (my team's claim just started / ended: the teammate drops its ball-going role the
+## same tick, the claimer takes the claim). Not mid-super-aim (poll owns that); the next reaction tick counts from here.
+func wk230b_replan_now() -> void:   # WK-230b
+	if me == null or not is_instance_valid(me) or me.is_dead() or me.is_super_aiming():   # WK-230b
+		_react = 0.0   # WK-230b
+		return   # WK-230b
+	_react = profile.reaction_time   # WK-230b
+	_decide()   # WK-230b
+
+## WK-230b: fly my claim's plan this frame; false = leave the frame to the normal path (an approach under its refuel floor bounces
+## to refuel first: the _decide dive aims behind the ball). APPROACH / PERCH: a braked arrive (wanted speed min(approach_vmax,
+## sqrt(2 x brake_decel x d), d / (2 tau))) with gravity compensation; the jetpack's thrust is fixed, so the controller pulses it
+## (sigma-delta duty = needed thrust / boost accel): a hover is short taps under a near-vertical stick. POUNCE: the locked heading,
+## sag-compensated, full boost once the stick is within wk230b_pounce_lit_deg of it. RECOVER: coast (no thrust) until the bounce.
+func _wk230b_fly(it: InputIntent, st: int) -> bool:   # WK-230b
+	var pl: Dictionary = _wk230b_plan()   # WK-230b
+	if st == 1 and me.fuel < Tuning.wk230b_approach_fuel_floor:   # WK-230b
+		return false   # WK-230b
+	wk230b_flew_f = Engine.get_physics_frames()   # WK-230b QA
+	if st == 4:   # WK-230b
+		_cached_aim = Vector2.ZERO   # WK-230b
+		_cached_boost = false   # WK-230b
+		it.aim = Vector2.ZERO   # WK-230b
+		it.boost = false   # WK-230b
+		return true   # WK-230b
+	if st == 3:   # WK-230b
+		var want: Vector2 = _fly_aim(pl.get("head", Vector2.DOWN) as Vector2)   # WK-230b
+		var cur: Vector2 = _fly_out if _fly_out != Vector2.ZERO else me.get_aim()   # WK-230b: the stick actually held
+		var lit: bool = cur.length() > 0.01 and absf(cur.angle_to(want)) <= deg_to_rad(Tuning.wk230b_pounce_lit_deg)   # WK-230b
+		_cached_aim = want   # WK-230b
+		_cached_boost = lit and me.fuel > 0.0   # WK-230b
+		it.aim = want   # WK-230b
+		it.boost = _cached_boost   # WK-230b
+		return true   # WK-230b
+	var pos: Vector2 = me.global_position   # WK-230b
+	var vel: Vector2 = me.velocity   # WK-230b
+	var to: Vector2 = (pl.get("p", pos) as Vector2) - pos   # WK-230b
+	var d: float = to.length()   # WK-230b
+	var tau: float = maxf(Tuning.wk230b_fly_tau, 0.02)   # WK-230b
+	var vw := Vector2.ZERO   # WK-230b
+	if d > 1.0:   # WK-230b
+		vw = to / d * minf(Tuning.wk230b_approach_vmax, minf(sqrt(2.0 * Tuning.wk230b_brake_decel * d), d / (2.0 * tau)))   # WK-230b
+	var acc: Vector2 = (vw - vel) / tau   # WK-230b
+	var g: Vector2 = GravityField.get_gravity_at(pos)   # WK-230b
+	var amax: float = Tuning.normal_boost_accel * me.profile.eff_boost_power()   # WK-230b
+	var f: Vector2 = acc - g * Tuning.boost_gravity_scale   # WK-230b: thrust needed while thrusting...
+	var duty: float = clampf(f.length() / maxf(amax, 1.0), 0.0, 1.0)   # WK-230b
+	f = acc - g * (1.0 - (1.0 - Tuning.boost_gravity_scale) * duty)   # WK-230b: ...averaged with the full-gravity off frames
+	duty = clampf(f.length() / maxf(amax, 1.0), 0.0, 1.0)   # WK-230b
+	var aim: Vector2 = f.normalized() if f.length() > 1.0 else Vector2.UP   # WK-230b
+	_wk230b_pwm = minf(_wk230b_pwm + duty, 2.0)   # WK-230b
+	var cur: Vector2 = _fly_out if _fly_out != Vector2.ZERO else me.get_aim()   # WK-230b: the stick actually held
+	var lined: bool = cur.length() <= 0.01 or absf(cur.angle_to(aim)) <= deg_to_rad(Tuning.wk230b_fly_lit_deg)   # WK-230b
+	var on: bool = _wk230b_pwm >= 1.0 and me.fuel > 0.0 and lined   # WK-230b: never thrust the wrong way while the stick swings
+	if on:   # WK-230b
+		_wk230b_pwm -= 1.0   # WK-230b
+	_cached_aim = aim   # WK-230b
+	_cached_boost = on   # WK-230b
+	it.aim = aim   # WK-230b
+	it.boost = on   # WK-230b
+	return true   # WK-230b
 
 ## WK-230: my refuel floor. Not the fetcher: _eff_refuel_floor() exactly. The fetcher within Tuning.wk230_near_px of the ball: 2 (it
 ## spends its last fuel on the touch). Farther: at least the fuel the climb to the ball needs (wk230_climb_fuel_per_px x height to climb
 ## + wk230_climb_reserve, capped): the dive-refuel-climb loop ran fetcher after fetcher dry on the way up to a ball in a ceiling slot.
 func _wk230_floor() -> float:   # WK-230
 	var f: float = _eff_refuel_floor()   # WK-230
+	var cst: int = _wk230b_st()   # WK-230b: a perch-and-pounce claimer: wk230b_approach_fuel_floor approaching, 2 perched /
+	if cst == 1:   # WK-230b: pouncing / recovering (it spends its last fuel on the hit)
+		return Tuning.wk230b_approach_fuel_floor   # WK-230b
+	if cst >= 2:   # WK-230b
+		return 2.0   # WK-230b
 	if _wk230_state() == 0:   # WK-230
 		return f   # WK-230
 	var d: float = float(arena._mode.wk230_ball_dist(me))   # WK-230
@@ -1058,6 +1145,10 @@ func _decide() -> void:
 		# §4/§2 pathing: dive to a real bounce SURFACE, never straight down into the OPEN pit (the
 		# removed mid-pit bridge left empty air at mid-x — a naive current-x dive self-destructs).
 		# Ray-probe for ground below; snap to the nearest floored column if over a gap.
+		if _wk230b_st() == 1:   # WK-230b: an approaching claimer refuels on the floor behind the ball (the bounce feeds the perch)
+			desired_x = float(_wk230b_plan().get("rx", desired_x))   # WK-230b
+		elif _wk230b_has == 1:   # WK-230b: anyone else refuels beside a claimed ball, not onto it (rule OFF / no claim: unchanged)
+			desired_x = float(arena._mode.wk230b_refuel_x(arena, me, desired_x))   # WK-230b
 		var tx := _refuel_x(desired_x, sr, pos.y)
 		var target := Vector2(tx, sr.end.y)
 		var dir := (target - pos).normalized()

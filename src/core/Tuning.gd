@@ -1601,21 +1601,62 @@ var wk230_lowfuel: float = 15.0               # WK-230: a CPU under this fuel (a
 var wk230_lowfuel_px: float = 600.0           # WK-230: ...this much farther from the ball when the fetcher is picked  # WK-230
 var wk230_side_step_deg: float = 20.0         # WK-230: contact side blocked (floor, block, wall) -> try the push turned by this...  # WK-230
 var wk230_side_steps: int = 4                 # WK-230: ...up to this many steps each way (80 deg), smallest turn first  # WK-230
-# --- WK-230b SETTLED-BALL STRIKE (spec docs/specs/wk230_dead_ball_fetch_2026-11-21.md section 7). Rocketball (soccer) only, on top of the  # WK-230b
-# WK-230 fetch (kept as the 1.5 s backstop). A ball is SETTLED when it is untouched, not in a kickoff hang, and every position over the  # WK-230b
-# trailing wk230b_settle_window_s fits in a box with a diagonal <= wk230b_settle_extent_px (speed is not used: an in-place trampoline hop  # WK-230b
-# tops 1,000 px/s). Then the team's rank-0 chaser orbits the window's AVERAGED ball position (the WK-108b orbit, no velocity lead) and,  # WK-230b
-# within wk230b_strike_dist_px of it, strikes THROUGH the ball from where it is when that push lies within wk230b_strike_cone_deg of the  # WK-230b
-# ball-to-enemy-goal line, the body path to the contact point is clear, and no wall / ceiling sits within wk230b_wall_clear_px past the  # WK-230b
-# ball on that line (the floor is fine: the ball pops up). Shot must be legal (gates). No cross on a settled ball. While striking on a  # WK-230b
-# clear leg InputBot skips the arena-exit / void look-aheads and the feeler steer, and re-plans every wk108b_replan_s.  # WK-230b
+# --- WK-230b v2 "PERCH AND POUNCE" (spec docs/specs/wk230_dead_ball_fetch_2026-11-21.md section 7.8). Rocketball (soccer) only.  # WK-230b
+# A ball is SETTLED when it is untouched, not in a kickoff hang, and its path over the trailing wk230b_settle_window_s fits a box with a  # WK-230b
+# diagonal <= wk230b_settle_extent_px. Settled (or the WK-230 1.5 s idle window) -> ONE CLAIM PER TEAM: the team's living CPU nearest  # WK-230b
+# the ball (a CPU under wk230b_claim_fuel_min ranks wk230_lowfuel_px farther; a nearer human teammate makes the team's CPUs yield); the  # WK-230b
+# teammate supports. Sticky until a touch / the ball leaves settle (0.3 s) / the claimer dies / wk230b_whiffs_max missed pounces /  # WK-230b
+# wk230b_claim_timeout_s without a pounce. Surface-resting ball with headroom: APPROACH (braked arrive to a perch above and behind  # WK-230b
+# the drift-led ball) -> PERCH (hover, level hold) -> POUNCE (one committed dive through the ball, 15-75 deg below horizontal toward  # WK-230b
+# the target goal, aim error rolled once) -> RECOVER on a whiff. Anything else (carom-top slots, low ceilings): the WK-230 fetch.  # WK-230b
 # false = the WK-108b / WK-230 brain byte for byte (the settle window still runs, read-only). QA arm: env GB_WK230B = 1 / 0.  # WK-230b
-var wk230b_settled_strike: bool = false       # WK-230b: false until the spec section 7.6 A/B passes  # WK-230b
+var wk230b_settled_strike: bool = false       # WK-230b: the switch (name kept from v1); false until the spec section 7.6 A/B passes  # WK-230b
 var wk230b_settle_window_s: float = 0.75      # WK-230b: s of ball path the settle test looks back over (~2.5 L3 reaction ticks)  # WK-230b
 var wk230b_settle_extent_px: float = 300.0    # WK-230b: settled = that path fits a box with at most this diagonal (Phase 0 may set 250-400)  # WK-230b
-var wk230b_strike_dist_px: float = 340.0      # WK-230b: strike test radius round the averaged ball position (> the 300 px orbit + 40 px)  # WK-230b
-var wk230b_strike_cone_deg: float = 70.0      # WK-230b: strike when the push (me -> ball centre) is within this of the ball -> enemy goal line  # WK-230b
-var wk230b_wall_clear_px: float = 150.0       # WK-230b: no strike into a wall / ceiling face this close past the ball (pinning guard)  # WK-230b
+var wk230b_unsettle_s: float = 0.3            # WK-230b: a claim ends once neither trigger (settled / 1.5 s idle) has held for this long  # WK-230b
+var wk230b_perch_dx: float = 140.0            # WK-230b: perch this far behind the drift-led ball (side away from my target goal)...  # WK-230b
+var wk230b_perch_h: float = 220.0             # WK-230b: ...and this far above its centre (57 deg elevation, a 261 px pounce)  # WK-230b
+var wk230b_perch_h_min: float = 120.0         # WK-230b: low ceiling -> perch_h shrinks to this (dx widens so the pounce stays >= 200 px)  # WK-230b
+var wk230b_pounce_min_len: float = 200.0      # WK-230b: ...that minimum pounce length  # WK-230b
+var wk230b_ceiling_room: float = 100.0        # WK-230b: perch_h needs this much more ceiling above the ball (goat body + margin)  # WK-230b
+var wk230b_rest_gap: float = 30.0             # WK-230b: surface-resting = a surface within ball radius + this below the window's lowest point  # WK-230b
+var wk230b_wall_gap: float = 60.0             # WK-230b: a wall within perch_dx + this on the behind side -> the steep perch  # WK-230b
+var wk230b_steep_dx: float = 40.0             # WK-230b: steep perch dx (near-vertical pounce, cone 75-88 deg)  # WK-230b
+var wk230b_lead_speed: float = 900.0          # WK-230b: t_lead = distance to the ball / this, clamped 0..wk230b_lead_max_s  # WK-230b
+var wk230b_lead_max_s: float = 0.8            # WK-230b  # WK-230b
+var wk230b_drift_decel: float = 270.0         # WK-230b: px/s^2 a rolling floor ball loses (~200 px/s in 0.75 s): the lead stops where it stops  # WK-230b
+var wk230b_perch_radius: float = 90.0         # WK-230b: PERCH starts within this of the perch point...  # WK-230b
+var wk230b_perch_speed: float = 450.0         # WK-230b: ...and slower than this (px/s)  # WK-230b
+var wk230b_perch_force_s: float = 0.6         # WK-230b: speed never met this long after first entering the radius -> pounce anyway (cone met)  # WK-230b
+var wk230b_perch_cap_s: float = 0.5           # WK-230b: hard cap on one perch hold (anti-camp, Pillar 2)  # WK-230b
+var wk230b_perch_hold: Array[float] = [0.35, 0.30, 0.20, 0.12, 0.08]   # WK-230b: hover beat by bot level L1..L5 (+- wk230b_hold_jitter)  # WK-230b
+var wk230b_hold_jitter: float = 0.05          # WK-230b: uniform +- s on the hold (desyncs a mirrored pair)  # WK-230b
+var wk230b_approach_vmax: float = 1100.0      # WK-230b: braked approach: wanted speed = min(this, sqrt(2 x brake_decel x distance))  # WK-230b
+var wk230b_brake_decel: float = 2000.0        # WK-230b: px/s^2  # WK-230b
+var wk230b_fly_tau: float = 0.1               # WK-230b: s; the hover / approach controller closes its velocity error over this  # WK-230b
+var wk230b_fly_turn_mult: float = 3.0        # WK-230b: approach / perch flight-stick turn rate x this (the braked arrive reverses the stick: at  # WK-230b
+                                              # x1 a 180 deg flip took 0.4 s of thrust in the wrong directions and the claimer overshot)  # WK-230b
+var wk230b_fly_lit_deg: float = 60.0          # WK-230b: approach / perch: no thrust while the stick is more than this off the wanted thrust  # WK-230b
+var wk230b_keepout_px: float = 120.0          # WK-230b: a non-claimer's refuel dive lands at least ball radius + body + this beside a claimed ball  # WK-230b
+var wk230b_refuel_dx: float = 260.0           # WK-230b: an approaching claimer's refuel bounce lands this far behind the ball (BOWL's slope  # WK-230b
+                                              # slid a 164 px bounce into the ball)  # WK-230b
+var wk230b_near_px: float = 400.0             # WK-230b: inside this of the ball the approach never targets a point below the perch height  # WK-230b
+var wk230b_pounce_range_px: float = 320.0     # WK-230b: shortcut: a lined-up approach this close pounces without stopping...  # WK-230b
+var wk230b_shortcut_align: float = 0.6        # WK-230b: ...moving at least this fraction toward the ball...  # WK-230b
+var wk230b_shortcut_vmax: float = 900.0       # WK-230b: ...and slower than this (px/s)  # WK-230b
+var wk230b_cone_lo: float = 15.0              # WK-230b: a pounce pushes this many deg below horizontal at least...  # WK-230b
+var wk230b_cone_hi: float = 75.0              # WK-230b: ...and at most (horizontal part toward my target goal; never an own-goal push)  # WK-230b
+var wk230b_cone_steep_hi: float = 88.0        # WK-230b: steep perch cone = cone_hi .. this  # WK-230b
+var wk230b_pounce_speed: float = 900.0        # WK-230b: the pounce steers its velocity to this along the locked heading (full normal boost)  # WK-230b
+var wk230b_pounce_turn_max_deg: float = 25.0  # WK-230b: re-aims may follow the ball this far from the commit heading; more = a whiff  # WK-230b
+var wk230b_pounce_turn_mult: float = 3.0      # WK-230b: flight-stick turn rate x this while the pounce heading is taken (the flick)  # WK-230b
+var wk230b_pounce_lit_deg: float = 30.0       # WK-230b: no thrust until the stick is within this of the pounce heading  # WK-230b
+var wk230b_pounce_max_s: float = 0.6          # WK-230b: no touch this long after the commit = a whiff  # WK-230b
+var wk230b_recover_s: float = 0.4             # WK-230b: a whiffed goat coasts (no thrust) until it bounces or this long, then approaches again  # WK-230b
+var wk230b_whiffs_max: int = 2                # WK-230b: this many whiffs end the claim (a third try is someone else's turn)  # WK-230b
+var wk230b_claim_timeout_s: float = 3.0       # WK-230b: a claim with no pounce for this long is re-picked  # WK-230b
+var wk230b_claim_fuel_min: float = 40.0       # WK-230b: a CPU under this ranks wk230_lowfuel_px farther in the claim pick  # WK-230b
+var wk230b_approach_fuel_floor: float = 20.0  # WK-230b: the claimer's refuel floor while approaching (2 while perching / pouncing)  # WK-230b
 # --- WK-154 Brawl spawn padlock wears the kickoff gate's draining ring (CD4-04: it said "locked", not for how long) ---  # WK-154
 var super_lock_ring_hold: bool = true         # a dropped truce press keeps the badge up until the ring empties (false = WK-20e held / tap-hold only)  # WK-154
 var super_lock_ring_r: float = 27.0           # canvas px ring centreline radius at 1080p (gate ring 44 wpx around a 64 wpx badge, scaled)  # WK-154
