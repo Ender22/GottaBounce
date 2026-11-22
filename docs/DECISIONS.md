@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-22** WK-218b THE BOX GEOMETRY RULED: NOT SHIPPED, `the_box.json` stays as is (director, on 5841427 / spec §7; bars frozen
+  in §6.6 bee5e53 before data; 110/110 runs, 0 errors, n 16). B fails I1 (total underside 0.913x OFF vs <= 0.85x) though its block term
+  passes I3 (0.658x) and every guardrail passes; R fails I1 (0.879x), I3 (0.791x), I4b and hum goals/min (-12.6 %). No post-hoc pass: a
+  miss on I1 is a miss. Lesson: lowering the blocks moved the underside to the upper post ends (+28 % B / +15 % R), so a WK-218c, if
+  filed, must redesign the post ends and the blocks together (level-designer first, then a fresh pre-registered A/B); re-running this
+  batch is not allowed. Not filed tonight (owner pause). Kickoff goals within 4 s fell only 33 -> 27 % bot / 52 -> 46-52 % hum, so this
+  geometry would not have answered CD11-02 (WK-249) either.
 - **2026-11-22** WK-205c PILOT UNDERSIDE GATE IS PER COURT (director, pre-data, on ed3fb3e / a73f076): the pilot's underside gate is read per
   court (BEACH 2.38 / REEF 2.39 / DOME 3.56), matching the A/B's G1, which is per court; the pooled value is printed, not gated. Built
   rendered checks: A1 + A2 pass (BEACH), A3-A6 not run; the T1 front post is rarely held (7 % within 120 px; the post over a broken tile

@@ -4020,7 +4020,7 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
   seeds with the Dropshot half counter fixed (read goal_zone group directly; Dropshot zones are style hidden). Env arm: GB_WK164R3=g.
 - Accept: pre-registered bars pass -> `wk108b_guard_turn_mult` 2.0 BEFORE WK-205b's A/B (else 3.0 stays, as settled now).
 
-### [ ] WK-218b [P2][S] THE BOX motion excess is court data: mid-height blocks + ceiling + post bars in a small bumper court
+### [~] WK-218b [P2][S] THE BOX motion excess is court data: mid-height blocks + ceiling + post bars in a small bumper court — attempted: A/B 5841427: B fails I1 0.913x, R fails I1/I3/I4b + hum goals; post-end underside ate block gain; no ship (DECISIONS 2026-11-22)
 - Area: level design (levels/sports/the_box.json) · Owner: level-designer + game-designer · Source: WK-218 [~] (2dcbe04, spec section 2 M3 / 6)
 - Evidence: BOX underside per CPU-min by surface vs CENTER: blocks 8.4 vs 3.3, ceiling 6.9 vs 1.6, post bars 5.5 vs 1.5; blockless hazard
   courts 1.4-2.4 total. Every bot arm left BOX at 1.9-2.4x stuck / 8.4-9.6x underside of the other courts' median; removing the danger
