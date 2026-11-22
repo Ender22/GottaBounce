@@ -44,8 +44,9 @@ func setup(z: float) -> String:
 	R = p._radius
 	return "ok R=%s skin=%s" % [R, p.skin]
 
-func set_skin(s: String, art_override: String = "") -> String:
+func set_skin(s: String, art_override: String = "", r_override: float = -1.0) -> String:
 	p.skin = s
+	R = r_override if r_override > 0.0 else float(p._radius)   # WK-241i: frame against this goat's own collider (44 x size_scale)
 	var art: String = art_override if art_override != "" else s
 	p._idle_tex = load("res://assets/characters/bouncer_%s_idle.png" % art)
 	var sq := "res://assets/characters/bouncer_%s_squash.png" % art
@@ -57,7 +58,7 @@ func set_skin(s: String, art_override: String = "") -> String:
 		p._wk241h_frame = PlayerIdentity.DEFAULT_FRAMING if force_old else PlayerIdentity.framing_for(s)
 		bf = float(p._wk241h_frame["ball_frac"])
 	p._sprite_scale = (2.2 * R) / (p._idle_tex.get_width() * bf)
-	return "ok %s %sx%s" % [s, p._idle_tex.get_width(), p._idle_tex.get_height()]
+	return "ok %s %sx%s R=%s" % [s, p._idle_tex.get_width(), p._idle_tex.get_height(), R]
 
 func pose(where: String, face: int, which: String = "idle") -> String:
 	place = where

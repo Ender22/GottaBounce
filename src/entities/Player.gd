@@ -437,7 +437,7 @@ func _ready() -> void:
 	if ResourceLoader.exists(charge_path):
 		_charge_tex = load(charge_path)
 	_sprite = Sprite2D.new()
-	var ball_frac: float = _wk241h_frame["ball_frac"]   # WK-241h (0.66 for every shipped goat = the old SPRITE_BALL_FRAC)
+	var ball_frac: float = _wk241h_frame["ball_frac"]   # WK-241h  # WK-241i: per goat (outline edge = 1.08 R, PUFF 1.12)
 	_sprite_scale = (2.2 * _radius) / (_idle_tex.get_width() * ball_frac)   # WK-241h
 	_apply_idle_sprite()
 	_skin_flip.add_child(_sprite)

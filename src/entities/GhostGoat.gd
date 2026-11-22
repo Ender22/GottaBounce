@@ -16,8 +16,7 @@ const PUFF_SHADER := preload("res://assets/shaders/ghost_puff.gdshader")
 const TAIL_TEX := preload("res://assets/fx/ghost_tail.png")
 const PUFF_TEX := preload("res://assets/fx/ghost_puff.png")
 const SOFT_TEX := preload("res://assets/fx/puff_soft.png")
-const BALL_FRAC := 0.66               # Player.SPRITE_BALL_FRAC: round body = 66 % of the idle texture width
-const BALL_CENTER := Vector2(0.57, 0.51)   # Player.SPRITE_BALL_CENTER (fraction of the texture)
+# WK-241i: the idle-texture framing (ball centre / ball width share) is per goat: PlayerIdentity.framing_for(skin), as Player.
 const BODY_RADIUS := 44.0             # Player.BODY_RADIUS
 const FACING_DEADZONE := 0.15         # s velocity.x must hold a new sign before the ghost turns (brief §2)
 const TAIL_FOLLOW := 8.0              # /s spring-follow of the tail lean (reads as cloth, not a rigid stick)
@@ -82,9 +81,18 @@ func _ready() -> void:
 	_body_root = Node2D.new()
 	_vis.add_child(_body_root)
 	var tex_path := "res://assets/characters/bouncer_%s_idle.png" % PlayerIdentity.art_skin(skin)   # WK-241b
-	var tex: Texture2D = load(tex_path) if ResourceLoader.exists(tex_path) else load("res://assets/characters/bouncer_pink_idle.png")
-	var k: float = (2.0 * BODY_RADIUS) / (BALL_FRAC * float(tex.get_width()))
-	var off: Vector2 = (Vector2(0.5, 0.5) - BALL_CENTER) * Vector2(tex.get_size())
+	var frame: Dictionary = PlayerIdentity.framing_for(skin)   # WK-241i: same per-goat framing as the living goat
+	var tex: Texture2D
+	if ResourceLoader.exists(tex_path):
+		tex = load(tex_path)
+	else:
+		tex = load("res://assets/characters/bouncer_pink_idle.png")
+		frame = PlayerIdentity.framing_for("pink")   # WK-241i: frame the art actually drawn (as Player)
+	var ball_frac: float = frame["ball_frac"]   # WK-241i
+	var ball_center: Vector2 = frame["ball_center"]   # WK-241i
+	# 2.0 (not Player's 2.2) x BODY_RADIUS: the ghost brief's slightly smaller ghost (~0.91 x the living goat).
+	var k: float = (2.0 * BODY_RADIUS) / (ball_frac * float(tex.get_width()))   # WK-241i
+	var off: Vector2 = (Vector2(0.5, 0.5) - ball_center) * Vector2(tex.get_size())   # WK-241i
 	var ghost_body_col: Color = _ghostify(color)
 	var rim_col: Color = color.lerp(Color.WHITE, 0.70)
 	var deep_col: Color = Color(color.r * 0.45, color.g * 0.45, color.b * 0.45, 1.0)

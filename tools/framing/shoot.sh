@@ -42,8 +42,11 @@ m.name = 'WK241hProbe'
 sc.add_child(m)
 m.force_old = $OLD
 return m.setup(6.0)"
+# WK-241i: GB_FRAMING_R="pink=40.48 blue=47.52" frames those arts against that collider radius (44 x size_scale); else the player's own.
 for sk in "$@"; do
-  $G eval "return get_tree().current_scene.get_node('WK241hProbe').set_skin('$sk')" > /dev/null
+  RO=-1.0
+  for kv in $GB_FRAMING_R; do [ "${kv%%=*}" = "$sk" ] && RO="${kv#*=}"; done
+  $G eval "return get_tree().current_scene.get_node('WK241hProbe').set_skin('$sk', '', $RO)" > /dev/null
   for pose in idle charge squash; do
     for f in 1 -1; do
       for where in wall floor; do

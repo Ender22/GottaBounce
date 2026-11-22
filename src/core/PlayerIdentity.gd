@@ -46,30 +46,33 @@ const UNKNOWN_COLOR := Color(0.94, 0.94, 0.94, 1.0)
 ## ball_center = the round body's centre as a fraction of the idle texture (x from the left edge in the native
 ## right-facing art, y from the top). Player puts this texture point on the collider centre.
 ## ball_frac = the share of the idle texture WIDTH that is drawn as 2.2 x collider radius (sets the sprite scale).
+## WK-241i RULE (docs/briefs/wk241i_ball_frac_2026-11-22.md): every goat's drawn ball = its hitbox. The OUTER edge of the ball's
+## dark outline sits at 1.08 x the collider radius (PUFF 1.12: wool tufts), so the coloured body fills the collider and the
+## ~3 px outline lies on the surface it touches. ball_frac = 0.66 x (ball radius measured at 0.66, in R) / 1.08 (PUFF / 1.12).
+## Drawn size then follows the collider (R x CharacterProfile.size_scale), not the art's padding.
 ## Measured in the rendered game (BACKLOG WK-241h; probe + scripts in tools/framing/): front edge, belly bottom and ball top of
 ## each goat vs its hitbox, round-ball assumption (the back of every ball is hidden by the strap/arm). The six spread
 ## x 0.583-0.634 / y 0.488-0.623, so one shared constant cannot frame them all (the old shared (0.57, 0.51) drew the
 ## ball 2-9 px ahead of its hitbox and PURPLE 16 px low).
-## ball_frac stays the old shared 0.66 for every goat (no size change in WK-241h). The measured ball width shares are
-## pink 0.70, blue 0.67, green 0.74, yellow 0.76, purple 0.65, orange 0.64: equalising drawn ball size is an art call.
+## (WK-241h kept ball_frac 0.66 for every goat; the width shares it quoted are superseded by the WK-241i rule above.)
 ## A new goat adds its row here, measured on its FINAL art.
 ## WK-241e: the four new goats measured the same way (tools/framing/shoot.sh --old + measure.py, evidence
 ## tools/out/wk/WK-241e/framing/). Ball centre vs hitbox at the default (0.57, 0.51), world px (+ = forward / down):
 ## MOPE +3.6/+0.4 (T = hair-cap top: the cap IS the ball's top curve), IMP +7.5/+1.2, GRIT +5.8/+0.5 (F read above the
 ## front arm nub; T read between the horns on the texture), CHIVO +10.7/0.0. With these rows the WK-241d intake
 ## PADDING is no longer needed for CENTRING: CHIVO's / GRIT's bottom rows can be trimmed (then re-measure the y here).
-## IMP's / MOPE's right-edge padding is a SIZE fix (ball 0.669 of W): trimming it needs ball_frac raised to match.
-const SKIN_FRAMING := {  # WK-241h
-	"pink": {"ball_center": Vector2(0.606, 0.488), "ball_frac": 0.66},    # POGO  # WK-241h
-	"blue": {"ball_center": Vector2(0.630, 0.494), "ball_frac": 0.66},    # BUTCH  # WK-241h
-	"green": {"ball_center": Vector2(0.627, 0.549), "ball_frac": 0.66},   # ZIGGY  # WK-241h
-	"yellow": {"ball_center": Vector2(0.583, 0.499), "ball_frac": 0.66},  # PUFF  # WK-241h
-	"purple": {"ball_center": Vector2(0.629, 0.623), "ball_frac": 0.66},  # VEX  # WK-241h
-	"orange": {"ball_center": Vector2(0.634, 0.562), "ball_frac": 0.66},  # BILLY  # WK-241h
-	"indigo": {"ball_center": Vector2(0.595, 0.514), "ball_frac": 0.66},  # MOPE  # WK-241e
-	"wine": {"ball_center": Vector2(0.621, 0.520), "ball_frac": 0.66},    # IMP  # WK-241e
-	"pine": {"ball_center": Vector2(0.610, 0.514), "ball_frac": 0.66},    # GRIT  # WK-241e
-	"aqua": {"ball_center": Vector2(0.643, 0.510), "ball_frac": 0.66},    # CHIVO  # WK-241e
+## IMP's / MOPE's right-edge padding: trimming it changes W, so re-measure ball_frac (WK-241i rule) on the trimmed art.
+const SKIN_FRAMING := {  # WK-241h  # WK-241i: ball_frac per goat
+	"pink": {"ball_center": Vector2(0.606, 0.488), "ball_frac": 0.717},    # POGO  # WK-241h  # WK-241i
+	"blue": {"ball_center": Vector2(0.630, 0.494), "ball_frac": 0.688},    # BUTCH  # WK-241h  # WK-241i
+	"green": {"ball_center": Vector2(0.627, 0.549), "ball_frac": 0.727},   # ZIGGY  # WK-241h  # WK-241i
+	"yellow": {"ball_center": Vector2(0.583, 0.499), "ball_frac": 0.755},  # PUFF  # WK-241h  # WK-241i
+	"purple": {"ball_center": Vector2(0.629, 0.623), "ball_frac": 0.655},  # VEX  # WK-241h  # WK-241i
+	"orange": {"ball_center": Vector2(0.634, 0.562), "ball_frac": 0.643},  # BILLY  # WK-241h  # WK-241i
+	"indigo": {"ball_center": Vector2(0.595, 0.514), "ball_frac": 0.700},  # MOPE  # WK-241e  # WK-241i
+	"wine": {"ball_center": Vector2(0.621, 0.520), "ball_frac": 0.648},    # IMP  # WK-241e  # WK-241i
+	"pine": {"ball_center": Vector2(0.610, 0.514), "ball_frac": 0.688},    # GRIT  # WK-241e  # WK-241i
+	"aqua": {"ball_center": Vector2(0.643, 0.510), "ball_frac": 0.684},    # CHIVO  # WK-241e  # WK-241i
 }
 ## WK-241h: framing for art with no row (the pre-WK-241h shared Player.SPRITE_BALL_CENTER / SPRITE_BALL_FRAC).
 const DEFAULT_FRAMING := {"ball_center": Vector2(0.57, 0.51), "ball_frac": 0.66}  # WK-241h
