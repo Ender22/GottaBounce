@@ -2711,5 +2711,6 @@ var wk247_pop_db: float = -4.0                # balloon_pop layer (the ball popp
 var wk247_boom_db: float = -9.0               # explosion_01 layer (low boom)  # WK-247
 var wk247_boom_pitch: float = 1.25            # boom pitch (lighter than a bomb)  # WK-247
 var wk247_view_margin_px: float = 300.0       # the burst centre stays this far (1080p screen px) inside the view (AD fix 6: 200 -> 300): a Dropshot point latches UNDER the
+var wk247_view_margin_x_px: float = 0.0      # owner bug 2026-11-22: the 300 px margin also pulled SIDEWAYS, so a goal in the right net (near the screen edge) burst left of the net. Horizontal clamp only keeps the centre on screen; the vertical margin above still lifts Dropshot points out of the floor  # WK-247
                                               # floor tiles near the screen bottom, so it bursts out of the floor instead of off-screen  # WK-247
 var wk247_life_s: float = 2.2                 # the burst node frees itself after this (s); the stage reload frees it sooner  # WK-247

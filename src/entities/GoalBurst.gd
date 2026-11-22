@@ -66,8 +66,9 @@ func _keep_in_view(at: Vector2) -> Vector2:
 	var m: float = Tuning.wk247_view_margin_px * (vr.size.y / 1080.0) / k
 	var r: Rect2 = ct.affine_inverse() * vr
 	var p := at
-	if r.size.x > m * 2.0:
-		p.x = clampf(p.x, r.position.x + m, r.end.x - m)
+	var mx: float = Tuning.wk247_view_margin_x_px * (vr.size.y / 1080.0) / k   # owner bug: sideways pull moved right-net bursts off the net
+	if r.size.x > mx * 2.0:
+		p.x = clampf(p.x, r.position.x + mx, r.end.x - mx)
 	if r.size.y > m * 2.0:
 		p.y = clampf(p.y, r.position.y + m, r.end.y - m)
 	return p
