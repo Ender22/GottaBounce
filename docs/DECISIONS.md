@@ -2,6 +2,16 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-11-22** WK-230b F GATE: F1 FAILED TWICE, DIRECTOR WAIVES IT FOR THE A/B ONLY (spec §7.9-7.10; 4e1677e / 7d42918). F1 is NOT
+  restated and NOT called a pass: first-touch-by-pounce 12/18, then 13/20 on fresh draws (needs 13 / 15). Both builder fixes worked (A gone,
+  C converted); the new miss class D is teammates (57-99 fuel, keeper / cover routes, 4/5 on THE BOX) flying through the claimed ball.
+  Ruling: D is not suppressed - telling supporters to steer clear of a resting ball would lengthen the very dead balls WK-230 exists to
+  kill, and a teammate's touch ends a dead ball as well as a pounce does. What F1 guarded (the restart reads deliberate, not chaos) is
+  already covered by F2-F8 passing and the settle-to-touch numbers (median 0.80 s, max 1.43 s vs WK-230's 6-34 s dead balls). So the
+  pilot / screen / A/B go ahead on 7d42918 with their frozen outcome bars; the waiver does NOT carry to shipping: a ship also needs a
+  creative-director felt pass on a WK-93 recording ('hawk over a field mouse' vs 'chaos'), the F5 judgment F1 stood for. The BOX keeper
+  route through a mouth-side ball rides WK-238 (keepers park in the mouth), not this item.
+
 - **2026-11-22** WK-244c ROUND 2 RULED (director; spec wk244 §8.B round 2). The lightness-coded rim keeps B2 (normal 98.1 % / Z 98.4 %)
   but FAILS the restated grey bar (80.5 %, nonsep 74.2 % vs >= 95 %) and makes dichromat reads worse (deutan 97.4 -> 93.3 %, protan
   95.8 -> 89.1 %): a dark rim against the chocolate keyline / outline reads as no rim. As pre-committed (round-1 ruling), the next step is
