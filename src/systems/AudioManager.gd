@@ -191,8 +191,10 @@ const POOL_SIZE := 14
 # --- WK-132 voice priority. Each one-shot gets a tier; a full pool steals the LOWEST tier, oldest voice first.
 #   0 FILLER   - bounces, hazard whooshes: capped at FILLER_MAX_VOICES, so >= 9 voices always stay for the rest
 #   1 NORMAL   - damage, pickups, countdown, UI, ball touches, tile cracks (default)
-#   2 PRIORITY - the verbs + payoffs: smash, KO, super, explode, goal, bleat, stingers. Only ever cut by a
-#                priority sound, and only when 9+ priority sounds already ring (counted in prio_cut_prio).
+#   2 PRIORITY - the verbs + payoffs: smash, KO, super, explode, goal, bleat, stingers. Never cut by a lower
+#                tier. WK-246: when the whole pool rings PRIORITY / protected sounds, a new PRIORITY sound takes a
+#                reserve voice (Tuning.wk246_prio_reserve_voices) instead of cutting one; only with the reserve
+#                also full does it cut the oldest (counted in prio_cut_prio, must stay 0).
 # `protect` (goal stingers) ranks above every tier: stolen only if the whole pool is protected.
 const TIER_FILLER := 0
 const TIER_NORMAL := 1
@@ -256,6 +258,8 @@ var ball_power_stinger := 0      # WK-109 QA: power cues routed to the Stingers 
 
 var _cache := {}                 # path -> AudioStream (lazy loaded once)
 var _pool: Array[AudioStreamPlayer] = []
+var _reserve: Array[AudioStreamPlayer] = []   # WK-246: PRIORITY-only overflow voices (Tuning.wk246_prio_reserve_voices)
+var _voices: Array[AudioStreamPlayer] = []    # WK-246: _pool + _reserve (every query / steal scan walks this)
 var _next := 0
 var _music: AudioStreamPlayer
 var _thrust: AudioStreamPlayer
@@ -277,6 +281,8 @@ var sfx_dropped := 0             # sounds skipped: every voice held a higher tie
 var prio_dropped := 0            # WK-132: PRIORITY sounds that got no voice at all (must stay 0)
 var prio_cut_prio := 0           # WK-132: PRIORITY sounds that had to cut another ringing PRIORITY sound (must stay 0)
 var steals := {}                 # WK-132 QA: "new_tier>old_tier" -> count of voice steals
+var prio_reserve_used := 0       # WK-246 QA: PRIORITY sounds that took a reserve voice (the pool held only PRIORITY / protected sounds)
+var prio_reserve_peak := 0       # WK-246 QA: most reserve voices ringing at once (must stay < Tuning.wk246_prio_reserve_voices)
 var sfx_capped := 0             # WK-132 QA: sounds that recycled their own oldest voice (SFX_VOICE_CAP)
 var filler_capped := 0           # WK-132 QA: filler sounds that recycled the oldest filler voice (cap reached)
 var bleats_seen := 0             # WK-53: every EventBus.bleated received
@@ -323,6 +329,13 @@ func _ready() -> void:
 		p.bus = "SFX"
 		add_child(p)
 		_pool.append(p)
+	for i in range(maxi(Tuning.wk246_prio_reserve_voices, 0)):   # WK-246: PRIORITY-only overflow voices
+		var rp := AudioStreamPlayer.new()
+		rp.bus = "SFX"
+		add_child(rp)
+		_reserve.append(rp)
+	_voices.append_array(_pool)   # WK-246 (append_array keeps the typed array; `+` would hand back an untyped one)
+	_voices.append_array(_reserve)   # WK-246
 	# looping jetpack thrust voice (volume-driven; always "playing" the loop)
 	_thrust = AudioStreamPlayer.new()
 	_thrust.bus = "SFX"
@@ -471,8 +484,9 @@ func _rank(p: AudioStreamPlayer) -> int:
 	return int(p.get_meta("tier", TIER_NORMAL))
 
 ## WK-132 voice allocation. Filler past its cap recycles its own oldest voice; otherwise a free voice; otherwise
-## steal the lowest-rank, oldest ringing voice whose rank <= the new sound's tier. A PRIORITY sound that can only
-## find PRIORITY / protected voices still plays (counted in prio_cut_prio); lower tiers are dropped instead.
+## steal the lowest-rank, oldest ringing voice whose rank <= the new sound's tier. WK-246: a PRIORITY sound that finds
+## only PRIORITY / protected voices takes a free reserve voice; only if the reserve is full too does it cut the oldest
+## (counted in prio_cut_prio); lower tiers are dropped instead. Lower tiers never see the reserve.
 func _voice_for(tier: int) -> AudioStreamPlayer:
 	if tier <= TIER_FILLER and voices_tier(TIER_FILLER) >= FILLER_MAX_VOICES:
 		var old := _oldest(TIER_FILLER, TIER_FILLER)
@@ -485,6 +499,10 @@ func _voice_for(tier: int) -> AudioStreamPlayer:
 			_next = (idx + 1) % _pool.size()
 			return _pool[idx]
 	for r in range(TIER_FILLER, tier + 1):
+		if r >= TIER_PRIORITY:   # WK-246: before cutting a ringing PRIORITY sound, use a reserve voice
+			var rv := _free_reserve()
+			if rv != null:
+				return rv
 		var v := _oldest(r, r)
 		if v != null:
 			var k := "%d>%d" % [tier, r]
@@ -493,15 +511,32 @@ func _voice_for(tier: int) -> AudioStreamPlayer:
 				prio_cut_prio += 1
 			return v
 	if tier >= TIER_PRIORITY:
+		var rv2 := _free_reserve()   # WK-246: the pool is all protected
+		if rv2 != null:
+			return rv2
 		prio_cut_prio += 1
 		return _oldest(TIER_FILLER, TIER_PRIORITY + 1)
 	return null
+
+## WK-246: a free PRIORITY reserve voice (counted), or null when every reserve voice rings.
+func _free_reserve() -> AudioStreamPlayer:
+	var free: AudioStreamPlayer = null
+	var busy := 0
+	for p in _reserve:
+		if p.playing:
+			busy += 1
+		elif free == null:
+			free = p
+	if free != null:
+		prio_reserve_used += 1
+		prio_reserve_peak = maxi(prio_reserve_peak, busy + 1)
+	return free
 
 ## Oldest ringing voice whose rank is in [lo, hi], or null.
 func _oldest(lo: int, hi: int) -> AudioStreamPlayer:
 	var best: AudioStreamPlayer = null
 	var best_t := 0
-	for p in _pool:
+	for p in _voices:
 		if not p.playing:
 			continue
 		var r := _rank(p)
@@ -515,7 +550,7 @@ func _oldest(lo: int, hi: int) -> AudioStreamPlayer:
 
 func voices_named(sfx: String) -> int:
 	var n := 0
-	for p in _pool:
+	for p in _voices:
 		if p.playing and str(p.get_meta("sfx", "")) == sfx:
 			n += 1
 	return n
@@ -523,7 +558,7 @@ func voices_named(sfx: String) -> int:
 func _oldest_named(sfx: String) -> AudioStreamPlayer:
 	var best: AudioStreamPlayer = null
 	var best_t := 0
-	for p in _pool:
+	for p in _voices:
 		if p.playing and str(p.get_meta("sfx", "")) == sfx and not bool(p.get_meta("protect", false)):
 			var t: int = int(p.get_meta("t0", 0))
 			if best == null or t < best_t:
@@ -534,7 +569,7 @@ func _oldest_named(sfx: String) -> AudioStreamPlayer:
 ## Voices currently ringing at exactly this tier (protected voices excluded).
 func voices_tier(tier: int) -> int:
 	var n := 0
-	for p in _pool:
+	for p in _voices:
 		if p.playing and _rank(p) == tier:
 			n += 1
 	return n
@@ -542,7 +577,7 @@ func voices_tier(tier: int) -> int:
 ## Voices currently playing a sound fired with opts.tag == tag.
 func voices_tagged(tag: String) -> int:
 	var n := 0
-	for p in _pool:
+	for p in _voices:
 		if p.playing and str(p.get_meta("tag", "")) == tag:
 			n += 1
 	return n
@@ -550,7 +585,7 @@ func voices_tagged(tag: String) -> int:
 ## QA (gbplay eval): what every voice is ringing right now, as "sfx/tier".
 func voice_snapshot() -> Array:
 	var out: Array = []
-	for p in _pool:
+	for p in _voices:
 		if p.playing:
 			out.append("%s/%d" % [str(p.get_meta("sfx", "?")), _rank(p)])
 	return out
@@ -1160,7 +1195,7 @@ func _on_super_aim_started(player) -> void:
 	play_sfx("super_aim", {"volume_db": SUPER_AIM_DB, "pitch_var": 0.0, "tag": tag})
 	if sfx_fired == before:
 		return
-	for v in _pool:
+	for v in _voices:   # WK-246 (super_aim is NORMAL tier, never a reserve voice; scan both anyway)
 		if v.playing and str(v.get_meta("tag", "")) == tag:
 			_aim_voices[id] = {"p": player, "v": v, "tag": tag, "fade": false}
 			super_aims_heard += 1

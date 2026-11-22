@@ -532,3 +532,9 @@ This file is for the NON-OBVIOUS things learned the hard way. Add a line wheneve
 - WK-244c: live 1080p capture sets from the 9103 game: pause the tree, screenshot, hide the PlayerPips (`runner._pips.visible`) and the
   "WK183FuelArcs" layer, screenshot again = the same frame with and without tags. Hiding one layer more (rims, then the goats) gives exact
   rim / body masks by differencing (harness: scratchpad WK-244c capture_b.py / measure_b.py, copies in tools/out/wk/WK-244c_data/).
+- WK-246: AudioManager voice-pool behaviour can be reproduced on demand by calling its handlers from a gbplay eval-loaded script
+  (`_on_super_boosted(null)`, `_on_smashed(null, null, Vector2(99999, 0))`, `_on_killed(null, "ring_out", null)`, `_on_bleated(i, true)`)
+  - they are null-safe outside a match, and the title scene's empty pool makes the counts exact (tools/out/wk/WK-246_data/repro.gd).
+  A WK-93 recording's audio is `tools/out/rec/<name>/audio.wav` (not the AVI); data.json now carries an "audio" block (prio_cut_prio,
+  prio_reserve_used / peak, steals). Natural 40-60 s brawl recordings never filled the 14-voice pool (reserve_used 0): the cut needs ~2
+  supers + 3 KOs inside ~1 s, which is why Soak #3 saw it only twice in 147 stages.

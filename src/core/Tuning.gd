@@ -2476,6 +2476,13 @@ var wk232b_shake_px: float = 6.0              # "nope" shake amplitude, world px
 var wk232b_shake_s: float = 0.14              # s of shake (decaying)  # WK-232b
 var wk232b_shake_hz: float = 14.0             # shake frequency (2 swings in 0.14 s)  # WK-232b
 
+# --- WK-246 (Soak #3 F1): PRIORITY reserve voices. When every one of AudioManager's POOL_SIZE (14) voices rings a PRIORITY  # WK-246
+# (or protected) sound, a new PRIORITY sound takes one of these extra voices instead of cutting a ringing payoff. Only  # WK-246
+# PRIORITY sounds may use them, and only after the old rules found nothing (free voice, then oldest filler / normal), so mixes  # WK-246
+# with a voice to spare are unchanged. Worst case sized: 4 supers (3 voices, rumble 2.77 s) + 3 ring-out KOs (3, pop 2.0 s) + 4 smashes  # WK-246
+# + 3 bleats + FIRST BLOOD + TWO LEFT + win cheer ~ 30 priority voices = 14 + 16. Read only in AudioManager._ready.  # WK-246
+var wk246_prio_reserve_voices: int = 16       # 0 = the old WK-132 behaviour (a full priority pool cuts its oldest)  # WK-246
+
 ## WK-232b: apply a GB_WK232B arm string. "0" master off, "1" all on, "sfx" sound only (visual off), "vfx" visual only (sound off).  # WK-232b
 func _wk232b_env(v: String) -> void:  # WK-232b
 	match v.strip_edges().to_lower():  # WK-232b

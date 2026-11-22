@@ -832,6 +832,10 @@ func _finish() -> void:
 		"hazards": hz,
 		"round_stats": _round_stats_json(),
 		"ball_track": _ball_track,   # WK-159 (empty unless ball_shot=)
+		"audio": {"sfx_set": Tuning.sfx_set, "sfx_fired": int(AudioManager.get("sfx_fired")),   # WK-246: voice-pool health
+			"sfx_dropped": int(AudioManager.get("sfx_dropped")), "prio_dropped": int(AudioManager.get("prio_dropped")),   # WK-246
+			"prio_cut_prio": int(AudioManager.get("prio_cut_prio")), "steals": AudioManager.get("steals"),   # WK-246
+			"prio_reserve_used": int(AudioManager.get("prio_reserve_used")), "prio_reserve_peak": int(AudioManager.get("prio_reserve_peak"))},   # WK-246
 	}
 	var f := FileAccess.open(_out_dir.path_join("data.json"), FileAccess.WRITE)
 	if f != null:
