@@ -26,6 +26,10 @@ Dropshot, team worn as a rim (+ home-side crescent) and on the lobby TEAM row / 
 by mechanism), C3 2.67 s, C4 no rim in Brawl / Trials, C5 +0.21 ms GPU. B blind sets READY for the orchestrator (tools/out/wk/WK-244c/
 blind + blind_keys; score non-side-separable frames separately). G-07 rim-vs-court fails (BLUE on LONG HAUL, RED deutan on BEACH / BOX)
 and the charge flame is rimmed: design calls. Switch stays OFF until B2 + ux grade + CD felt pass (BACKLOG WK-244 "244c built").
+WK-244c LIGHTNESS PASS e1310cd (B-gate ruling 2026-11-22): rim RED #bd033f dark / BLUE #c9dffe light, hue kept, switch OFF. Rendered B3
+dE RED vs BLUE all pass (normal >= 48.6, CVD >= 38.5, grey 33.7-40.1 vs 6.5 before); G-07 still fails BLUE on LONG HAUL (11-15) and RED
+on MINEFIELD protan (11.0). New blind set READY for the orchestrator: tools/out/wk/WK-244c/blind2 (tags OFF, 5 visions, grey = "which
+goats share a rim shade"), keys blind2_keys.
 WK-245v3 NAME TAGS V3 PINNED FLAGS (2026-11-22): built OFF, guards FAIL, blind sets ready. 342cafa pre-build (mirror rig -Skins, spec §9.8
 frozen rules + OFF set1), 73c433e build (Tuning.tag_v3_mode 0; GB_WK245 = 3|hdr HEADER, ov|ovl OVERLAY). Guards (BACKLOG WK-245 v3 table):
 M2 / M6 / M10 / M12 = 0 and no human flag ever hidden, but HEADER fails M1 / M3 / M4 / M5 / M7 / M9 / M11 and OVERLAY fails M1 / M3 (sports)

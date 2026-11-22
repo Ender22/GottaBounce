@@ -4459,6 +4459,18 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
     (pre-existing hazard telegraph vs the "team inks mean team only" rule); not built: SportsVictory head rims (should), sports-tray CPU
     head swap pop (edge case 4), the jetpack fallback (kit 2 / 3), the TEAM_SKINS -> TEAM_DEFAULT_SKINS rename (cosmetic). ux grade + the
     blind run (B2) + D (CD felt pass) owed before the switch can turn on.
+  - **Lightness pass e1310cd (DECISIONS 2026-11-22 "WK-244c B-GATE RULED": B2 passed, B3 grey 76 % failed).** Rim lightness-coded,
+    hue kept: RED rim #bd033f (L* 40), BLUE rim #c9dffe (L* 88) (Tuning.wk244_rim_lightness / wk244_rim_red_color / wk244_rim_blue_color;
+    in play + lobby bust; frames / tokens / tags keep the team inks); keyline + crescent kept; switch still OFF. Rendered rim-pixel dE2000
+    RED vs BLUE (B3, 4 courts): normal 48.6-54.9 (>= 40), deutan 38.5-47.8, protan 44.9-54.8, tritan 52.5-57.2 (>= 25), grey 33.7-40.1
+    (was 5.8-7.1): all pass. G-07 rim vs court (>= 15) now fails only BLUE on LONG HAUL (normal 14.3, deut 12.9, prot 11.2, trit 15.0,
+    grey 11.9; was 6.3-10.9) and RED on MINEFIELD night in protan (11.0, was 27: the dark red sinks into the night court); RED on BEACH /
+    BOX deutan 4.3 / 5.6 -> 22.2 / 20.1. B4 on the shipped 16-ray rim: extent 6.25 px median (bar 5 +- 1; 5.5 at 24 rays), home 9.0,
+    crescent home side 82 / 82 (5 auto-flags checked by eye), area min 786 px2. Re-captured B1 tags-OFF on 9102 (same courts / kits,
+    live CPU play so not the same moments; kickoff gates gone per 7f3ba42): 224 frames, 896 goats (480 nonsep):
+    tools/out/wk/WK-244c/blind2/tags_off/{normal,deutan,protan,tritan,grey} + PROBES.json + README.txt (grey question RESTATED: "which goats
+    share a rim shade", A / B grouping); keys tools/out/wk/WK-244c/blind2_keys/KEY.json / KEY.csv (side_separable, forced, shade_group).
+    Raw + masks tools/out/wk/WK-244c_data/b_raw2, measure_b2.json. Next: orchestrator blind run + scoring.
 
 ### [x] WK-186b [P3][S] (CD10-02) Sports tags blink: same-seed WK-186 ON/OFF flip check, then a minimum hold on arc / ball moves — 0e0c341
 - Area: sports HUD · Owner: gameplay-programmer (+ ui-ux nod) · Source: WK-CD10 CD10-02; DECISIONS 2026-11-21 "CD10 RULINGS" (2): check
