@@ -229,8 +229,8 @@ func _guard_trip(what: String, gap_px: float = -1.0) -> void:
 	# wk248_guard_out_s (no drift: the word leaves where it is). A bare alpha fade read as a cut (UX re-grade a7d554d).
 	var tt: float = Tuning.wk248_guard_out_s
 	_tw = create_tween().set_parallel(true)
-	_tw.tween_property(_target, "scale", Vector2.ONE * Tuning.wk248_call_out_scale, tt).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_tw.tween_property(_target, "modulate:a", 0.0, tt).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tw.tween_property(_target, "scale", Vector2.ONE * Tuning.wk248_call_out_scale, tt).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)   # WK-248d: EASE_OUT (UX b7123ed)
+	_tw.tween_property(_target, "modulate:a", 0.0, tt).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)   # WK-248d: EASE_OUT (UX b7123ed)
 	_tw.chain().tween_callback(_finish_call)
 	if not entry.is_empty():
 		entry["guard_trips"] = int(entry["guard_trips"]) + 1
