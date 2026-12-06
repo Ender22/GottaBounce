@@ -557,7 +557,7 @@ all on a pluggable `GameMode` seam:
   fall = free respawn; multi-player-parallel (all-must-finish) on REACH_GOAL/SURVIVE, solo object-mutation types.
 - **GAUNTLET** — solo/co-op survival vs escalating bot waves, shared defender-life pool, score=highest wave.
 - **SPORTS** — 2-team bounce-ball into goals (Ball entity, GoalZone, team scoring).
-Cast = **the Herd**: 6 goat/ram heroes (Pogo/Butch/Ziggy/Puff/Vex/Billy) that PLAY differently (feel
+[SUPERSEDED 2026-12-06 by WK-32a: the goat pick is COSMETIC; every goat plays Standard] Cast = **the Herd**: 6 goat/ram heroes (Pogo/Butch/Ziggy/Puff/Vex/Billy) that PLAY differently (feel
 deltas). Content = 11 arenas in 3 circuits. Front-end = title/mode/character/arena/options/pause.
 
 ## What exists (committed + validated)

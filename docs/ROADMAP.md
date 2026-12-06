@@ -37,6 +37,7 @@ Everything else hangs off this. No new content until the shell exists.
   that plays differently, not a reskin. Then a small roster (3–5) with distinct silhouette + feel.
 - Art per character (Glossy Toybox brief). CharacterSelect wired to the real roster.
 - Per-character feel deltas live in data, not code forks.
+- **SUPERSEDED 2026-12-06 (WK-32a, DECISIONS):** the goat pick is COSMETIC by design - every goat plays the Standard profile; CharacterProfiles stay dormant (reversible only via a new spec).
 
 ### PHASE 3 — Content: themed circuits + more arenas
 - Group the 11 arenas into named **circuits**; author more to fill them. Circuit = a curated rotation
