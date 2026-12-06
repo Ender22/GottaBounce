@@ -4576,7 +4576,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Accept: sim sheets + pair table, AD + ui-ux verdict; any fix is its own item.
 - Status: open. Next-10 #4.
 
-### [ ] WK-226c [P3][S] Hazard arenas: author a hazard-clear centre golden spawner (first_hammer, pendulum_heights, single_stomp, ...)
+### [x] WK-226c [P3][S] Hazard arenas: author a hazard-clear centre golden spawner (first_hammer, pendulum_heights, single_stomp, ...) — 807a763
 - Owner: level-designer -> gameplay-programmer (re-test) · Source: WK-226 replication 6586109: WK-226 CONFIRMED (decided 25.4 -> 12.2 %);
   the hazard-sweep filter alone fails (decided 18.0 -> 31.8 % on hazard arenas) because the fair spot IS the hazard path; today ~1/3 of
   golden drops on hazard arenas land in a hammer / crusher / pendulum path (B: 126/372).

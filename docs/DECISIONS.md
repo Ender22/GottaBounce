@@ -2,6 +2,14 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-06** WK-226c RULED: the hazard-sweep FILTER is NOT SHIPPED (wk226b_on stays false); the moved spawners STAY (director, on
+  807a763 / spec wk226 §10.x; PREREG_226c.json frozen before data; 60/60 runs, 0 errors, B 355 / C 378 drops). Bar a passes (C 0 drops in a
+  sweep) and every guardrail passes, but bar b FAILS: decided share C 26.5 % vs B 16.9 % (+9.55 pts vs <= +3.0; run-level +10.6, 95 % ~ +4..+17,
+  so not clustering). The paired c226 counterfactual puts the filter's own cost at +5.3 pts: it doubles fallback picks (51 -> 100) and on
+  first_hammer / pendulum_heights falls back to lopsided spots. No post-hoc pass. Meanwhile the spawner moves alone (arm B = HEAD levels)
+  cut drops in a sweep from 33.9 % (WK-226r, old levels) to 9.6 %; WK-226d (f9dbb9f) cleared the last 7 swept spawners at HEAD (offline
+  0 left). So golden fairness rides on level placement, not a runtime filter. Any filter retry needs a fair-fallback design first (game-
+  designer), not a re-run.
 - **2026-12-06** OWNER: GOAT HURT SOUNDS ARE AWFUL ("a weird old man saying oohahh..."; docs/feedback/owner_2026-12-06_hurt_sfx.md).
   The CLASSIC set (the owner's, the default) still plays the robot-shooter enemyHurt voice clips on every hit. Ruling: replace
   damage_1 / damage_2 in BOTH sets with a short non-vocal toy hit (Lv1 <= 0.18 s, Lv2 <= 0.28 s, no voicing or pitch glide, unlike
