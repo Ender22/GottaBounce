@@ -29,8 +29,11 @@ const SFX := {
 	# has no attack of its own). Built from crunch.mp3 + Kenney CC0 sfx_disappear/sfx_throw by tools/audio/render_ko_sting.py.
 	"ko_sting":          ["res://assets/sfx/ko_sting.ogg"],
 	"death_whoosh":      ["res://assets/sfx/woosh.mp3"],
-	"damage_1":          ["res://assets/sfx/enemyHurt_01.mp3"],
-	"damage_2":          ["res://assets/sfx/enemyHurt_02.mp3"],
+	# OWNER 2026-12-06 ("goats getting hurt sound like a weird old man moaning"): was enemyHurt_01/02.mp3 (0.6 s growly vowel
+	# moans, overlapping into a drone in a scramble). Now a non-vocal rubber "thwap" (0.16 s) / heavier "thwack" + body (0.26 s),
+	# 0 voiced frames; provenance + measurements in assets/sfx/LICENSES.md (OWNER goat-hurt section). Same files in the NEW set.
+	"damage_1":          ["res://assets/sfx/hurt_thwap_1a.ogg", "res://assets/sfx/hurt_thwap_1b.ogg"],
+	"damage_2":          ["res://assets/sfx/hurt_thwap_2a.ogg", "res://assets/sfx/hurt_thwap_2b.ogg"],
 	"heal":              ["res://assets/sfx/pickup_health.mp3"],
 	"powerup_pickup":    ["res://assets/sfx/pickup_bubble.mp3"],
 	"powerup_activate":  ["res://assets/sfx/pullOutItem.mp3"],
@@ -928,10 +931,11 @@ func _on_powerup_picked(_player, _id) -> void:
 	play_sfx("powerup_pickup", {"volume_db": -3.0})
 
 func _on_player_damaged(_player, level) -> void:
+	# OWNER 2026-12-06: +-3 % pitch (was the +-6 % default) on 2 alternates per level: repeats vary without the hit going rubbery-voiced
 	if int(level) >= 2:
-		play_sfx("damage_2", {"volume_db": -3.0})
+		play_sfx("damage_2", {"volume_db": -3.0, "pitch_var": 0.03})
 	else:
-		play_sfx("damage_1", {"volume_db": -4.0})
+		play_sfx("damage_1", {"volume_db": -4.0, "pitch_var": 0.03})
 
 func _on_player_healed(_player) -> void:
 	play_sfx("heal", {"volume_db": -5.0})

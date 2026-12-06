@@ -2141,8 +2141,10 @@ var aud3_new_sfx: Dictionary = {  # AUD-3
 	"countdown_final": [["res://assets/sfx/el_countdown_final.ogg", 0.0]],     # LK50 -7.5 -> -7.5 ("1", +7 st baked)  # AUD-3
 	"go":              [["res://assets/sfx/el_go.ogg", 0.0]],                  # M -10.7 -> -10.7 (game_start)  # AUD-3
 	"super_aim":       [["res://assets/sfx/el_super_aim.ogg", -0.1]],          # M -11.8 -> -11.9  # AUD-3
-	"damage_1":        [["res://assets/sfx/el_damage_1.ogg", 0.2]],            # M -19.4 -> -19.2 (enemyHurt_01)  # AUD-3
-	"damage_2":        [["res://assets/sfx/el_damage_2.ogg", 0.1]],            # M -19.5 -> -19.4 (enemyHurt_02)  # AUD-3
+	# OWNER 2026-12-06 goat-hurt: el_damage_1/2 (pitched-down squeaks = a 0.25-0.3 s voiced ~500 Hz "eee") replaced by the SAME  # OWNER-HURT
+	# non-vocal files as the CLASSIC set, offset 0.0 so both sets sound identical (M -20.1/-20.0 Lv1, -19.6/-19.4 Lv2).  # OWNER-HURT
+	"damage_1":        [["res://assets/sfx/hurt_thwap_1a.ogg", 0.0], ["res://assets/sfx/hurt_thwap_1b.ogg", 0.0]],   # OWNER-HURT
+	"damage_2":        [["res://assets/sfx/hurt_thwap_2a.ogg", 0.0], ["res://assets/sfx/hurt_thwap_2b.ogg", 0.0]],   # OWNER-HURT
 	"heal":            [["res://assets/sfx/el_heal.ogg", 0.0]],                # M -20.0 -> -20.0 (pickup_health)  # AUD-3
 	"match_win":       [["res://assets/sfx/el_crowd_cheer.ogg", 0.1]],         # M -10.9 -> -10.8 (rewardCheer; also the WK-179 unlock sting)  # AUD-3
 	"goal_crowd":      [["res://assets/sfx/el_crowd_cheer.ogg", 0.1]],         # same file / level (goal, own goal, WK-110 swells, SportsVictory)  # AUD-3

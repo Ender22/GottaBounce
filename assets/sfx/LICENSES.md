@@ -331,3 +331,57 @@ GRIT 155 < BILLY 200 ~ BUTCH 205 ~ IMP 215 < MOPE 270 < CHIVO 310 < VEX 350 < PU
 BUTCH/BILLY pitch but is the only staccato voice in that band. MOPE vs CHIVO (~2 st) and CHIVO vs VEX (~2 st) are separated by timbre:
 MOPE clean and thin (centroid 3.3 kHz, no tremolo), CHIVO a rough sustained shout (1.8 kHz), VEX deep pulses (2.9 kHz). The four new files
 are 0.81-1.01 s, about 0.2 s longer than the six. Not listened to (the studio cannot hear); this is a measurement and spectrogram call.
+
+## OWNER goat-hurt thwap (2026-12-06) — derived only from files already listed above (no download, no new generation, no synthesis)
+Owner feedback 2026-12-06: "the sound effects when the goats get hurt are awful, sounds like a weird old man saying oohahhahhwaaa...".
+`damage_1` / `damage_2` (EventBus `player_damaged` Lv1 / Lv2, always layered on a qualifying smash) now play these four files in
+**both** SFX sets (CLASSIC `AudioManager.SFX` and NEW `Tuning.aud3_new_sfx`, offset 0.0). `enemyHurt_01/02.mp3` and `el_damage_1/2.ogg`
+stay on disk, unreferenced.
+- **Sources:** two **unused** takes of the ElevenLabs batch-1 prompt **P3b** above (gen 4 variants #2 / #3; `el_smash_04` is variant
+  #4 of the same generation), raw WAVs in `tools/out/audio_raw/sfx_b1/` (gitignored), and Kenney Impact Sounds (CC0)
+  `kenney_impactPunch_medium_000/001.ogg` (listed in the Kenney table above) as a quiet body layer (-22 dB, 200 Hz HPF) on Lv2 only.
+- **Terms:** the files contain ElevenLabs output, so the **ElevenLabs terms above apply** (ship inside the game build only; never publish
+  the raw or processed files on their own). The Kenney layer is CC0.
+- **Recipe:** per layer cut at the onset (first sample within 30 dB of the take's peak, minus 2 ms), plain-resampling pitch via `asetrate`
+  (Lv1 x1.06 / x1.12 = smaller; Lv2 x0.92 / x0.95 / x0.90 = heavier), soxr to 44.1 kHz, mono, HPF 200-300 Hz, LPF 4.5-6 kHz; layers summed
+  (`amix normalize=0`), 2 ms fade-in, hard length (Lv1 0.16 s, Lv2 0.26 s), `hsin` tail fade, `volume` to the level target (gain found
+  on a float-WAV render and iterated, then encoded once), lookahead `alimiter` -2 dBFS where the peak needed it (GR <= 2.5 dB).
+- **Level target:** the replaced keys' M (enemyHurt_01/02 M -19.2 / -19.4). Lv1 sits at the -1 dB edge of that (M -20.0) on purpose: a
+  0.16 s slap at equal M has a 5-6 dB hotter 50 ms peak than the 0.6 s moan (LK50 -11 vs -16.5), and damage always rides on a smash that
+  plays at >= -6.1 dB (impulse >= 1500 of 2800), so the smash attack stays in front. Call sites unchanged (Lv1 -4 dB, Lv2 -3 dB) except
+  `pitch_var` 0.03 (was the 0.06 default).
+- **Non-voice check** (`hurtmeter.py`, studio scratch; decoded Ogg, mono): librosa `pyin` 70-1800 Hz, 1024/128 at 22.05 kHz, "voiced" =
+  voiced frames within 30 dB of the loudest frame; glide = p10..p90 of voiced f0 in semitones; ACF = share of 30 ms frames with a
+  normalised autocorrelation peak >= 0.8 at 80-1000 Hz lags; vowel = energy share 150-700 Hz of 100 Hz-8 kHz; t-30 = peak to -30 dB.
+  The old enemyHurt moans read almost unvoiced to pyin (a growl: f0 < 70 Hz, a dominant 280-440 Hz band rising then falling ~6-8 st =
+  the "ooh-aah" vowel); el_damage is a steady ~500 Hz voiced tone for 0.25-0.3 s. The new files have zero voiced frames, zero ACF tone.
+
+| File | Key | Layers (in `sfx_b1/` / `assets/sfx/`) | Length | t-30 | M | LK50 | TP | Centroid Hz | Voiced share / longest run | Glide st | ACF | Vowel | Limiter GR dB |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `hurt_thwap_1a.ogg` | `damage_1` | P3b g4 #3 x1.06 | 0.157 s | 0.070 s | -20.1 | -11.1 | -1.8 | 2491 | 0.00 / 0 ms | 0.0 | 0.00 | 0.58 | 1.3 |
+| `hurt_thwap_1b.ogg` | `damage_1` | P3b g4 #2 x1.06 + g4 #3 x1.12 | 0.157 s | 0.070 s | -20.0 | -11.0 | -1.9 | 1737 | 0.00 / 0 ms | 0.0 | 0.00 | 0.55 | 0 |
+| `hurt_thwap_2a.ogg` | `damage_2` | P3b g4 #3 x0.92 + `kenney_impactPunch_medium_000` -22 dB | 0.257 s | 0.110 s | -19.6 | -10.6 | -2.1 | 879 | 0.00 / 0 ms | 0.0 | 0.00 | 0.63 | 2.5 |
+| `hurt_thwap_2b.ogg` | `damage_2` | P3b g4 #2 x0.95 + g4 #3 x0.90 + `kenney_impactPunch_medium_001` -22 dB | 0.257 s | 0.080 s | -19.4 | -10.5 | -2.3 | 1214 | 0.00 / 0 ms | 0.0 | 0.00 | 0.57 | 0 |
+| *was* `enemyHurt_01.mp3` | CLASSIC `damage_1` | owner library | 0.630 s | 0.455 s | -19.2 | -16.5 | -7.6 | 288 | 0.00 / 0 ms (growl < 70 Hz) | 0.0 (formant drift 8.3) | 0.07 | 0.54 | - |
+| *was* `enemyHurt_02.mp3` | CLASSIC `damage_2` | owner library | 0.573 s | 0.415 s | -19.4 | -16.3 | -7.7 | 317 | 0.25 / 46 ms | 0.7 (formant drift 6.2) | 0.05 | 0.48 | - |
+| *was* `el_damage_1.ogg` | NEW `damage_1` | P17, -8.8 st | 0.297 s | 0.220 s | -19.4 | -14.2 | -10.0 | 2525 | 0.98 / 244 ms @ 560 Hz | 1.4 (max 3.0) | 0.24 | 0.14 | - |
+| *was* `el_damage_2.ogg` | NEW `damage_2` | P18, -15.9 st | 0.447 s | 0.235 s | -19.5 | -15.2 | -9.6 | 1446 | 1.00 / 302 ms @ 478 Hz | 1.8 (max 2.0) | 0.27 | 0.28 | - |
+
+4-hit scramble (Lv1, Lv2, Lv1, Lv2 at 0 / 80 / 160 / 240 ms, pitch 0.97 / 1.03 / 1.01 / 0.98, call-site gains, alternates rotated):
+new = 0.49 s total, 0 voiced frames, ACF 0, the envelope falls **23-34 dB** between hits (four separate taps); old enemyHurt = 0.83 s,
+a continuous low drone (centroid 125 Hz, dips only 3-4 dB between hits); el_damage = 0.69 s with a 517 ms voiced ~500 Hz tone (261 ms
+longest run, 4 st wander), dips 0.5-3.8 dB. Not listened to (the studio cannot hear); this is a measurement call.
+
+ffmpeg command per file (inputs: the raw WAVs from `tools/out/audio_raw/sfx_b1/` with their `smashL_g4_` prefix, and the Kenney files
+from this folder):
+
+```
+# hurt_thwap_1a.ogg  (volume = M target, limiter GR 1.3 dB)
+ffmpeg -i "smashL_g4_Short_cartoon_smack__#3-1795238866549.wav" -filter_complex "[0:a]atrim=start_sample=0,asetpts=PTS-STARTPTS,asetrate=50880,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=250:poles=2,lowpass=f=6000:poles=2,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.160,afade=t=out:st=0.070:d=0.090:curve=hsin,volume=10.44dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1[out]" -map "[out]" -c:a libvorbis -q:a 6 hurt_thwap_1a.ogg
+# hurt_thwap_1b.ogg  (volume = M target, limiter GR 0.0 dB)
+ffmpeg -i "smashL_g4_Short_cartoon_smack__#2-1795238866547.wav" -i "smashL_g4_Short_cartoon_smack__#3-1795238866549.wav" -filter_complex "[0:a]atrim=start_sample=1459,asetpts=PTS-STARTPTS,asetrate=50880,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=250:poles=2,lowpass=f=4500:poles=2[l0];[1:a]atrim=start_sample=0,asetpts=PTS-STARTPTS,asetrate=53760,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=250:poles=2,lowpass=f=6000:poles=2[l1];[l0][l1]amix=inputs=2:normalize=0:duration=longest,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.160,afade=t=out:st=0.070:d=0.090:curve=hsin,volume=8.36dB[out]" -map "[out]" -c:a libvorbis -q:a 6 hurt_thwap_1b.ogg
+# hurt_thwap_2a.ogg  (volume = M target, limiter GR 2.5 dB)
+ffmpeg -i "smashL_g4_Short_cartoon_smack__#3-1795238866549.wav" -i "kenney_impactPunch_medium_000.ogg" -filter_complex "[0:a]atrim=start_sample=0,asetpts=PTS-STARTPTS,asetrate=44160,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=250:poles=2,lowpass=f=6000:poles=2[l0];[1:a]atrim=start_sample=0,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200:poles=2,volume=-22.00dB[l1];[l0][l1]amix=inputs=2:normalize=0:duration=longest,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.260,afade=t=out:st=0.120:d=0.140:curve=hsin,volume=10.71dB,alimiter=limit=0.7943:attack=1:release=40:level=0:latency=1[out]" -map "[out]" -c:a libvorbis -q:a 6 hurt_thwap_2a.ogg
+# hurt_thwap_2b.ogg  (volume = M target, limiter GR 0.0 dB)
+ffmpeg -i "smashL_g4_Short_cartoon_smack__#2-1795238866547.wav" -i "smashL_g4_Short_cartoon_smack__#3-1795238866549.wav" -i "kenney_impactPunch_medium_001.ogg" -filter_complex "[0:a]atrim=start_sample=1459,asetpts=PTS-STARTPTS,asetrate=45600,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=300:poles=2,lowpass=f=5000:poles=2[l0];[1:a]atrim=start_sample=0,asetpts=PTS-STARTPTS,asetrate=43200,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=250:poles=2,lowpass=f=6000:poles=2[l1];[2:a]atrim=start_sample=0,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200:poles=2,volume=-22.00dB[l2];[l0][l1][l2]amix=inputs=3:normalize=0:duration=longest,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.260,afade=t=out:st=0.120:d=0.140:curve=hsin,volume=7.80dB[out]" -map "[out]" -c:a libvorbis -q:a 6 hurt_thwap_2b.ogg
+```
