@@ -858,22 +858,20 @@ func on_stage_ready(runner) -> void:
 func on_combat_start(runner) -> void:
 	if not is_instance_valid(_ball):
 		return
-	if _sport != "dropshot" and bool(_wk249_stage.get("kick", false)):   # WK-249 H4: a KICK (only ever true with the rule ON)
-		var kt: float = randf_range(minf(Tuning.wk249_toss_min, Tuning.wk249_toss_max), maxf(Tuning.wk249_toss_min, Tuning.wk249_toss_max))   # WK-249
-		_ball.go_live(Vector2(0.0, -kt), Tuning.wk249_hang_gravity, Tuning.wk249_hang_s)   # WK-249: small pop, live from GO (no gate)
-		_wk249_stage["toss"] = kt   # WK-249 QA
-		_start_kickoff_gates()   # WK-249: unchanged gate call (rule 0 = no gates)
-		return   # WK-249
-	if _sport != "dropshot":
-		var toss: float = randf_range(minf(Tuning.sports_kickoff_toss_min, Tuning.sports_kickoff_toss_max),
-			maxf(Tuning.sports_kickoff_toss_min, Tuning.sports_kickoff_toss_max))
-		_ball.go_live(Vector2(0.0, -toss), Tuning.sports_kickoff_hang_gravity, Tuning.sports_kickoff_hang_s)
-		_start_kickoff_gates()   # WK-131 H2
-		return
-	var serve_team: int = _last_scoring_team if _last_scoring_team >= 0 else int(runner.stage_index) % 2
-	var side: float = -1.0 if serve_team == 0 else 1.0   # team 0 defends the LEFT half, team 1 the RIGHT
-	# go_live = unfreeze + accept touches (SP-02); hang off (normal beach-ball float) -> the serve is unchanged
-	_ball.go_live(Vector2(side * DROPSHOT_SERVE_SPEED_X, DROPSHOT_SERVE_SPEED_DOWN), 1.0, 0.0)
+	# WK-248: the release comes from kickoff_release() - the SAME function the kickoff-HUD prediction (kickoff_ball_paths) reads, so the
+	# prediction cannot drift from the real toss / serve. Branches unchanged: WK-249 KICK pop | WK-104 ref-drop toss | Dropshot serve
+	# (side rule _dropshot_serve_side). A toss is one randf_range between the two extremes, exactly as before (same RNG draw).
+	var rel: Dictionary = kickoff_release(runner)   # WK-248
+	var vels: Array = rel["vels"]   # WK-248
+	var v: Vector2 = vels[0]   # WK-248: the Dropshot serve (one vector)
+	if vels.size() >= 2:   # WK-248: Rocketball toss straight up, random in [min, max]
+		v = Vector2(0.0, -randf_range(-(vels[0] as Vector2).y, -(vels[1] as Vector2).y))   # WK-248
+	# go_live = unfreeze + accept touches (SP-02); hang = gravity fraction until the first touch (the Dropshot serve: off)
+	_ball.go_live(v, float(rel["hang_gravity"]), float(rel["hang_s"]))   # WK-248
+	if _sport != "dropshot":   # WK-248
+		if bool(_wk249_stage.get("kick", false)):   # WK-249 QA: the KICK pop speed
+			_wk249_stage["toss"] = -v.y   # WK-249
+		_start_kickoff_gates()   # WK-131 H2 (rule 0 = no gates)
 
 ## WK-124: the goal freeze (Tuning.sports_goal_freeze). The match-winning goal keeps the full round_end_freeze
 ## (nothing restarts after it, so it costs no restart time). match_winner() is live here: the runner asks while in
@@ -3525,3 +3523,87 @@ func respawn_position(runner, idx: int) -> Variant:
 	if team == 0:
 		return spawns[within % spawns.size()]
 	return spawns[maxi(0, spawns.size() - 1 - (within % spawns.size()))]
+
+# ------------------------------------------------------------------ WK-248 kickoff-zone seam (docs/specs/wk248_kickoff_hud_2026-12-06.md §7.2)
+# The kickoff HUD (src/ui/KickoffZone.gd) keeps the countdown digits / KICK OFF! / SERVE! off the ball's predicted path. The UI only
+# READS these: the prediction is built from the SAME release on_combat_start gives the ball (kickoff_release), never a copy of it.
+
+## WK-248: the release the NEXT on_combat_start gives the held ball, from the same constants and branch order: {vels: [Vector2] (the
+## extremes of the random toss; one vector for the Dropshot serve), hang_gravity, hang_s}. Branches = on_combat_start's: Dropshot serve
+## (side rule _dropshot_serve_side) / WK-249 KICK pop (_wk249_stage.kick, only ever true with Tuning.wk249_kick_rule ON) / the
+## WK-104 ref-drop toss.
+func kickoff_release(runner) -> Dictionary:   # WK-248
+	if _sport == "dropshot":   # WK-248
+		var side: float = _dropshot_serve_side(runner)   # WK-248
+		return {"vels": [Vector2(side * DROPSHOT_SERVE_SPEED_X, DROPSHOT_SERVE_SPEED_DOWN)], "hang_gravity": 1.0, "hang_s": 0.0}   # WK-248
+	if bool(_wk249_stage.get("kick", false)):   # WK-248: the WK-249 KICK pop (on_combat_start's first branch)
+		return {"vels": [Vector2(0.0, -minf(Tuning.wk249_toss_min, Tuning.wk249_toss_max)), Vector2(0.0, -maxf(Tuning.wk249_toss_min, Tuning.wk249_toss_max))],   # WK-248
+			"hang_gravity": Tuning.wk249_hang_gravity, "hang_s": Tuning.wk249_hang_s}   # WK-248
+	return {"vels": [Vector2(0.0, -minf(Tuning.sports_kickoff_toss_min, Tuning.sports_kickoff_toss_max)),   # WK-248
+		Vector2(0.0, -maxf(Tuning.sports_kickoff_toss_min, Tuning.sports_kickoff_toss_max))],   # WK-248
+		"hang_gravity": Tuning.sports_kickoff_hang_gravity, "hang_s": Tuning.sports_kickoff_hang_s}   # WK-248
+
+## WK-248: the Dropshot serve side (-1 = toward the LEFT half, +1 = RIGHT): the LAST SCORER's half; before the first point by stage
+## parity (owner 2026-07-19 pressure inversion). The serve and the kickoff-zone prediction share this rule.
+func _dropshot_serve_side(runner) -> float:   # WK-248
+	var serve_team: int = _last_scoring_team if _last_scoring_team >= 0 else int(runner.stage_index) % 2   # WK-248
+	return -1.0 if serve_team == 0 else 1.0   # WK-248: team 0 defends the LEFT half, team 1 the RIGHT
+
+## WK-248 (GameMode seam): every path kickoff_release can give the held ball, simulated UNTOUCHED (no touch is assumed: the untouched
+## drop is real) at the physics rate and sampled every `step_s` for `horizon_s`. Gravity = the field gravity at the ball x the ball's
+## gravity_mult x the hang fraction (until hang_s), the ball's max-speed cap and the project linear damp; surfaces (the ball's own
+## collision mask) stop and bounce it (restitution), so the toss is clamped at the ceiling face exactly as the real ball is.
+func kickoff_ball_paths(runner, horizon_s: float, step_s: float) -> Array:   # WK-248
+	var out: Array = []   # WK-248
+	if not is_instance_valid(_ball) or not _ball.is_inside_tree():   # WK-248
+		return out   # WK-248
+	var rel: Dictionary = kickoff_release(runner)   # WK-248
+	var space: PhysicsDirectSpaceState2D = _ball.get_world_2d().direct_space_state   # WK-248
+	var q := PhysicsShapeQueryParameters2D.new()   # WK-248
+	var cs := CircleShape2D.new()   # WK-248
+	cs.radius = float(_ball.radius)   # WK-248
+	q.shape = cs   # WK-248
+	q.collision_mask = _ball.collision_mask   # WK-248
+	q.exclude = [_ball.get_rid()]   # WK-248
+	var hz: float = float(maxi(1, Engine.physics_ticks_per_second))   # WK-248
+	var dt: float = 1.0 / hz   # WK-248
+	var damp: float = float(ProjectSettings.get_setting("physics/2d/default_linear_damp", 0.1))   # WK-248
+	if _ball.linear_damp_mode == RigidBody2D.DAMP_MODE_REPLACE:   # WK-248
+		damp = _ball.linear_damp   # WK-248
+	else:   # WK-248
+		damp += _ball.linear_damp   # WK-248
+	var n: int = int(ceil(horizon_s / dt))   # WK-248
+	var every: int = maxi(1, int(round(step_s / dt)))   # WK-248
+	for v0 in (rel["vels"] as Array):   # WK-248
+		var p: Vector2 = _ball.global_position   # WK-248
+		var v: Vector2 = v0   # WK-248
+		var pts := PackedVector2Array([p])   # WK-248
+		for k in range(1, n + 1):   # WK-248
+			var t: float = float(k) * dt   # WK-248
+			var hang: bool = float(rel["hang_s"]) > 0.0 and t <= float(rel["hang_s"])   # WK-248
+			var gm: float = float(_ball.gravity_mult) * (float(rel["hang_gravity"]) if hang else 1.0)   # WK-248
+			v += GravityField.get_gravity_at(p) * gm * dt   # WK-248
+			v = v.limit_length(float(_ball.max_speed))   # WK-248
+			v *= maxf(0.0, 1.0 - damp * dt)   # WK-248
+			var motion: Vector2 = v * dt   # WK-248
+			q.transform = Transform2D(0.0, p)   # WK-248
+			q.motion = motion   # WK-248
+			var hit: PackedFloat32Array = space.cast_motion(q)   # WK-248: [safe, unsafe] fractions (1, 1 = clear)
+			if hit.size() >= 2 and hit[0] < 1.0:   # WK-248: a surface: stop on it and bounce
+				var nrm := Vector2.ZERO   # WK-248
+				q.transform = Transform2D(0.0, p + motion * hit[1])   # WK-248
+				q.motion = Vector2.ZERO   # WK-248
+				var info: Dictionary = space.get_rest_info(q)   # WK-248
+				if not info.is_empty():   # WK-248
+					nrm = info["normal"]   # WK-248
+				p += motion * hit[0]   # WK-248
+				if nrm != Vector2.ZERO:   # WK-248
+					v = v.bounce(nrm) * float(_ball.restitution)   # WK-248
+				else:   # WK-248
+					v = Vector2.ZERO   # WK-248
+			else:   # WK-248
+				p += motion   # WK-248
+			if k % every == 0:   # WK-248
+				pts.append(p)   # WK-248
+		out.append(pts)   # WK-248
+	return out   # WK-248

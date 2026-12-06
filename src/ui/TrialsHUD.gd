@@ -120,6 +120,7 @@ var _panel_was_visible := false
 
 func _ready() -> void:
 	_runner = get_parent()
+	_call.setup(self, _runner)   # WK-248
 	# WK-11 (CC-10.2 / CC-3.3): the REMATCH row only takes FRESH presses from JOINED devices, >= 1.0 s
 	# after the match-end panel appears (opened in show_match_end).
 	_gate = MenuInputGate.new()
@@ -961,6 +962,15 @@ func _update_fuel() -> void:
 
 # ------------------------------------------------------------------ CENTER banner (frozen / pre-round)
 func show_center(text: String, color: Color, hold: float, sub := "") -> void:
+	if Tuning.wk248_on and _runner != null and _wk248_routes(text):   # WK-248: 3 / 2 / 1 + BOUNCE! go to the Call Spot
+		if _center_tw != null and _center_tw.is_valid():   # WK-248
+			_center_tw.kill()   # WK-248
+		_center_box.visible = false   # WK-248 (not hide_center: that also runs the PLAY AGAIN restore)
+		if text == "BOUNCE!":   # WK-248
+			_call.show_call(text, color)   # WK-248
+		else:   # WK-248
+			_call.show_digit(text)   # WK-248
+		return   # WK-248
 	_center_prompt.visible = false
 	_center_text.text = text
 	_center_text.add_theme_color_override("font_color", color)
@@ -1258,3 +1268,45 @@ func show_top(text: String, color: Color, hold: float) -> void:
 	_top_tw.tween_interval(hold)
 	_top_tw.tween_property(_top_label, "modulate:a", 0.0, POP_OUT)
 	_top_tw.tween_callback(func() -> void: _top_label.visible = false)
+
+# ------------------------------------------------------------------ WK-248 the Call Spot's HUD inputs (spec §3.7)
+@onready var _call = $Root/CallSpot   # WK-248: KickoffCall.gd
+
+func _wk248_routes(text: String) -> bool:   # WK-248
+	return text == "BOUNCE!" or (str(_runner.get("state")) == "COUNTDOWN" and text.is_valid_int())   # WK-248
+
+## WK-248 (KickoffCall input): legal = the TV safe rect, blocks = the corner cards + the objective panel + a showing legend's chips.
+func wk248_layout() -> Dictionary:   # WK-248
+	var vs: Vector2 = get_viewport().get_visible_rect().size   # WK-248
+	var inset: Vector2 = Tuning.tv_safe_inset(vs)   # WK-248
+	var blocks: Array = _card_rects()   # WK-248
+	if _home_panel != null and _home_panel.is_visible_in_tree():   # WK-248
+		blocks.append(_home_panel.get_global_rect())   # WK-248
+	var lg: Variant = _runner.get("_legend") if _runner != null else null   # WK-248
+	if lg is Node and is_instance_valid(lg) and (lg as CanvasLayer).visible and lg.has_method("wk243_block_rects"):   # WK-248
+		blocks.append_array(lg.wk243_block_rects())   # WK-248
+	return {"legal": Rect2(inset, vs - inset * 2.0), "blocks": blocks, "x": vs.x * 0.5,   # WK-248
+		"rail": Rect2(vs.x * 0.5 - 203.5, inset.y, 407.0, 92.0)}   # WK-248
+
+func wk248_call_word() -> String:   # WK-248
+	return "BOUNCE!"   # WK-248
+
+func wk248_format() -> String:   # WK-248
+	var ps: Variant = _runner.get("players") if _runner != null else null   # WK-248
+	return "trials%d" % ((ps as Array).size() if ps is Array else 0)   # WK-248
+
+func wk248_hud_rects() -> Array:   # WK-248
+	var out: Array = []   # WK-248
+	if _center_box.visible:   # WK-248
+		out.append(["CenterBox", _center_box.get_global_transform() * Rect2(Vector2.ZERO, _center_box.size), _center_box.modulate.a])   # WK-248
+	var lg: Variant = _runner.get("_legend") if _runner != null else null   # WK-248
+	if lg is Node and is_instance_valid(lg) and lg.has_method("wk248_chip_rects"):   # WK-248
+		out.append_array(lg.wk248_chip_rects())   # WK-248
+	return out   # WK-248
+
+func wk248_kz() -> Dictionary:   # WK-248
+	return _call.wk248_kz()   # WK-248
+
+var wk248_log: Array:   # WK-248
+	get:
+		return _call.wk248_log if _call != null else []

@@ -34,11 +34,13 @@ var wk226b_log: Array = []   # WK-226b QA: [{text, off, dim}] per banner while d
 @onready var _match_text: Label = $Root/CenterC/MatchPanel/MatchBox/MatchText
 @onready var _match_sub: Label = $Root/CenterC/MatchPanel/MatchBox/MatchSub
 @onready var _pops = $Root/CreditPops   # WK-25 KOCreditPop.gd (last child of Root: drawn over the cards)
+@onready var _call = $Root/CallSpot   # WK-248: KickoffCall.gd - the countdown + BOUNCE! at the per-kickoff Call Spot (Tuning.wk248_on)
 
 func setup(players: Array, colors: Array, skins: Array) -> void:
 	_players = players
 	_cards = [$Root/Card0, $Root/Card1, $Root/Card2, $Root/Card3]
 	_runner = get_parent()   # WK-31 (PartyMatch adds the HUD as its child before calling setup)
+	_call.setup(self, _runner)   # WK-248
 	# WK-02: one card per REAL fighter; corners with no player are hidden (no ghost "P1" cards, and
 	# no out-of-bounds colors[i]/skins[i] read when fewer than 4 fight). The roster cap
 	# (MatchConfig.MAX_FIGHTERS == 4 == corner count) guarantees a 5th card is never needed.
@@ -115,6 +117,8 @@ func _wk226b_dodge_top(delta: float) -> void:   # WK-226b
 			var cr: Rect2 = card_rect(i)   # WK-226b
 			if cr.size.x > 0.0:   # WK-226b
 				blocks.append(cr)   # WK-226b
+		if Tuning.wk248_on:   # WK-248 §3.7: from COUNTDOWN until GO + 1.0 the spawn blooms are blocks too (same slide / lower / dim dodge)
+			blocks.append_array(_call.kz_block_rects())   # WK-248
 		var clear := func(off: Vector2) -> bool:   # WK-226b
 			var r: Rect2 = Rect2(r0.position + off, r0.size)   # WK-226b
 			if r.position.x < 0.0 or r.end.x > vw:   # WK-226b
@@ -287,6 +291,13 @@ func animate_scores(new_scores: Array) -> void:
 
 ## CENTER banner (allowed only while frozen / pre-round). hold < 0 = sticky (MATCH_END).
 func show_center(text: String, color: Color, hold: float, sub := "") -> void:
+	if Tuning.wk248_on and _runner != null and is_instance_valid(_runner) and _wk248_routes(text):   # WK-248: 3 / 2 / 1 + BOUNCE!
+		hide_center()   # WK-248: whatever the CenterBox held (TIEBREAKER!) is replaced, as the "3" used to replace it
+		if text == "BOUNCE!":   # WK-248
+			_call.show_call(text, PlayerIdentity.text_on_dark(color))   # WK-248
+		else:   # WK-248
+			_call.show_digit(text)   # WK-248
+		return   # WK-248
 	_center_prompt.visible = false
 	_center_text.text = text
 	_center_text.add_theme_color_override("font_color", PlayerIdentity.text_on_dark(color))   # WK-241e F1: goat-colour fill inside the chocolate outline (no plate); the deep goats are lifted, every other banner colour is already >= the floor
@@ -389,3 +400,50 @@ func _top_done() -> void:
 	if _top_queue.size() > 0:
 		var next: Array = _top_queue.pop_front()
 		_run_top(next[0], next[1], next[2])
+
+# ------------------------------------------------------------------ WK-248 the Call Spot's HUD inputs (spec §3.7)
+## WK-248: the countdown digits (state COUNTDOWN) and the BOUNCE! call go to the Call Spot; every other centre banner keeps CenterBox.
+func _wk248_routes(text: String) -> bool:   # WK-248
+	return text == "BOUNCE!" or (str(_runner.get("state")) == "COUNTDOWN" and text.is_valid_int())   # WK-248
+
+## WK-248 (KickoffCall input): legal = the TV safe rect, blocks = the corner cards (+ a showing legend's chips), x = the screen centre,
+## rail = the top-centre band between the top cards (the stamp fallback; never fires on a shipped arena).
+func wk248_layout() -> Dictionary:   # WK-248
+	var vs: Vector2 = get_viewport().get_visible_rect().size   # WK-248
+	var inset: Vector2 = Tuning.tv_safe_inset(vs)   # WK-248
+	var blocks: Array = []   # WK-248
+	for i in range(4):   # WK-248
+		var cr: Rect2 = card_rect(i)   # WK-248
+		if cr.size.x > 0.0:   # WK-248
+			blocks.append(cr)   # WK-248
+	var lg: Variant = _runner.get("_legend") if _runner != null else null   # WK-248
+	if lg is Node and is_instance_valid(lg) and (lg as CanvasLayer).visible and lg.has_method("wk243_block_rects"):   # WK-248
+		blocks.append_array(lg.wk243_block_rects())   # WK-248
+	return {"legal": Rect2(inset, vs - inset * 2.0), "blocks": blocks, "x": vs.x * 0.5,   # WK-248
+		"rail": Rect2(vs.x * 0.5 - 203.5, inset.y, 407.0, 92.0)}   # WK-248
+
+func wk248_call_word() -> String:   # WK-248
+	return "BOUNCE!"   # WK-248
+
+func wk248_format() -> String:   # WK-248
+	return "ffa%d" % _players.size()   # WK-248
+
+## WK-248 QA: the other kickoff-HUD rects this frame ([name, Rect2, effective alpha]): the top banner, the legend chips, CenterBox.
+func wk248_hud_rects() -> Array:   # WK-248
+	var out: Array = []   # WK-248
+	if _top_label.visible:   # WK-248
+		out.append(["TopBanner", _top_label.get_global_transform() * Rect2(Vector2.ZERO, _top_label.size), _top_label.modulate.a * _top_label.self_modulate.a])   # WK-248
+	if _center_box.visible:   # WK-248 (the OFF arm's countdown / BOUNCE!)
+		out.append(["CenterBox", _center_box.get_global_transform() * Rect2(Vector2.ZERO, _center_box.size), _center_box.modulate.a])   # WK-248
+	var lg: Variant = _runner.get("_legend") if _runner != null else null   # WK-248
+	if lg is Node and is_instance_valid(lg) and lg.has_method("wk248_chip_rects"):   # WK-248
+		out.append_array(lg.wk248_chip_rects())   # WK-248
+	return out   # WK-248
+
+## WK-248 QA readout (spec §7.4).
+func wk248_kz() -> Dictionary:   # WK-248
+	return _call.wk248_kz()   # WK-248
+
+var wk248_log: Array:   # WK-248
+	get:
+		return _call.wk248_log if _call != null else []

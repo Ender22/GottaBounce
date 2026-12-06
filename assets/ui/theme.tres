@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=83 format=3]
+[gd_resource type="Theme" load_steps=84 format=3]
 
 [ext_resource type="FontFile" uid="uid://chv67g8s80h1u" path="res://assets/fonts/lilitaone/LilitaOne-Regular.ttf" id="1_font_display"]
 [ext_resource type="FontFile" uid="uid://ddt1gwlfsoby1" path="res://assets/fonts/fredoka/Fredoka-Variable.ttf" id="2_font_body"]
@@ -906,6 +906,25 @@ shadow_color = Color(0.12, 0.07, 0.05, 0.35)
 shadow_size = 8
 shadow_offset = Vector2(0, 5)
 
+[sub_resource type="StyleBoxFlat" id="toy_hud_wing"]
+content_margin_left = 22.0
+content_margin_top = 4.0
+content_margin_right = 22.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 0.968627, 0.921569, 0.97)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.231373, 0.141176, 0.105882, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+shadow_color = Color(0.12, 0.07, 0.05, 0.35)
+shadow_size = 8
+shadow_offset = Vector2(0, 5)
+
 [sub_resource type="StyleBoxFlat" id="showdown_frame"]
 draw_center = false
 border_width_left = 5
@@ -1505,6 +1524,8 @@ ToyStatLead/font_sizes/font_size = 34
 ToyStatLead/styles/normal = SubResource("toy_stat_lead")
 ToyHudPlate/base_type = &"PanelContainer"
 ToyHudPlate/styles/panel = SubResource("toy_hud_plate")
+ToyHudWing/base_type = &"PanelContainer"
+ToyHudWing/styles/panel = SubResource("toy_hud_wing")
 ShowdownFrame/base_type = &"Panel"
 ShowdownFrame/styles/panel = SubResource("showdown_frame")
 ShowdownFrameKeyline/base_type = &"Panel"

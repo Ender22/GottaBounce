@@ -1397,6 +1397,9 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 		wk175_gate_set = 3  # WK-175
 	_wk175_env(OS.get_environment("GB_WK175"))  # WK-175: wins over GB_WK135_GATES (see the WK-175 block at the end of the file)
 	_wk175c_env_modes(g, OS.get_environment("GB_WK175"), OS.get_environment("GB_WK175_MODES"))  # WK-175c: an env-armed gate covers every mode (QA arms)
+	var w248: String = OS.get_environment("GB_WK248").strip_edges()  # WK-248: QA A/B ("0" = pre-WK-248 kickoff HUD, "1" = the Call Spot + chip wings)
+	if w248 == "1" or w248 == "0":  # WK-248
+		wk248_on = w248 == "1"  # WK-248
 
 ## WK-169: apply a GB_WK169 arm string (comma list; see the WK-169 block). "" = leave every switch as authored.  # WK-169
 func _wk169_env(v: String) -> void:  # WK-169
@@ -2192,6 +2195,51 @@ var wk110_gg_whistle_db: float = -4.0          # dB GOLDEN GOAL referee double w
 var wk110_gg_sting_db: float = -4.0            # dB GOLDEN GOAL sting (two_left, pitched down) on the Stingers bus  # WK-110
 var wk110_crowd_db: float = -13.0              # dB crowd swell under the sting (the WK-105 goal crowd, slowed); GOLDEN GOAL plays it +4 dB  # WK-110
 var wk110_goal_choices: Array[int] = [3, 5, 6, 7, 10]   # RULES GOALS / POINTS values; the default is sports_goal_target (6)  # WK-110
+# --- WK-248 clear the kickoff (CD11-01, docs/specs/wk248_kickoff_hud_2026-12-06.md). Read by src/ui/KickoffZone.gd, KickoffCall.gd,  # WK-248
+# SportsHUD.gd, MatchHUD.gd, TrialsHUD.gd, ControlsLegend.gd. QA arm: env GB_WK248 ("1" ON, "0" OFF, unset = as authored).  # WK-248
+var wk248_on: bool = true                      # false = pre-WK-248 placement (centre call, top-band plate, top-docked legend)  # WK-248
+var wk248_kz_horizon_s: float = 0.75           # s of predicted ball / lane sweep (= call life 0.60 + 0.15)  # WK-248
+var wk248_kz_pad_px: float = 48.0              # px clearance around every KZ shape (1080p). Spec said 24; build measured: with 24 (< the guard's 48) the live guard tripped on the BALL at GO + 0.008 s on every 1v1 kickoff on CENTER PITCH / LONG HAUL / THE BOWL (the call never showed). 48 = wk248_guard_margin_px  # WK-248
+var wk248_lane_sag_s: float = 0.25             # s of free-fall sag swept under each charge lane (0 = the spec's straight lane; see KickoffZone.build)  # WK-248
+var wk248_lane_sag_steps: int = 2              # parallel lane copies between 0 and the full sag  # WK-248
+var wk248_goat_draw_mult: float = 1.7          # body radius -> drawn goat (horns, jetpack, fuel arc); = WK-226b grow  # WK-248
+var wk248_brawl_grow_world: float = 300.0      # world px a Brawl / Trials goat may fly in the horizon (x zoom, min 120 px)  # WK-248
+var wk248_brawl_grow_min_px: float = 120.0     # WK-248
+var wk248_call_scales: Array = [1.0, 0.85, 0.7]   # call candidate scales (applied as font size)  # WK-248
+var wk248_reserve_scale: float = 1.10          # reserved rect = rest rect x this (+ exit drift)  # WK-248
+var wk248_search_step_px: float = 12.0         # WK-248
+var wk248_search_max_dy_px: float = 420.0      # WK-248
+var wk248_call_pop_s: float = 0.12             # WK-248
+var wk248_call_pop_from: float = 0.5           # WK-248
+var wk248_call_squash: Vector2 = Vector2(1.12, 0.88)   # WK-248
+var wk248_call_squash_s: float = 0.10          # WK-248
+var wk248_call_hold_s: float = 0.20            # still hold after the squash (pop 0.12 + squash 0.10 + hold 0.20 + out 0.18 = 0.60)  # WK-248
+var wk248_call_out_s: float = 0.18             # WK-248
+var wk248_call_out_scale: float = 0.75         # the exit shrinks (never grows into the lanes)  # WK-248
+var wk248_call_out_drift_px: float = 30.0      # exit drift, away from the KZ  # WK-248
+var wk248_guard_margin_px: float = 48.0        # WK-248
+var wk248_guard_out_s: float = 0.06            # WK-248
+var wk248_rail_stamp_px: int = 64              # fallback call on the score chip  # WK-248
+var wk248_wing_tuck_px: float = 18.0           # wing tucked behind the chip  # WK-248
+var wk248_wing_in_s: float = 0.22              # WK-248
+var wk248_wing_out_s: float = 0.20             # WK-248
+var wk248_wing_hold_after_touch_s: float = 1.0 # WK-248
+var wk248_wing_max_s: float = 3.0              # s after GO the wing leaves if nobody touches  # WK-248
+var wk248_wing_title_px: int = 40              # WK-248
+var wk248_wing_team_px: int = 30               # WK-248
+var wk248_wing_sub_px: int = 28                # WK-248
+var wk248_legend_auto_dock: bool = true        # sports stage-1 legend docks bottom when its top rows meet the KZ  # WK-248
+var wk248_qa_alpha: float = 0.2                # effective alpha above which a HUD rect counts as covering (QA readout)  # WK-248
+var wk248_call_px: int = 132                   # the call / digit font size at scale 1.0 (= BannerCenter; outline wk248_call_outline_px)  # WK-248
+var wk248_call_outline_px: int = 20            # WK-248
+var wk248_wing_slide_frac: float = 0.6         # slide-out starts this share of the wing's width toward (behind) the chip  # WK-248
+var wk248_wing_fade_s: float = 0.08            # alpha 0 -> 1 at the slide-out start / 1 -> 0 at the slide-in end  # WK-248
+var wk248_wing_punch: float = 1.15             # pill / title punch scale at the end of the slide-out  # WK-248
+var wk248_wing_punch_s: float = 0.25           # WK-248
+var wk248_wing_flare: float = 1.7              # match-point chip half modulate flare (the _score_pop look)  # WK-248
+var wk248_wing_flare_s: float = 0.5            # WK-248
+var wk248_qa_post_touch_s: float = 1.0         # QA window: COUNTDOWN start -> first touch + this (Brawl / Trials: GO + this)  # WK-248
+var wk248_qa_cap_s: float = 5.0                # QA window hard cap after GO when the ball is never touched  # WK-248
 # --- WK-180 (docs/briefs/wk180_decals_bumpers_2026-11-16.md) bumper art + grass decals. Read ONLY by src/systems/ArenaRenderer.gd  # WK-180
 # (+ src/systems/ThreeSlice.gd via its `units` arg). Bumpers: vertical = bumper_post 3-sliced, horizontal w/h >= rail_min_aspect =  # WK-180
 # bumper_rail (the post transposed), squarer horizontal = bumper_block drawn whole. Pearl runs are tiled in WHOLE pearls (no seam or  # WK-180

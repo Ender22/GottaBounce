@@ -55,6 +55,7 @@ var _gen := 0                       # WK-141: present() generation (a REMATCH re
 var _goal_retired := false          # WK-147: a HUD panel carries the instruction, so the gold goal chip stepped aside
 var _popped := false                # WK-156: the staggered pop-in has finished (it owns each chip's alpha until then)
 var _goat_dim: Dictionary = {}      # WK-156: chip instance id -> 0..1 "a goat is under this chip" dim
+var _wk248_bottom := false          # WK-248 §3.6: this sports stage-1 legend docked at the BOTTOM (its top rows met the Kickoff Zone)
 
 func _ready() -> void:
 	visible = false
@@ -80,6 +81,7 @@ func present(verbs: Array = DEFAULT_VERBS, goal: String = "") -> void:
 	_goal_pill.self_modulate.a = 1.0
 	_popped = false   # WK-156
 	_goat_dim.clear()   # WK-156
+	_wk248_bottom = false   # WK-248
 	var sports: bool = _is_sports()   # WK-113
 	_sports = sports
 	_touch_dimmed = false
@@ -129,6 +131,11 @@ func present(verbs: Array = DEFAULT_VERBS, goal: String = "") -> void:
 	if not visible or gen != _gen:
 		return
 	_fit_rows(sports)   # WK-29
+	if sports and Tuning.wk248_on and Tuning.wk248_legend_auto_dock:   # WK-248 §3.6: chosen once at stage load, no motion at GO
+		await get_tree().process_frame   # WK-248: the strips sort their chips this frame (the layer stays transparent meanwhile)
+		if not visible or gen != _gen:   # WK-248
+			return   # WK-248
+		_wk248_auto_dock()   # WK-248
 	# WK-141: every chip starts the pop at alpha 0 BEFORE the layer is revealed, so the first visible frame is
 	# already the final layout (nothing pops in at full size and then reflows)
 	if _goal_row.visible:
@@ -438,3 +445,74 @@ func _fade_out() -> void:
 	tw.parallel().tween_property(_strip2, "modulate:a", 0.0, FADE_TIME)
 	tw.parallel().tween_property(_goal_row, "modulate:a", 0.0, FADE_TIME)
 	tw.tween_callback(func() -> void: visible = false)
+
+# ------------------------------------------------------------------ WK-248 stage-1 legend dock (docs/specs/wk248_kickoff_hud_2026-12-06.md §3.6)
+## WK-248: test each top-docked chip's LAYOUT rect (not the full-width row) against the kickoff's predicted Kickoff Zone (the sports HUD's
+## kickoff_zone_hits). Any hit -> dock at the bottom: strip on the safe line, the gold rule row right above it, a mixed-couch SUPER row
+## above that. THE BOX flips (its toss apex is under the top dock); the other measured courts keep the top dock.
+func _wk248_auto_dock() -> void:   # WK-248
+	var m: Node = get_parent()   # WK-248
+	var hud: Variant = m.get("_hud") if m != null else null   # WK-248
+	if not (hud is Object) or not (hud as Object).has_method("kickoff_zone_hits"):   # WK-248
+		return   # WK-248
+	var hit := false   # WK-248
+	for r in _wk248_layout_rects():   # WK-248
+		if bool(hud.kickoff_zone_hits(r)):   # WK-248
+			hit = true   # WK-248
+			break   # WK-248
+	if hit:   # WK-248
+		_dock_bottom_sports()   # WK-248
+	print("WK-248: stage-1 legend docked %s" % ("BOTTOM" if hit else "top"))   # WK-248
+
+## WK-248: every chip's layout rect (strip, strip 2, the gold rule chip), whatever the layer's alpha.
+func _wk248_layout_rects() -> Array:   # WK-248
+	var out: Array = []   # WK-248
+	var panels: Array = []   # WK-248
+	for c in _chip_nodes:   # WK-248
+		panels.append(c["panel"])   # WK-248
+	if _goal_row.visible:   # WK-248
+		panels.append(_goal_chip)   # WK-248
+	for pv in panels:   # WK-248
+		var p := pv as Control   # WK-248
+		if p == null or not is_instance_valid(p) or not (p.get_parent() as Control).visible:   # WK-248
+			continue   # WK-248
+		var row := p.get_parent() as Control   # WK-248
+		out.append(Rect2(row.global_position + p.position, p.size))   # WK-248
+	return out   # WK-248
+
+## WK-248: the bottom dock (sports has no corner cards, so the top dock's edge margins hold): strip bottom on the TV safe line, the rule
+## row directly above it (gap sports_legend_rule_gap), a second strip above the rule row. Rows keep their order.
+func _dock_bottom_sports() -> void:   # WK-248
+	_wk248_bottom = true   # WK-248
+	var vs: Vector2 = _strip.get_viewport_rect().size   # WK-248
+	var y: float = vs.y - Tuning.tv_safe_inset(vs).y - Tuning.sports_legend_strip_h   # WK-248: strip y 973-1037 at 1080p
+	_place_top(_strip, y, Tuning.sports_legend_strip_h)   # WK-248
+	if _goal_row.visible:   # WK-248
+		y -= Tuning.sports_legend_rule_gap + Tuning.sports_legend_goal_h   # WK-248: rule row 908-970
+		_place_top(_goal_row, y, Tuning.sports_legend_goal_h)   # WK-248
+	if _strip2.visible:   # WK-248
+		y -= Tuning.sports_legend_gap + Tuning.sports_legend_strip_h   # WK-248
+		_place_top(_strip2, y, Tuning.sports_legend_strip_h)   # WK-248
+
+## WK-248 QA: true when this present() docked the sports legend at the bottom.
+func wk248_docked_bottom() -> bool:   # WK-248
+	return _wk248_bottom   # WK-248
+
+## WK-248 QA readout: every visible chip's on-screen rect and effective alpha (layer x row x chip) as [name, Rect2, alpha].
+func wk248_chip_rects() -> Array:   # WK-248
+	var out: Array = []   # WK-248
+	if not visible:   # WK-248
+		return out   # WK-248
+	var panels: Array = []   # WK-248
+	for c in _chip_nodes:   # WK-248
+		panels.append(c["panel"])   # WK-248
+	if _goal_row.visible:   # WK-248
+		panels.append(_goal_chip)   # WK-248
+	for pv in panels:   # WK-248
+		var p := pv as Control   # WK-248
+		if p == null or not is_instance_valid(p) or not p.is_visible_in_tree():   # WK-248
+			continue   # WK-248
+		var row := p.get_parent() as Control   # WK-248
+		var a: float = _root.modulate.a * row.modulate.a * p.modulate.a   # WK-248
+		out.append(["Legend/" + str(row.name) + "/" + str(p.name), p.get_global_transform() * Rect2(Vector2.ZERO, p.size), a])   # WK-248
+	return out   # WK-248

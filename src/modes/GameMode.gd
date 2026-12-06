@@ -67,6 +67,12 @@ func on_stage_ready(_runner) -> void:
 func on_combat_start(_runner) -> void:
 	pass
 
+## WK-248 seam (UI shows state, never owns it): the ball paths the NEXT on_combat_start can produce, predicted untouched from the
+## held kickoff ball for `horizon_s` and sampled every `step_s` (world px, one PackedVector2Array per path). The kickoff HUD keeps its
+## call off these. Default [] = no ball (Brawl / Trials: the HUD uses spawn blooms instead).
+func kickoff_ball_paths(_runner, _horizon_s: float, _step_s: float) -> Array:   # WK-248
+	return []
+
 ## Additive seam (WK-124): seconds the runner holds the STAGE_END freeze before it moves on. Default =
 ## Tuning.round_end_freeze (owner-ruled) -> BRAWL/TRIALS/GAUNTLET byte-for-byte. SPORTS returns its own
 ## goal freeze (the goal banner rides on over the kickoff reset instead).

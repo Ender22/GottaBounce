@@ -74,6 +74,22 @@ var _victory_on := false               # WK-111: the end screen owns MATCH_END (
 var _tension_tw: Tween = null          # WK-110
 var _tension_stage := -1               # WK-110: stage_index whose countdown already asked (one call per kickoff)
 var tension_log: Array = []            # WK-110 QA: [{stage, kind, title, team, scores, msec}] per plate shown this match
+# --- WK-248 clear the kickoff (docs/specs/wk248_kickoff_hud_2026-12-06.md): the countdown + KICK OFF! / SERVE! go to the Call Spot  # WK-248
+# (src/ui/KickoffCall.gd on Root/CallSpot); MATCH POINT / GOLDEN GOAL become chip wings docked to the score chip. Tuning.wk248_on.  # WK-248
+const KZ := preload("res://src/ui/KickoffZone.gd")   # WK-248
+@onready var _call = $Root/CallSpot   # WK-248: KickoffCall.gd (untyped: script members)
+@onready var _wing_l: PanelContainer = $Root/ChipWingL   # WK-248
+@onready var _wing_r: PanelContainer = $Root/ChipWingR   # WK-248
+var _wing_tw: Tween = null             # WK-248
+var _wing_state := ""                  # WK-248: "" hidden | "out" sliding out + punch | "hold" frozen | "in" sliding back
+var _wing_info: Dictionary = {}        # WK-248 QA: {kind, side, shown_msec, hidden_t (s after GO), frozen_ok, snap_frames}
+var _wing_rest: Dictionary = {}        # WK-248: wing node -> rest position (Root px)
+var _wing_snap: Array = []             # WK-248: the GO-frame pose of every wing node (A4: bit-identical until it leaves)
+var _kz_cache: Array = [-1, {}]        # WK-248: [process frame, KZ] for kickoff_zone_hits (the legend asks per chip)
+## WK-248 QA (spec §7.4): the last 32 kickoffs.
+var wk248_log: Array:   # WK-248
+	get:
+		return _call.wk248_log if _call != null else []
 
 func _ready() -> void:
 	_runner = get_parent()
@@ -87,6 +103,7 @@ func _ready() -> void:
 	_chip.offset_top = Tuning.tv_safe_inset(_chip.get_viewport_rect().size).y   # WK-216: the score bug starts ON the CC-8.6 safe line (y 43 at 1080p; was 16)
 	ToyKit.fill_panel(_red_half, RED)     # WK-35: team colour is the half's fill; digits stay white
 	ToyKit.fill_panel(_blue_half, BLUE)
+	_call.setup(self, _runner)   # WK-248
 	# WK-106: THE goal event (one per goal, same-team repeats included) drives the flash + score pop.
 	if not EventBus.goal_scored.is_connected(_on_goal_scored):
 		EventBus.goal_scored.connect(_on_goal_scored)
@@ -132,6 +149,7 @@ func reset_scores() -> void:
 	_tension_stage = -1   # WK-110: a REMATCH starts again at stage 1
 	tension_log = []   # WK-110
 	_hide_tension_now()   # WK-110
+	_call.reset_match()   # WK-248
 	_red_score.text = "0"
 	_blue_score.text = "0"
 
@@ -155,6 +173,8 @@ func _process(_delta: float) -> void:
 		_blue_score.text = str(int(scores[1]))
 	_cap.text = "TO %d" % cap
 	_poll_tension(mode)   # WK-110
+	if _wing_state != "":   # WK-248
+		_wk248_wing_tick(mode)   # WK-248
 
 ## WK-110 (SP-08): once per kickoff, the moment the countdown starts (the goal banner pops out on that "3"), ask the mode
 ## whether this kickoff is MATCH POINT / GOLDEN GOAL and pop the plate. Stage 1 never qualifies (cap >= 2 needs a goal first).
@@ -163,7 +183,7 @@ func _poll_tension(mode) -> void:   # WK-110
 		return
 	var st: String = str(_runner.state)
 	var si: int = int(_runner.stage_index)
-	if st == "STAGE_END" and _tension_plate.visible:
+	if st == "STAGE_END" and (_tension_plate.visible or _wing_state != ""):   # WK-248: + the wings
 		_hide_tension_now()   # a goal inside the plate's tail: the goal banner owns the screen
 	if st != "COUNTDOWN" or si == _tension_stage:
 		return
@@ -174,6 +194,9 @@ func _poll_tension(mode) -> void:   # WK-110
 
 ## WK-110: pop the tension plate. b = SportsMode.tension_banner(): {kind, team, title, sub, team_name?, color?}.
 func show_tension(b: Dictionary) -> void:   # WK-110
+	if Tuning.wk248_on:   # WK-248: the chip wings replace the top-band plate (the plate stays in the scene for the OFF arm)
+		_wk248_show_wings(b)   # WK-248
+		return   # WK-248
 	var golden: bool = str(b.get("kind", "")) == "golden_goal"
 	_tension_title.text = str(b.get("title", ""))
 	if golden:
@@ -210,6 +233,7 @@ func show_tension(b: Dictionary) -> void:   # WK-110
 	EventBus.sports_tension.emit(str(b.get("kind", "")))
 
 func _hide_tension_now() -> void:   # WK-110
+	_wk248_hide_wings()   # WK-248
 	if _tension_tw != null and _tension_tw.is_valid():
 		_tension_tw.kill()
 	_tension_plate.visible = false
@@ -218,7 +242,7 @@ func _hide_tension_now() -> void:   # WK-110
 
 ## WK-110 QA: true while the tension plate is up.
 func tension_showing() -> bool:   # WK-110
-	return _tension_plate.visible
+	return _tension_plate.visible or _wing_state != ""   # WK-248: + the wings
 
 ## WK-106: every goal -> team flash + chip pop, and remember the scorer-line colour for the banner the runner
 ## shows right after (stage_end_banner emits this synchronously, then PartyMatch calls show_center).
@@ -286,6 +310,15 @@ func show_center(text: String, color: Color, hold: float, sub := "") -> void:
 	# WK-117 (SP-16): the runner's shared starting gun "BOUNCE!" is a brawl word; sports call their own kickoff.
 	if text == "BOUNCE!":
 		text = kickoff_word()
+		if Tuning.wk248_on:   # WK-248: the call goes to the Call Spot (0.60 s, shrinks away from the Kickoff Zone)
+			_hide_center_now()   # WK-248
+			_call.show_call(text, color)   # WK-248
+			return   # WK-248
+	if Tuning.wk248_on and _runner != null and str(_runner.state) == "COUNTDOWN" and text.is_valid_int():   # WK-248: the 3 / 2 / 1
+		_goal_banner_next = false   # WK-248
+		_hide_center_now()   # WK-248: the GOAL! banner leaves on the "3" (it used to be replaced by it in the CenterBox)
+		_call.show_digit(text)   # WK-248
+		return   # WK-248
 	# WK-124: the goal banner (the show_center right after goal_scored) stays up across the goal freeze AND the
 	# kickoff pop-in, popping out as the countdown's "3" replaces it. The runner's hold only covers the (now
 	# shorter) freeze; the readable time grows from 1.4 s to 1.6 s while the restart shrinks.
@@ -505,10 +538,224 @@ func show_top(text: String, color: Color, hold: float, font_size: int = 0) -> vo
 var pressure_words: Array = []   # WK-116 QA: words shown this match (text)
 func show_pressure_word(text: String, color: Color, hold: float, font_size: int = 0) -> void:   # WK-116
 	var waited: float = 0.0
-	while ((_top_label.visible and _top_label.text != text) or _tension_plate.visible) and waited < 3.0:   # WK-110: the plate counts
+	while ((_top_label.visible and _top_label.text != text) or _tension_plate.visible or _wing_state != "") and waited < 3.0:   # WK-110: the plate counts; WK-248: the wings too
 		await get_tree().create_timer(0.1, false).timeout
 		waited += 0.1
 	if waited > 0.0:
 		await get_tree().create_timer(Tuning.sports_pressure_word_stack_wait, false).timeout
 	pressure_words.append(text)
 	show_top(text, color, hold, font_size)
+
+# ------------------------------------------------------------------ WK-248 chip wings + the Call Spot's HUD inputs
+## WK-248 §3.5: MATCH POINT = ONE wing on that team's side of the score chip (RED left, BLUE right); GOLDEN GOAL / POINT = two wings,
+## one gold line each ("GOLDEN GOAL" | "NEXT GOAL WINS"), equal width. Slides out from behind the chip on the "3" (the WK-110 sting
+## fires here, unchanged), punches, then holds FROZEN until first touch + 1.0 s or GO + 3.0 s, and slides back in. Never over the court.
+func _wk248_show_wings(b: Dictionary) -> void:   # WK-248
+	_wk248_hide_wings()   # WK-248
+	_call.ensure_prepared()   # WK-248: the kickoff's QA entry exists before the wing writes into it
+	var golden: bool = str(b.get("kind", "")) == "golden_goal"   # WK-248
+	var team: int = int(b.get("team", -1))   # WK-248
+	var wings: Array = [_wing_l, _wing_r] if golden else [_wing_l if team == 0 else _wing_r]   # WK-248: red half is the chip's left
+	for w in [_wing_l, _wing_r]:   # WK-248
+		var tuck: MarginContainer = w.get_node("Tuck")   # WK-248
+		tuck.add_theme_constant_override("margin_right" if w == _wing_l else "margin_left", int(round(Tuning.wk248_wing_tuck_px)))   # WK-248
+		var title: Label = w.get_node("Tuck/WingBox/TitleRow/Title")   # WK-248
+		title.add_theme_font_size_override("font_size", Tuning.wk248_wing_title_px)   # WK-248
+		(w.get_node("Tuck/WingBox/TitleRow/Pill/Team") as Label).add_theme_font_size_override("font_size", Tuning.wk248_wing_team_px)   # WK-248
+		(w.get_node("Tuck/WingBox/Sub") as Label).add_theme_font_size_override("font_size", Tuning.wk248_wing_sub_px)   # WK-248
+		w.custom_minimum_size = Vector2.ZERO   # WK-248
+		w.scale = Vector2.ONE   # WK-248
+	for w in wings:   # WK-248
+		var title2: Label = w.get_node("Tuck/WingBox/TitleRow/Title")   # WK-248
+		var pill: PanelContainer = w.get_node("Tuck/WingBox/TitleRow/Pill")   # WK-248
+		var sub: Label = w.get_node("Tuck/WingBox/Sub")   # WK-248
+		if golden:   # WK-248: left = the title, right = the sub ("NEXT GOAL WINS"), both gold 40 px
+			title2.text = str(b.get("title", "")) if w == _wing_l else str(b.get("sub", ""))   # WK-248
+			title2.add_theme_color_override("font_color", Tuning.wk110_golden_color)   # WK-248
+			pill.visible = false   # WK-248
+			sub.visible = false   # WK-248
+		else:   # WK-248: "MATCH POINT" + the team pill, the sub-line under it
+			title2.text = str(b.get("title", ""))   # WK-248
+			title2.remove_theme_color_override("font_color")   # WK-248: BannerTop white + chocolate outline
+			pill.visible = str(b.get("team_name", "")) != ""   # WK-248
+			if pill.visible:   # WK-248
+				ToyKit.id_pill(pill, w.get_node("Tuck/WingBox/TitleRow/Pill/Team"), str(b["team_name"]), b.get("color", Color.WHITE))   # WK-248
+			sub.text = str(b.get("sub", ""))   # WK-248
+			sub.visible = sub.text != ""   # WK-248
+	var chip: Rect2 = _chip.get_rect()   # WK-248: the chip's LIVE rect (WK-216 sets its top at runtime)
+	var wmax: float = 0.0   # WK-248
+	for w in wings:   # WK-248
+		wmax = maxf(wmax, (w as Control).get_combined_minimum_size().x)   # WK-248
+	_wing_rest = {}   # WK-248
+	var tw := create_tween().set_parallel(true)   # WK-248
+	for w in wings:   # WK-248
+		var wc: PanelContainer = w   # WK-248
+		var width: float = wmax if golden else wc.get_combined_minimum_size().x   # WK-248: golden wings share the wider width
+		wc.custom_minimum_size = Vector2(width, chip.size.y)   # WK-248: height = the chip's
+		wc.size = wc.custom_minimum_size   # WK-248
+		var tuck_px: float = Tuning.wk248_wing_tuck_px   # WK-248
+		var rest := Vector2(chip.position.x + tuck_px - width, chip.position.y) if wc == _wing_l else Vector2(chip.end.x - tuck_px, chip.position.y)   # WK-248
+		_wing_rest[wc] = rest   # WK-248
+		var start: Vector2 = rest + Vector2(width * Tuning.wk248_wing_slide_frac * (1.0 if wc == _wing_l else -1.0), 0.0)   # WK-248: hidden toward / behind the chip
+		wc.position = start   # WK-248
+		wc.modulate = Color(1, 1, 1, 0)   # WK-248
+		wc.visible = true   # WK-248
+		tw.tween_property(wc, "position", rest, Tuning.wk248_wing_in_s).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)   # WK-248
+		tw.tween_property(wc, "modulate:a", 1.0, Tuning.wk248_wing_fade_s)   # WK-248
+		var punch: Control = (wc.get_node("Tuck/WingBox/TitleRow/Title") if golden else wc.get_node("Tuck/WingBox/TitleRow/Pill")) as Control   # WK-248
+		punch.scale = Vector2.ONE   # WK-248
+		tw.tween_callback(func() -> void: punch.pivot_offset = punch.size * 0.5).set_delay(Tuning.wk248_wing_in_s)   # WK-248
+		var p1: float = Tuning.wk248_wing_punch_s * 0.28   # WK-248: up fast, settle elastic (1.0 -> 1.15 -> 1.0 in wk248_wing_punch_s)
+		tw.tween_property(punch, "scale", Vector2.ONE * Tuning.wk248_wing_punch, p1).set_delay(Tuning.wk248_wing_in_s).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)   # WK-248
+		tw.tween_property(punch, "scale", Vector2.ONE, Tuning.wk248_wing_punch_s - p1).set_delay(Tuning.wk248_wing_in_s + p1).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)   # WK-248
+		var half: Control = _red_half if wc == _wing_l else _blue_half   # WK-248: the chip's match-point half flares (the _score_pop look)
+		tw.tween_callback(func() -> void: half.modulate = Color(Tuning.wk248_wing_flare, Tuning.wk248_wing_flare, Tuning.wk248_wing_flare, 1.0)).set_delay(Tuning.wk248_wing_in_s)   # WK-248
+		tw.tween_property(half, "modulate", Color.WHITE, Tuning.wk248_wing_flare_s).set_delay(Tuning.wk248_wing_in_s)   # WK-248
+	tw.chain().tween_callback(func() -> void:   # WK-248: every motion is done long before GO (0.22 + 0.5 < 1.05 s)
+		if _wing_state == "out":   # WK-248
+			_wing_state = "hold")   # WK-248
+	_wing_tw = tw   # WK-248
+	_wing_state = "out"   # WK-248
+	_wing_snap = []   # WK-248
+	var side: String = "both" if golden else ("red_left" if team == 0 else "blue_right")   # WK-248
+	_wing_info = {"kind": str(b.get("kind", "")), "side": side, "shown_msec": Time.get_ticks_msec(), "hidden_t": -1.0,   # WK-248
+		"frozen_ok": true, "snap_frames": 0, "left_at": "", "rects": []}   # WK-248
+	for w in wings:   # WK-248
+		(_wing_info["rects"] as Array).append([(_wing_rest[w] as Vector2).x, (_wing_rest[w] as Vector2).y, (w as Control).size.x, (w as Control).size.y])   # WK-248
+	if not (_call.entry as Dictionary).is_empty():   # WK-248
+		_call.entry["wing"] = _wing_info   # WK-248: the same dict (filled live)
+	var sc: Array = _runner._mode.team_scores() if _runner != null and _runner._mode != null else []   # WK-248: WK-110 QA + sting, unchanged
+	tension_log.append({"stage": int(_runner.stage_index) if _runner != null else -1, "kind": str(b.get("kind", "")),   # WK-248
+		"title": str(b.get("title", "")), "team": team, "scores": sc.duplicate(), "msec": Time.get_ticks_msec()})   # WK-248
+	EventBus.sports_tension.emit(str(b.get("kind", "")))   # WK-248
+
+## WK-248: hold the wings frozen from GO until first touch + wk248_wing_hold_after_touch_s (or GO + wk248_wing_max_s), then slide in.
+## A4 probe: every wing node's pose is snapshotted on the first frame after GO and compared each frame while it holds.
+func _wk248_wing_tick(mode) -> void:   # WK-248
+	var gt: float = float(_call.go_t())   # WK-248
+	if _wing_state != "hold" and _wing_state != "out":   # WK-248
+		return   # WK-248
+	if gt < 0.0:   # WK-248: still the countdown
+		return   # WK-248
+	var poses: Array = _wk248_wing_poses()   # WK-248
+	if _wing_snap.is_empty():   # WK-248
+		_wing_snap = poses   # WK-248
+	elif poses != _wing_snap:   # WK-248
+		_wing_info["frozen_ok"] = false   # WK-248
+	_wing_info["snap_frames"] = int(_wing_info.get("snap_frames", 0)) + 1   # WK-248
+	var ft: float = -1.0   # WK-248
+	if mode != null and mode.has_method("kickoff_stats"):   # WK-248
+		ft = float((mode.kickoff_stats() as Dictionary).get("first_touch_t", -1.0))   # WK-248
+	var leave: bool = gt >= Tuning.wk248_wing_max_s or (ft >= 0.0 and gt >= ft + Tuning.wk248_wing_hold_after_touch_s)   # WK-248
+	if not leave:   # WK-248
+		return   # WK-248
+	_wing_info["left_at"] = "max" if not (ft >= 0.0 and gt >= ft + Tuning.wk248_wing_hold_after_touch_s) else "touch"   # WK-248
+	_wing_state = "in"   # WK-248
+	if _wing_tw != null and _wing_tw.is_valid():   # WK-248
+		_wing_tw.kill()   # WK-248
+	var tw := create_tween().set_parallel(true)   # WK-248
+	for w in [_wing_l, _wing_r]:   # WK-248
+		var wc: PanelContainer = w   # WK-248
+		if not wc.visible or not _wing_rest.has(wc):   # WK-248
+			continue   # WK-248
+		var rest: Vector2 = _wing_rest[wc]   # WK-248
+		var hid: Vector2 = rest + Vector2(wc.size.x * Tuning.wk248_wing_slide_frac * (1.0 if wc == _wing_l else -1.0), 0.0)   # WK-248
+		tw.tween_property(wc, "position", hid, Tuning.wk248_wing_out_s).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)   # WK-248
+		tw.tween_property(wc, "modulate:a", 0.0, Tuning.wk248_wing_fade_s).set_delay(maxf(0.0, Tuning.wk248_wing_out_s - Tuning.wk248_wing_fade_s))   # WK-248
+	tw.chain().tween_callback(_wk248_hide_wings)   # WK-248
+	_wing_tw = tw   # WK-248
+
+func _wk248_wing_poses() -> Array:   # WK-248
+	var out: Array = []   # WK-248
+	for w in [_wing_l, _wing_r]:   # WK-248
+		var wc: Control = w   # WK-248
+		if not wc.visible:   # WK-248
+			continue   # WK-248
+		out.append([wc.position, wc.scale, wc.modulate])   # WK-248
+		for np in ["Tuck/WingBox/TitleRow/Title", "Tuck/WingBox/TitleRow/Pill"]:   # WK-248
+			var c: Control = wc.get_node(np)   # WK-248
+			out.append([c.position, c.scale, c.modulate])   # WK-248
+	return out   # WK-248
+
+func _wk248_hide_wings() -> void:   # WK-248
+	if _wing_tw != null and _wing_tw.is_valid():   # WK-248
+		_wing_tw.kill()   # WK-248
+	_wing_tw = null   # WK-248
+	if _wing_state != "" and not _wing_info.is_empty() and float(_wing_info.get("hidden_t", -1.0)) < 0.0:   # WK-248 QA
+		_wing_info["hidden_t"] = snappedf(float(_call.go_t()), 0.001)   # WK-248: -1 = hidden before GO
+		_wing_info["hidden_state"] = str(_runner.state) if _runner != null else ""   # WK-248
+	_wing_state = ""   # WK-248
+	for w in [_wing_l, _wing_r]:   # WK-248
+		(w as Control).visible = false   # WK-248
+		(w as Control).modulate = Color.WHITE   # WK-248
+	_red_half.modulate = Color.WHITE   # WK-248: a cut-short flare never sticks
+	_blue_half.modulate = Color.WHITE   # WK-248
+
+## WK-248 (KickoffCall input): the legal area (TV safe x, from the rail bottom + 12 / the top-docked legend's lowest row + 12 to the
+## safe line), the blocks (score chip, wings at rest, legend chips), the rail (= the chip: the RAIL STAMP covers it), x = the ball.
+func wk248_layout() -> Dictionary:   # WK-248
+	var vs: Vector2 = get_viewport().get_visible_rect().size   # WK-248
+	var inset: Vector2 = Tuning.tv_safe_inset(vs)   # WK-248
+	var chip: Rect2 = _chip.get_global_rect()   # WK-248
+	var top: float = chip.end.y + 12.0   # WK-248
+	var blocks: Array = [chip]   # WK-248
+	for w in _wing_rest.keys():   # WK-248
+		if is_instance_valid(w) and (w as Control).visible:   # WK-248
+			blocks.append(Rect2(_wing_rest[w], (w as Control).size))   # WK-248
+	var lg: Variant = _runner.get("_legend") if _runner != null else null   # WK-248
+	if lg is Node and is_instance_valid(lg) and (lg as CanvasLayer).visible and lg.has_method("wk243_block_rects"):   # WK-248
+		var rows: Array = lg.wk243_block_rects()   # WK-248: every chip's layout rect
+		var bottom_dock: bool = lg.has_method("wk248_docked_bottom") and bool(lg.wk248_docked_bottom())   # WK-248
+		for r in rows:   # WK-248
+			blocks.append(r)   # WK-248
+			if not bottom_dock:   # WK-248: a top-docked legend pushes the legal top below its lowest row
+				top = maxf(top, (r as Rect2).end.y + 12.0)   # WK-248
+	var x: float = vs.x * 0.5   # WK-248
+	var ball: Node2D = get_tree().get_first_node_in_group("sports_ball") as Node2D   # WK-248
+	if ball != null and is_instance_valid(ball):   # WK-248
+		x = ball.get_global_transform_with_canvas().origin.x   # WK-248
+	return {"legal": Rect2(inset.x, top, vs.x - 2.0 * inset.x, vs.y - inset.y - top), "blocks": blocks, "rail": chip, "x": x}   # WK-248
+
+func wk248_call_word() -> String:   # WK-248
+	return kickoff_word()   # WK-248
+
+func wk248_format() -> String:   # WK-248
+	var n: Array = [0, 0]   # WK-248
+	var ps: Variant = _runner.get("players") if _runner != null else null   # WK-248
+	if ps is Array:   # WK-248
+		for p in (ps as Array):   # WK-248
+			if is_instance_valid(p):   # WK-248
+				var t: int = SportsMode.team_of_player(p)   # WK-248
+				if t == 0 or t == 1:   # WK-248
+					n[t] = int(n[t]) + 1   # WK-248
+	return "%dv%d" % [int(n[0]), int(n[1])]   # WK-248
+
+## WK-248 QA: the other kickoff-HUD rects this frame ([name, Rect2, effective alpha]): wings, legend chips, the top banner.
+func wk248_hud_rects() -> Array:   # WK-248
+	var out: Array = []   # WK-248
+	for w in [_wing_l, _wing_r]:   # WK-248
+		var wc: Control = w   # WK-248
+		if wc.visible:   # WK-248
+			out.append([str(wc.name), wc.get_global_transform() * Rect2(Vector2.ZERO, wc.size), wc.modulate.a])   # WK-248
+	if _tension_plate.visible:   # WK-248 (the OFF arm's plate)
+		out.append(["TensionPlate", _tension_plate.get_global_transform() * Rect2(Vector2.ZERO, _tension_plate.size), _tension_plate.modulate.a])   # WK-248
+	if _top_label.visible:   # WK-248
+		out.append(["TopBanner", _top_label.get_global_transform() * Rect2(Vector2.ZERO, _top_label.size), _top_label.modulate.a])   # WK-248
+	if _center_box.visible:   # WK-248 (the OFF arm's countdown / call)
+		out.append(["CenterBox", _center_box.get_global_transform() * Rect2(Vector2.ZERO, _center_box.size), _center_box.modulate.a])   # WK-248
+	var lg: Variant = _runner.get("_legend") if _runner != null else null   # WK-248
+	if lg is Node and is_instance_valid(lg) and lg.has_method("wk248_chip_rects"):   # WK-248
+		out.append_array(lg.wk248_chip_rects())   # WK-248
+	return out   # WK-248
+
+## WK-248 (ControlsLegend §3.6): does `rect` (canvas px) meet this kickoff's predicted KZ? The legend asks at stage load, before the
+## countdown, so the KZ is built here (cached per frame); once the countdown has prepared the kickoff, that KZ is used.
+func kickoff_zone_hits(rect: Rect2) -> bool:   # WK-248
+	var f: int = Engine.get_process_frames()   # WK-248
+	if int(_kz_cache[0]) != f:   # WK-248
+		_kz_cache = [f, KZ.build(_runner, Tuning.wk248_kz_horizon_s, get_viewport())]   # WK-248
+	return KZ.hits(_kz_cache[1], rect)   # WK-248
+
+## WK-248 QA (A2): the KZ of the current kickoff.
+func wk248_kz() -> Dictionary:   # WK-248
+	return _call.wk248_kz()   # WK-248

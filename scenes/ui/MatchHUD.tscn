@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/ui/MatchHUD.gd" id="1_hud"]
 [ext_resource type="Theme" path="res://assets/ui/theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/PlayerCard.tscn" id="3_card"]
 [ext_resource type="Script" path="res://src/ui/KOCreditPop.gd" id="4_pops"]
+[ext_resource type="Script" path="res://src/ui/KickoffCall.gd" id="5_call"]
 
 [node name="MatchHUD" type="CanvasLayer"]
 layer = 10
@@ -145,6 +146,38 @@ layout_mode = 2
 theme_type_variation = &"BannerSub"
 text = ""
 horizontal_alignment = 1
+
+[node name="CallSpot" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("5_call")
+
+[node name="CallLabel" type="Label" parent="Root/CallSpot"]
+visible = false
+layout_mode = 1
+anchors_preset = 0
+theme_type_variation = &"BannerCenter"
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RailPlate" type="PanelContainer" parent="Root/CallSpot"]
+visible = false
+layout_mode = 1
+anchors_preset = 0
+mouse_filter = 2
+theme_type_variation = &"ToyHudPlate"
+
+[node name="RailLabel" type="Label" parent="Root/CallSpot/RailPlate"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"BannerCenter"
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 64
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="CreditPops" type="Control" parent="Root"]
 layout_mode = 1

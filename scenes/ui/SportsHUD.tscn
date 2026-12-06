@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://src/ui/SportsHUD.gd" id="1_hud"]
 [ext_resource type="Theme" path="res://assets/ui/theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://src/ui/KickoffCall.gd" id="3_call"]
 
 [node name="SportsHUD" type="CanvasLayer"]
 layer = 10
@@ -16,6 +17,124 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("2_theme")
+
+[node name="ChipWingL" type="PanelContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 0
+mouse_filter = 2
+theme_type_variation = &"ToyHudWing"
+
+[node name="Tuck" type="MarginContainer" parent="Root/ChipWingL"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_right = 18
+
+[node name="WingBox" type="VBoxContainer" parent="Root/ChipWingL/Tuck"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = -6
+alignment = 1
+
+[node name="TitleRow" type="HBoxContainer" parent="Root/ChipWingL/Tuck/WingBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Title" type="Label" parent="Root/ChipWingL/Tuck/WingBox/TitleRow"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"BannerTop"
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 40
+text = "MATCH POINT"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Pill" type="PanelContainer" parent="Root/ChipWingL/Tuck/WingBox/TitleRow"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"ToyIdPill"
+
+[node name="Team" type="Label" parent="Root/ChipWingL/Tuck/WingBox/TitleRow/Pill"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ToyIdLabel"
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 30
+text = "RED"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Sub" type="Label" parent="Root/ChipWingL/Tuck/WingBox"]
+layout_mode = 2
+theme_type_variation = &"TextDark"
+theme_override_font_sizes/font_size = 28
+text = "NEXT RED GOAL WINS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ChipWingR" type="PanelContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 0
+mouse_filter = 2
+theme_type_variation = &"ToyHudWing"
+
+[node name="Tuck" type="MarginContainer" parent="Root/ChipWingR"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 18
+
+[node name="WingBox" type="VBoxContainer" parent="Root/ChipWingR/Tuck"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = -6
+alignment = 1
+
+[node name="TitleRow" type="HBoxContainer" parent="Root/ChipWingR/Tuck/WingBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Title" type="Label" parent="Root/ChipWingR/Tuck/WingBox/TitleRow"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"BannerTop"
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 40
+text = "MATCH POINT"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Pill" type="PanelContainer" parent="Root/ChipWingR/Tuck/WingBox/TitleRow"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"ToyIdPill"
+
+[node name="Team" type="Label" parent="Root/ChipWingR/Tuck/WingBox/TitleRow/Pill"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ToyIdLabel"
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 30
+text = "RED"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Sub" type="Label" parent="Root/ChipWingR/Tuck/WingBox"]
+layout_mode = 2
+theme_type_variation = &"TextDark"
+theme_override_font_sizes/font_size = 28
+text = "NEXT RED GOAL WINS"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="ScoreChip" type="PanelContainer" parent="Root"]
 layout_mode = 1
@@ -248,3 +367,35 @@ layout_mode = 2
 theme_type_variation = &"BannerSub"
 text = ""
 horizontal_alignment = 1
+
+[node name="CallSpot" type="Control" parent="Root"]
+layout_mode = 1
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("3_call")
+
+[node name="CallLabel" type="Label" parent="Root/CallSpot"]
+visible = false
+layout_mode = 1
+anchors_preset = 0
+theme_type_variation = &"BannerCenter"
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RailPlate" type="PanelContainer" parent="Root/CallSpot"]
+visible = false
+layout_mode = 1
+anchors_preset = 0
+mouse_filter = 2
+theme_type_variation = &"ToyHudPlate"
+
+[node name="RailLabel" type="Label" parent="Root/CallSpot/RailPlate"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"BannerCenter"
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 64
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
