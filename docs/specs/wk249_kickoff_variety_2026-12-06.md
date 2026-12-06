@@ -1005,3 +1005,51 @@ Resolved THE BOX team-0 spots (the validator still runs, and the smoke prints ev
 - A fresh A/B on seeds BOX 2541-2580 and secondary 2541-2548.
 - Same n, same bars, same chance-fail. No other change.
 - **One continuation only.** A second K3 miss sends the item to scope-check, with no third round.
+
+---
+
+## §RC10 re-spot (level-designer, 2026-12-06; LONG HAUL only, the P4 route)
+
+**Cause (rendered traces + stills, 1920x1080, 4 CPUs L3).** The default LEVEL spot (1250, 850) meets the popped ball (apex ~y 775) on a
+near-flat run, about 11° up. From that contact the court has one direct scoring band, -11° to -2°, and the run already lies on it.
+So the kick taker drives the ball flat down the open centre lane (x 1210-1990) into the top half of the mouth at 1.15-1.21 s. On the
+way, nothing meets it:
+- the chasing defender crosses the lane 200+ px above or below the ball;
+- the kickoff keeper is still dropping from its x 2285 slot into the mouth (one trace shows it sinking below the mouth band).
+In the original recheck this produced 4/8 untouched kicker goals, and 5/8 in fin2.
+
+**New spot: `kickoff.kick_slots.level` = (1280, 930)** (team 0; team 1 mirrors to (1920, 930)). HIGH and LOW keep the Tuning defaults.
+- **Position.** 80 px under the ball line, the bottom of P4's 60-80 px band.
+- **Why it works.** The striker now climbs about 28° into the ball, so its natural line runs into the HIGH outer bumper
+  (2325-2475, 450-570) or the top post. Watched kicks either:
+  - clip the bumper and drop into play with the striker following up, or
+  - reach the mouth at ~1.27 s, after the keeper has set.
+- **Why 1280 and not 1250.** At (1250, 930) the climb pushed the first touch to a median 0.57 s and a max 0.60 s, which sits right on
+  the RC2 line (screen: 10 forced LEVEL kicks, 2/10 untouched kicker goals). Moving 30 px forward bought the margin back.
+- **F1.** 330 px from the ball, against 700 px for the opponents' slots: a 370 px lead.
+- **Clearance.** 82 px of air to the low inner bumper corner (1210, 1040) at the largest goat (r 48.4), so the 20 px rule holds.
+  The ball gap is 330 px.
+- **Validator.** `validator_steps` 0 and no fallback on all 26 LEVEL kicks.
+- **Readability.** The striker still reads as "beside the ball, a little low". The GO still shows it about 48 screen px under the ball centre (LOW: 84), clear of
+  the bumper.
+
+**Re-run (the rc.py rig unchanged: `fix_probe/probe.py`, 24 KICKs per run, natural bag, rc.py definitions).** Data:
+`tools/out/wk/WK-249/fix_recheck/rc10_respot/rc_haul_{2604,2605}.json`.
+
+| # | Line | 2604 | 2605 | Pooled | Result |
+|---|---|---|---|---|---|
+| RC10 | HAUL LEVEL kicker goals with no defender touch ≤ 2 per 8 | 0/8 | 0/8 | 0/16 (was 4/8) | PASS |
+| (asked) | LEVEL striker first touch ≤ 0.60 s on ≥ 95 % | 8/8 | 8/8 | 16/16, median 0.54 s, max 0.58 s | PASS |
+| RC1 | striker first touch ≤ 1.0 s | 24/24 | 24/24 | 48/48 | PASS |
+| RC2 | ≥ 23/24 ≤ 0.60 s, 24/24 ≤ 0.70 s, 0 untouched > 1.0 s | 24/24, 24/24 | 23/24 (one LOW at 0.61, spot unchanged), 24/24 | 0 untouched | PASS |
+| RC5 | HAUL receiving share (report); all-court share in [0.40, 0.62] | 9/24 | 14/24 | 23/48 = 0.48; all-court with 2604 swapped in: 54/108 = 0.50 | PASS |
+
+**Report only.**
+- Kicker goals ≤ 1.6 s on HAUL: 1/48. HAUL LEVEL receiving share: 5/16; 11/26 = 0.42 with the forced screen added.
+- HAUL LEVEL kinds: direct 16/16. The bot still picks the direct band, but the climb lifts the strike into the bumper or post
+  instead of the flat lane.
+- **Watch.** LEVEL moved from a gift (8/8 receiving) toward the low side. S-SCRIPT (binding) has room. K3 on secondary courts is
+  report-only, but if the A/B shows HAUL LEVEL receiving < 0.35, the first lever is y 910 (60 px under the line, still inside P4's
+  band).
+
+THE BOX recheck stands untouched. LONG HAUL's 32 A/B jobs may run with this spot.
