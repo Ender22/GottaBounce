@@ -4784,3 +4784,6 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 
 ### [ ] WK-252 [P3][M] CD12-05: Trials FS8 sends every hit back to pad 1 (2/8 deaths while waiting on a pad, as the hint says to); FS9's last hop beat the pilot again (as CD10)
 - Owner: level-designer (+ game-designer) · Source: WK-CD12. Do: a checkpoint per pad on FS8 (or ruled otherwise with reasons); look at FS9's last hop with recordings. Status: open.
+
+### [ ] WK-253 [P3][S] Moving Yard + Foundry Smelter hammer islands are off-frame for whole 4-player rounds (all 4 spawns left/centre pin the camera); Crosswind's far-right spawner (3720,480) on screen 21-41 %
+- Owner: level-designer (+ game-designer for the spawn plan) · Source: WK-226e b7b4c20 (spec §10.e). The islands no longer hold a prize, so they may be dead content in 4P. Do: measure per-arena on-screen share of every platform/spawner in 2P/3P/4P bot rounds; then a spawn-plan or layout fix (e.g. a seat on the island side) or ruled 'fine'. Gravity Gauntlet's design_intent text still says the hammer island holds the power-up (update copy if the island stays prize-less). Status: open.
