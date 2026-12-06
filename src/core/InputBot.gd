@@ -226,6 +226,9 @@ var wk249_kick_runs := 0         # WK-249 QA: kick runs started (never reset)
 var _wk249_last_kind := ""       # WK-249: the angle kind of my last kick (QA)
 static var _wk249_recent: Array = []   # WK-249: the last Tuning.wk249_bot_recent_n kick kinds of ANY CPU striker (variety the couch sees)
 var wk249_kinds: Dictionary = {} # WK-249 QA: angle kind -> kicks that picked it (never reset)
+var _wk249_wall_has := -1        # WK-249 v2 THE WALL: -1 unknown, 1 the mode has wk249_wall_active (sports), 0 not
+var _wk249_wall_was := false     # WK-249 v2: my wall order was live on my last poll
+var wk249_wall_edges := 0        # WK-249 v2 QA: wall order starts + ends I re-decided on (never reset)
 var wk249_kick_log: Array = []   # WK-249 QA: one row per kick run {stage, kind, delay, align, err (the rolled shot-line error, rad), kinds} (capped 200)
 var wk164_lookahead_skips := 0   # WK-164 r3 QA: frames the Rocketball court skipped the out-of-arena look-ahead (never reset)
 # --- WK-94 (owner 2026-11-14: bot super-aim "spins like nuts"). A bot's aim is a HUMAN STICK: the emitted
@@ -369,6 +372,7 @@ func poll() -> InputIntent:
 	if _wk249_kick(it, dt):   # WK-249 fix pass: I am this KICK's striker -> take the kick (false at once unless the rule is ON and it is mine)
 		_wk161_path = "kick"   # WK-249
 		return it   # WK-249
+	_wk249_wall_tick()   # WK-249 v2 THE WALL: my wall order started / ended -> decide on this very frame (no-op unless the rule is ON)
 	var wk230b_st: int = _wk230b_st()   # WK-230b: my perch-and-pounce claim state (0 none; always 0 with the rule OFF)
 	if wk230b_st == 0 and _danger_recover(it):   # WK-230b: no danger reflex in a claim state (a Rocketball court has no void)
 		_wk161_path = "recover"   # WK-161
@@ -1540,6 +1544,25 @@ func _wk249_kick(it: InputIntent, dt: float) -> bool:   # WK-249
 	it.aim = _smooth_fly(want, dt, Tuning.wk249_bot_turn_mult)
 	it.boost = me.fuel > 2.0
 	return true
+
+## WK-249 v2 THE WALL (spec §A/B part 1 ruling R3.3): the mode says, every frame, whether I hold a wall order (the SCORING team's CPU
+## chaser on a KICK, from the countdown until the first touch or Tuning.wk249_bot_wall_max_s). Where I fly is bot_objective's (P_wall,
+## my normal movement and pathing); this only forces a fresh decision on the frame the order starts or ends, so a cached P_wall aim
+## never outlives the order by more than that frame (G7). Rule 0 / non-sports: the mode answers false, nothing changes.
+func _wk249_wall_tick() -> void:   # WK-249
+	if _wk249_wall_has == 0:
+		return
+	if _wk249_wall_has < 0:
+		_wk249_wall_has = 1 if arena != null and ("_mode" in arena) and arena._mode != null and arena._mode.has_method("wk249_wall_active") else 0
+		if _wk249_wall_has == 0:
+			return
+	var on: bool = bool(arena._mode.wk249_wall_active(arena, me))
+	if on == _wk249_wall_was:
+		return
+	_wk249_wall_was = on
+	_react = 0.0   # the order changed: the brain decides on this very frame (start: fly to P_wall; end: the normal objective)
+	_obj_replan_t = 0.0
+	wk249_wall_edges += 1
 
 ## WK-249: the kick's strike direction from the predicted contact ball `pred` (velocity `bv` there). Sweeps Tuning.wk249_bot_angles
 ## directions over the half-plane toward the enemy goal, predicts each struck ball (_wk249_sim), groups the scoring directions into

@@ -682,6 +682,15 @@ var wk249_bot_lineup_frac: float = 0.35        # the run aims this share of my b
 var wk249_bot_lineup_max: float = 90.0         # ... capped, px (shrinks to the ball as I close: the run ends driving through it)  # WK-249
 var wk249_bot_lead_max_s: float = 0.6          # s: the run leads the (slow, hanging) ball by my flight time to it, capped  # WK-249
 var wk249_bot_turn_mult: float = 2.0           # x bot_flight_turn_rate while running the kick (a committed run: the stick snaps a bit faster)  # WK-249
+# v2 THE WALL (spec §A/B part 1 designer ruling R3): on a KICK the SCORING team's CPU chaser (the CPU that takes the chaser role at GO;  # WK-249
+# never a human, never the keeper) flies at GO to P_wall = O + wk249_bot_wall_px x unit(M - O), O = ball spot + (0, -wk249_bot_wall_lift_px),  # WK-249
+# M = its own mouth centre; validated like a striker spot (a court may author kickoff.kick_slots.wall). The order ends on the first touch  # WK-249
+# by anyone or wk249_bot_wall_max_s after GO, then the normal brain decides that frame. Inert at wk249_kick_rule 0 (no KICK stage exists).  # WK-249
+var wk249_bot_wall: int = 1                    # v2 switch: 1 = THE WALL, 0 = part-1 behaviour (env GB_WK249_WALL "1" / "0", QA only; unset in both A/B arms)  # WK-249
+var wk249_bot_wall_px: float = 300.0          # P_wall distance from the lane origin toward the own mouth (HumanSim blocks landed 123-391 px downfield)  # WK-249
+var wk249_bot_wall_lift_px: float = 80.0      # lane origin above the ball spot (the KICK pop apex is 56-109 px up): lifts BOX P_wall clear of the block  # WK-249
+var wk249_bot_wall_max_s: float = 1.0         # s of ball clock after GO the wall order may last (CPU strikers touch by 0.60 s, humans by ~0.9 s)  # WK-249
+var wk249_clatter_px: float = 120.0           # QA only (K1' clatter): the other team's first touch within wk249_pileup_s AND the ball moved < this (ball r 60 + goat 44 + 16)  # WK-249
 var sports_assist_window: float = 3.0          # s: a teammate's touch this soon before the scorer's = ASSIST
 # WK-124 goal -> GO restart (WK-98 PROTECT: <= 2.8 s game time). Was round_end_freeze 1.4 + intro 0.2 x players
 # (0.8 in 2v2) + countdown 1.05 = 3.25 s in 2v2 (2.85 s in 1v1, where the 2.8 s was first measured). Now a sports-only
@@ -1316,6 +1325,9 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w249b: String = OS.get_environment("GB_WK249_BOT").strip_edges()  # WK-249 fix pass: CPU kick taker QA arm ("1" / "0"; unset = wk249_bot_kick)
 	if w249b == "1" or w249b == "0":  # WK-249
 		wk249_bot_kick = w249b == "1"  # WK-249
+	var w249w: String = OS.get_environment("GB_WK249_WALL").strip_edges()  # WK-249 v2: THE WALL QA arm ("1" / "0"; unset = wk249_bot_wall)
+	if w249w == "1" or w249w == "0":  # WK-249
+		wk249_bot_wall = int(w249w)  # WK-249
 	var w109b: String = OS.get_environment("GB_WK109B").strip_edges().to_lower()  # WK-109b: "0" A0 (all WK-109 path values at the authored defaults, master OFF) | "hb" | "hbl"; read AFTER GB_WK109 so it wins
 	if w109b != "":  # WK-109b
 		wk109b_apply_arm(w109b)  # WK-109b

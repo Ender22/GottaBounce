@@ -1449,3 +1449,67 @@ Part 1's CENTER PITCH result stays as recorded.
      sports-defence rework (lane B) that makes CPU defenders take shot lanes in open play. Then a new spec on fresh seeds.
    - If K1′ itself misses with W6 valid, the human kick really is a clatter. The reopen spec must then move the striker or the tee,
      not the bots.
+
+---
+
+## §v2 build notes (gameplay-programmer, 2026-12-06; R6 steps 1-2)
+
+**Built as R3 / R4, behind the switches** (`src/core/Tuning.gd` `wk249_bot_wall*` + `wk249_clatter_px`, `src/modes/SportsMode.gd`,
+`src/core/InputBot.gd`). Everything is inert at `wk249_kick_rule` 0: the wall needs a KICK stage, and the telemetry is bookkeeping only
+(no RNG, no physics query). `GB_WK249_WALL` "1" / "0" overrides `wk249_bot_wall` (QA only; unset in both A/B arms).
+
+**Who walls (R3.1).** Resolved once per KICK stage, on the first bot query of the stage. That query happens in the countdown, with every
+goat still on its placed slot. The wall CPU is the scoring team's goat that the brain itself makes the chaser:
+- rank 0 by ball distance among the team, humans counted (`_ball_chase_rank`);
+- with the WK-108b sticky keeper on, the keeper is updated first and left out (`_wk108b_rank`).
+A human at rank 0, or no team member, means no wall that stage (`wall_none` "human_chaser" / "no_chaser"). A CPU is
+`_wk108b_is_bot`, so HumanSim seats (real human devices) never wall.
+
+**Where (R3.2).** P_wall is the court's `kick_slots.wall` if authored, else O + 300 × unit(M − O).
+- M = the team's `net_mouth_x` (else the zone edge on the court side) and the zone's centre y (the mid of net top and bottom where a
+  court authors them).
+- The validator is the striker one (`_wk249_resolve`), stepping toward the wall CPU's slot.
+- No clear point means no wall, `wall_fallback` true, `wall_none` "no_point", and `push_warning("WK-249: no clear wall point <court>")`.
+- Smoke line per KICK: `WK-249: stage N WALL team T cpu I at (x, y) steps K`.
+- THE BOX resolves to (1276.3, 416.8) / (723.7, 416.8), steps 0, as R3.4 predicted.
+
+**The order (R3.3).** `SportsMode.bot_objective` returns P_wall while the order is live: from the countdown until the stage's first live
+touch, or until ball clock ≥ `wk249_bot_wall_max_s`. No ceiling re-clamp, since the point is already validated. The CPU flies there with
+`_pursue_objective` and the usual poll steering.
+- InputBot asks `wk249_wall_active` every poll and sets `_react = 0` on the frame the answer changes, so the brain decides that same
+  frame. A cached P_wall aim can't outlive the order.
+- G7 telemetry (in `kickoff_stats()`): `ft_frame`, `wall_seen_frame` / `wall_seen_t` (the last frame the order was live), and
+  `wall_release_frame` / `wall_release_t`.
+- The first rendered dev run (BOX, 5 walls): released on the touch frame in all 5, last seen live 1 frame earlier. The wall CPU was
+  51-154 px from P_wall at the first touch.
+
+**E fix (R4.1).** `_kickoff_touch` now returns unless `_ball.live`.
+- **Flag, as R4.1 asked: it feeds no sim behaviour at rule 0.**
+  - `_ko_teams_touched` and the gate lift only act with gates on, and `sports_kickoff_rule` is 0.
+  - No bot reads `_ko_first_touch_t`.
+- **It does change one rendered, HUD-only behaviour, in both arms.** WK-248's wing hold (`SportsHUD._wk248_wing_tick`) reads
+  `first_touch_t`.
+  - On the ~1-2 % of stages with the ghost touch (part 1: 37 / 2798 OFF, 46 / 3569 ON), the wings used to leave at GO + `wk248_wing_hold_after_touch_s`, because they read the
+    0.00 latch.
+  - They now wait for the real touch, which is the WK-248 design.
+  - No bot or HumanSim reads the HUD, so the headless arms can't move.
+
+**Telemetry (R4.2).** `kickoff_stats()` adds the following in both arms: `first_touch_pos`, `other_first_pos`, `other_first_idx`, `clatter`
+(the K1′ rule, in game), `wall_idx`, `wall_pos`, `wall_spot` (before the validator), `wall_steps`, `wall_fallback`, `wall_team`, `wall_none`,
+`wall_end_t`, `wall_end_reason` (`touch` / `timeout`), `wall_dist_at_first_touch`, `wall_uses`, plus the G7 frame keys above.
+- `wk249_state()` rows carry the same keys. Its summary adds `clatters`, `walls`, `wall_touch`, `wall_timeout`, `wall_fallbacks` and
+  `wall_none`.
+- The recorder needs no edit: it writes `kickoff_stats()` as `ks` / `ks_close`, and its per-touch role reads `wk108b_role`, which is
+  "wall" while the order flies.
+
+**R6 step 2, the K1′ pre-data confirmation (OFF only, part 1's 40 OFF runs per seat, no ON data read; no Godot).**
+- Script and output: `tools/out/wk/WK-249_data/ab_v2/wk249_nfreeze_v2.py`, `nfreeze_v2_{2491,2492,2493}.txt`, 20 000 iterations each,
+  n 40. K1′ is computed from the recorder's stage touch lists.
+
+| Seat | OFF K1′ p0 (clatter) | R12 block share | old K1 (ks) | K1′ null P(pass) | K3 restated (max of 3) | G4 | G1-G5 any |
+|---|---|---|---|---|---|---|---|
+| `bot` | **0.246** (260/1055) | 0.151 | 0.393 | 0.0000 | 0.0120 | 0.0018 | 0.0018 |
+| `hum` | **0.245** (427/1743) | 0.170 | 0.411 | 0.0000 | 0.0044 | n/a | 0.0000 |
+
+- **No stop.** p0 ≥ 0.15 in both seat types, every line's null figure is ≤ 0.05, and G1-G5 "any" is ≤ 0.15.
+- About 60 % of part 1's OFF pile-ups are clatters and the rest are blocks.

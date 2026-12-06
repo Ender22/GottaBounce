@@ -1151,6 +1151,8 @@ func _start_kickoff_gates() -> void:
 func _kickoff_touch(team: int, idx: int = -1) -> void:
 	if not is_instance_valid(_ball):
 		return
+	if not _ball.live:   # WK-249 v2 E fix (R4.1): the reload-frame ghost touch (the previous stage's ball, this stage's still ghosted)
+		return   # never latches _ko_first_touch_t at 0.00 (the guard _wk249_touch has had since BUG-4). Gates are off at rule 0
 	if _ko_first_touch_t < 0.0:
 		_ko_first_touch_t = _ball.ball_clock()
 	if team >= 0 and team < 2:
@@ -1281,7 +1283,11 @@ func _wk249_begin_stage(runner) -> void:   # WK-249
 		"striker_pos": null, "striker_home": null, "striker_r": 0.0, "ball_spot": null, "d_px": 0.0, "validator_steps": 0,
 		"toss": -1.0, "first_touch_t": -1.0, "first_touch_team": -1, "first_touch_idx": -1, "first_touch_power": false,
 		"first_touch_ball_y": -1.0, "other_first_t": -1.0, "pileup": false, "goal_ball_t": -1.0, "scoring_team": -1,
-		"own_goal": false, "instant_goal": false, "receiving_scored": false}
+		"own_goal": false, "instant_goal": false, "receiving_scored": false,
+		"first_touch_pos": null, "other_first_pos": null, "other_first_idx": -1, "clatter": false, "ft_frame": -1,   # WK-249 v2 R4 (K1')
+		"wall_resolved": false, "wall_team": -1, "wall_idx": -1, "wall_none": "", "wall_spot": null, "wall_pos": null,   # WK-249 v2 THE WALL
+		"wall_steps": 0, "wall_fallback": false, "wall_end_t": -1.0, "wall_end_reason": "", "wall_dist_at_first_touch": -1.0,   # WK-249 v2
+		"wall_seen_frame": -1, "wall_seen_t": -1.0, "wall_release_frame": -1, "wall_release_t": -1.0, "wall_uses": 0}   # WK-249 v2 G7
 	_wk249_log.append(_wk249_stage)   # WK-249: the same dict (later writes land in the log too)
 
 ## WK-249 H3: is this stage a KICK? Rule ON + soccer, not stage 1 (wk249_showdown_opening), not the cap-1 / cap-1 decider
@@ -1480,9 +1486,17 @@ func _wk249_touch(team: int, idx: int, power: bool) -> void:   # WK-249
 		_wk249_stage["first_touch_idx"] = idx
 		_wk249_stage["first_touch_power"] = power
 		_wk249_stage["first_touch_ball_y"] = _ball.global_position.y
+		_wk249_stage["first_touch_pos"] = _ball.global_position   # WK-249 v2 R4 (K1': ball centre at the first touch)
+		_wk249_stage["ft_frame"] = Engine.get_physics_frames()   # WK-249 v2 G7
+		_wk249_wall_on_first_touch(t)   # WK-249 v2: ends a live wall order (bookkeeping only; nothing when no wall CPU this stage)
 	elif team != ft and float(_wk249_stage["other_first_t"]) < 0.0:
 		_wk249_stage["other_first_t"] = t
 		_wk249_stage["pileup"] = t - float(_wk249_stage["first_touch_t"]) <= Tuning.wk249_pileup_s
+		_wk249_stage["other_first_pos"] = _ball.global_position   # WK-249 v2 R4
+		_wk249_stage["other_first_idx"] = idx   # WK-249 v2 R13 (the wall-block share)
+		var fp: Variant = _wk249_stage["first_touch_pos"]   # WK-249 v2 K1': same ball, same moment = a clatter (a block meets a struck ball downfield)
+		_wk249_stage["clatter"] = bool(_wk249_stage["pileup"]) and fp is Vector2 \
+			and (fp as Vector2).distance_to(_ball.global_position) < Tuning.wk249_clatter_px   # WK-249 v2
 
 ## WK-249 QA (stage_end_banner, once per goal, ON and OFF): the goal on this stage's row (ball_t = the WK-131 latch clock).
 func _wk249_on_goal(scoring: int) -> void:   # WK-249
@@ -1498,8 +1512,15 @@ func _wk249_on_goal(scoring: int) -> void:   # WK-249
 ## WK-249 H6: the spec §4.2 per-stage counters, copied into kickoff_stats() (the WK-218b recorder writes it as ks / ks_close).
 func _wk249_stats_into(d: Dictionary) -> void:   # WK-249
 	for k in ["kick_mode", "drawn", "fallback", "receiving_team", "conceding_team", "striker_idx", "striker_pos", "ball_spot",
-			"validator_steps", "first_touch_team", "first_touch_power", "first_touch_ball_y", "other_first_t", "pileup"]:
+			"validator_steps", "first_touch_team", "first_touch_power", "first_touch_ball_y", "other_first_t", "pileup",
+			"first_touch_pos", "other_first_pos", "other_first_idx", "clatter", "wall_idx", "wall_pos", "wall_steps", "wall_fallback",
+			"wall_end_t", "wall_end_reason", "wall_dist_at_first_touch", "wall_team", "wall_none", "wall_spot", "ft_frame",
+			"wall_seen_frame", "wall_seen_t", "wall_release_frame", "wall_release_t", "wall_uses"]:   # WK-249 v2 R4 (both arms)
 		d[k] = _wk249_stage.get(k, null)
+	if int(_wk249_stage.get("wall_idx", -1)) >= 0:   # WK-249 v2: a wall that ran past wk249_bot_wall_max_s untouched reads "timeout"
+		_wk249_wall_timeout_check()   # WK-249 v2 (bookkeeping only)
+		d["wall_end_t"] = _wk249_stage["wall_end_t"]   # WK-249 v2
+		d["wall_end_reason"] = _wk249_stage["wall_end_reason"]   # WK-249 v2
 
 ## WK-249 H7: read by SportsHUD at countdown start (the kick word is ship work with WK-248). mode = "off" | "legacy" | "showdown" |
 ## "level" | "high" | "low"; receiving_team = the kicking team on a KICK, else -1.
@@ -1545,6 +1566,153 @@ func wk249_kick_plan(runner, bot_player) -> Dictionary:   # WK-249
 		"goal_r": _wk249_kick_geo["goal_r"], "own_r": _wk249_kick_geo["own_r"], "rects": _wk249_kick_geo["rects"],
 		"court": _wk249_kick_geo["court"]}
 
+# ------------------------------------------------------------------ WK-249 v2 THE WALL (spec §A/B part 1 designer ruling R3)
+
+## WK-249 v2: is THE WALL possible this stage? Rule ON, wk249_bot_wall ON, Rocketball, a KICK stage (never SHOWDOWN / OFF / legacy).
+func _wk249_wall_on() -> bool:   # WK-249
+	return int(Tuning.wk249_kick_rule) != 0 and int(Tuning.wk249_bot_wall) != 0 and _sport == "soccer" \
+		and bool(_wk249_stage.get("kick", false)) and is_instance_valid(_ball)
+
+## WK-249 v2 (R3.1, once per KICK stage, on the first bot query, i.e. during the countdown with every goat on its placed slot): the
+## SCORING team's CPU that takes the chaser role at GO walls. The chaser = the brain's own rule: rank 0 by ball distance among the
+## team (humans counted), the WK-108b sticky keeper left out (non-sticky: its rank > 0 mates keep goal in the kickoff window). A human
+## chaser or no member -> nobody walls. P_wall = the court's kick_slots.wall (team-0 orientation, mirrored) else O + wall_px x
+## unit(M - O), O = ball spot lifted wk249_bot_wall_lift_px, M = the team's own mouth centre; validated like a striker spot (stepping
+## toward the CPU's slot). No clear point -> no wall + the G6 warning.
+func _wk249_wall_resolve(runner) -> void:   # WK-249
+	if bool(_wk249_stage["wall_resolved"]):
+		return
+	_wk249_stage["wall_resolved"] = true
+	var t: int = 1 - int(_wk249_stage["receiving_team"])   # the scoring team defends this KICK
+	_wk249_stage["wall_team"] = t
+	if t < 0 or t > 1:
+		_wk249_stage["wall_none"] = "no_team"
+		return
+	var ball_pos: Vector2 = _ball.global_position
+	var sticky: bool = Tuning.wk108b_sticky_keeper and wk108_bots and _sport == "soccer"
+	if sticky:
+		_wk108b_keeper_update(runner, t, ball_pos)   # the same update the brain runs on this frame (positions are frozen pre-GO)
+	var chaser: int = -1
+	for j in range(mini(runner.players.size(), _teams.size())):
+		var p = runner.players[j]
+		if int(_teams[j]) != t or not is_instance_valid(p) or p.is_dead():
+			continue
+		if sticky and int(_wk108b_keeper[t]) == j:
+			continue
+		var rk: int = _wk108b_rank(runner, j, t, ball_pos) if sticky else _ball_chase_rank(runner, j, t, ball_pos)
+		if rk == 0:
+			chaser = j
+			break
+	if chaser < 0:
+		_wk249_stage["wall_none"] = "no_chaser"
+		return
+	if not _wk108b_is_bot(runner.players[chaser]):
+		_wk249_stage["wall_none"] = "human_chaser"
+		return
+	var cpu = runner.players[chaser]
+	var home: Vector2 = (cpu as Node2D).global_position   # its placed slot (the validator steps toward it, as for strikers)
+	var rv: Variant = cpu.get("_radius")
+	var r: float = float(rv) if rv != null else BOT_BODY_RADIUS
+	var spot_v: Variant = _wk249_stage.get("ball_spot", null)
+	var spot: Vector2 = (spot_v as Vector2) if spot_v is Vector2 else (_kickoff["ball"] as Vector2)
+	var ks: Dictionary = _kickoff.get("kick_slots", {})
+	var pw := Vector2.INF
+	if ks.has("wall"):
+		pw = ks["wall"]
+		if t == 1:
+			pw.x = 2.0 * spot.x - pw.x
+	else:
+		var m: Vector2 = _wk249_mouth(runner, t, spot)
+		var o: Vector2 = spot + Vector2(0.0, -Tuning.wk249_bot_wall_lift_px)
+		if m != Vector2.INF and (m - o).length() > 1.0:
+			pw = o + (m - o).normalized() * Tuning.wk249_bot_wall_px
+	var res: Dictionary = _wk249_resolve(runner, pw, home, r, spot) if pw != Vector2.INF else {"pos": home, "steps": 0, "ok": false}
+	_wk249_stage["wall_spot"] = pw if pw != Vector2.INF else null
+	_wk249_stage["wall_steps"] = int(res["steps"])
+	if not bool(res["ok"]):
+		_wk249_stage["wall_fallback"] = true
+		_wk249_stage["wall_none"] = "no_point"
+		push_warning("WK-249: no clear wall point %s" % _arena_path)
+		print("WK-249: stage %d WALL none (no clear wall point) team %d cpu %d" % [int(runner.stage_index), t, chaser])
+		return
+	_wk249_stage["wall_idx"] = chaser
+	_wk249_stage["wall_pos"] = res["pos"]
+	var wp: Vector2 = res["pos"]
+	print("WK-249: stage %d WALL team %d cpu %d at (%.0f, %.0f) steps %d" % [int(runner.stage_index), t, chaser, wp.x, wp.y,
+		int(res["steps"])])   # WK-249 v2 smoke line
+
+## WK-249 v2: team t's own mouth centre (net_mouth_x, else the zone edge on the court side; y = mid of net top / bottom, else the
+## zone centre), or INF. The previous level's zones (queued for free on the reload frame) are skipped.
+func _wk249_mouth(runner, t: int, ball: Vector2) -> Vector2:   # WK-249
+	for z in runner.get_tree().get_nodes_in_group("goal_zone"):
+		if int(z.team) != t or _wk249_stale(runner, z as Node):
+			continue
+		var zp: Vector2 = (z as Node2D).global_position
+		var md: float = signf(ball.x - zp.x) if absf(ball.x - zp.x) > 0.5 else 1.0
+		var mx: float = float(z.get("net_mouth_x"))
+		if is_nan(mx):
+			mx = zp.x + md * float(z.w) * 0.5
+		var ty: float = float(z.get("net_top_y"))
+		var by: float = float(z.get("net_bottom_y"))
+		var y: float = (ty + by) * 0.5 if not is_nan(ty) and not is_nan(by) else zp.y
+		return Vector2(mx, y)
+	return Vector2.INF
+
+## WK-249 v2 (R3.3): is the wall order live for `bot_player`? From the countdown (pre-polled like every CPU) until the first touch by
+## anyone or wk249_bot_wall_max_s of ball clock after GO. InputBot asks every frame and re-decides on the frame the answer changes, so
+## the order never outlives the touch by more than a frame (G7). Rule 0: false before any bookkeeping (the OFF arm is untouched).
+func wk249_wall_active(runner, bot_player) -> bool:   # WK-249
+	if not _wk249_wall_on():
+		return false
+	_wk249_wall_resolve(runner)
+	var idx: int = int(_wk249_stage["wall_idx"])
+	if idx < 0 or runner.players.find(bot_player) != idx:
+		return false
+	var live: bool = str(_wk249_stage["wall_end_reason"]) == "" and float(_wk249_stage["first_touch_t"]) < 0.0
+	if live:
+		_wk249_wall_timeout_check()
+		live = str(_wk249_stage["wall_end_reason"]) == ""
+	var t: float = _ball.ball_clock() if _ball.live else 0.0
+	if live:
+		_wk249_stage["wall_seen_frame"] = Engine.get_physics_frames()
+		_wk249_stage["wall_seen_t"] = t
+	elif int(_wk249_stage["wall_release_frame"]) < 0:   # the wall CPU's first frame without the order (its brain re-decides now)
+		_wk249_stage["wall_release_frame"] = Engine.get_physics_frames()
+		_wk249_stage["wall_release_t"] = t
+	return live
+
+## WK-249 v2: P_wall while the order is live for `bot_player` (bot_objective's first look), else null.
+func _wk249_wall_objective(runner, bot_player) -> Variant:   # WK-249
+	if not _wk249_wall_on() or not wk249_wall_active(runner, bot_player):
+		return null
+	var idx: int = int(_wk249_stage["wall_idx"])
+	wk108b_role[idx] = "wall"   # QA telemetry (the recorder's per-touch role)
+	_wk249_stage["wall_uses"] = int(_wk249_stage["wall_uses"]) + 1
+	return _wk249_stage["wall_pos"]
+
+## WK-249 v2: the order's timeout (ball clock >= wk249_bot_wall_max_s after GO, untouched). Bookkeeping only.
+func _wk249_wall_timeout_check() -> void:   # WK-249
+	if str(_wk249_stage.get("wall_end_reason", "")) != "" or float(_wk249_stage["first_touch_t"]) >= 0.0:
+		return
+	if is_instance_valid(_ball) and _ball.live and _ball.ball_clock() >= Tuning.wk249_bot_wall_max_s:
+		_wk249_stage["wall_end_t"] = Tuning.wk249_bot_wall_max_s
+		_wk249_stage["wall_end_reason"] = "timeout"
+
+## WK-249 v2 (_wk249_touch, the stage's first live touch at ball clock t): end a live wall order ("touch"; "timeout" if it had already
+## run out) and log the wall CPU's distance to P_wall (R13). Nothing when this stage has no wall CPU.
+func _wk249_wall_on_first_touch(t: float) -> void:   # WK-249
+	var idx: int = int(_wk249_stage.get("wall_idx", -1))
+	if idx < 0:
+		return
+	if str(_wk249_stage["wall_end_reason"]) == "":
+		var late: bool = t >= Tuning.wk249_bot_wall_max_s
+		_wk249_stage["wall_end_t"] = Tuning.wk249_bot_wall_max_s if late else t
+		_wk249_stage["wall_end_reason"] = "timeout" if late else "touch"
+	var runner = _ko_runner
+	if runner != null and is_instance_valid(runner) and idx < runner.players.size() and is_instance_valid(runner.players[idx]):
+		_wk249_stage["wall_dist_at_first_touch"] = snappedf((runner.players[idx] as Node2D).global_position.distance_to(
+			_wk249_stage["wall_pos"] as Vector2), 0.1)
+
 ## WK-249 QA hook (gbplay eval / A/B rig): the switch, this stage's row, every row this match, and a running summary over stages >= 2
 ## (spec §4.1 drops stage 1 from every bar). Copies; nothing here is read by decisions.
 func wk249_state() -> Dictionary:   # WK-249
@@ -1558,7 +1726,8 @@ func wk249_state() -> Dictionary:   # WK-249
 func _wk249_rows(log: Array) -> Array:   # WK-249
 	var rows: Array = []
 	var sm := {"stages": 0, "kicks": 0, "touched": 0, "pileups": 0, "goals": 0, "instant_goals": 0, "kick_goals": 0,
-		"receiving_scored": 0, "fallbacks": 0, "by_mode": {}}
+		"receiving_scored": 0, "fallbacks": 0, "by_mode": {}, "clatters": 0, "walls": 0, "wall_fallbacks": 0, "wall_touch": 0,
+		"wall_timeout": 0, "wall_none": {}}   # WK-249 v2
 	for r in log:
 		var row: Dictionary = (r as Dictionary).duplicate()
 		rows.append(row)
@@ -1575,6 +1744,18 @@ func _wk249_rows(log: Array) -> Array:   # WK-249
 			sm["touched"] = int(sm["touched"]) + 1
 			if bool(row["pileup"]):
 				sm["pileups"] = int(sm["pileups"]) + 1
+			if bool(row.get("clatter", false)):   # WK-249 v2 K1'
+				sm["clatters"] = int(sm["clatters"]) + 1
+		if int(row.get("wall_idx", -1)) >= 0:   # WK-249 v2 THE WALL
+			sm["walls"] = int(sm["walls"]) + 1
+			var why: String = str(row.get("wall_end_reason", ""))
+			if why == "touch" or why == "timeout":
+				sm["wall_" + why] = int(sm["wall_" + why]) + 1
+		if bool(row.get("wall_fallback", false)):   # WK-249 v2 G6
+			sm["wall_fallbacks"] = int(sm["wall_fallbacks"]) + 1
+		if str(row.get("wall_none", "")) != "":   # WK-249 v2: why a KICK had no wall (no_chaser / human_chaser / no_point)
+			var wn: Dictionary = sm["wall_none"]
+			wn[str(row["wall_none"])] = int(wn.get(str(row["wall_none"]), 0)) + 1
 		if int(row["scoring_team"]) >= 0:
 			sm["goals"] = int(sm["goals"]) + 1
 			if bool(row["instant_goal"]):
@@ -1861,6 +2042,9 @@ func goal_word() -> String:
 ## the ball, aim THROUGH it toward the goal so the boosting contact drives it goalward. Returns a world
 ## Vector2 the bot flies to via its existing movement, or null (no ball yet) -> bot uses its default path.
 func bot_objective(runner, bot_player) -> Variant:
+	var wall: Variant = _wk249_wall_objective(runner, bot_player)   # WK-249 v2 THE WALL (null at once unless rule ON + wall + a KICK stage
+	if wall is Vector2:   # and I am its wall CPU with the order live): fly to P_wall with the normal movement / pathing
+		return wall   # WK-249 v2 (validated point: no ceiling re-clamp)
 	var target: Variant = _bot_objective_raw(runner, bot_player)
 	var wk230_f: bool = _wk230_fetch_team(runner, bot_player) >= 0 or _wk230b_claim_team(runner, bot_player) >= 0   # WK-230 (WK-230b: + a claimer)
 	if wk108_bots and wk108_enclosed and target is Vector2 and not wk230_f:   # WK-230: a fetch goes to the ball, wherever it rests (WK-230b: so does a claim)
