@@ -2,6 +2,16 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-06** WK-244d BLIND RESULT RULED (director; set tools/out/wk/WK-244d/blind, seeds 90000-90015, 223 frames/arm, 892 probes,
+  14 no-context testers; score tools/out/wk/WK-244d/blind_score.txt; bars frozen in 'WK-244c OPTION REVIEW RULED'). Arm M (mark on): grey
+  'same team?' 97.5 % all / 95.7 nonsep / courts 97.3-100 (every court >= 90) PASS; deutan 99.3 / protan 99.6 / tritan 99.3 PASS; normal
+  all 99.8 PASS; normal set Z 99.5 % vs the frozen 100 % = MISSED. Arm 0 (today's cap): grey 83.2 % / nonsep 76.7 (MISS), normal Z also
+  99.5 %. The two normal-Z errors are one frame per arm where a tester swapped POGO and BUTCH whose probe points are 23 px apart (bodies
+  overlapping) - the same miss with or without the mark. Recorded as MISSED (no post-hoc pass). The pre-set decision table only rules on
+  grey misses; this miss is not caused by the mark and the mark's own bars (grey, CVD) all pass with tester confidence 'guessed' 414 -> 17.
+  Ruling on that relative evidence: the mark ships, ON by default whenever kit 3 is on (ux: no clutter, table row 2); it flips together
+  with kit 3 after C5 + C6. Prospective method fix for future blind sets (set now, before any new data): probes closer than 40 px to
+  another probe are reported, not scored, on the 100 % bars.
 - **2026-12-06** WK-244c kit 3 C GATES RULED (director, on 63e6b75): C2, C3, C4, B6 PASS. C1 PASS: Rocketball inside the noise band on
   all 4 metrics; Dropshot flip-back / tag-over-goat / tag-over-ball fall OUTSIDE the band only on the better side (31.5 vs ~41 %, 51 vs
   82/63, 411 vs 468/521) - section C is titled 'No regressions' pre-data, so a better value is not a regression (recorded as an
