@@ -1351,7 +1351,7 @@ new goal rate; (5) whatever CD12 carries forward (its findings doc names it).
 - **Re-rank #9: Next-10 #4, lane H.** WK-136 is done, and WK-135 phase 3 changes only the refund side, not what this card shows, so it no longer
   waits. WK-99 (super-ready notch + CD3-04b) follows in the same lane.
 
-### [ ] WK-32 [P2][M] Make the goat pick real: wire CharacterProfiles OR declare cosmetic and rewrite blurbs
+### [x] WK-32 [P2][M] Make the goat pick real: wire CharacterProfiles OR declare cosmetic and rewrite blurbs — 4b9b7cb
 - **Re-rank #10: P1 -> P2.** `HerdLobby.gd` blurbs (l.29-31) already read as personality ("Watch THIS recovery."), not trait promises, and
   no CD pass has flagged the pick. Pull 32a only (design decision + DECISIONS entry + a rendered lobby still showing no stat/trait copy);
   it likely closes as cosmetic. 32b (wiring + feel battery) only if 32a rules "wire". On deck #2.
@@ -4772,7 +4772,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Owner: game-designer -> ui-ux-designer -> gameplay-programmer · Source: CD F1 34da1d0 (blind read 8/8 but 'I knew the question'; LOW reads as ordinary positioning; a
   halo behind kickers AND non-kickers looks like a marker and means nothing). LOW change must be checked against the K3 gift bar. No camera changes. After the WK-249 A/B. Status: open.
 
-### [ ] WK-32b [P2][S] Goat pick is cosmetic (WK-32a): rewrite the ZIGGY + PUFF lobby blurbs, comment the deliberate "bouncer" write, prove every seat plays Standard
+### [x] WK-32b [P2][S] Goat pick is cosmetic (WK-32a): rewrite the ZIGGY + PUFF lobby blurbs, comment the deliberate "bouncer" write, prove every seat plays Standard — 4b9b7cb
 - Owner: gameplay-programmer (+ ui-ux-designer copy sign-off) · Source: WK-32a spec docs/specs/wk32a_goat_pick_2026-12-06.md §4-§5 + DECISIONS 2026-12-06.
 - Accept: A1 rendered lobby stills (ZIGGY, PUFF, BILLY in Brawl; ZIGGY + PUFF in the sports lobby with WK-244c on), A2 identity-profile eval on every seat (1.0 on all six levers, 44 px radius), A3 text check, A4 no stat pips. Status: open.
 
