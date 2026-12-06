@@ -48,6 +48,7 @@ var _court_set_cache: Dictionary = {}  # parsed sports_courts.json (lazy; {by_id
 # human or CPU — starts closer. Within a team, seats rotate through the slots by stage parity. Courts with no
 # block keep the legacy spawn placement + centre ball (still ghosted until GO, SP-02). Soccer only. ---
 var _kickoff: Dictionary = {}          # {ball: Vector2, slots: {1: [Vector2], 2: [Vector2, Vector2]}} or {}
+var _camera_frame: Variant = null      # WK-251: the court JSON's optional "camera_frame" Rect2 (world px), null = frame the bounds
 
 # --- WK-106 (SP-03) goal credit: built once per goal in stage_end_banner, read by the HUD/banner. ---
 var _last_goal: Dictionary = {}        # {team, scorer_idx, own_goal, assist_idx, scorer_name, assist_name, count}
@@ -492,6 +493,7 @@ func configure(runner, config: MatchConfig) -> void:
 	_arena_path = _resolve_court(want)
 	_sport = _read_sport(_arena_path)
 	_kickoff = _read_kickoff(_arena_path) if _sport == "soccer" else {}
+	_camera_frame = _read_camera_frame(_arena_path)   # WK-251: optional per-court camera frame (LONG HAUL), else null
 	_pressure_override = _read_pressure_override(_arena_path) if _sport == "soccer" else -1.0   # WK-116
 	_pressure_rules_on = config == null or int(config.pressure_nets) != 0   # WK-116: RULES "PRESSURE NETS" ON / OFF
 	_team_scores = [0, 0]
@@ -3297,8 +3299,34 @@ func bot_enclosed_court() -> bool:
 ## full arena bounds (the enclosed court): it always contains both goal zones and the ball, so the
 ## shared camera fits a FIXED extent instead of chasing the player cluster (which let the ball/goals
 ## drift off-frame). BRAWL/others return null -> the default cluster framing is UNCHANGED.
+## WK-251: a court may author a "camera_frame" rect that is framed INSTEAD of its bounds (same fixed camera, same
+## smoothing, same fit-to-1920x1080 zoom). LONG HAUL uses it to lift its ceiling face out of the top HUD strip.
 func camera_framing(runner) -> Variant:
+	if Tuning.wk251_court_camera_frame and _camera_frame is Rect2:   # WK-251
+		return _camera_frame   # WK-251
 	return runner.bounds
+
+## WK-251: parse the court's optional top-level "camera_frame": {left, top, right, bottom} (world px, same shape as
+## "bounds"). Returns a Rect2, or null when absent / malformed / empty (-> camera_framing frames runner.bounds as before).
+## Authoring rule: keep its SIZE equal to the bounds' size so the court-fit zoom is unchanged and only the centre moves.
+func _read_camera_frame(path: String) -> Variant:   # WK-251
+	if not FileAccess.file_exists(path):   # WK-251
+		return null   # WK-251
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))   # WK-251
+	if typeof(parsed) != TYPE_DICTIONARY:   # WK-251
+		return null   # WK-251
+	var cf: Variant = (parsed as Dictionary).get("camera_frame", null)   # WK-251
+	if typeof(cf) != TYPE_DICTIONARY:   # WK-251
+		return null   # WK-251
+	var d := cf as Dictionary   # WK-251
+	if not (d.has("left") and d.has("top") and d.has("right") and d.has("bottom")):   # WK-251
+		push_warning("SportsMode: %s camera_frame needs left/top/right/bottom - ignored" % path)   # WK-251
+		return null   # WK-251
+	var r := Rect2(float(d["left"]), float(d["top"]), float(d["right"]) - float(d["left"]), float(d["bottom"]) - float(d["top"]))   # WK-251
+	if r.size.x <= 1.0 or r.size.y <= 1.0:   # WK-251
+		push_warning("SportsMode: %s camera_frame is empty - ignored" % path)   # WK-251
+		return null   # WK-251
+	return r   # WK-251
 
 ## The world-centre of the goal_zone whose DEFENDING team is NOT `my_team` (the goal the bot attacks),
 ## or Vector2.INF if none is found.

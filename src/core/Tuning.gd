@@ -2245,6 +2245,9 @@ var wk248_wing_flare: float = 1.7              # match-point chip half modulate 
 var wk248_wing_flare_s: float = 0.5            # WK-248
 var wk248_qa_post_touch_s: float = 1.0         # QA window: COUNTDOWN start -> first touch + this (Brawl / Trials: GO + this)  # WK-248
 var wk248_qa_cap_s: float = 5.0                # QA window hard cap after GO when the ball is never touched  # WK-248
+# WK-251: sports courts may author a "camera_frame" rect (court JSON) that the fixed court camera frames instead of the bounds. Only  # WK-251
+# LONG HAUL has one (ceiling face y 126 -> 148 at 1080p, clear of the WK-248 top HUD strip y 43-135). false = frame the bounds (old).  # WK-251
+var wk251_court_camera_frame: bool = true      # WK-251
 # --- WK-180 (docs/briefs/wk180_decals_bumpers_2026-11-16.md) bumper art + grass decals. Read ONLY by src/systems/ArenaRenderer.gd  # WK-180
 # (+ src/systems/ThreeSlice.gd via its `units` arg). Bumpers: vertical = bumper_post 3-sliced, horizontal w/h >= rail_min_aspect =  # WK-180
 # bumper_rail (the post transposed), squarer horizontal = bumper_block drawn whole. Pearl runs are tiled in WHOLE pearls (no seam or  # WK-180

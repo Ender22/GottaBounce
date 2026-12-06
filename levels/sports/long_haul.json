@@ -10,6 +10,8 @@
   "sky_top": "#125c9f",
   "sky_bottom": "#163e18",
   "bounds": { "left": 0, "right": 3200, "top": 0, "bottom": 1800 },
+  "camera_frame": { "left": 0, "right": 3200, "top": -37, "bottom": 1763 },
+  "camera_frame_note": "WK-251: the fixed court camera frames this rect instead of bounds (SportsMode.camera_framing). Same 3200x1800 size -> same 0.600 zoom; the centre moves up 37 world px (= 22 screen px at 1080p) so the ceiling face (y 210) draws at screen y 148 instead of 126, below the WK-248 top HUD strip (y 43-135; rule >= 136, target 148). Floor bottom (y 1680) draws at 1030 (was 1008). The view's top 37 px sit above bounds.top over the painted interior (ArenaRenderer._court_frame_rect covers y -100..1900 + margin).",
   "platforms": [
     { "x": 200,  "y": 1560, "w": 2800, "h": 120,  "tier": "trampoline" },
     { "x": 200,  "y": 130,  "w": 2800, "h": 80,   "tier": "bumper" },
