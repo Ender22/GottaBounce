@@ -886,3 +886,142 @@ hash-match, except `project.godot` (MCP autoload stripped and the custom user di
 section was written. The raw data stays in `tools/out/wk/WK-230b_data/pilot_raw` and `screen_raw` (JSON + logs), with
 `harness/pilot.log`, `screen.log` and `screen_result.txt`. The next step is the builder's / director's: 7.3 sends a NO-GO back to the
 builder.
+
+### 7.13 class-N diagnosis + re-baseline plan (2026-12-06)
+
+Gameplay-programmer, offline only. No Godot runs, no code or Tuning change. Sources: `screen_raw` and `pilot_raw`, specifically the d4log
+rows (4 Hz from 4 s into a stretch: ball pos/vel, WK-230 `idle`, WK-230b `st` = `_wk230b_settled`, and per CPU role / `ss` claim state / fuel /
+`dv` / distance), plus `SportsMode._wk230b_*` / `_wk230_*` and `InputBot._wk249_kick` at HEAD. Scratch scripts are not kept. **Nothing in
+7.1-7.12 changes.** The 7.12 NO-GO stands, and this section does not turn it into a pass.
+
+#### 7.13.1 What "class N" is in the screen
+
+- **The class name is misleading for the v2 build.** `pilot_classify.py` flags N from the **WK-230 anchor** (`idle` < 1.5 s in >= 50 % of
+  rows, i.e. the ball leaves a 250 px circle). It does not read the WK-230b settle detector (`st`) or the claim state (`ss`).
+- **What the logs show:** every one of the 17 class-N stretches DID read settled and DID get claimed before it ended.
+  - The touch that ended the stretch was made by a claimer in 15 / 17: 12 pounces, 1 WK-230-geometry fetch and 2 during the approach.
+    The other 2 were WK-108b `line_up` touches.
+  - The "10 / 17 at 300 px" figure in 7.12 is the classifier's `trav1s x 0.75` proxy. It is not the detector.
+- **They are short.** 15 of the 20 screen floor stretches are 6.0-6.9 s long. Floor stretches over 7 s fell from 21 in the pilot to 5 in
+  the screen (0.23x), and over 8 s from 9 to 2 (0.22x). Any untouched stretch over 8 s fell from 10 to 4. This is diagnosis, not a bar:
+  the 7.3 screen measure is "> 6 s", and that is the line that failed.
+
+**Sub-causes of the 17 (settle onset = first logged `st` row; latency = from onset to the touch):**
+
+| Sub-cause | n | What it looks like | Who is nearest / why nobody touches earlier |
+|---|---|---|---|
+| **N-roll** (late settle: the ball is still live by F0's definition) | **9** | A hard hit (exit 1,000-2,400 px/s) leaves the ball skimming the trampoline floor. At the 4 s mark it is still doing 370-830 px/s horizontally, decelerating at ~150-250 px/s^2. It reads settled only once its 0.75 s mean speed is under ~350 px/s: **4.3-5.8 s** into the stretch. The claim then converts in 0.85-1.98 s (median ~1.3 s). Lengths 6.22-6.86 s. Stretches: bowl907/5, bowl908/19, bowl909/1, center910/17, hammer908/1, hammer908/17, hammer910/2, hammer910/9, minefield908/17 | Before the settle, the WK-108b brain owns the ball (live by 7.1). The rank-0 `line_up` goat gets within 148-274 px in 7 / 9 and then flies past: its role flips `line_up -> trackback / cover` as the ball runs on. The ball is often rolling toward that goat's own goal, so its "behind" point is ahead of a moving ball. Chasers are dry in some rows (fuel < 15 or refuel dive) |
+| **N-hop** (late or flickering settle from the ball's own bounce) | **2** | The ball hops in place 260-460 px high, over the 300 px diagonal. `st` flickers on and off, and each 0.3 s off ends the claim ("unsettled"), so it is re-picked and re-approached. Stretches: bowl906/9 (6.23 s), hammer911/1 (6.13 s) | Claimers 250-400 px away keep restarting their approach |
+| **N-slow-claim** (settled by 4.0-4.8 s, conversion 2.2-4.4 s) | **6** | Stretches: center909/2, center909/15, center910/9, center911/13, minefield908/4, minefield910/16. Lengths 6.24-8.40 s. **Both of the screen's > 8 s floor stretches are here** | (a) **Far field:** in 3 of them all four CPUs are 960-1,680 px away at the other end after a scramble, mostly at 0-20 fuel. The ball was cleared to the empty end, and the claimer has to refuel by bouncing, then cross the court. (b) **Dry claimer:** 44 % of all claim rows across the 17 are dry (fuel < 15 or refuel dive). In minefield908/4 a claimer sits at fuel 0 for 1.5 s and more. The pick is sticky for 3 s. Only 2 / 6 had a fuelled teammate the pick could have preferred |
+
+The 3 non-N screen stretches ("other") are 2 untouched-from-GO kickoffs (center906/15, minefield906/12) and 1 settled ball with a slow
+dry claim (bowl907/5 second stretch).
+
+#### 7.13.2 Code paths, and what WK-249 does and does not change
+
+- **N-roll is the F0 boundary working as designed.**
+  - `_wk230b_tick` reads settled only when the 0.75 s window's bbox diagonal is <= 300 px, i.e. a mean speed <= 400 px/s.
+  - F0 case 4 requires that a ball crossing at >= 400 px/s never reads settled, and 7.1 keeps any ball moving faster than that on the
+    WK-108b brain byte for byte.
+  - A decelerating roller reaches that speed only 4.3-5.8 s after the hit. With a ~1.3 s conversion, it lands at 6.1-6.9 s.
+  - So 300 px is already F0's ceiling. 7.3's 250-400 px range was set before F0's 400 px/s case was written: 350 px reads 400-467 px/s
+    balls as settled, and 400 px reads up to 533 px/s.
+  - No knob inside F0 moves the N-roll onset by more than ~0.1-0.25 s. Checked: the horizontal-only extent in the 4 Hz re-sim gains 0 in
+    7 / 9.
+- **N-hop:** the diagonal test (`(hi - lo).length()`) adds hop height to drift. Ending a claim on 0.3 s off-trigger (`wk230b_unsettle_s`)
+  turns a flicker into a re-pick.
+- **N-slow-claim:** the causes are fuel economy (refunds while bouncing a dry goat) and court geometry (`_wk230b_pick` ranks a dry CPU
+  only 600 px farther). This is shared L3 brain behaviour, not a WK-230b defect.
+- **WK-249 (ca88147 / 2828cc5) at HEAD is inert.**
+  - `Tuning.wk249_kick_rule` = 0 ("legacy kickoff exactly"), and `_wk249_kick` returns false at once with an empty plan.
+  - Even with the rule ON, the kick taker drives only the **conceding team's striker**, only on **non-opening** stages
+    (`wk249_showdown_opening`), and only **from GO until the first touch or 1.5 s of ball clock**.
+  - After any touch, resting-ball behaviour is the unchanged WK-108b / WK-230b brain.
+
+| Floor stretches > 6 s | pilot (39) | screen (20) | screen class N (17) |
+|---|---|---|---|
+| untouched from GO (the kick taker's only direct target) | **7** (all stages >= 2) | 2 | **0** |
+| start at the stage's first touch (WK-249 ON replaces that touch with a kick; sign unknown) | 5 | 3 | 3 (stages 5, 9, 19) |
+| start <= 2 s / <= 4 s / <= 6 s after GO | 10 / 10 / 21 | 4 / 8 / 10 | 2 / 6 / 8 |
+| stage 1 (opening race, which WK-249 keeps) | 2 | 3 | 3 |
+
+**Reading:**
+- The kick taker can at most remove the from-GO stretches. That is the pilot's best case: 39 -> 32 per 453 = **0.0706 per kickoff**, far
+  above the 0.0430 line.
+- A missed 1,900 px/s kick is itself a roller generator, so WK-249 may add N-roll stretches as easily as remove them.
+- At a true 0.0706 and ~455 kickoffs, P(observed <= 0.0430) = P(X <= 19 | 32) ~ **0.01**.
+- **So the post-249 baseline is very unlikely to clear the line. Closing WK-230b on WK-249 grounds is not expected.** The re-baseline
+  below is still needed if WK-249 ships, because the fresh screen must then use a reference from the same world.
+
+#### 7.13.3 Proposal: ONE change, a "roller claim" (needs a designer ruling before any build)
+
+**Context.** With no change at all, a fresh 24-run screen passes by chance at about **0.47** (P(X <= 19 | lambda = 20)). That is not a
+reasonable use of the last gate.
+
+**The in-bounds option, and why I don't recommend it.** The only builder-side option inside F0 and 7.1 is to split the extent: horizontal
+<= 300 px, plus a separate vertical cap for surface-resting windows. That fixes N-hop flicker. Its expected effect is -1 to -2 stretches,
+which gives a pass of ~0.55-0.65. Not recommended for the last gate.
+
+**The proposed change.** It targets N-roll, the dominant sub-cause:
+- **Trigger:** the WK-230b claim trigger also fires on a **floor roller** when all three hold:
+  - the ball has been untouched for >= `wk230b_roll_after_s` (**3.0 s**);
+  - the settle window's lowest point is within ball radius + 30 px of a surface (7.8.1's surface-resting test);
+  - the window's mean horizontal speed is <= `wk230b_roll_speed` (**550 px/s**) and not rising (second-half mean <= first-half mean).
+- **What stays the same:** the claim machine (one owner per team, perch and pounce with the drift-led reference, no role snap), the settle
+  detector and F0's 4 / 4.
+- **Why this needs the designer:** it deliberately hands balls between 400 and 550 px/s that have gone **3 s untouched** to the claim. That
+  breaches 7.1's "live play > ~400 px/s runs WK-108b byte for byte" for those balls only, so it is a design call (game-designer, then
+  director) and not mine to make.
+- **Fantasy check:**
+  - The look is "a ball rolling unattended for 3 s gets claimed": one goat per team swings above it and pounces. Pillar 2 (no ball left
+    to die).
+  - The risk is a visible snap at the 3 s mark. A rendered F7-style "no snap at 3 s" check and roller placements (450 / 550 px/s floor
+    launches; F1 / F3 / F6 / F8) would have to pass before any screen.
+- **Expected effect (offline counterfactual on the 20 screen stretches, crude):**
+  - Method: the onset moves to the first 0.75 s window under 550 px/s (back-extrapolated before 4 s, floored at 3.0 s); conversion latency
+    is unchanged + 0.2 s for the moving ball.
+  - Result: **8 / 20** end <= 6 s (6 / 20 at 467 px/s). That is **20 -> ~12-15**, a screen pass of ~0.85-0.95.
+  - If pounce conversion on a moving ball is 0.5 s slower than on a settled one, the effect roughly halves (-3 to -4, pass ~0.75).
+  - Unproven: perch-and-pounce on a 400-550 px/s ball. The 450 px/s perch-speed condition may not hold, which leaves the 0.6 s
+    "pounce anyway in cone" rule.
+- **It does not touch N-slow-claim** (fuel economy, far field), and so not the > 8 s tail either.
+- **If the designer rejects the roller claim:** I recommend **scope-check now** (CUT / DEFER), not a screen with the in-bounds change. The
+  > 7 s / > 8 s tail already fell to ~0.22x. What remains is a 6-7 s structural floor set by F0.
+
+#### 7.13.4 Re-baseline batch (PRE-REGISTERED here, before any data; for the headless slot)
+
+1. **Only if WK-249 SHIPS** (its ship commit sets `wk249_kick_rule` default = 1).
+   - If WK-249 does not ship, there is **no batch**. The kickoff is the legacy one and the kick taker is inert, so the 7.12 pilot (0.0861;
+     line 0.0430) stays the reference.
+   - Queue: after WK-249's ruling, before any WK-230b class-N code.
+2. **Build.** The WK-249 SHIP commit, or the first later HEAD with no other default-on change to `InputBot.gd`, `SportsMode.gd`, `Ball.gd`,
+   the sports `Tuning.gd` block or the four courts' JSON. Prepared as 7.6:
+   - git archive, hash-verified src / scenes / levels / `project.godot`;
+   - MCP autoload stripped, custom user dir, class cache copied;
+   - hash in `BUILD.txt`;
+   - the WK-230b harness with the same recorder (`d4log=1`).
+3. **Arms**, read as independent samples, same seeds in both:
+   - **Z** = `GB_WK230=0 GB_WK230B=0`, the shipping world without either dead-ball rule;
+   - **P** = `GB_WK230=1 GB_WK230B=0`, the 7.3 pilot replica;
+   - `GB_WK249` unset (shipped default). Every other `GB_*` unset, as `mkjobs.py`.
+4. **Runs.** `bot` 2v2 L3 on CENTER, BOWL, HAMMER YARD and MINEFIELD, seeds **920-925** (unused: only 900-911 appear in any `jobs*.txt`;
+   the builder re-greps every `jobs*.txt` before running).
+   - Settings: 240 s, goal cap 999, wall 800, `--fixed-fps 120`, timeout 900, `run_jobs.sh -P 2`.
+   - Size: **24 runs per arm, 48 runs, ~50 min.**
+5. **Measure.** The 7.3 screen measure, unchanged: floor untouched stretches > 6 s (end-touch floor class) per kickoff, from
+   `wk230b_stats.py` / `pilot_classify.py`.
+6. **E checks:** 0 SCRIPT ERROR; every run complete; meta has `wk249_kick_rule` = 1, `sports_kickoff_rule` = 0 and both WK-230 knobs equal
+   to the arm. Failing runs are reported and excluded, never re-rolled.
+7. **Decision (frozen now).** The number is **Z**:
+   - **Z <= 0.0430 -> CLOSE WK-230b.** WK-230 stays unshipped too. Record a DECISIONS entry. No screen.
+   - **Z > 0.0430 -> not closed.** P replaces the 0.0861 pilot as the 7.3 reference (same ratio, same measure), so the fresh screen's line
+     is **0.5 x P**. The screen itself: both ON, the same 4 courts, seeds **926-931**, on a build with the same base plus the ruled
+     class-N change.
+   - **A fresh screen miss -> scope-check** (DECISIONS 2026-12-06). No further rounds.
+8. **Reported, not gating:**
+   - Z and P counts of > 7 s and > 8 s floor stretches;
+   - from-GO stretches per arm;
+   - the 7.13.1 sub-cause table recomputed from `st` / `ss` (fresh screen too);
+   - `wk249` kick runs per stage.
+9. **Prediction, written before data:** Z ~0.07-0.12 (not a close), P ~0.07-0.09. P(close) ~0.01 if WK-249 removes every from-GO stretch
+   and nothing else moves.
