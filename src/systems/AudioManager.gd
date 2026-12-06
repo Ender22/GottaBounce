@@ -434,7 +434,7 @@ func play_sfx(name: String, opts: Dictionary = {}) -> void:
 	if path == "":
 		var alts: Array = _sfx_alts(name)   # AUD-3: new SFX set -> this key's el_* alternates (empty = old set / key not replaced)
 		if not alts.is_empty():
-			var e: Array = alts[randi() % alts.size()]
+			var e: Array = alts[_pick_no_repeat("new:" + name, alts.size())]   # WK-258 (was randi() % size)
 			path = str(e[0])
 			alt_db = float(e[1])
 			alt_pitch = float(Tuning.aud3_new_sfx_pitch.get(name, 1.0))
@@ -444,7 +444,7 @@ func play_sfx(name: String, opts: Dictionary = {}) -> void:
 			var paths: Array = SFX.get(name, [])
 			if paths.is_empty():
 				return
-			path = str(paths[randi() % paths.size()])
+			path = str(paths[_pick_no_repeat(name, paths.size())])   # WK-258 (was randi() % size)
 	if stream == null:
 		stream = _stream(path)
 	if stream == null:
@@ -478,6 +478,28 @@ func play_sfx(name: String, opts: Dictionary = {}) -> void:
 	last_sfx = name
 	last_sfx_path = path   # AUD-3 QA
 	sfx_counts[name] = int(sfx_counts.get(name, 0)) + 1
+	sfx_log.append([sfx_fired, Time.get_ticks_msec(), name, path, str(opts.get("tag", ""))])   # WK-258 QA
+	if sfx_log.size() > SFX_LOG_MAX:   # WK-258
+		sfx_log.pop_front()   # WK-258
+
+# --------------------------------------------------------------------- WK-258 no-repeat variant picker
+const SFX_LOG_MAX := 256         # WK-258 QA: sfx_log length
+var sfx_log: Array = []          # WK-258 QA: last SFX_LOG_MAX one-shots [seq (= sfx_fired), ms, key, path, tag] (gbplay eval)
+var _pick_last := {}             # WK-258: "key" (old set) / "new:key" (new set) -> index of the file it played last
+## WK-258: index of the file `slot` plays next out of n: never the one it played last (n >= 2), uniform over the others. One
+## randi() per call exactly as the old `randi() % n` (the global RNG stream is unchanged). A forced opts.path skips the picker.
+func _pick_no_repeat(slot: String, n: int) -> int:   # WK-258
+	var r: int = randi()
+	if n <= 1:
+		return 0
+	var last: int = int(_pick_last.get(slot, -1))
+	var i: int = r % n
+	if last >= 0 and last < n:
+		i = r % (n - 1)
+		if i >= last:
+			i += 1
+	_pick_last[slot] = i
+	return i
 
 func _tier_of(name: String) -> int:
 	if PRIORITY_SFX.has(name) or name.begins_with("bleat_"):
@@ -1428,24 +1450,44 @@ var refuel_ticks_seen := 0     # WK-183 QA: every EventBus.refuel_ticked receive
 var refuel_dings := 0          # WK-183 QA: dings played (the rest were inside the per-goat gap)
 var refuel_log: Array = []     # WK-183 QA: last 32 heard {ms, player, amount, st}
 var _refuel_last := {}         # WK-183: player instance id -> msec of its last heard ding
+var refuel_dings_low := 0      # WK-183b QA: dings from a tank under Tuning.wk183b_low_ratio (never gated past the WK-183 gap)
+var refuel_skips := {"gap": 0, "topup_small": 0, "topup_gap": 0}   # WK-183b QA: why the other ticks stayed silent
 ## WK-183 (UX FIX 5): the sports fuel arc's refund tick fired (a goat's tank rose this frame). One short glug-ding on the SFX bed,
 ## ~10 dB under a ball touch, pitch +0 .. +wk183_ding_st_max semitones with the fuel gained, at most one per wk183_ding_gap_s
-## per goat (real time). Only SportsFuelArc emits, so brawl never hears it.
+## per goat (real time). Only SportsFuelArc emits, so brawl never hears it. WK-183b: top-ups of a tank already at / over
+## Tuning.wk183b_low_ratio are thinned (min amount + a longer per-goat gap); the WK-175c wall path below gates only a sports CPU top-up.
 func _on_refuel_ticked(player, amount) -> void:   # WK-183
 	refuel_ticks_seen += 1
 	if not Tuning.wk183_ding_on or player == null or not is_instance_valid(player):
 		return
 	var now: int = Time.get_ticks_msec()
 	var id: int = (player as Object).get_instance_id()
-	if now - int(_refuel_last.get(id, -100000)) < int(Tuning.wk183_ding_gap_s * 1000.0):
+	var since: int = now - int(_refuel_last.get(id, -100000))
+	if since < int(Tuning.wk183_ding_gap_s * 1000.0):
+		refuel_skips["gap"] = int(refuel_skips["gap"]) + 1   # WK-183b QA
 		return
+	# WK-183b (CD12-03): a top-up of a tank already at / over wk183b_low_ratio dings only if it adds >= wk183b_topup_min_amt AND
+	# this goat's last ding is >= wk183b_topup_gap_s old. A LOW refuel (empty -> full, low -> ok) always dings (gap above only).
+	var fv: Variant = player.get("fuel")
+	var from_ratio: float = clampf((float(fv) - float(amount)) / maxf(Tuning.fuel_max, 0.001), 0.0, 1.0) if fv != null else 0.0
+	var low: bool = from_ratio < Tuning.wk183b_low_ratio
+	if Tuning.wk183b_on and not low:
+		if float(amount) < Tuning.wk183b_topup_min_amt:
+			refuel_skips["topup_small"] = int(refuel_skips["topup_small"]) + 1   # WK-183b QA
+			return
+		if since < int(Tuning.wk183b_topup_gap_s * 1000.0):
+			refuel_skips["topup_gap"] = int(refuel_skips["topup_gap"]) + 1   # WK-183b QA
+			return
 	_refuel_last[id] = now
 	var u: float = clampf(inverse_lerp(Tuning.wk183_ding_amt_lo, Tuning.wk183_ding_amt_hi, float(amount)), 0.0, 1.0)
 	var st: float = u * Tuning.wk183_ding_st_max
 	var db: float = Tuning.wk183_ding_db if (player as Node).is_in_group("human") else Tuning.wk183_ding_cpu_db   # WK-183 re-grade: CPUs 6 dB down
 	play_sfx("refuel_ding", {"volume_db": db, "pitch": pow(2.0, st / 12.0), "pitch_var": 0.0, "tag": "wk183"})
 	refuel_dings += 1
-	refuel_log.append({"ms": now, "player": str(player.name), "amount": snappedf(float(amount), 0.1), "st": snappedf(st, 0.01), "db": db})
+	if low:
+		refuel_dings_low += 1   # WK-183b QA
+	refuel_log.append({"ms": now, "player": str(player.name), "amount": snappedf(float(amount), 0.1), "st": snappedf(st, 0.01), "db": db,
+		"from": snappedf(from_ratio, 0.01), "low": low})   # WK-183b: + the tank ratio before the refund
 	if refuel_log.size() > 32:
 		refuel_log.pop_front()
 
@@ -1454,11 +1496,13 @@ func _on_refuel_ticked(player, amount) -> void:   # WK-183
 var wall_dings := 0            # WK-175c QA: paying-wall dings played
 var wall_dings_shared := 0     # WK-175c QA: paying-wall cues whose ding was already heard (the WK-183 arc ticked first, same goat < gap)
 var wall_toks := 0             # WK-175c QA: blocked-wall toks played
+var wall_dings_183b_skipped := 0   # WK-183b QA: sports CPU paying-wall top-up dings dropped (_wk183b_wall_topup_skip)
 var wall_cue_log: Array = []   # WK-175c QA: last 64 {ms, player, paid, amount, db, cpu}
 ## WK-175c (CD6 WK-175 FIX 1): Player emitted EventBus.wall_refund_cue (WR live, WALL-class contact, already rate-limited per goat).
 ## PAID -> the WK-183 refuel ding, through the SAME per-goat throttle (_refuel_last): in sports the fuel arc's refund tick fires
 ## later in the same frame and is swallowed there, so a paying wall dings exactly once. BLOCKED -> "wall_tok" (dull knock).
-## CPU-owned goats play both 6 dB under a human (Tuning.wk175c_*_cpu_db).
+## CPU-owned goats play both 6 dB under a human (Tuning.wk175c_*_cpu_db). WK-183b: a SPORTS CPU goat's paying-wall top-up ding
+## follows the arc's top-up rule (_wk183b_wall_topup_skip); brawl / trials and every human goat are unchanged.
 func _on_wall_refund_cue(player, paid, amount, _contact, _normal) -> void:   # WK-175c
 	if not Tuning.wk175c_cues_on or player == null or not is_instance_valid(player):
 		return
@@ -1467,8 +1511,12 @@ func _on_wall_refund_cue(player, paid, amount, _contact, _normal) -> void:   # W
 	var db: float
 	if bool(paid):
 		var id: int = (player as Object).get_instance_id()
-		if now - int(_refuel_last.get(id, -100000)) < int(Tuning.wk183_ding_gap_s * 1000.0):
+		var since: int = now - int(_refuel_last.get(id, -100000))   # WK-183b
+		if since < int(Tuning.wk183_ding_gap_s * 1000.0):
 			wall_dings_shared += 1   # this goat's ding is already ringing (one path, never a double ding)
+			db = 0.0
+		elif _wk183b_wall_topup_skip(player, float(amount), since, human):   # WK-183b: a SPORTS CPU goat's top-up (brawl never)
+			wall_dings_183b_skipped += 1   # WK-183b QA
 			db = 0.0
 		else:
 			_refuel_last[id] = now
@@ -1483,6 +1531,19 @@ func _on_wall_refund_cue(player, paid, amount, _contact, _normal) -> void:   # W
 	wall_cue_log.append({"ms": now, "player": str((player as Node).name), "paid": bool(paid), "amount": snappedf(float(amount), 0.1), "db": db, "cpu": not human})
 	if wall_cue_log.size() > 64:
 		wall_cue_log.pop_front()
+
+## WK-183b: true = drop this paying-wall ding. Only a CPU goat that has a sports fuel arc (meta "wk183_arc": sports only, so brawl /
+## trials and every human goat keep the WK-175c ding exactly), and only a TOP-UP: tank at / over wk183b_low_ratio before the refund
+## and (amount < wk183b_topup_min_amt or this goat's last ding < wk183b_topup_gap_s ago). The tok and the flare are untouched.
+func _wk183b_wall_topup_skip(player, amount: float, since_ms: int, human: bool) -> bool:   # WK-183b
+	if not Tuning.wk183b_on or not Tuning.wk183b_wall_cpu_on or human or not (player as Object).has_meta("wk183_arc"):
+		return false
+	var fv: Variant = player.get("fuel")
+	if fv == null:
+		return false
+	if (float(fv) - amount) / maxf(Tuning.fuel_max, 0.001) < Tuning.wk183b_low_ratio:
+		return false
+	return amount < Tuning.wk183b_topup_min_amt or since_ms < int(Tuning.wk183b_topup_gap_s * 1000.0)
 
 # --------------------------------------------------------------------- WK-48 dry-tank sputter
 

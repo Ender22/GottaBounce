@@ -2531,6 +2531,17 @@ var wk183_ding_gap_s: float = 0.15            # min s between two dings of the S
 var wk183_ding_amt_lo: float = 10.0           # fuel gained at (and under) which the ding plays at its base pitch  # WK-183
 var wk183_ding_amt_hi: float = 40.0           # fuel gained at (and over) which it plays wk183_ding_st_max higher  # WK-183
 var wk183_ding_st_max: float = 5.0            # semitones the ding rises across amt_lo -> amt_hi  # WK-183
+# WK-183b (CD12-03, docs/audit/2026-12-06_cd12_playthrough.md): the arc's refuel ding was the most-played sports sound (THE BOX 5.3/s,  # WK-183b
+# LONG HAUL 4.0/s), mostly small top-ups of an almost-full tank. AudioManager._on_refuel_ticked (the sports arc tick, every goat) plays:  # WK-183b
+#   LOW refuel (tank under wk183b_low_ratio before the refund): always, past the WK-183 per-goat gap. The empty -> full / low -> ok cue.  # WK-183b
+#   TOP-UP (tank at / over it): only if it adds >= wk183b_topup_min_amt AND that goat's last ding is >= wk183b_topup_gap_s old.  # WK-183b
+# The WK-175c paying-wall ding (~43 % of THE BOX dings, almost all CPU) follows the same TOP-UP rule only for a CPU goat in sports  # WK-183b
+# (wk183b_wall_cpu_on). Brawl / trials and every human goat keep the WK-175c ding / tok exactly; the tok and flare are never gated.  # WK-183b
+var wk183b_on: bool = true                    # false = the WK-183 rule (every tick past the 0.15 s gap dings) and no wall gate  # WK-183b
+var wk183b_wall_cpu_on: bool = true           # false = sports CPU paying-wall dings ungated (the arc gate alone)  # WK-183b
+var wk183b_low_ratio: float = 0.5             # tank ratio BEFORE the refund under which a refuel is LOW (always heard)  # WK-183b
+var wk183b_topup_min_amt: float = 15.0        # fuel a top-up must add to ding (a capped refund into a near-full tank stays silent)  # WK-183b
+var wk183b_topup_gap_s: float = 1.5           # min s (real time) since that goat's last ding for a top-up to ding  # WK-183b
 # --- WK-175c (CD6 "WK-175 feel check" FIX 1; spec docs/specs/wk175_refund_gates_retune_2026-11-16.md §10 rung 1) wall refund  # WK-175c
 # feedback + the per-mode scope of the WK-175 master. Read by src/entities/Player.gd (emit + flame flare), src/systems/AudioManager.gd  # WK-175c
 # (ding / tok) and src/systems/Juice.gd (tok puff). Player emits EventBus.wall_refund_cue(player, paid, amount, contact, normal) on  # WK-175c
