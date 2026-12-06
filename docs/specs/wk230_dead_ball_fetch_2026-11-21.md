@@ -844,3 +844,45 @@ Arms are drawn independently with replacement per court at the planned n (bot 20
   6 s per kickoff <= 0.5 x the pilot's). Both arms are gate-less, so the screen compares like with like.
 - 7.6 A/B: 288 runs, seeds 251-283, blocks, run settings and ship rule. The ship rule is now also subject to the CD felt pass of
   DECISIONS 0e1e6ce.
+
+### 7.12 Results (2026-12-06): pilot and build screen; screen NO-GO, so no A/B was run
+
+**Outcome: STOP at step 2 of `harness/RUN_ORDER.txt`.** The build screen failed its go / no-go line by one stretch. Under 7.3,
+"FAIL = stop, no A/B (back to the builder)". None of the 288 A/B runs were started. No bar in 7.4 / 7.11 was evaluated. No bar,
+line or class rule was changed. Tuning and code were not touched.
+
+**Build.** `tools/out/wk/WK-230b_data/build/proj` = b113dee, re-verified before the runs. All 10,510 tracked files are present and
+hash-match, except `project.godot` (MCP autoload stripped and the custom user dir set, as `BUILD.txt` / RUN_ORDER state). There are
+4,845 imported files. The scratch_test harness is byte-identical to `harness/*.txt`. `wk230b_settle_extent_px` = 300.
+
+**Step 1: pilot (7.3 0b).** 24 runs: `GB_WK230=1 GB_WK230B=0`, `bot` 2v2 L3, CENTER / BOWL / HAMMER YARD / MINEFIELD, seeds 900-905.
+- Integrity: 24 / 24 complete, 0 SCRIPT ERROR, knobs (True, False) in every meta, `sports_kickoff_rule` 0.
+- `pilot_classify.py ../pilot_raw` (`harness/pilot_classify_out.txt`): 453 kickoffs and 39 floor stretches over 6 s
+  (**0.0861 per kickoff**).
+- Classes:
+  - N 33;
+  - F-setup 3;
+  - other 3.
+- Flags (non-exclusive): N 33, F-duel 3, F-setup 3, F-reflex 1, F-fuel 2.
+- Per court: CENTER 11, BOWL 10, HAMMER 11, MINEFIELD 7.
+- Class-N response check (7.3): the smallest extent in 250-400 that catches ≥ 80 % of class-N drifts is **300 px** (28 / 33 = 85 %;
+  250 px catches 20 / 33). The build already carries 300, so the pilot asks for no build change.
+- The 3 F-setup stretches map to the 7.8.2a response, which the build already implements. This pilot was read, not acted on.
+
+**Step 2: build screen (7.3; a go / no-go, not a bar).** 24 runs: both switches ON, same courts and recorder, seeds 906-911.
+- Integrity: 24 / 24 complete, 0 SCRIPT ERROR, knobs (True, True), rule 0.
+
+| Measure (`wk230b_stats.py screen ../pilot_raw ../screen_raw`) | Pilot (0b) | Screen | Line | Result |
+|---|---|---|---|---|
+| Floor stretches > 6 s per kickoff (end-touch floor class, the 7.3 measure) | 39 / 453 = 0.0861 | **20 / 460 = 0.0435** | ≤ 0.5 × pilot = 0.0430 | **NO-GO** |
+| Same, in-stretch-median floor class (printed, not the line) | 23 / 453 = 0.0508 | 16 / 460 = 0.0348 | (0.0254) | would also miss |
+
+- The screen halved the pilot's rate almost exactly (ratio 0.505). At 460 kickoffs, 19 stretches would have passed and 20 fails.
+- Screen classes: N 17, other 3 (`harness/screen_classify_out.txt`).
+- Screen per court: CENTER 6, BOWL 5, HAMMER 5, MINEFIELD 4.
+- Of the 17 class-N stretches left, 10 would read settled at 300 px and 16 at 400 px. The pilot's figures were 28 / 33 and 33 / 33.
+
+**What was not done.** No A/B, no top-up, no exclusions (none arose), and no ship ruling. The build copy was deleted after this
+section was written. The raw data stays in `tools/out/wk/WK-230b_data/pilot_raw` and `screen_raw` (JSON + logs), with
+`harness/pilot.log`, `screen.log` and `screen_result.txt`. The next step is the builder's / director's: 7.3 sends a NO-GO back to the
+builder.
