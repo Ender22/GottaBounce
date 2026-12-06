@@ -4871,5 +4871,8 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 ### [ ] WK-265 [P3][S] Kit 3 live nits from the switch-on check (5bada6f): the pause card portrait shows the stock orange pack, not the team pack; at kickoff a pip (MOPE) overlaps the fading controls-hint bar; + CD13-04: in sports the P1/P2 pill is the goat colour inside the team-coloured tag (blue 'P1' in a RED tag)
 - Owner: ui-ux-designer (call: is the team pack wanted on the pause card?) -> gameplay-programmer · Source: tools/out/wk/WK-244c/switch_on/08_match_kickoff.png, 12_pause.png. Status: open.
 
-### [ ] WK-266 [P2][S] (CD13-01) Mine warning beep re-fires almost every frame: driven by the mine's clock since spawn, not time in the warning - MINEFIELD 13,090 beeps / 159 blasts (~8x design, peak 332/s, 87 % of all sfx events); the speeding-up warning becomes a buzz. Same code on brawl mine arenas
+### [x] WK-266 [P2][S] (CD13-01) Mine warning beep re-fires almost every frame: driven by the mine's clock since spawn, not time in the warning - MINEFIELD 13,090 beeps / 159 blasts (~8x design, peak 332/s, 87 % of all sfx events); the speeding-up warning becomes a buzz. Same code on brawl mine arenas — e7850f7
 - Owner: gameplay-programmer (src/entities/Bomb.gd) · Source: docs/audit/2026-12-07_cd13_playthrough.md CD13-01, tools/out/cd13/data. Status: open.
+
+### [ ] WK-266b [P3][S audio] Mine 'countdown' beep (0.22-0.32 s long) overlaps itself at the 14 Hz end of the ramp, so one mine fills the 3-voice cap (sfx_capped ~395 / 117 s on MINEFIELD); still 45 % of sfx events on mine courts at the designed cadence
+- Owner: sound-designer (shorter beep / own key + cap; listen first) · Source: WK-266 e7850f7 report. Status: open.
