@@ -31,7 +31,7 @@ RAW = ROOT + '/tools/out/wk/WK-244c_data/' + (sys.argv[sys.argv.index('--raw') +
 OUTJ = ROOT + '/tools/out/wk/WK-244c_data/' + (sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else 'p4_p4fix.json')
 P4P_MIN_PX = 40      # P4': packs smaller than this (credited px at 960x540) are reported, not scored
 P4P_FLASH_R = 1.5    # P4': body self_modulate r above this = hit flash (x2.6)
-OVL = ROOT + '/tools/out/wk/WK-244c/p4fix_overlay'
+OVL = ROOT + '/tools/out/wk/WK-244c/p4fix_overlay' + ('' if RAW.endswith('b_raw6_p4fix') else '_' + os.path.basename(RAW))   # per capture set
 VIS = ['normal', 'grey', 'deutan', 'protan', 'tritan']
 LINE_V = 0.30
 _cache = {}
