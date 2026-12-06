@@ -28,6 +28,14 @@ var max_speed: float = 3000.0
 # --- Air drift (FEEL §2.3) — more in-air steering so the player feels in control ---
 var air_drift_accel: float = 1300.0
 var air_drift_max_speed: float = 340.0
+# WK-256d (docs/specs/wk256c_waits_rediagnosis_2026-12-07.md §1.4; DECISIONS 2026-12-07 'WK-256c ... RULED'): air drift (steer AND  # WK-256d
+# the lateral brake, which also runs in hitstun) acts on the velocity component PERPENDICULAR to LOCAL gravity, t = (g^.y, -g^.x)  # WK-256d
+# (g^ = down -> t = +x), instead of world-x. Target = air_drift_max_speed * clamp(stick . t); the along-gravity component is never  # WK-256d
+# touched (as on flat ground). Where GravityField returns straight down (every flat arena, outside every well) the HEAD world-x line  # WK-256d
+# runs unchanged, so flat play is identical with the switch ON. No new feel numbers (1300 / 340 kept). Default OFF = HEAD until the  # WK-256d
+# WK-256d-b batch + rendered feel check + CD look rule. QA arm without an edit: env GB_WK256D = 1 / 0.  # WK-256d
+var drift_local_frame: bool = false           # WK-256d switch  # WK-256d
+var wk256d_local_frames: int = 0              # WK-256d telemetry (NOT a feel constant): physics frames any goat took the local-frame drift branch (T-FLAT: must stay 0 on flat arenas)  # WK-256d
 
 # --- Fuel (FEEL §3.1) ---
 var fuel_max: float = 100.0
@@ -1441,6 +1449,10 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 		wk263_inview_on = w263 == "1"  # WK-263
 		wk263_far_in_off = w263 == "0far"  # WK-263
 		print("WK-263: GB_WK263=%s -> inview_on=%s far_in_off=%s" % [w263, wk263_inview_on, wk263_far_in_off])  # WK-263: arm proof in run logs
+	var w256d: String = OS.get_environment("GB_WK256D").strip_edges()  # WK-256d: QA A/B ("1" = local-frame air drift, "0" = HEAD world-x)
+	if w256d == "1" or w256d == "0":  # WK-256d
+		drift_local_frame = w256d == "1"  # WK-256d
+		print("WK-256d: GB_WK256D=%s -> drift_local_frame=%s" % [w256d, drift_local_frame])  # WK-256d: arm proof in run logs
 	var w201: String = OS.get_environment("GB_WK201").strip_edges()  # WK-201: QA arm override for sports_gate_open_mode ("1" B2, "0" timed)
 	if w201 != "":  # WK-201
 		sports_gate_open_mode = 1 if w201 == "1" else 0  # WK-201
@@ -1455,6 +1467,17 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	if w248 == "1" or w248 == "0":  # WK-248
 		wk248_on = w248 == "1"  # WK-248
 		wk248_qa_print = true  # WK-262 (Soak #4 N1): the per-stage WK-248 info lines print only on a GB_WK248 QA-armed run
+
+## WK-256d: does air drift at local gravity `g` take the local frame? Only with drift_local_frame ON and `g` NOT the default
+## straight-down vector (x == 0, y > 0: flat arenas, outside every well) and not zero (a well's exact centre has no "down").
+## Every false case runs the HEAD world-x line unchanged.  # WK-256d
+func drift_local(g: Vector2) -> bool:  # WK-256d
+	return drift_local_frame and (g.x != 0.0 or g.y <= 0.0) and g.length_squared() > 0.0  # WK-256d
+
+## WK-256d: the drift axis t = (g^.y, -g^.x), perpendicular to local gravity (g^ = down -> +x). Call only when drift_local(g).  # WK-256d
+func drift_tangent(g: Vector2) -> Vector2:  # WK-256d
+	var gh: Vector2 = g.normalized()  # WK-256d
+	return Vector2(gh.y, -gh.x)  # WK-256d
 
 ## WK-169: apply a GB_WK169 arm string (comma list; see the WK-169 block). "" = leave every switch as authored.  # WK-169
 func _wk169_env(v: String) -> void:  # WK-169

@@ -638,8 +638,14 @@ func _whiff_survivable(from: Vector2, dir: Vector2) -> bool:
 		var t := 0.0
 		var survived := false
 		while t < WHIFF_SIM_T:
-			v += GravityField.get_gravity_at(p) * WHIFF_SIM_DT
-			v.x = move_toward(v.x, drift * drift_max, drift_acc)
+			var wg: Vector2 = GravityField.get_gravity_at(p)   # WK-256d: one query (pure; HEAD queried the same p twice)
+			v += wg * WHIFF_SIM_DT
+			if Tuning.drift_local(wg):   # WK-256d: model the local-frame drift the body now flies (drift = -1 / 0 / +1 along t)
+				var wt: Vector2 = Tuning.drift_tangent(wg)   # WK-256d
+				var wvt: float = v.dot(wt)   # WK-256d
+				v += wt * (move_toward(wvt, drift * drift_max, drift_acc) - wvt)   # WK-256d
+			else:
+				v.x = move_toward(v.x, drift * drift_max, drift_acc)
 			v = v.limit_length(Tuning.max_speed)
 			var hit := _sim_step(p, v, GravityField.get_gravity_at(p))
 			if hit == 1:
@@ -2129,7 +2135,12 @@ func _flight_recovers(pos: Vector2, land: Vector2) -> int:
 			fuel -= drain
 		else:
 			v += g * dt
-			v.x = move_toward(v.x, signf(a.x) * Tuning.air_drift_max_speed * ac, Tuning.air_drift_accel * ac * dt)
+			if Tuning.drift_local(g):   # WK-256d: dry drift in the local frame (full stick toward the heading's side of t)
+				var rt: Vector2 = Tuning.drift_tangent(g)   # WK-256d
+				var rvt: float = v.dot(rt)   # WK-256d
+				v += rt * (move_toward(rvt, signf(a.dot(rt)) * Tuning.air_drift_max_speed * ac, Tuning.air_drift_accel * ac * dt) - rvt)   # WK-256d
+			else:
+				v.x = move_toward(v.x, signf(a.x) * Tuning.air_drift_max_speed * ac, Tuning.air_drift_accel * ac * dt)
 		v = v.limit_length(Tuning.max_speed)
 		var hit := _sim_step(p, v, g)
 		if hit == 1:

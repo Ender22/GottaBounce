@@ -965,8 +965,15 @@ func _physics_process(delta: float) -> void:
 		# v2 feel: air_control_mult scales air_drift_max_speed AND air_drift_accel together. Air drift
 		# is "place your landing," never flight; even at 1.20 (408 px/s) it stays far below the 900 gate.
 		var ac := profile.eff_air_control()
-		var target_x := Tuning.air_drift_max_speed * ac * clampf(intent.aim.x, -1.0, 1.0)
-		velocity.x = move_toward(velocity.x, target_x, Tuning.air_drift_accel * ac * delta)
+		if Tuning.drift_local(g):   # WK-256d: inside a well, steer/brake only the component perpendicular to LOCAL gravity
+			var tt: Vector2 = Tuning.drift_tangent(g)   # WK-256d
+			var vt: float = velocity.dot(tt)   # WK-256d
+			var target_t: float = Tuning.air_drift_max_speed * ac * clampf(intent.aim.dot(tt), -1.0, 1.0)   # WK-256d: screen-relative stick on t
+			velocity += tt * (move_toward(vt, target_t, Tuning.air_drift_accel * ac * delta) - vt)   # WK-256d: along-gravity part untouched
+			Tuning.wk256d_local_frames += 1   # WK-256d telemetry (T-FLAT)
+		else:   # HEAD (switch OFF, or local gravity is straight down): world-x, unchanged
+			var target_x := Tuning.air_drift_max_speed * ac * clampf(intent.aim.x, -1.0, 1.0)
+			velocity.x = move_toward(velocity.x, target_x, Tuning.air_drift_accel * ac * delta)
 
 	# Wings: flap to fly (powerup) — active airborne, INV-11 OK
 	if wings_flaps > 0 and intent.flap and not just_activated:
