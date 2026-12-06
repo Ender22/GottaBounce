@@ -27,7 +27,7 @@
     { "type": "player_spawn", "x": 4980, "y": 1000 },
     { "type": "powerup_spawner", "x": 500, "y": 900 },
     { "type": "powerup_spawner", "x": 2900, "y": 900 },
-    { "type": "powerup_spawner", "x": 5350, "y": 980 }
+    { "type": "powerup_spawner", "x": 5350, "y": 230, "_note": "WK-226d: hazard-clear right-island golden spot, moved from (5350,980) under the hammer (the swing covers the whole right island): 250 px straight above the hub, outside the whole swing (+ golden radius + 60 pad) by 59 px at every phase" }
   ],
   "backdrop_painting": "dusk_gold"
 }

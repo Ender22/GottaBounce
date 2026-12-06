@@ -25,7 +25,7 @@
     { "type": "player_spawn", "x": 2620, "y": 960 },
     { "type": "player_spawn", "x": 2780, "y": 960 },
     { "type": "player_spawn", "x": 3720, "y": 560 },
-    { "type": "powerup_spawner", "x": 1430, "y": 400 },
+    { "type": "powerup_spawner", "x": 1430, "y": -250, "_note": "WK-226d: hazard-clear golden spot, moved from (1430,400) inside the hammer swing (the swing covers the whole high pillar): 250 px straight above the hub, outside the whole swing (+ golden radius + 60 pad) by 59 px at every phase" },
     { "type": "powerup_spawner", "x": 240,  "y": 880 },
     { "type": "powerup_spawner", "x": 3720, "y": 480 }
   ]

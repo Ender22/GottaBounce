@@ -395,3 +395,36 @@ WK-226c_<arena>_sheet.png. Reads: the tank floats clear above the hub / parked h
 (pendulum_heights: the tank sits in front of the pivot's anchor cloud, fully readable); double_hammer's blades cross ~120 px under it at
 their inner ends; hammer_and_swing raised to (2030,200) (above). 0 game SCRIPT ERRORs (the logs' only error is the QA harness's own
 readiness probe reading current_scene mid scene-change).
+
+## 10.d WK-226d: the last seven swept spawners (level designer, 2026-12-06)
+
+BACKLOG WK-226d (split from §10 'Not edited'). Data only: 7 level JSONs, the swept `powerup_spawner` MOVED (not added) and given a
+`_note`. Not one arena was ruled 'leave it, the filter handles it': the filter is OFF at HEAD (`wk226b_on = false`) until WK-226c's
+batch rules, so leaving a spot inside a sweep would keep golden drops (and regular power-ups) inside it today. Director rulings respected:
+pendulum_heights untouched (stays in the filter lane), no `golden: false` flag, no void-gap points (every new spot sits over a platform,
+the drum's centre column or, on pandemonium_prime, level with the two side spawners over the eroding floor). Rule used, as in §10:
+the nearest clear spot on the SAME vertical line as the old one (keeps its role: centre line / that island's prize), ~250 px above the
+hub when the swing covers the whole platform under it.
+
+| Arena | old spot (offline: inside the padded sweep by) | new spot (offline margin) | rendered: pick / in_view / in-engine sweep (3 spawners) | sheet |
+|---|---|---|---|---|
+| pandemonium_prime | (1200,700), centre, 231 px | (1200,990): straight BELOW the swing (head lowest y 740), level with the side spawners (y 920), 300 px from each mine (+59) | (1200,990) spawner gap 0 / true / F F F | WK-226d_pandemonium_prime_sheet.png |
+| wrecking_towers | (800,-240), on the pendulum chain, > 400 px | (800,-520): 260 px above the pivot, centre line over the top trampoline (+62) | (800,-520) / true / F F F | WK-226d_wrecking_towers_sheet.png |
+| moving_yard | (5350,980), under the hammer, 281 px | (5350,230): 250 px above the hub (the swing covers the whole right island) (+59) | (5350,230) / true / F F F | WK-226d_moving_yard_sheet.png |
+| crosswind_pillars | (1430,400), 351 px | (1430,-250): 250 px above the hub (the swing covers the whole high pillar) (+59) | (1430,-250) / true / F F F | WK-226d_crosswind_pillars_sheet.png |
+| foundry_smelter | (3300,900), 259 px | (3610,230): 250 px above the hub, mirrors the left spawner's x (450 / 3610) about the crusher (+59) | (3610,230) / true / F F F | WK-226d_foundry_smelter_sheet.png |
+| gravity_gauntlet | (3700,280), > 400 px | (3700,-250): 250 px above the hub; still the hammer island's prize (the level's stated hook) (+59) | (3700,-250) / true / F F F | WK-226d_gravity_gauntlet_sheet.png |
+| scrap_crusher_drum | (300,920), in the press box, 123 px | (300,-90): above the press, between the open top head (back at y 100) and the ceiling (y -200); below the press is the kill hole (+87) | (300,-90) / true / F F F | WK-226d_scrap_crusher_drum_sheet.png |
+
+**Offline:** `tools/out/wk/WK-226d/scan.py` (every `powerup_spawner` of every level with a hazard_body vs `an226b.offline_sweep`, the
+same geometry and pad 103.2 as `ShowdownDirector.wk226b_in_sweep`; margin = extra pad before it would hit): **0 swept spawners in
+levels/** (was 7). **Rendered** (port 9102, 1920x1080, HEAD switches = filter OFF, RecordBoot brawl L3 x4 lives 1 eliminate=2,3 seed 7;
+fixture `tools/out/wk/WK-226d/pin_d.gd` = §10's pin_c + a per-spawner in-engine sweep read): the two showdown goats are held
+equidistant from the moved spot and outside every sweep, the second drop is logged at telegraph and 14 frames follow it (0.35 s apart,
+one full hazard period). Every arena: the drop picked the new spot (kind spawner, gap 0, in view), `sweep` false, all 3 spawners clear
+in-engine, 0 SCRIPT ERRORs. Sheets (hazard left apex / lowest / right apex, press open / slam, + telegraph) in tools/out/wk/WK-226d/,
+all LOOKED at: the tank floats clear of the hammer / pendulum / press at every phase and reads; pandemonium_prime's tank sits ~120 px
+under the hammer's lowest pass, between the mines (fits its 'mined centre, blade above' intent); nothing but transient ghost "BAAA!"
+bubbles ever drawn over it. Cost (as §10): regular power-ups on these spawners move with them (higher on the 5 above-hub arenas).
+In real play the 5 above-hub spots sit 810-850 px over their platform, so the in-view filter will often skip them when both goats
+are low (a fair centre / side spawner is then picked); no fairness bar re-run here (rides WK-226c's result).

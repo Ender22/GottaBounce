@@ -28,7 +28,7 @@
     { "type": "player_spawn", "x": 990, "y": 440 },
     { "type": "powerup_spawner", "x": -370, "y": 700 },
     { "type": "powerup_spawner", "x": 990, "y": 700 },
-    { "type": "powerup_spawner", "x": 300, "y": 920 }
+    { "type": "powerup_spawner", "x": 300, "y": -90, "_note": "WK-226d: hazard-clear centre golden spot, moved from (300,920) inside the press's working box (it fills the centre column from y -3 to 1043): ABOVE the press, between its parked-open top head (back at y 100) and the drum ceiling (y -200), on the centre line; clear of the box (+ golden radius + 60 pad) by 87 px. Below the press is the kill hole (no void-gap point)" }
   ],
   "backdrop_painting": "overcast_quarry"
 }

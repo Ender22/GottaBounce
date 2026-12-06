@@ -122,8 +122,9 @@
     },
     {
       "type": "powerup_spawner",
-      "x": 3300,
-      "y": 900
+      "x": 3610,
+      "y": 230,
+      "_note": "WK-226d: hazard-clear right-island golden spot, moved from (3300,900) inside the hammer swing (the swing covers the whole right island): 250 px straight above the hub, outside the whole swing (+ golden radius + 60 pad) by 59 px at every phase; mirrors the left spawner's x about the crusher (450 / 3610)"
     }
   ],
   "backdrop_painting": "ember_foundry"

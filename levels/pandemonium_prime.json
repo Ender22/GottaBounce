@@ -224,7 +224,8 @@
     {
       "type": "powerup_spawner",
       "x": 1200,
-      "y": 700
+      "y": 990,
+      "_note": "WK-226d: hazard-clear centre golden spot, moved from (1200,700) inside the hammer swing: straight BELOW the swing (head lowest at y 740), level with the two side spawners (y 920), 300 px from each mine, equidistant from both halves; clear of the whole swing (+ golden radius + 60 pad) by 59 px"
     },
     {
       "type": "powerup_spawner",
