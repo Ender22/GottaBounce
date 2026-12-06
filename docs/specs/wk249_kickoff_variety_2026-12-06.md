@@ -464,3 +464,75 @@ Dropshot, `sports_goal_freeze`, `countdown_beat`, `sports_goal_target`.
 
 **Parse gate** after the edit (`--headless --editor --quit`, grep the four error strings). Then smoke, OFF pilot, the director's
 nod on §4.6, the batch, and the stats script (`harness/wk249_stats.py`, scoring exactly §4.4).
+
+---
+
+## §build notes (gameplay-programmer, 2026-12-06; built OFF, parse gate only)
+
+**THE BOX spot check (offline, before any run).** Method: the striker's circle against every `platforms` rect of
+`levels/sports/the_box.json` (top-left x, y, w, h), plus the ball gap. The real goat radius is `Player.BODY_RADIUS` 44 × size
+(0.90-1.10, so up to 48.4), not ~40, so a spot needs ≥ 44 + 20 = 64 px to the nearest surface (68.4 for the largest legal goat).
+
+| Spot (team 0) | Nearest surface | Gap | Ball gap | Result |
+|---|---|---|---|---|
+| LEVEL (720, 380) | block top y 520 | 140 px | 280 px | pass |
+| HIGH (770, 250) | ceiling underside y 170 | 80 px (36 px of air at r 44, 31.6 at r 48.4) | 264 px | pass |
+| LOW (670, 465), as proposed | block corner (700, 520) | 62.6 px | 341 px | **fail**: 18.6 px of air at r 44 (the 22.6 px in §2 used r 40) |
+| **LOW (670, 458)**, as built | block corner (700, 520) | 68.9 px (24.9 px of air at r 44, 20.5 at r 48.4) | 339 px | pass |
+
+LOW moved 7 px up, the smallest move that clears every goat size. It still starts 220 px nearer the ball than the opponents'
+559 px slots (F1 needs ≥ 200). Authored as `kickoff.kick_slots` in `the_box.json` (team 0; team 1 mirrors to (1280, 380),
+(1230, 250), (1330, 458)). The level-designer has not signed this off. The offline check plus the F4 GO-frame stills are what
+stand in for that sign-off.
+
+**Other courts (the same offline check, defaults).** CENTER PITCH, LONG HAUL, THE BOWL, HAMMER YARD, MINEFIELD, THE CRUSHER and
+THE SCRAPHEAP: every default spot (1v1 and 2v2) passes with no validator step, so none needs `kick_slots`. The tightest is
+CENTER PITCH / THE BOWL HIGH (1106, 590), with 90 px to a surface. THE BOX defaults would have moved 60-140 px, which is why it
+has overrides. Caveat: the offline check only sees the JSON `platforms`. The in-game validator also runs a physics query (back
+posts, anything built outside `platforms`), and the §4.6 smoke must confirm `validator_steps` 0 everywhere.
+
+**How it was built** (`src/modes/SportsMode.gd`, `src/core/Tuning.gd` `wk249_*` block, `levels/sports/the_box.json`):
+- **Placement.** H3 is one guarded call at the end of `_place_kickoff_formation`. `_wk249_kick_wanted()` returns false before
+  doing anything else while `wk249_kick_rule == 0`. When the rule is on, `_wk249_place_kick()` moves the striker (and, on HIGH /
+  LOW, the second goat).
+- **Go-live.** H4 is a guarded early branch in `on_combat_start`, taken only when this stage's row says `kick`. The legacy
+  lines are untouched.
+- **Validator.** `_wk249_ok` fails a spot on any of three checks:
+  - the ball gap;
+  - a circle (r + `wk249_clear_px`) against `runner._platform_rects`, which is deterministic and does not depend on when the
+    physics space updates;
+  - a `MASK_SURFACES` `intersect_shape` query that ignores the previous stage's level nodes. Those are queued for free but
+    still in the space on the placement frame.
+- **Fallbacks.** A fallback (LEVEL, then the authored slot) is logged as `fallback` `"level"` / `"slot"`, plus a
+  `push_warning("WK-249: no clear kick spot <court> <formation>")` for G6. `kick_mode` is the formation actually used;
+  `drawn` is the bag draw.
+- **Striker.** The striker is the receiving team's seat `receives % team_size`. That equals the spec's
+  `(within_idx + receives) % 2` rule for team sizes 1-2, and larger teams have no slot set, so they fall back to legacy.
+- **No receiver.** A receiving team with no goat or no slot set makes the stage a SHOWDOWN.
+- **Telemetry.** It runs in both arms (H5 / §4.2) and is pure bookkeeping: no RNG draw and no physics query when the rule is 0.
+  The arm echo `WK-249: GB_WK249=<env> -> kick_rule=<n>` prints when the env is set or the rule is non-zero, so a plain rule-0
+  run prints nothing new.
+
+**Spec erratum (§2 step 3).** "So any 3 consecutive KICKs show all 3 looks" does not follow from the bag rule. For example, A B C
+| A C B contains the window C A C. Only a fixed repeating cycle could guarantee it, and that would not be random. What the rule,
+built as written, does guarantee:
+- no look appears twice in a row;
+- every bag of 3 shows all three looks;
+- any 5 consecutive KICKs show all three, so F2 (6 consecutive) holds.
+
+**QA hooks.**
+- **`kickoff_stats()`** gains these keys in both arms: `kick_mode`, `drawn`, `fallback`, `receiving_team`, `conceding_team`,
+  `striker_idx`, `striker_pos`, `ball_spot`, `validator_steps`, `first_touch_team`, `first_touch_power`, `first_touch_ball_y`,
+  `other_first_t` and `pileup`.
+- **The recorder needs no edit.** The WK-218b recorder (`WK218Rec.gd`) already writes `kickoff_stats()` as `ks` (per goal) and
+  `ks_close` (per stage).
+- **`SportsMode.wk249_state()`** returns `{rule, stage, log, summary, bag, last, receives}`:
+  - each row adds `striker_home`, `striker_r`, `d_px`, `toss`, `first_touch_t`, `first_touch_idx`, `goal_ball_t`,
+    `scoring_team`, `own_goal`, `instant_goal` (`ball_t` < `wk249_instant_goal_s`) and `receiving_scored`;
+  - `summary` covers stages ≥ 2.
+- **`kick_info()`** returns `{mode, receiving_team}` (H7). The SportsHUD kick word is not built; it is ship work with WK-248.
+- **Two QA-only constants** hold the bar thresholds: `wk249_pileup_s` 0.30 and `wk249_instant_goal_s` 4.0.
+- **ON-run log line.** Each KICK prints
+  `WK-249: stage N KICK <mode> (drawn <id>[ fallback ...]) team T striker I at (x, y) steps K`, for the §4.6 smoke.
+
+**Validated so far.** The parse gate only. The smoke, the OFF pilot, the batch and the rendered F1-F8 gate have not been run.

@@ -119,6 +119,16 @@ var _pressure: Node = null             # WK-116: this stage's PressureNets (null
 var _pressure_override: float = -1.0   # WK-116: court JSON "pressure_max_grow_px" (-1 = Tuning fractions only)
 var _pressure_rules_on: bool = true    # WK-116: the lobby RULES row "PRESSURE NETS" (MatchConfig.pressure_nets; a null config = ON)
 
+# --- WK-249 THE KICK (docs/specs/wk249_kickoff_variety_2026-12-06.md §2 Rule A / §6). Tuning.wk249_kick_rule: 0 = legacy kickoff  # WK-249
+# exactly (no KICK path runs; only the QA row below is filled), 1 = the conceding team's striker starts forward on a LEVEL / HIGH /  # WK-249
+# LOW spot and the ball pops softly at GO. Soccer only. Stage 1 and the cap-1 decider stay the mirrored SHOWDOWN. Never gates scoring.  # WK-249
+var _wk249_bag: Array = []             # WK-249: formation indices left in this match's shuffle bag
+var _wk249_last: int = -1              # WK-249: the last formation drawn (a refill's first draw may not repeat it)
+var _wk249_receives: Array = [0, 0]    # WK-249: KICKs each team has received this match (2v2 striker rotation)
+var _wk249_stage: Dictionary = {}      # WK-249 QA: this stage's kickoff row (filled ON and OFF; never read by decisions except "kick")
+var _wk249_log: Array = []             # WK-249 QA: every stage row this match (the same dicts; wk249_state())
+var _wk249_q: PhysicsShapeQueryParameters2D = null   # WK-249: cached validator probe (radius set per query)
+
 # --- SPORT VARIANT (owner 2026-07-18 item 5, DROPSHOT) ---
 # The court JSON declares its sport via a top-level "sport" field ("soccer" default | "dropshot").
 # DROPSHOT = volleyball-like: floaty beach ball (Ball.configure_dropshot), a solid centre NET wall
@@ -497,6 +507,14 @@ func configure(runner, config: MatchConfig) -> void:
 	_uncredited = [0, 0]          # WK-192
 	_gates = []   # WK-131
 	_ko_runner = null   # WK-131
+	_wk249_bag = []   # WK-249 H1: a rematch re-runs configure (fresh bag, receive counts; _last_scoring_team reset above)
+	_wk249_last = -1   # WK-249
+	_wk249_receives = [0, 0]   # WK-249
+	_wk249_stage = {}   # WK-249
+	_wk249_log = []   # WK-249
+	var w249_env: String = OS.get_environment("GB_WK249").strip_edges()   # WK-249: arm proof in run logs (the WK-116 pattern)
+	if w249_env != "" or int(Tuning.wk249_kick_rule) != 0:   # WK-249: a plain rule-0 run prints nothing (HEAD output)
+		print("WK-249: GB_WK249=%s -> kick_rule=%d" % [w249_env, int(Tuning.wk249_kick_rule)])   # WK-249
 	var pn_env: String = OS.get_environment("GB_WK116")   # WK-116 QA arm: "0" | "1" | "1,t1,t2,warn" (unset = Tuning)
 	if pn_env != "":   # WK-116
 		var pp: PackedStringArray = pn_env.split(",")   # WK-116
@@ -592,7 +610,14 @@ func _read_kickoff(path: String) -> Dictionary:
 				push_warning("SportsMode: %s kickoff slots_%dv%d are not equidistant from the ball (%.0f vs %.0f px)" \
 					% [path, n, n, (v as Vector2).distance_to(ball), d0])
 		slots[n] = arr
-	return {"ball": ball, "slots": slots}
+	var kick_slots := {}   # WK-249 H2: optional "kick_slots": {level|high|low: {x, y}} (team-0 positions; inert while the rule is 0)
+	var ksr: Variant = kd.get("kick_slots", null)   # WK-249
+	if typeof(ksr) == TYPE_DICTIONARY:   # WK-249
+		for key in (ksr as Dictionary).keys():   # WK-249
+			var sv: Variant = (ksr as Dictionary)[key]   # WK-249
+			if typeof(sv) == TYPE_DICTIONARY:   # WK-249
+				kick_slots[str(key)] = Vector2(float((sv as Dictionary).get("x", 0.0)), float((sv as Dictionary).get("y", 0.0)))   # WK-249
+	return {"ball": ball, "slots": slots, "kick_slots": kick_slots}   # WK-249: + kick_slots
 
 ## Parse + cache sports_courts.json into {by_id: {id->court dict}, default_path, rotate: {key->[ids]}}.
 ## Absent / malformed file -> a safe stub whose default_path is DEFAULT_ARENA (back-compat).
@@ -791,8 +816,11 @@ func next_level_path(_runner) -> String:
 ## THE ONE NEW HOOK (spec §4.1). Called at the tail of _begin_stage after players are placed: free any
 ## prior ball, (re)spawn the Ball at arena centre, and snap teams to their mirrored ends.
 func on_stage_ready(runner) -> void:
+	_wk249_begin_stage(runner)   # WK-249 QA: this stage's kickoff row (before the placement fills it)
 	_place_teams(runner)
 	_spawn_ball(runner)
+	if is_instance_valid(_ball):   # WK-249 QA
+		_wk249_stage["ball_spot"] = _ball.global_position   # WK-249
 	# WK-111: per-stage rally counters + the touch feed for the end-screen stats
 	_stage_touches = 0
 	_last_save = {}
@@ -830,6 +858,12 @@ func on_stage_ready(runner) -> void:
 func on_combat_start(runner) -> void:
 	if not is_instance_valid(_ball):
 		return
+	if _sport != "dropshot" and bool(_wk249_stage.get("kick", false)):   # WK-249 H4: a KICK (only ever true with the rule ON)
+		var kt: float = randf_range(minf(Tuning.wk249_toss_min, Tuning.wk249_toss_max), maxf(Tuning.wk249_toss_min, Tuning.wk249_toss_max))   # WK-249
+		_ball.go_live(Vector2(0.0, -kt), Tuning.wk249_hang_gravity, Tuning.wk249_hang_s)   # WK-249: small pop, live from GO (no gate)
+		_wk249_stage["toss"] = kt   # WK-249 QA
+		_start_kickoff_gates()   # WK-249: unchanged gate call (rule 0 = no gates)
+		return   # WK-249
 	if _sport != "dropshot":
 		var toss: float = randf_range(minf(Tuning.sports_kickoff_toss_min, Tuning.sports_kickoff_toss_max),
 			maxf(Tuning.sports_kickoff_toss_min, Tuning.sports_kickoff_toss_max))
@@ -912,6 +946,7 @@ func stage_end_banner(runner) -> Dictionary:
 		_last_scoring_team = scoring
 		_goal_count += 1
 		_last_goal = _credit_goal(runner, scoring)
+		_wk249_on_goal(scoring)   # WK-249 QA: the stage row's goal (ball_t, team, own goal, instant)
 		_record_goal_stats(scoring)   # WK-111
 		_wk205_mark_point(runner, scoring)   # WK-205b QA: invasion point (writes into this stage's round_stats row)
 		var scorer = null
@@ -1215,6 +1250,7 @@ func kickoff_stats() -> Dictionary:
 		d["lift"] = _ko_lift_cause
 		d["lift_idx"] = _ko_lift_idx
 		d["open_mode"] = 3 if _gate_htf else 2
+	_wk249_stats_into(d)   # WK-249 H6 QA (both arms): kick_mode, receiving / conceding team, striker, first-touch team / power, other_first_t
 	return d
 
 ## H4: the latched zone's ball clock at the latch (GoalZone.scored_ball_t), else the ball clock now.
@@ -1225,6 +1261,276 @@ func _latched_ball_t(runner, fallback: float) -> float:
 			if bt != null and float(bt) >= 0.0:
 				return float(bt)
 	return fallback
+
+# ------------------------------------------------------------------ WK-249 THE KICK (spec docs/specs/wk249_kickoff_variety_2026-12-06.md)
+
+## WK-249 (on_stage_ready, ON and OFF; QA only): a fresh kickoff row for this stage, appended to the match log. kick_mode starts
+## "off" (rule 0 / not soccer) or "legacy" (rule ON + soccer: kept when the court has no kickoff block or a team has no slot set);
+## _place_kickoff_formation turns it into "showdown" or the formation id. Vectors not known yet are null.
+func _wk249_begin_stage(runner) -> void:   # WK-249
+	var on: bool = int(Tuning.wk249_kick_rule) != 0 and _sport == "soccer"   # WK-249
+	_wk249_stage = {"stage": int(runner.stage_index), "rule": int(Tuning.wk249_kick_rule), "kick": false,   # WK-249
+		"kick_mode": "legacy" if on else "off", "drawn": "", "fallback": "", "receiving_team": -1,
+		"conceding_team": (1 - _last_scoring_team) if _last_scoring_team >= 0 else -1, "striker_idx": -1,
+		"striker_pos": null, "striker_home": null, "striker_r": 0.0, "ball_spot": null, "d_px": 0.0, "validator_steps": 0,
+		"toss": -1.0, "first_touch_t": -1.0, "first_touch_team": -1, "first_touch_idx": -1, "first_touch_power": false,
+		"first_touch_ball_y": -1.0, "other_first_t": -1.0, "pileup": false, "goal_ball_t": -1.0, "scoring_team": -1,
+		"own_goal": false, "instant_goal": false, "receiving_scored": false}
+	_wk249_log.append(_wk249_stage)   # WK-249: the same dict (later writes land in the log too)
+
+## WK-249 H3: is this stage a KICK? Rule ON + soccer, not stage 1 (wk249_showdown_opening), not the cap-1 / cap-1 decider
+## (wk249_showdown_decider), and a team has conceded. A SHOWDOWN keeps the WK-104 placement + legacy toss exactly.
+func _wk249_kick_wanted(runner) -> bool:   # WK-249
+	if int(Tuning.wk249_kick_rule) == 0 or _sport != "soccer":   # WK-249: rule 0 leaves here, before anything else runs
+		return false
+	var showdown: bool = _last_scoring_team < 0   # WK-249: nobody has conceded yet -> no receiving team
+	if Tuning.wk249_showdown_opening and int(runner.stage_index) == 1:   # WK-249
+		showdown = true
+	if Tuning.wk249_showdown_decider and _goal_cap >= 2 and int(_team_scores[0]) == _goal_cap - 1 \
+			and int(_team_scores[1]) == _goal_cap - 1:   # WK-249: "next goal wins" is a pure contest
+		showdown = true
+	if showdown:
+		_wk249_stage["kick_mode"] = "showdown"   # WK-249
+		return false
+	return true
+
+## WK-249 H3: after the WK-104 authored placement, move the receiving (conceding) team's striker to the drawn formation spot, and on
+## HIGH / LOW its second goat to the authored slot farther from that spot (LEVEL keeps the parity rotation). `count` = goats per team.
+func _wk249_place_kick(runner, count: Array) -> void:   # WK-249
+	var t: int = 1 - _last_scoring_team   # WK-249: the conceding team (own goal: the team whose net was crossed)
+	var slots: Dictionary = _kickoff["slots"]
+	var seats: Array = []   # player indices of team t, in seat order
+	for i in range(mini(runner.players.size(), _teams.size())):
+		if int(_teams[i]) == t and is_instance_valid(runner.players[i]):
+			seats.append(i)
+	if seats.is_empty() or not slots.has(int(count[t])):
+		_wk249_stage["kick_mode"] = "showdown"   # WK-249: no receiving goat / slot set -> the mirrored race
+		return
+	var ball: Vector2 = _kickoff["ball"]
+	var arr: Array = slots[int(count[t])]
+	var d: float = (arr[0] as Vector2).distance_to(ball)   # WK-249: D = this team size's authored slot distance (1v1 / 2v2)
+	var si: int = int(seats[int(_wk249_receives[t]) % seats.size()])   # WK-249: seats alternate by the team's receive count
+	var striker = runner.players[si]
+	var home: Vector2 = (striker as Node2D).global_position   # WK-249: its authored slot (the WK-104 loop just put it there)
+	var rv: Variant = striker.get("_radius")
+	var r: float = float(rv) if rv != null else BOT_BODY_RADIUS
+	var fi: int = _wk249_draw()
+	var res: Dictionary = _wk249_resolve(runner, _wk249_spot(fi, t, ball, d), home, r, ball)
+	var used: int = fi
+	var fallback: String = ""
+	if not bool(res["ok"]) and fi != 0:   # WK-249: validator found nothing -> LEVEL (index 0)
+		res = _wk249_resolve(runner, _wk249_spot(0, t, ball, d), home, r, ball)
+		used = 0
+		fallback = "level"
+	if not bool(res["ok"]):   # WK-249: ... then the authored slot (G6 counts this warning)
+		res = {"pos": home, "steps": int(res["steps"]), "ok": false}
+		fallback = "slot"
+		push_warning("WK-249: no clear kick spot %s %s" % [_arena_path, _wk249_id(fi)])
+	var pos: Vector2 = res["pos"]
+	striker.global_position = pos
+	striker.velocity = Vector2.ZERO
+	var used_id: String = _wk249_id(used)
+	if seats.size() >= 2 and used_id != "level":   # WK-249: HIGH -> the mate takes the low slot, LOW -> the high slot
+		var far: Vector2 = home
+		var best: float = -1.0
+		for s in arr:
+			var v: Vector2 = s
+			if t == 1:
+				v.x = 2.0 * ball.x - v.x   # mirror (as the WK-104 loop does)
+			if v.distance_to(pos) > best:
+				best = v.distance_to(pos)
+				far = v
+		var mate = runner.players[int(seats[(seats.find(si) + 1) % seats.size()])]
+		mate.global_position = far
+		mate.velocity = Vector2.ZERO
+	_wk249_receives[t] = int(_wk249_receives[t]) + 1
+	_wk249_stage["kick"] = true
+	_wk249_stage["kick_mode"] = used_id
+	_wk249_stage["drawn"] = _wk249_id(fi)
+	_wk249_stage["fallback"] = fallback
+	_wk249_stage["receiving_team"] = t
+	_wk249_stage["striker_idx"] = si
+	_wk249_stage["striker_pos"] = pos
+	_wk249_stage["striker_home"] = home
+	_wk249_stage["striker_r"] = r
+	_wk249_stage["d_px"] = d
+	_wk249_stage["validator_steps"] = int(res["steps"])
+	print("WK-249: stage %d KICK %s (drawn %s%s) team %d striker %d at (%.0f, %.0f) steps %d" % [int(runner.stage_index), used_id,
+		_wk249_id(fi), (" fallback " + fallback) if fallback != "" else "", t, si, pos.x, pos.y, int(res["steps"])])   # WK-249 smoke line
+
+## WK-249: formation index -> its id ("level" / "high" / "low").
+func _wk249_id(fi: int) -> String:   # WK-249
+	if fi >= 0 and fi < Tuning.wk249_formation_ids.size():
+		return str(Tuning.wk249_formation_ids[fi])
+	return str(fi)
+
+## WK-249: the formation spot for team t: the court's kickoff.kick_slots override, else ball + wk249_formations[fi] x D (team-0
+## orientation); team 1 is mirrored about the ball's x.
+func _wk249_spot(fi: int, t: int, ball: Vector2, d: float) -> Vector2:   # WK-249
+	var ks: Dictionary = _kickoff.get("kick_slots", {})
+	var id: String = _wk249_id(fi)
+	var v: Vector2
+	if ks.has(id):
+		v = ks[id]
+	else:
+		v = ball + Tuning.wk249_formations[fi] * d
+	if t == 1:
+		v.x = 2.0 * ball.x - v.x
+	return v
+
+## WK-249: one shuffle bag per match over the formations (global RNG = the match RNG, as the kickoff toss). A refill's first draw never
+## repeats the last formation, so no look appears twice in a row and every bag of 3 shows all three.
+func _wk249_draw() -> int:   # WK-249
+	var n: int = Tuning.wk249_formations.size()
+	if n <= 0:
+		return 0
+	if _wk249_bag.is_empty():
+		var bag: Array = []
+		for i in range(n):
+			bag.append(i)
+		for i in range(n - 1, 0, -1):   # Fisher-Yates
+			var j: int = randi() % (i + 1)
+			var tmp: Variant = bag[i]
+			bag[i] = bag[j]
+			bag[j] = tmp
+		if n > 1 and int(bag[0]) == _wk249_last:
+			var k: int = 1 + randi() % (n - 1)
+			var tmp2: Variant = bag[0]
+			bag[0] = bag[k]
+			bag[k] = tmp2
+		_wk249_bag = bag
+	var fi: int = int(_wk249_bag.pop_front())
+	_wk249_last = fi
+	return fi
+
+## WK-249 validator: `spot` if it passes, else step Tuning.wk249_step_px at a time along the line to `home` (the striker's authored
+## slot) until a step passes. {pos, steps, ok}; ok false = no step passed (pos = spot).
+func _wk249_resolve(runner, spot: Vector2, home: Vector2, r: float, ball: Vector2) -> Dictionary:   # WK-249
+	if _wk249_ok(runner, spot, r, ball):
+		return {"pos": spot, "steps": 0, "ok": true}
+	var step: float = maxf(1.0, Tuning.wk249_step_px)
+	var dist: float = spot.distance_to(home)
+	var dir: Vector2 = (home - spot) / dist if dist > 0.001 else Vector2.ZERO
+	var k: int = 1
+	while float(k) * step < dist:
+		var p: Vector2 = spot + dir * step * float(k)
+		if _wk249_ok(runner, p, r, ball):
+			return {"pos": p, "steps": k, "ok": true}
+		k += 1
+	return {"pos": spot, "steps": k - 1, "ok": false}
+
+## WK-249 validator test: the striker's centre is >= wk249_min_ball_gap_px from the ball, and its circle (r + wk249_clear_px) touches
+## no surface. Two checks, either fails the spot: the level's authored platform rects (deterministic, independent of physics-space
+## timing at placement) and a MASK_SURFACES shape query (back posts / anything built outside "platforms"), ignoring the previous
+## stage's level nodes that are queued for free but still in the space this frame.
+func _wk249_ok(runner, pos: Vector2, r: float, ball: Vector2) -> bool:   # WK-249
+	if pos.distance_to(ball) < Tuning.wk249_min_ball_gap_px:
+		return false
+	var rr: float = r + maxf(0.0, Tuning.wk249_clear_px)
+	var rects: Variant = runner.get("_platform_rects")
+	if rects is Array:
+		for rc in (rects as Array):
+			if not (rc is Rect2):
+				continue
+			var rect: Rect2 = rc
+			var c := Vector2(clampf(pos.x, rect.position.x, rect.end.x), clampf(pos.y, rect.position.y, rect.end.y))
+			if c.distance_to(pos) < rr:
+				return false
+	if _wk249_q == null:
+		_wk249_q = PhysicsShapeQueryParameters2D.new()
+		_wk249_q.shape = CircleShape2D.new()
+		_wk249_q.collision_mask = Player.MASK_SURFACES
+	(_wk249_q.shape as CircleShape2D).radius = rr
+	_wk249_q.transform = Transform2D(0.0, pos)
+	var hits: Array = runner.get_world_2d().direct_space_state.intersect_shape(_wk249_q, 16)
+	for h in hits:
+		var col: Variant = (h as Dictionary).get("collider")
+		if col is Node and not _wk249_stale(runner, col as Node):
+			return false
+	return true
+
+## WK-249: true when `n` belongs to the previous stage's level (it or an ancestor under _level_root is queued for free).
+func _wk249_stale(runner, n: Node) -> bool:   # WK-249
+	var root: Variant = runner.get("_level_root")
+	var cur: Node = n
+	while cur != null and cur != root:
+		if cur.is_queued_for_deletion():
+			return true
+		cur = cur.get_parent()
+	return false
+
+## WK-249 H5 (_on_ball_touched, ON and OFF; QA only): the first toucher's team / index / power flag / ball y, and the ball clock of the
+## other team's first touch (-1 = none yet); pileup = that came within Tuning.wk249_pileup_s of the first touch (K1).
+func _wk249_touch(team: int, idx: int, power: bool) -> void:   # WK-249
+	if _wk249_stage.is_empty() or not is_instance_valid(_ball):
+		return
+	var t: float = _ball.ball_clock()
+	var ft: int = int(_wk249_stage["first_touch_team"])
+	if ft < 0:
+		_wk249_stage["first_touch_t"] = t
+		_wk249_stage["first_touch_team"] = team
+		_wk249_stage["first_touch_idx"] = idx
+		_wk249_stage["first_touch_power"] = power
+		_wk249_stage["first_touch_ball_y"] = _ball.global_position.y
+	elif team != ft and float(_wk249_stage["other_first_t"]) < 0.0:
+		_wk249_stage["other_first_t"] = t
+		_wk249_stage["pileup"] = t - float(_wk249_stage["first_touch_t"]) <= Tuning.wk249_pileup_s
+
+## WK-249 QA (stage_end_banner, once per goal, ON and OFF): the goal on this stage's row (ball_t = the WK-131 latch clock).
+func _wk249_on_goal(scoring: int) -> void:   # WK-249
+	if _wk249_stage.is_empty():
+		return
+	var bt: float = float(_last_goal.get("ball_t", -1.0))
+	_wk249_stage["goal_ball_t"] = bt
+	_wk249_stage["scoring_team"] = scoring
+	_wk249_stage["own_goal"] = bool(_last_goal.get("own_goal", false))
+	_wk249_stage["instant_goal"] = bt >= 0.0 and bt < Tuning.wk249_instant_goal_s
+	_wk249_stage["receiving_scored"] = bool(_wk249_stage["kick"]) and scoring == int(_wk249_stage["receiving_team"])
+
+## WK-249 H6: the spec §4.2 per-stage counters, copied into kickoff_stats() (the WK-218b recorder writes it as ks / ks_close).
+func _wk249_stats_into(d: Dictionary) -> void:   # WK-249
+	for k in ["kick_mode", "drawn", "fallback", "receiving_team", "conceding_team", "striker_idx", "striker_pos", "ball_spot",
+			"validator_steps", "first_touch_team", "first_touch_power", "first_touch_ball_y", "other_first_t", "pileup"]:
+		d[k] = _wk249_stage.get(k, null)
+
+## WK-249 H7: read by SportsHUD at countdown start (the kick word is ship work with WK-248). mode = "off" | "legacy" | "showdown" |
+## "level" | "high" | "low"; receiving_team = the kicking team on a KICK, else -1.
+func kick_info() -> Dictionary:   # WK-249
+	return {"mode": str(_wk249_stage.get("kick_mode", "off")), "receiving_team": int(_wk249_stage.get("receiving_team", -1))}
+
+## WK-249 QA hook (gbplay eval / A/B rig): the switch, this stage's row, every row this match, and a running summary over stages >= 2
+## (spec §4.1 drops stage 1 from every bar). Copies; nothing here is read by decisions.
+func wk249_state() -> Dictionary:   # WK-249
+	var rows: Array = []
+	var sm := {"stages": 0, "kicks": 0, "touched": 0, "pileups": 0, "goals": 0, "instant_goals": 0, "kick_goals": 0,
+		"receiving_scored": 0, "fallbacks": 0, "by_mode": {}}
+	for r in _wk249_log:
+		var row: Dictionary = (r as Dictionary).duplicate()
+		rows.append(row)
+		if int(row["stage"]) < 2:
+			continue
+		sm["stages"] = int(sm["stages"]) + 1
+		var bm: Dictionary = sm["by_mode"]
+		bm[str(row["kick_mode"])] = int(bm.get(str(row["kick_mode"]), 0)) + 1
+		if bool(row["kick"]):
+			sm["kicks"] = int(sm["kicks"]) + 1
+			if str(row["fallback"]) != "":
+				sm["fallbacks"] = int(sm["fallbacks"]) + 1
+		if int(row["first_touch_team"]) >= 0:
+			sm["touched"] = int(sm["touched"]) + 1
+			if bool(row["pileup"]):
+				sm["pileups"] = int(sm["pileups"]) + 1
+		if int(row["scoring_team"]) >= 0:
+			sm["goals"] = int(sm["goals"]) + 1
+			if bool(row["instant_goal"]):
+				sm["instant_goals"] = int(sm["instant_goals"]) + 1
+			if bool(row["kick"]):
+				sm["kick_goals"] = int(sm["kick_goals"]) + 1
+				if bool(row["receiving_scored"]):
+					sm["receiving_scored"] = int(sm["receiving_scored"]) + 1
+	return {"rule": int(Tuning.wk249_kick_rule), "stage": _wk249_stage.duplicate(), "log": rows, "summary": sm,
+		"bag": _wk249_bag.duplicate(), "last": _wk249_id(_wk249_last) if _wk249_last >= 0 else "",
+		"receives": _wk249_receives.duplicate()}
 
 # ------------------------------------------------------------------ WK-116 PRESSURE NETS (spec §4 / §10.1)
 
@@ -1283,6 +1589,7 @@ func _on_ball_touched(p, is_power, runner) -> void:
 	_stage_touches += 1
 	_wk135_touch_refuel(p)   # WK-135 S1
 	_kickoff_touch(int(_teams[idx]), idx)   # WK-131 H3 (WK-201c: + the toucher for lift_idx)
+	_wk249_touch(int(_teams[idx]), idx, bool(is_power))   # WK-249 H5 QA: first-touch team / power, the other team's first touch
 	_wk230_idle_t = 0.0   # WK-230: any goat touch makes the ball live again
 	_wk230b_touch(runner, idx)   # WK-230b: a touch ends every claim (a pounce that lands is logged as a hit)
 	_wk230b_reset()   # WK-230b: a touched ball is live; the settle window starts again
@@ -3179,6 +3486,8 @@ func _place_kickoff_formation(runner) -> bool:
 			pos.x = 2.0 * ball.x - pos.x   # mirror: symmetric by construction
 		p.global_position = pos
 		p.velocity = Vector2.ZERO
+	if _wk249_kick_wanted(runner):   # WK-249 H3: THE KICK (false at once while Tuning.wk249_kick_rule == 0)
+		_wk249_place_kick(runner, count)   # WK-249
 	return true
 
 ## Kickoff centre: the middle of the pitch. Uses bounds centre X (symmetric court) and the stage-rect

@@ -633,6 +633,25 @@ var sports_kickoff_toss_min: float = 700.0     # px/s upward release speed (low 
 var sports_kickoff_toss_max: float = 900.0     # px/s upward release speed (high end)
 var sports_kickoff_hang_gravity: float = 1.0   # gravity fraction until the first touch (0 = RL-style held ball)
 var sports_kickoff_hang_s: float = 2.0         # s: an untouched hang drops to normal gravity after this
+# --- WK-249 THE KICK (docs/specs/wk249_kickoff_variety_2026-12-06.md). Rocketball only. ---  # WK-249
+# The team that just conceded starts its STRIKER forward on a LEVEL / HIGH / LOW spot (one shuffle bag per match, no look twice  # WK-249
+# in a row); the scoring team keeps its authored slots (goal-side). The ball stays on the authored spot and pops up softly at GO  # WK-249
+# (live from GO: nothing gates, delays or blocks scoring - OWNER RULING 2026-11-22). Stage 1 and the cap-1 / cap-1 decider stay the  # WK-249
+# classic mirrored race (SHOWDOWN: the sports_kickoff_* values above). Rule 0 = the legacy kickoff exactly. QA env GB_WK249=1 / 0.  # WK-249
+var wk249_kick_rule: int = 0                   # 0 = legacy kickoff exactly, 1 = THE KICK (env GB_WK249 "1" / "0"; unset = this value)  # WK-249
+var wk249_showdown_opening: bool = true        # stage 1 = the classic race (the match "tip-off")  # WK-249
+var wk249_showdown_decider: bool = true        # both teams at cap - 1 = the classic race ("next goal wins" is a pure contest)  # WK-249
+var wk249_formations: Array[Vector2] = [Vector2(-0.50, 0.00), Vector2(-0.42, -0.30), Vector2(-0.42, 0.30)]   # LEVEL / HIGH / LOW striker offset from the ball in units of D (team 0; x < 0 = toward its own goal)  # WK-249
+var wk249_formation_ids: Array[String] = ["level", "high", "low"]   # QA names + court JSON kickoff.kick_slots keys (same order as wk249_formations)  # WK-249
+var wk249_min_ball_gap_px: float = 200.0       # striker centre >= this from the ball centre (ball r 60 + goat r ~44 + run-up: never a GO-frame touch)  # WK-249
+var wk249_clear_px: float = 20.0               # air between the striker's circle and every surface (no squash pop / underside press at GO)  # WK-249
+var wk249_step_px: float = 20.0                # validator step toward the striker's authored slot when a spot fails  # WK-249
+var wk249_toss_min: float = 250.0              # px/s upward pop at GO on a KICK (low end)  # WK-249
+var wk249_toss_max: float = 350.0              # px/s (high end): apex 56-109 px above the spot at 0.45-0.63 s with the hang below  # WK-249
+var wk249_hang_gravity: float = 0.35           # gravity fraction until the first touch on a KICK (slow "ref toss")  # WK-249
+var wk249_hang_s: float = 1.5                  # s: an untouched KICK hang drops to normal gravity after this (no dead ball)  # WK-249
+var wk249_pileup_s: float = 0.30               # QA only (spec §4.4 K1): the other team's first touch within this of the first touch = a pile-up  # WK-249
+var wk249_instant_goal_s: float = 4.0          # QA only (spec §4.4 K2): a goal with ball_t below this = an instant (kickoff) goal  # WK-249
 var sports_assist_window: float = 3.0          # s: a teammate's touch this soon before the scorer's = ASSIST
 # WK-124 goal -> GO restart (WK-98 PROTECT: <= 2.8 s game time). Was round_end_freeze 1.4 + intro 0.2 x players
 # (0.8 in 2v2) + countdown 1.05 = 3.25 s in 2v2 (2.85 s in 1v1, where the 2.8 s was first measured). Now a sports-only
@@ -1261,6 +1280,9 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w109: String = OS.get_environment("GB_WK109")  # WK-109: QA arm override for wk109_power_shot (record_match.ps1 inherits the env)
 	if w109 != "":  # WK-109
 		wk109_power_shot = w109 == "1"  # WK-109
+	var w249: String = OS.get_environment("GB_WK249").strip_edges()  # WK-249: THE KICK QA arm ("1" ON, "0" OFF, unset = wk249_kick_rule as authored)
+	if w249 == "1" or w249 == "0":  # WK-249
+		wk249_kick_rule = int(w249)  # WK-249
 	var w109b: String = OS.get_environment("GB_WK109B").strip_edges().to_lower()  # WK-109b: "0" A0 (all WK-109 path values at the authored defaults, master OFF) | "hb" | "hbl"; read AFTER GB_WK109 so it wins
 	if w109b != "":  # WK-109b
 		wk109b_apply_arm(w109b)  # WK-109b
