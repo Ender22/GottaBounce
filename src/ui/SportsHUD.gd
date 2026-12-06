@@ -337,7 +337,8 @@ func show_center(text: String, color: Color, hold: float, sub := "") -> void:
 	if Tuning.wk248_on and _runner != null and str(_runner.state) == "COUNTDOWN" and text.is_valid_int():   # WK-248: the 3 / 2 / 1
 		_goal_banner_next = false   # WK-248
 		_hide_center_now()   # WK-248: the GOAL! banner leaves on the "3" (it used to be replaced by it in the CenterBox)
-		_call.show_digit(text)   # WK-248
+		var wk249_dt: int = _wk249_kick_team(_runner._mode)   # WK-249 (§pre-A/B freeze P4): a KICK's 3-2-1 in the kicking team's colour
+		_call.show_digit(text, PlayerIdentity.text_on_dark(_runner._mode.team_color(wk249_dt)) if wk249_dt >= 0 else Color.WHITE)   # WK-248 (WK-249: + colour)
 		return   # WK-248
 	# WK-124: the goal banner (the show_center right after goal_scored) stays up across the goal freeze AND the
 	# kickoff pop-in, popping out as the countdown's "3" replaces it. The runner's hold only covers the (now

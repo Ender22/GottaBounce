@@ -161,13 +161,13 @@ func _apply_text(text: String, color: Color) -> Control:
 	return _target
 
 ## A countdown digit (white): unchanged motion, held until the next beat replaces it.
-func show_digit(text: String) -> void:
+func show_digit(text: String, color: Color = Color.WHITE) -> void:   # WK-249: + color (a THE KICK stage tints the 3-2-1 in the kicking team's colour)
 	ensure_prepared()
 	_kill_tw()
 	_call_on = false
 	_exiting = false
 	_fast_out = false
-	var t: Control = _apply_text(text, Color.WHITE)
+	var t: Control = _apply_text(text, color)   # WK-249 (was Color.WHITE; every other caller still passes the default)
 	_beat = true
 	t.scale = Vector2.ONE * DIGIT_POP_FROM
 	_tw = create_tween()

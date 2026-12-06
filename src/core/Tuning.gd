@@ -641,7 +641,7 @@ var sports_kickoff_hang_s: float = 2.0         # s: an untouched hang drops to n
 var wk249_kick_rule: int = 0                   # 0 = legacy kickoff exactly, 1 = THE KICK (env GB_WK249 "1" / "0"; unset = this value)  # WK-249
 var wk249_showdown_opening: bool = true        # stage 1 = the classic race (the match "tip-off")  # WK-249
 var wk249_showdown_decider: bool = true        # both teams at cap - 1 = the classic race ("next goal wins" is a pure contest)  # WK-249
-var wk249_formations: Array[Vector2] = [Vector2(-0.50, 0.00), Vector2(-0.42, -0.30), Vector2(-0.42, 0.30)]   # LEVEL / HIGH / LOW striker offset from the ball in units of D (team 0; x < 0 = toward its own goal)  # WK-249
+var wk249_formations: Array[Vector2] = [Vector2(-0.50, 0.00), Vector2(-0.42, -0.30), Vector2(-0.42, 0.20)]   # LEVEL / HIGH / LOW striker offset from the ball in units of D (team 0; x < 0 = toward its own goal). LOW: raised so wide-court strikers don't climb to a rising ball (§pre-A/B freeze P1; was 0.30). THE BOX uses its kick_slots override.  # WK-249
 var wk249_formation_ids: Array[String] = ["level", "high", "low"]   # QA names + court JSON kickoff.kick_slots keys (same order as wk249_formations)  # WK-249
 var wk249_min_ball_gap_px: float = 200.0       # striker centre >= this from the ball centre (ball r 60 + goat r ~44 + run-up: never a GO-frame touch)  # WK-249
 var wk249_clear_px: float = 20.0               # air between the striker's circle and every surface (no squash pop / underside press at GO)  # WK-249
@@ -661,7 +661,7 @@ var wk249_bot_kick_s: float = 1.5              # s of ball clock the CPU kick ru
 var wk249_bot_react_mult: float = 0.3          # GO reaction = BotProfile.reaction_time x this (L1 0.15 / L3 0.084 / L5 0.03 s) ...  # WK-249
 var wk249_bot_react_min: float = 0.06          # ... floored here (the 3-2-1 beat is anticipated, but never a frame-perfect GO) ...  # WK-249
 var wk249_bot_react_jitter: float = 0.06       # ... plus 0..this s at random  # WK-249
-var wk249_bot_aim_mult: float = 0.5            # shot-line error = +-BotProfile.aim_error x this, rad (L1 +-20 deg / L3 +-9 / L5 +-2)  # WK-249
+var wk249_bot_aim_mult: float = 1.0            # shot-line error = +-BotProfile.aim_error x this, rad (L1 +-40 deg / L2 +-29 / L3 +-18 / L4 +-9 / L5 +-3.4). 1.0 = the profile's own aim, as every other CPU shot. Spec §pre-A/B freeze P2 (was 0.5).  # WK-249
 # The ANGLE (CD F1/F8 note 34da1d0: "angles, not one lane"): at its first steering frame the striker sweeps wk249_bot_angles strike  # WK-249
 # directions, flies each as a ball (exit speed below, gravity, bounces off the court's platform rects) for wk249_bot_sim_s, and sorts  # WK-249
 # the ones that reach the enemy goal by kind: direct / lob (over the top) / ceiling / block / floor / post (first surface hit). It  # WK-249

@@ -226,7 +226,7 @@ var wk249_kick_runs := 0         # WK-249 QA: kick runs started (never reset)
 var _wk249_last_kind := ""       # WK-249: the angle kind of my last kick (QA)
 static var _wk249_recent: Array = []   # WK-249: the last Tuning.wk249_bot_recent_n kick kinds of ANY CPU striker (variety the couch sees)
 var wk249_kinds: Dictionary = {} # WK-249 QA: angle kind -> kicks that picked it (never reset)
-var wk249_kick_log: Array = []   # WK-249 QA: one row per kick run {stage, kind, delay, align, kinds (the takeable + not)} (capped 200)
+var wk249_kick_log: Array = []   # WK-249 QA: one row per kick run {stage, kind, delay, align, err (the rolled shot-line error, rad), kinds} (capped 200)
 var wk164_lookahead_skips := 0   # WK-164 r3 QA: frames the Rocketball court skipped the out-of-arena look-ahead (never reset)
 # --- WK-94 (owner 2026-11-14: bot super-aim "spins like nuts"). A bot's aim is a HUMAN STICK: the emitted
 # super-aim direction sweeps toward the solution at <= Tuning.bot_aim_turn_rate[level] rad/s (never a
@@ -1572,7 +1572,7 @@ func _wk249_pick_shot(plan: Dictionary, me_p: Vector2, pred: Vector2, bv: Vector
 			cur_start = i
 	if bands.is_empty():
 		_wk249_last_kind = "none"
-		wk249_kick_log.append({"stage": _wk249_key, "kind": "none", "delay": snappedf(_wk249_delay, 0.001), "align": 0.0, "kinds": []})   # WK-249 QA
+		wk249_kick_log.append({"stage": _wk249_key, "kind": "none", "delay": snappedf(_wk249_delay, 0.001), "align": 0.0, "err": snappedf(_wk249_err, 0.0001), "kinds": []})   # WK-249 QA
 		return (goal - pred).normalized()
 	var opts: Array = []   # [kind, dir, align, weight]
 	var tot := 0.0
@@ -1609,7 +1609,7 @@ func _wk249_pick_shot(plan: Dictionary, me_p: Vector2, pred: Vector2, bv: Vector
 		_wk249_recent.pop_front()
 	wk249_kinds[_wk249_last_kind] = int(wk249_kinds.get(_wk249_last_kind, 0)) + 1
 	wk249_kick_log.append({"stage": _wk249_key, "kind": _wk249_last_kind, "delay": snappedf(_wk249_delay, 0.001),
-		"align": snappedf(float(pick[2]), 0.01), "kinds": opts.map(func(o: Array) -> String: return "%s %.2f" % [str(o[0]), float(o[2])])})   # WK-249 QA
+		"align": snappedf(float(pick[2]), 0.01), "err": snappedf(_wk249_err, 0.0001), "kinds": opts.map(func(o: Array) -> String: return "%s %.2f" % [str(o[0]), float(o[2])])})   # WK-249 QA
 	if wk249_kick_log.size() > 200:
 		wk249_kick_log.pop_front()
 	return pick[1]
