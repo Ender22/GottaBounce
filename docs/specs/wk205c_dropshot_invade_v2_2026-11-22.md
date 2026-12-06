@@ -359,6 +359,47 @@ a fair B2 reference for a CPU that follows GAME_DESIGN §8.1's fuel rules? This 
 - **G1 routing (report-only):** `under` rows over all 9 runs: 99 (recover 69, aim 17, plan 11, refuel 2), across 26, **K5 fly-home
   signature 1** (WK-205b ON: 262 over 36 runs). R1 / R2 removed the diagnosed stick.
 
+### 9.2 S1 build notes (2026-12-06, gameplay-programmer). The one lever for P2; P2 prepared, NOT run
+
+- **What S1 is in code:** `SportsMode.bot_objective` (the planning seam lives there, not in InputBot), Dropshot only, acting only with
+  `Tuning.wk205_chaser_crosses` true and the new part switch `Tuning.wk205c_s1_enemy_strike` (default **true** like every c-part, so
+  `GB_WK205=1` alone is the P2 ON arm; dev env `GB_WK205C=0` turns it off with the rest). For a goat that `_wk205_chaser_free` calls
+  free, whose plan this tick is `strike` or `line_up`, with the ball on its **enemy** half: the planned point's x is clamped to
+  `net_x − side · wk108b_net_margin` (110 px into the enemy half), y unchanged. It is K5's own-half clamp mirrored. No new number.
+  - **Ball-across condition (my reading, flagged):** §9's sentence says only "clamped into the enemy half". Read literally it would also
+    clamp a free chaser whose ball is at **home**, so a rank-0 goat could never strike a ball on its own half. The §9.1 bucket that picked
+    S1 is miss frames, and a miss frame by definition has the ball across. So S1 acts only with the ball across. Ball at home: as before.
+  - **Roles:** only `strike` / `line_up` (the lever's "strike / line-up point"). A T3-held rank ≥ 1 goat (`cover`) and a goat whose last
+    plan is still `front` (the T2-latency bucket, 13 % of P1 misses) are not touched.
+  - **OFF path:** with `wk205_chaser_crosses` false (shipping, the OFF and REF arms) the new `elif` short-circuits on its first operand.
+    S1 reads nothing and writes nothing, so K5 is byte for byte as shipped. QA counter `SportsMode.wk205c_s1_n` (clamped plans per seat,
+    never read by a decision) is written only in the ON branch.
+- **Rendered check (port 9105, `GB_WK205=1`, 4 x CPU L3 `bot` setup, goals to 99; one match per court, ~3 min with S1 OFF then ~3 min
+  with S1 ON in the same match, toggled live; §5.6 probe summed over CPU seats).** These are not the P1 `hum` numbers (L2 CPU + 3
+  HumanSims) and n = 1 per cell. They show S1 acts on its target; they are not a B2 read.
+
+| Court | CPU follow OFF → ON | miss frames OFF / ON | target home in misses OFF → ON | `plan` & target home OFF → ON | S1 clamped plans |
+|---|---|---|---|---|---|
+| BEACH | 60.9 → 61.2 % | 8 145 / 6 729 | 39.0 → 27.4 % | 16.3 → 7.2 % | 53 |
+| REEF | 61.6 → 59.6 % | 7 548 / 7 581 | 45.2 → 33.1 % | 12.1 → 5.6 % | 58 |
+| THE DOME | 59.1 → 69.3 % | 7 630 / 5 932 | 44.4 → 38.9 % | 18.7 → 7.2 % | 78 |
+| Pooled | 60.6 → 63.5 % | 23 323 / 20 242 | 42.8 → 32.9 % | 15.7 → 6.6 % | 189 |
+
+  - **What the remaining home-target misses are:** the `plan`-and-home share falls to about 7 % on every court, so S1 removes most of its
+    own bucket. The rest of the home-target misses are on the `recover` / `refuel` paths (the K5 or recovery target cached from an
+    earlier plan), or on a goat whose cached role is still `front` / `cover`. Same-frame annotated stills show the second case: a goat is
+    free with the ball across, but its last plan was `front` / `cover` (REEF snaps 4 and 8). That is the T2 re-plan lag: flip lag
+    measured here 34-38 frames, P1 36.8, spec 9.6. It is still report-only, and S1 does not touch it.
+  - **Stills, looked at** (`tools/out/wk/WK-205c_data/s1_rendered/`, `*_snap_k.png` are captured in the same frame as the per-seat
+    dump): the S1 clamp itself on THE DOME (snaps 4 and 5): RED seat 0 is free and across at x 1543 / 1457, chasing a ball 100-120 px
+    past the net, with its line-up point at exactly x 1360 = net 1250 + 110. It contests over BLUE's floor, not at the ceiling. REEF snap
+    5: a free RED chaser on the `plan` path crosses over the net top toward a line-up point at x 2527. REEF 7 / BEACH 4: chasers across,
+    under the ball. No ceiling buzz was seen in any still.
+- **P2 (prepared, not run):** `tools/out/wk/WK-205c_data/pilot2/README.txt`. Same shape and gate as P1: ON only, `hum` seeds 2193 + 2194
+  x 3 courts, `bot` 2193 x 3 courts = 9 runs, 120 fixed fps; build = commit-tree of the S1 commit + the WK-205b `scratch_test/` blobs.
+  The build is HEAD at the S1 commit (as §9 asks), so it also carries everything committed since ed3fb3e (e.g. WK-248 HUD, WK-249 KICK
+  code, which is OFF by default and soccer-only). The new env switches `GB_WK248` / `GB_WK249` / `GB_WK249_BOT` are unset in the job lines.
+
 ---
 
 ## 10. FROZEN PRE-REGISTRATION, WK-205c A/B (locked until the §9 gate is met; nothing here changes after the first job starts)

@@ -1329,6 +1329,7 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 		wk205c_front_post = false  # WK-205c
 		wk205c_flip_replan = false  # WK-205c
 		wk205c_free_hold = false  # WK-205c
+		wk205c_s1_enemy_strike = false  # WK-205c S1 (dev env GB_WK205C=0 turns the S1 lever off too)
 	var w230: String = OS.get_environment("GB_WK230").strip_edges()  # WK-230: "1" ON, "0" OFF
 	if w230 != "":  # WK-230
 		wk230_dead_ball_fetch = w230 == "1"  # WK-230
@@ -1655,6 +1656,8 @@ var wk205c_flip_replan: bool = true           # WK-205c T2: re-plan the objectiv
 var wk205c_flip_replan_s: float = 0.08        # WK-205c T2: = wk108b_replan_s (a 0.28-0.38 s tick flies 180-250 px the wrong way)  # WK-205c
 var wk205c_free_hold: bool = true             # WK-205c T3: keep a contesting goat free while it and the ball are across  # WK-205c
 var wk205c_free_hold_px: float = 260.0        # WK-205c T3: free while my ball distance <= nearest living mate's + this (body + ball)  # WK-205c
+var wk205c_s1_enemy_strike: bool = true      # WK-205c S1 (spec §9 lever, picked by the §9.1 pilot): ball across -> a free goat's strike / line-up point is  # WK-205c S1
+# clamped >= wk108b_net_margin into the enemy half (the strike point 150 px behind a near-net ball sat on the own half in 51 % of miss frames)  # WK-205c S1
 # --- WK-230 DEAD-BALL FETCH (spec docs/specs/wk230_dead_ball_fetch_2026-11-21.md). Rocketball (soccer) only. Why: the WK-108 line-up  # WK-230
 # orbit (radius ~300 px) never comes inside BOT_ON_BALL_DIST (240 px), and its strike point (150 px behind the ball) always sits inside  # WK-230
 # the 166 px clearance, so a chaser circles a resting ball until a flight error brings it in (WK-201c: 6-34 s untouched kickoffs).  # WK-230

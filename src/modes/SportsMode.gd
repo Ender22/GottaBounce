@@ -228,6 +228,7 @@ var _wk205c_flip_f: Dictionary = {}     # WK-205c T2: idx -> physics frame of a 
 var _wk205c_r0: Dictionary = {}         # WK-205c probe: idx -> rank 0 last COMBAT frame (QA telemetry only)
 var _wk205c_r0_f: Dictionary = {}       # WK-205c probe: idx -> physics frame this seat last became rank 0 (QA telemetry only)
 var wk205c_tgt: Dictionary = {}         # WK-205c probe: idx -> last Dropshot objective target (QA telemetry only, never read by decisions)
+var wk205c_s1_n: Dictionary = {}        # WK-205c S1: idx -> plans whose strike / line-up point S1 clamped (QA telemetry only)
 var _wk164_side: Dictionary = {}        # idx -> held K3 swerve side (+1 / -1 x the perpendicular)  # WK-164
 var _wk164_pick_f: Dictionary = {}      # idx -> physics frame the held side was picked  # WK-164
 var _wk230_idle_t: float = 0.0          # WK-230: s the ball has stayed inside Tuning.wk230_idle_radius of _wk230_anchor, untouched, no hang
@@ -1867,6 +1868,8 @@ func bot_objective(runner, bot_player) -> Variant:
 	if Tuning.wk108b_dropshot_side and _sport == "dropshot" and target is Vector2 \
 			and not _wk205_chaser_free(runner, bot_player):   # WK-108b K5 (WK-205b: not for the rank-0 chaser)
 		target = _wk108b_dropshot_target(runner, bot_player, target)   # WK-108b
+	elif Tuning.wk205_chaser_crosses and Tuning.wk205c_s1_enemy_strike and _sport == "dropshot" and target is Vector2:   # WK-205c S1
+		target = _wk205c_s1_target(runner, bot_player, target)   # WK-205c S1: a free goat lines up over THEIR floor, not its own
 	if _sport == "dropshot":   # WK-205c probe (QA telemetry; T2 lag: this call IS the objective re-plan)
 		_wk205c_planned(runner, bot_player, target)   # WK-205c
 	return target
@@ -3143,6 +3146,27 @@ func _wk205c_hold(runner, idx: int, team: int, bp: Vector2) -> bool:
 			continue
 		nearest = minf(nearest, (q as Node2D).global_position.distance_to(bp))
 	return nearest < INF and mp.distance_to(bp) <= nearest + Tuning.wk205c_free_hold_px
+
+## WK-205c S1 (spec docs/specs/wk205c_dropshot_invade_v2_2026-11-22.md §9 lever map, picked by the §9.1 pilot): with the ball on  # WK-205c S1
+## my enemy half, a FREE goat's strike / line-up point (role strike | line_up) is clamped >= Tuning.wk108b_net_margin into the enemy  # WK-205c S1
+## half (the mirror of K5's own-half clamp). The line-up point 150 px behind a near-net ball, or its orbit waypoint, sat on the own  # WK-205c S1
+## half in 51 % of the pilot's miss frames, so a fresh chaser lined up at home instead of crossing. Ball on my half: unchanged.  # WK-205c S1
+func _wk205c_s1_target(runner, bot_player, target: Vector2) -> Vector2:   # WK-205c S1
+	var idx: int = runner.players.find(bot_player)   # WK-205c S1
+	if idx < 0 or idx >= _teams.size() or not is_instance_valid(_ball) or not _wk205_chaser_free(runner, bot_player):   # WK-205c S1
+		return target   # WK-205c S1
+	var role: String = str(wk108b_role.get(idx, ""))   # WK-205c S1: set by this same plan (_bot_objective_raw)
+	if role != "line_up" and role != "strike":   # WK-205c S1: a T3-held rank >= 1 goat keeps its cover point
+		return target   # WK-205c S1
+	var net_x: float = _wk108b_net_x(runner)   # WK-205c S1
+	var side: float = _wk108b_side(runner, int(_teams[idx]), net_x)   # WK-205c S1
+	if side == 0.0 or (_ball.global_position.x - net_x) * side >= 0.0:   # WK-205c S1: ball on my half (or on the line): as before
+		return target   # WK-205c S1
+	var limit: float = net_x - side * Tuning.wk108b_net_margin   # WK-205c S1
+	if (target.x - limit) * side > 0.0:   # WK-205c S1
+		wk205c_s1_n[idx] = int(wk205c_s1_n.get(idx, 0)) + 1   # WK-205c S1: QA count of clamped plans (never read by a decision)
+		return Vector2(limit, target.y)   # WK-205c S1
+	return target   # WK-205c S1
 
 ## WK-205c R1: is this point on the enemy half of the Dropshot net for `team`?
 func _wk205c_across(runner, team: int, p: Vector2) -> bool:
