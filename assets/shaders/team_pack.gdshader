@@ -19,6 +19,12 @@ uniform float line_v = 0.30;
 uniform float gloss_l = 0.93;
 uniform float gloss_mix = 0.45;
 uniform float pack_median_l = 0.5;
+// Damage overlay copy of this material (Player._wk244c_pack_ovl): the overlay sprite is modulated by the crimson dmg_tint at the Lv1 /
+// Lv2 alpha and alpha-blended over the body. Plain multiply (painted x crimson) turns a cobalt pack near-black; on the painted pack the
+// overlay instead outputs the team paint lerped dmg_pack_mix toward the tint (final pull = overlay alpha x dmg_pack_mix). Outside the
+// painted pack (body, line art) it stays texture x modulate, exactly as without the pack.
+uniform bool damage_overlay = false;
+uniform float dmg_pack_mix = 0.45;
 
 varying vec4 v_mod;
 
@@ -33,7 +39,8 @@ void fragment() {
 	float u = dot(p, vec2(cos(a), sin(a)));
 	float fw = max(fwidth(u), 0.0001);      // computed before any branch (derivatives)
 	float m = texture(pack_mask, UV).r;
-	if (m >= 0.5 && max(c.r, max(c.g, c.b)) >= line_v) {
+	bool painted = m >= 0.5 && max(c.r, max(c.g, c.b)) >= line_v;
+	if (painted) {
 		float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
 		float shade = clamp((l - pack_median_l) * shade_gain, shade_lo, shade_hi);
 		vec3 base = paint_a.rgb;
@@ -54,5 +61,9 @@ void fragment() {
 		}
 		c.rgb = clamp(col, 0.0, 1.0);
 	}
-	COLOR = c * v_mod;                      // fragment COLOR already holds the texture: rebuild it from the painted c
+	if (damage_overlay && painted) {
+		COLOR = vec4(mix(c.rgb, v_mod.rgb, dmg_pack_mix), c.a * v_mod.a);
+	} else {
+		COLOR = c * v_mod;                  // fragment COLOR already holds the texture: rebuild it from the painted c
+	}
 }

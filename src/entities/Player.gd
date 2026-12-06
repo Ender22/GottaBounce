@@ -84,7 +84,8 @@ var wk244c_team: int = -1  # WK-244c
 var wk244c_team_color: Color = Color.WHITE  # WK-244c
 var _wk244c_rim: Sprite2D = null  # WK-244c: behind the body sprite (its child, show_behind_parent), same texture in a grown quad
 var _wk244c_tw: Tween = null  # WK-244c: the kickoff suit-up stroke
-var _wk244c_pack: ShaderMaterial = null  # WK-244c round 3: the team-jetpack material (body sprite + damage overlay share it)
+var _wk244c_pack: ShaderMaterial = null  # WK-244c round 3: the team-jetpack material on the body sprite
+var _wk244c_pack_ovl: ShaderMaterial = null  # WK-244c: its copy on the damage overlay (damage_overlay on: the pack keeps its team hue)
 var _wk244c_pack_masks: Dictionary = {}  # WK-244c: pose texture -> [mask Texture2D, mask path, pack median luma]
 var _wk244c_pack_tex: Texture2D = null  # WK-244c: the pose texture the pack uniforms were last set for
 static var _wk244c_pack_median: Dictionary = {}  # WK-244c: masks/pack_median.json, loaded once
@@ -2805,8 +2806,11 @@ func _wk244c_make_pack() -> void:  # WK-244c
 	_wk244c_pack.set_shader_parameter("line_v", Tuning.wk244_pack_line_v)  # WK-244c
 	_wk244c_pack.set_shader_parameter("gloss_mix", Tuning.wk244_pack_gloss_mix)  # WK-244c
 	_sprite.material = _wk244c_pack  # WK-244c
-	if _dmg_overlay != null:  # WK-244c
-		_dmg_overlay.material = _wk244c_pack  # WK-244c: the SAME instance
+	if _dmg_overlay != null:  # WK-244c: a copy (same paint / mask / bands, kept in step by _wk244c_sync_pack) in damage-overlay mode
+		_wk244c_pack_ovl = _wk244c_pack.duplicate() as ShaderMaterial  # WK-244c
+		_wk244c_pack_ovl.set_shader_parameter("damage_overlay", true)  # WK-244c
+		_wk244c_pack_ovl.set_shader_parameter("dmg_pack_mix", Tuning.wk244c_pack_dmg_mix)  # WK-244c
+		_dmg_overlay.material = _wk244c_pack_ovl  # WK-244c
 	_wk244c_sync_pack()  # WK-244c
 
 ## WK-244c: point the pack uniforms at the current pose texture: its mask, its pack median luma and the band widths in TEXTURE px  # WK-244c
@@ -2817,14 +2821,19 @@ func _wk244c_sync_pack() -> void:  # WK-244c
 	var tex: Texture2D = _sprite.texture  # WK-244c
 	_wk244c_pack_tex = tex  # WK-244c
 	var e: Array = _wk244c_pack_masks.get(tex, [])  # WK-244c
+	var mats: Array[ShaderMaterial] = [_wk244c_pack]  # WK-244c: the body material and its damage-overlay copy stay in step
+	if _wk244c_pack_ovl != null:  # WK-244c
+		mats.append(_wk244c_pack_ovl)  # WK-244c
 	if e.is_empty():  # WK-244c: no mask for this pose -> paint nothing
-		_wk244c_pack.set_shader_parameter("pack_mask", null)  # WK-244c
+		for mat in mats:  # WK-244c
+			mat.set_shader_parameter("pack_mask", null)  # WK-244c
 		return  # WK-244c
 	var d_tex: float = float(_wk241h_frame["ball_frac"]) * float(tex.get_width())  # WK-244c
-	_wk244c_pack.set_shader_parameter("pack_mask", e[0])  # WK-244c
-	_wk244c_pack.set_shader_parameter("pack_median_l", float(e[2]))  # WK-244c
-	_wk244c_pack.set_shader_parameter("band_a_px", Tuning.wk244_pack_band_a_d * d_tex)  # WK-244c
-	_wk244c_pack.set_shader_parameter("band_b_px", Tuning.wk244_pack_band_b_d * d_tex)  # WK-244c
+	for mat in mats:  # WK-244c
+		mat.set_shader_parameter("pack_mask", e[0])  # WK-244c
+		mat.set_shader_parameter("pack_median_l", float(e[2]))  # WK-244c
+		mat.set_shader_parameter("band_a_px", Tuning.wk244_pack_band_a_d * d_tex)  # WK-244c
+		mat.set_shader_parameter("band_b_px", Tuning.wk244_pack_band_b_d * d_tex)  # WK-244c
 
 ## QA (eval, WK-244c round 3): this goat's team-jetpack state ({} = no pack).  # WK-244c
 func wk244c_pack_state() -> Dictionary:  # WK-244c
@@ -2834,7 +2843,7 @@ func wk244c_pack_state() -> Dictionary:  # WK-244c
 	return {"team": wk244c_team, "kind": _wk244c_pack.get_shader_parameter("kind"), "pose": str(_pose),  # WK-244c
 		"mask": str(e[1]) if not e.is_empty() else "", "band_a_px": _wk244c_pack.get_shader_parameter("band_a_px"),  # WK-244c
 		"band_b_px": _wk244c_pack.get_shader_parameter("band_b_px"),  # WK-244c
-		"on_overlay": _dmg_overlay != null and _dmg_overlay.material == _wk244c_pack}  # WK-244c
+		"on_overlay": _dmg_overlay != null and _wk244c_pack_ovl != null and _dmg_overlay.material == _wk244c_pack_ovl}  # WK-244c
 
 ## QA (eval, WK-244c): this goat's rim state ({} = no rim).  # WK-244c
 func wk244c_rim_state() -> Dictionary:  # WK-244c

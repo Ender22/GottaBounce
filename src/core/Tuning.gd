@@ -2730,6 +2730,10 @@ var wk244_pack_angle_deg: float = 45.0        # stripes '/' in the native (right
 var wk244_pack_shade_gain: float = 0.45       # form shading: (luma - pack median) x this, clamped -0.18..+0.22  # WK-244c
 var wk244_pack_line_v: float = 0.30           # art px darker than this (max rgb) keep the baked line art  # WK-244c
 var wk244_pack_gloss_mix: float = 0.45        # the hottest gloss (luma > 0.93) mixes this far to white  # WK-244c
+# WK-244c damage on the painted pack: the crimson damage overlay (dmg_tint at the Lv1 / Lv2 alpha) MULTIPLIES the art, which drives a  # WK-244c
+# cobalt pack to near-black at Lv2. Inside the painted pack the overlay instead lerps the team paint this far toward dmg_tint (final  # WK-244c
+# pull = overlay alpha x this), so the pack reads hurt but keeps its team hue; the body outside the mask is unchanged.  # WK-244c
+var wk244c_pack_dmg_mix: float = 0.45  # WK-244c
 
 ## WK-244c: the team rim is drawn (sports, master on, a rim kit).  # WK-244c
 func wk244c_rim_on() -> bool:  # WK-244c
