@@ -568,7 +568,7 @@ still come from the well); (12) the CD11 pause nit only if row 6 didn't close it
   colours. Per-player table: goals / assists / saves / touches / own goals, or Dropshot points / spikes. Also MVP, longest rally, winning
   goal, and a fresh-press button row. The couch read is re-judged in WK-CD3.
 
-### [ ] WK-112 [P3][S] NARROWED 2026-12-07 -> measure-first QA on THE SCRAPHEAP + HAMMER YARD (spec docs/specs/wk112_sports_hazards_call_2026-12-07.md; stun premise false, DECISIONS) - was: Sports hazards knock and stun instead of killing; bombs off the kickoff lines (SP-10)
+### [ ] WK-112 [P3][S] LADDER EXHAUSTED 2026-12-07 (both courts as shipped; back to designer; WK-273) - NARROWED 2026-12-07 -> measure-first QA on THE SCRAPHEAP + HAMMER YARD (spec docs/specs/wk112_sports_hazards_call_2026-12-07.md; stun premise false, DECISIONS) - was: Sports hazards knock and stun instead of killing; bombs off the kickoff lines (SP-10)
 - Area: sports | levels · Owner: game-designer (ruling) + level-designer · Source: WK-98 SP-10
 - Evidence: SCRAPHEAP recording: 12 `killed` in 30 s, players dead 4-18 % of COMBAT time; first goal 1.5 s after GO among bombs
   (`tools/out/sports/evidence/sp_scrapheap_sheet.png`); CRUSHER: 6/8 goals own goals (the crusher swats the ball back).
@@ -4941,6 +4941,9 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 
 ### [x] WK-272 [P2][S] Hazard re-KO on the respawn frame: a goat killed by the hammer at the top of its swing died again the instant it respawned, 400-2150 px away (9/71 KOs on SCRAPHEAP/HAMMER YARD; brawl FIRST HAMMER too) — bd6750c
 - Cause: the dead body stays at its death spot; the hazard's overlap list keeps it 2 physics frames after respawn(). Fix: Player.overlap_is_stale() + shared Hazard.overlap_can_kill() in SpinningHammer/Bomb/FallingDebris/Crusher/Hazard; no spawn invulnerability added; credit via KillPipeline unchanged. Repro 3/3 -> 0/3 on 3 arenas. Source: WK-112 QA.
+
+### [ ] WK-273 [P2][S design] Sports hammer courts are side-biased at kickoff: the hammer clock reads 1.45 s at every GO, so the hammer always starts on BLUE's side; all 15 KOs before GO+0.8 s on HAMMER YARD were BLUE's upper-slot goat
+- Owner: game-designer -> level-designer/gameplay-programmer · Source: WK-112 LADDER.md. Candidate levers (not on the WK-112 ladder): hammer phase key, kickoff pose mirrored per point / alternating by conceding team. Also THE SCRAPHEAP. Status: open.
 
 ### [ ] WK-256c [P3][S design] Re-diagnose MAYHEM long waits with the WK-256b data: escape model + lateral air brake (1300 px/s^2, also in stun), the premise gap (single-arena BHB A 7.74 s vs circuit 12.9 s), GR5 3-alive p90 on both builds; spec a new lever only with fresh bars
 - Owner: game-designer · Source: DECISIONS 2026-12-07 'WK-256b RULED'; RESULTS.md + posthoc_output.txt in tools/out/wk/WK-256_data. Status: open.

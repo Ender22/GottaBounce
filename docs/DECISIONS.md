@@ -2,6 +2,12 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-112 LADDER EXHAUSTED on both courts (level-designer; tools/out/wk/WK-112/LADDER.md; fresh seeds 11201-11208, scorer
+  md5 unchanged). THE SCRAPHEAP: 6 cumulative rungs, best 4/6 bars failed; the hammer alone is ~21.5 KO/min vs the 14/min whole-court
+  bar. HAMMER YARD: H1 (period 4.5 -> 7.2) failed B1/B2/B4, H2 failed B1/B2/B3. Both courts stay AS SHIPPED (edits reverted) and go
+  back to the designer. New finding filed as WK-273 (P2 fairness): the hammer's clock reads 1.45 s at every GO, so every kickoff starts
+  with the hammer on the BLUE side - all 15 KOs before GO+0.8 s were BLUE's upper-slot goat; BLUE took more KOs in all 3 HAMMER YARD
+  matches. A lever off the ladder (hammer phase key / a kickoff pose mirrored per point) is the designer's call.
 - **2026-12-07** WK-256c QA ANSWERS RULED (director; tools/out/wk/WK-256c_data/ANSWERS.md, existing data + one eval). (a) WK-257 MEADOW:
   M1-M3 select the pre-set branch 'Neither' (format-normal: early credited first deaths + normal stages, no arena >= 40 % of long
   stages) -> DEFERRED to the WK-190 gate review; no lever. (b) WK-270 DEFECT CONFIRMED: every bumper floor pays above the 28.6/s boost
