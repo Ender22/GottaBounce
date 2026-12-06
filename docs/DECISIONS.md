@@ -2,6 +2,11 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-112 CLOSED - HAMMER YARD leaves the sports court list (pre-committed rule, no third test). R2 (swing-only lethal
+  hammer + cocked kickoff, H1 timing; 590b4f9, flags off) on seeds 11211-11212 pooled: B1 PASS (4.0/5.9 %), B3 PASS, KO rate 23.5 -> 9.7/min,
+  but B4 FAIL (1 short point after a hammer KO), B5 FAIL (median 7.45 s vs 8), B6 FAIL (27.3 % rival-credited vs 30). Removal b4a1a63
+  (JSON only, level file kept); sports now 6 courts; SCRAPHEAP re-entry test off. R2 was close on the rally bars -> WK-274 (P3 redesign)
+  keeps the R2 code as the starting point.
 - **2026-12-07** WK-112 LADDER-EXHAUSTED RULING (designer, director accepts; spec '§ Ladder exhausted ruling'). Order: (1) THE SCRAPHEAP
   leaves the sports court list now (JSON only, level file kept; failed B4 - hazard KOs deciding short points - in all 7 measured states);
   (2) WK-273 fairness: the hammer's phase shifts by half a period on alternate kickoffs (exact mirror in position + velocity; brawl
