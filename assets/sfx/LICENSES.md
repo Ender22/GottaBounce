@@ -120,6 +120,13 @@ bright blip already here carries another meaning (pickup_bubble = powerup pickup
 |---|---|---|---|
 | `jet_sputter.ogg` | `coke_blast.mp3` (owner library: the live jetpack thrust loop) | `python tools/audio/render_wk48_sputter.py`: resampled x0.85, three chopped bursts (34 / 28 / 85 ms at 0 / 68 / 150 ms, 0 / -4 / -2 dB, 2 ms attack, exp decay), 260 Hz - 1.1 kHz band-pass (clear of the refuel ding's 1-2 kHz core and the wall tok's < 250 Hz knock), 20 ms tail, peak -1 dBFS; 0.26 s mono 44.1 kHz Vorbis q6 | `jet_sputter` — WK-48 "pt-pt-pfff" when a goat thrusts (or holds boost dry) below the super minimum (SFX bus, quiet, per-goat + CPU-wide rate limits, <= 2 voices) |
 
+## WK-266b mine warning blip (2026-12-07) — derived from files already listed in this document (no download, no new generation, no synthesis). Licences follow the sources.
+
+| File | Derived from | How | Use (AudioManager key) |
+|---|---|---|---|
+| `mine_beep.ogg` | `countdown_beep.mp3` (owner library) | `python tools/audio/render_wk266b_mine_beep.py`: first 90 ms only, 2 ms raised-cosine fade-in, raised-cosine fade-out 50-90 ms, stereo kept, no gain change, Vorbis q6 (0.087 s as decoded). Same tone as the countdown beep (759 Hz square-ish, partials 1.5 / 2.3 / 3.8 kHz; whole-file centroid 1.7 kHz), without the 0.3 s decay tail | `mine_beep` (CLASSIC set) — the Bomb.gd telegraph beep (`Tuning.bomb_beep_key`), pitch 1.4 -> 2.0 = 64 -> 45 ms per beep |
+| `el_mine_beep.ogg` | the raw ElevenLabs take behind `el_countdown.ogg` (P6 g1 #2, `Single_bright_glocke_#2-1795239201797.wav`; ElevenLabs terms below apply) | same script: the `el_countdown.ogg` chain (mono, 300 Hz HPF, +39.57 dB) with the length 0.25 -> 0.09 s and the tail fade 0.17+0.08 -> 0.05+0.04 s, Vorbis q6 (0.087 s, peak -5.0 dBFS, centroid 1.6 kHz) | `mine_beep` NEW-set alt (`Tuning.aud3_new_sfx`, offset -0.1 dB as `el_countdown`) |
+
 ## ElevenLabs Sound Effects (Starter plan)
 Generated 2026-11-21 (SFX batch 1 of docs/specs/audio_elevenlabs_plan_2026-11-21.md, top-15 list in
 docs/audit/2026-11-21_audio_inventory_elevenlabs.md §4) in the ElevenLabs web UI https://elevenlabs.io/app/sound-effects under the

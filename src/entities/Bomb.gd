@@ -221,7 +221,7 @@ func _tick_telegraph(delta: float) -> void:
 	var beep := int(_beep_phase)
 	if beep != _last_beep:
 		_last_beep = beep
-		AudioManager.play_sfx("countdown", {"volume_db": Tuning.bomb_beep_db,
+		AudioManager.play_sfx(Tuning.bomb_beep_key, {"volume_db": Tuning.bomb_beep_db,   # WK-266b: own short key (was "countdown")
 			"pitch": lerpf(Tuning.bomb_beep_pitch_start, Tuning.bomb_beep_pitch_end, prog)})
 	_beep_phase += delta * freq
 	if _tele_left <= 0.0:

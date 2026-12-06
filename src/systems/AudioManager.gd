@@ -42,6 +42,7 @@ const SFX := {
 	"powerup_activate":  ["res://assets/sfx/pullOutItem.mp3"],
 	"countdown":         ["res://assets/sfx/countdown_beep.mp3"],
 	"countdown_final":   ["res://assets/sfx/countdown_beep_final.mp3"],
+	"mine_beep":         ["res://assets/sfx/mine_beep.ogg"],   # WK-266b: Bomb.gd telegraph blip = countdown_beep's first 90 ms (Tuning.bomb_beep_key)
 	"go":                ["res://assets/sfx/game_start.mp3"],
 	"first_blood":       ["res://assets/sfx/awYeah.mp3"],
 	"two_left":          ["res://assets/sfx/combo_preBreak.mp3"],
@@ -218,10 +219,11 @@ const PRIORITY_SFX := {
 	"golden_bell": true, "golden_collect": true,   # WK-169c: showdown payoff cues (Stingers)
 }
 const FILLER_SFX := {"bounce": true}
-# Per-sound voice caps: past the cap the sound recycles its OWN oldest voice. "countdown" doubles as the Bomb.gd
+# Per-sound voice caps: past the cap the sound recycles its OWN oldest voice. "countdown" was also the Bomb.gd
 # telegraph beep (4 -> 14 Hz, 0.22-0.32 s each): Everything Yard fired 556 in 89 s and held the pool at 14/14 for
-# 85 of 1574 samples. The match 3-2-1 (1 Hz) never reaches the cap.
-const SFX_VOICE_CAP := {"countdown": 3, "super_aim": 3, "refuel_ding": 2, "wall_tok": 2, "super_refused": 2,   # WK-232b: super_refused <= 2
+# 85 of 1574 samples. The match 3-2-1 (1 Hz) never reaches the cap. WK-266b: mines play "mine_beep" (45-64 ms, never
+# overlaps its own mine); its cap 3 only bites when 4+ mines beep inside the same ~50 ms.
+const SFX_VOICE_CAP := {"countdown": 3, "mine_beep": 3, "super_aim": 3, "refuel_ding": 2, "wall_tok": 2, "super_refused": 2,   # WK-232b: super_refused <= 2
 	"ui_move": 2, "ui_value": 2, "ui_hold_tick": 2, "ui_deny": 2, "ui_ping": 2}   # WK-45: held-nav repeat / mashing can't stack UI voices   # WK-175c: wall_tok <= 2   # WK-183: refuel_ding <= 2 (4 goats refuelling at once stay a tick, not a chord)   # WK-26: <= 3 wind-ups at once (a 4th recycles the oldest)
 # WK-79b (was -7; audit docs/audit/2026-11-15_audio_measure.md §2): the one looped jetpack voice was 38-65 % of all combat
 # sound, 5-9 dB over the music, masking bounce/KO/aim in 0.5-1.5 kHz. With the SFX makeup gone this is -9 dB effective.

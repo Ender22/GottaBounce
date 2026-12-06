@@ -2195,6 +2195,7 @@ var aud3_new_sfx: Dictionary = {  # AUD-3
 	"ko_boom":         [["res://assets/sfx/ko_boom_01.ogg", 0.0], ["res://assets/sfx/ko_boom_02.ogg", 0.0], ["res://assets/sfx/ko_boom_03.ogg", 0.0]],   # OWNER-KO
 	"countdown":       [["res://assets/sfx/el_countdown.ogg", -0.1]],          # LK50 -7.8 -> -7.9 ("3" / "2" + the Bomb telegraph beep)  # AUD-3
 	"countdown_final": [["res://assets/sfx/el_countdown_final.ogg", 0.0]],     # LK50 -7.5 -> -7.5 ("1", +7 st baked)  # AUD-3
+	"mine_beep":       [["res://assets/sfx/el_mine_beep.ogg", -0.1]],          # WK-266b: el_countdown's first 90 ms (same chain, same -0.1 offset)  # WK-266b
 	"go":              [["res://assets/sfx/el_go.ogg", 0.0]],                  # M -10.7 -> -10.7 (game_start)  # AUD-3
 	"super_aim":       [["res://assets/sfx/el_super_aim.ogg", -0.1]],          # M -11.8 -> -11.9  # AUD-3
 	# OWNER 2026-12-06 goat-hurt: el_damage_1/2 (pitched-down squeaks = a 0.25-0.3 s voiced ~500 Hz "eee") replaced by the SAME  # OWNER-HURT
@@ -2912,9 +2913,15 @@ var wk247_life_s: float = 2.2                 # the burst node frees itself afte
 # int(_t x freq) on the mine's clock since spawn, so it changed almost every frame (MINEFIELD: 82 beeps per blast, 332/s peak).  # WK-266
 var bomb_beep_hz_start: float = 4.0           # beeps/s when the telegraph opens  # WK-266
 var bomb_beep_hz_end: float = 14.0            # beeps/s at the blast  # WK-266
-var bomb_beep_db: float = -10.0               # "countdown" key volume for the mine beep (unchanged value, was inline in Bomb.gd)  # WK-266
+var bomb_beep_db: float = -10.0               # mine beep volume (unchanged value, was inline in Bomb.gd)  # WK-266
 var bomb_beep_pitch_start: float = 1.4        # pitch at telegraph open (unchanged, was inline)  # WK-266
 var bomb_beep_pitch_end: float = 2.0          # pitch at the blast (unchanged, was inline 1.4 + 0.6)  # WK-266
+# WK-266b: the mine beep has its OWN key. It played "countdown" (countdown_beep.mp3, 0.45 s; NEW set el_countdown 0.27 s) at pitch  # WK-266b
+# 1.4 -> 2.0, so at the 14 Hz end one mine overlapped 2-3 copies of itself and filled the countdown voice cap (MINEFIELD court: 603  # WK-266b
+# capped / 113 s, beep ringing in 54 % of frames). "mine_beep" = the SAME sound cut to its first 90 ms (fade-out 50-90 ms;  # WK-266b
+# tools/audio/render_wk266b_mine_beep.py): 64 ms at pitch 1.4, 45 ms at 2.0, always shorter than the beep interval (250 -> 71 ms),  # WK-266b
+# so a mine never overlaps itself and every beep ends in silence. The match 3-2-1 keeps "countdown" untouched.  # WK-266b
+var bomb_beep_key: String = "mine_beep"       # sfx key Bomb.gd plays per beep ("countdown" = the pre-WK-266b beep, A/B only)  # WK-266b
 
 # --- WK-265 kit-3 live nits (UX ruling docs/audit/2026-11-21_wk244_ux.md "WK-265 ruling (2026-12-07)" + "WK-265 ruling addendum"). Each  # WK-265
 # fix behind its own switch, default ON; false gives the pre-WK-265 look for the A/B.  # WK-265
