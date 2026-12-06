@@ -4788,7 +4788,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 ### [ ] WK-253 [P3][S] Moving Yard + Foundry Smelter hammer islands are off-frame for whole 4-player rounds (all 4 spawns left/centre pin the camera); Crosswind's far-right spawner (3720,480) on screen 21-41 %
 - Owner: level-designer (+ game-designer for the spawn plan) · Source: WK-226e b7b4c20 (spec §10.e). The islands no longer hold a prize, so they may be dead content in 4P. Do: measure per-arena on-screen share of every platform/spawner in 2P/3P/4P bot rounds; then a spawn-plan or layout fix (e.g. a seat on the island side) or ruled 'fine'. Gravity Gauntlet's design_intent text still says the hammer island holds the power-up (update copy if the island stays prize-less). Status: open.
 
-### [ ] WK-254 [P1][S] (WK-206 off-script) P3 dies at GO on PRESS GATE / HAZARD YARD / CART CHAOS (and TWIN SWING sweeps the launch)
+### [x] WK-254 [P1][S] (WK-206 off-script) P3 dies at GO on PRESS GATE / HAZARD YARD / CART CHAOS (and TWIN SWING sweeps the launch) — af199b2+9edcfaa
 - Area: brawl (level data) · Owner: level-designer -> qa · Source: WK-206 batch (`tools/out/wk/WK-206_data/an/early206_output.txt`,
   `rec/keep/WK-206_pressgate_f062_GO_crushed.png`, `WK206_pressgate_data.json`)
 - Evidence:
