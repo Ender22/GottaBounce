@@ -4846,3 +4846,9 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 
 ### [ ] WK-244d [P2][S build + M QA] Shape-coded team mark inside the name-tag cap (non-colour team channel; WK-244c round-3 grey FAIL)
 - Owner: art-director + ui-ux-designer (glyph pair) -> gameplay-programmer -> blind testers · Source: option review 77ece4e + DECISIONS 2026-12-06. Pre-blind: tag size identical to HEAD, mark >= 4.5:1 vs its keyline on 4 courts, AD + ux sign-off, cap side unchanged, no mark in Brawl/Trials. Blind: arms 0 vs M on fresh seeds, 7 folders / 14 testers, neutral grey question 'Which goats are on the same team?'; bars + decision table frozen in DECISIONS. Status: open.
+
+### [ ] WK-260 [P2][S] Mines between two same-island spawns: the first exchange sets them off (WK-206: 8 deaths in 12 stages on Pandemonium, 8/15 on Press and Mines at 1.1-1.4 s)
+- Owner: level-designer · Source: WK-254 report (93c786d). Arenas: pandemonium_prime, press_and_mines, first_sparks, bumper_mines, everything_yard, minefield. Do: move mines or spawns so no mine sits between two spawns on one island; measure deaths < 2 s before/after (scan254.py + WK-206 harness). Status: open.
+
+### [ ] WK-261 [P3][S] Opening knocks / early sweeps: pendulums knock an unmoving seat at 0.03-0.11 s (Pendulum Heights, Wrecking Towers); Twin Swing first outward swing lands ~2.0-2.5 s (19 deaths < 3 s in 10 bot stages); SD revive points still in a debris column / under a blade (Cart Chaos 2600, Pandemonium 1200)
+- Owner: level-designer · Source: WK-254 report. Do: per arena phase/spawn nudge or a ruled 'fine' with reasons; same scan + harness. Status: open.
