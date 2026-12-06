@@ -26,6 +26,7 @@ var _aim_open := {}            # player idx -> {who,lvl,f0,ticks,prev,steps:[],p
 var _combat_frame := -1
 var _combat_time := 0.0
 var _game_t := 0.0
+var _capped := false           # WK-249 (BUG-5): finished on the frame cap, before `seconds` of COMBAT (meta.capped)
 var _combat_acc := 0.0         # seconds spent in COMBAT / SUDDEN_DEATH (the `seconds` budget)
 var _done := false
 var _hazards: Array = []
@@ -178,6 +179,9 @@ func _process(delta: float) -> void:
 		_tick_aim_scrum(st)   # WK-204
 		if _combat_acc >= float(cfg.get("seconds", 20.0)):
 			_finish()
+	if not _done and int(cfg.get("cap_frames", 0)) > 0 and Engine.get_process_frames() >= int(cfg.get("cap_frames", 0)) - 3:
+		_capped = true   # WK-249 (F-gate BUG-5): --quit-after is about to end the run short of `seconds`: write data.json anyway
+		_finish()
 
 func _physics_process(_delta: float) -> void:
 	if _done or not _hooked or _scene == null or not is_instance_valid(_scene):
@@ -827,7 +831,7 @@ func _finish() -> void:
 	var out := {
 		"meta": cfg.merged({"godot": Engine.get_version_info().get("string", ""),
 			"physics_tps": Engine.physics_ticks_per_second, "movie_path": Engine.get_write_movie_path(),
-			"win_w": get_window().size.x, "win_h": get_window().size.y, "combat_seconds": _combat_acc, "level": str(_scene.get("level_name")) if _scene else ""}),
+			"win_w": get_window().size.x, "win_h": get_window().size.y, "combat_seconds": _combat_acc, "capped": _capped, "level": str(_scene.get("level_name")) if _scene else ""}),
 		"combat_frame": _combat_frame, "frames": _frames, "aim_windows": _aim_windows, "events": _events,
 		"hazards": hz,
 		"round_stats": _round_stats_json(),

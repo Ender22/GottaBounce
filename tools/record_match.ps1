@@ -99,8 +99,12 @@ Get-ChildItem -Path $outDir -Filter "movie.avi" -ErrorAction SilentlyContinue | 
 # Frame cap = boot + intro/countdown + between-stage score screens + the requested COMBAT seconds. The
 # recorder quits on its own after <Seconds> of COMBAT time; --quit-after is only a safety net.
 $frames = [int]((2 * $Seconds + 20) * $Fps)
+# WK-249 (F-gate BUG-5): a goal-heavy sports recording spends ~1x its COMBAT time again in goal ceremonies + restarts (a 60 s
+# Rocketball run hit the 140 s cap at 4200 frames). Sports modes get (3 x Seconds + 30) s, and the recorder is told the cap so it
+# writes data.json itself one frame before --quit-after would end the run (meta.capped = true).
+if (@("sports", "rocketball", "dropshot") -contains $Mode.ToLower()) { $frames = [int]((3 * $Seconds + 30) * $Fps) }
 $moviePath = if ($Format -eq "avi") { Join-Path $outDir "movie.avi" } else { Join-Path $outDir "frame.png" }
-$user = @("name=$Name", "mode=$Mode", "levels=$Levels", "seconds=$Seconds")
+$user = @("name=$Name", "mode=$Mode", "levels=$Levels", "seconds=$Seconds", "cap_frames=$frames")   # WK-249: + the cap
 if ($Arena -ne "") { $user += "arena=$Arena" }
 if ($Seed -ge 0) { $user += "seed=$Seed" }
 if ($AimLegacy) { $user += "aim_legacy=1" }

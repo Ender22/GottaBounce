@@ -216,6 +216,17 @@ var _wk230b_pf := -1             # WK-230b: physics frame of the cached claim pl
 var _wk230b_pc: Dictionary = {}  # WK-230b: my claim's flight plan this frame ({} = no perch-and-pounce claim)
 var _wk230b_pwm := 0.0           # WK-230b: sigma-delta thrust accumulator of the hover / braked-approach controller
 var wk230b_flew_f := -1          # WK-230b QA: physics frame _wk230b_fly last drove the stick (F3b reads it)
+var _wk249_has := -1             # WK-249 fix pass: -1 unknown, 1 the mode has wk249_kick_plan (sports), 0 not
+var _wk249_key := -1             # WK-249: stage of the kick run in progress (-1 none)
+var _wk249_delay := 0.0          # WK-249: this run's rolled GO reaction (ball-clock s)
+var _wk249_err := 0.0            # WK-249: this run's rolled shot-line error (rad)
+var _wk249_shot := Vector2.ZERO  # WK-249: the committed shot direction (ZERO = not picked yet)
+var _wk249_seeded := false       # WK-249: the run's stick has been seeded on its first boosted frame
+var wk249_kick_runs := 0         # WK-249 QA: kick runs started (never reset)
+var _wk249_last_kind := ""       # WK-249: the angle kind of my last kick (QA)
+static var _wk249_recent: Array = []   # WK-249: the last Tuning.wk249_bot_recent_n kick kinds of ANY CPU striker (variety the couch sees)
+var wk249_kinds: Dictionary = {} # WK-249 QA: angle kind -> kicks that picked it (never reset)
+var wk249_kick_log: Array = []   # WK-249 QA: one row per kick run {stage, kind, delay, align, kinds (the takeable + not)} (capped 200)
 var wk164_lookahead_skips := 0   # WK-164 r3 QA: frames the Rocketball court skipped the out-of-arena look-ahead (never reset)
 # --- WK-94 (owner 2026-11-14: bot super-aim "spins like nuts"). A bot's aim is a HUMAN STICK: the emitted
 # super-aim direction sweeps toward the solution at <= Tuning.bot_aim_turn_rate[level] rad/s (never a
@@ -355,6 +366,9 @@ func poll() -> InputIntent:
 	_bang_t = maxf(0.0, _bang_t - dt)
 	_braking = false
 	_pin_avoiding = false   # WK-135
+	if _wk249_kick(it, dt):   # WK-249 fix pass: I am this KICK's striker -> take the kick (false at once unless the rule is ON and it is mine)
+		_wk161_path = "kick"   # WK-249
+		return it   # WK-249
 	var wk230b_st: int = _wk230b_st()   # WK-230b: my perch-and-pounce claim state (0 none; always 0 with the rule OFF)
 	if wk230b_st == 0 and _danger_recover(it):   # WK-230b: no danger reflex in a claim state (a Rocketball court has no void)
 		_wk161_path = "recover"   # WK-161
@@ -1462,6 +1476,204 @@ func _wk108b_guard(recovering: bool) -> Vector2:
 	if _wk108b_has_guard == 0:
 		return Vector2.ZERO
 	return arena._mode.bot_strike_guard(arena, me, recovering)
+
+## WK-249 fix pass (F-gate BUG-1 + CD F1/F8 note 34da1d0): the CPU KICK TAKER. While the mode's wk249_kick_plan names me (rule ON, a
+## KICK stage, I am its striker, ball live + untouched, ball clock < Tuning.wk249_bot_kick_s) I drive the intent: hold still for a
+## rolled GO reaction (BotProfile.reaction_time x wk249_bot_react_mult, floored, + jitter), then boost at the teed-up ball and strike
+## it along one committed line, picked on the first steering frame from the ANGLES that the ball-flight prediction says reach the
+## enemy goal (direct / lob / ceiling / block / floor / post: _wk249_pick_shot), with +-BotProfile.aim_error x wk249_bot_aim_mult of
+## error. The run aims a point behind the ball on that line that shrinks to the ball as I close, so it curves onto the line and ends
+## driving through. Returns false (normal brain) whenever the plan is empty.
+func _wk249_kick(it: InputIntent, dt: float) -> bool:   # WK-249
+	if _wk249_has == 0:
+		return false
+	if _wk249_has < 0:
+		_wk249_has = 1 if arena != null and ("_mode" in arena) and arena._mode != null and arena._mode.has_method("wk249_kick_plan") else 0
+		if _wk249_has == 0:
+			return false
+	var plan: Dictionary = arena._mode.wk249_kick_plan(arena, me)
+	if plan.is_empty():
+		if _wk249_key >= 0:   # the run is over (touched / timed out): the normal brain decides on this very frame
+			_wk249_key = -1
+			_react = 0.0
+		return false
+	var key: int = int(plan["stage"])
+	if key != _wk249_key:   # a new kick run: roll its reaction and its shot-line error once (commitment, not a per-frame re-roll)
+		_wk249_key = key
+		_wk249_delay = maxf(Tuning.wk249_bot_react_min, profile.reaction_time * Tuning.wk249_bot_react_mult) \
+			+ randf() * Tuning.wk249_bot_react_jitter
+		_wk249_err = randf_range(-profile.aim_error, profile.aim_error) * Tuning.wk249_bot_aim_mult
+		_wk249_shot = Vector2.ZERO
+		_wk249_seeded = false
+		wk249_kick_runs += 1
+	if float(plan["t"]) < _wk249_delay:   # not reacted to GO yet: hands off the stick
+		it.aim = Vector2.ZERO
+		it.boost = false
+		return true
+	var me_p: Vector2 = me.global_position
+	var bp: Vector2 = plan["ball"]
+	var bv: Vector2 = plan["vel"]
+	var g: Vector2 = plan["g"]
+	var rv: Variant = me.get("_radius")
+	var rr: float = float(plan["br"]) + (float(rv) if rv != null else 44.0)
+	var spd: float = maxf(Tuning.normal_boost_max_speed * 0.75, me.velocity.length())
+	var pred: Vector2 = bp
+	var tau: float = 0.0
+	for _k in range(2):   # lead the slow hanging ball by my flight time to it (two passes)
+		tau = clampf(maxf(0.0, me_p.distance_to(pred) - rr) / spd, 0.0, Tuning.wk249_bot_lead_max_s)
+		pred = bp + bv * tau + g * (0.5 * tau * tau)
+	if _wk249_shot == Vector2.ZERO:
+		var us0: int = Time.get_ticks_usec()   # WK-249 QA: the angle sweep's cost (logged)
+		_wk249_shot = _wk249_pick_shot(plan, me_p, pred, bv + g * tau).rotated(_wk249_err)
+		if not wk249_kick_log.is_empty():
+			(wk249_kick_log.back() as Dictionary)["us"] = Time.get_ticks_usec() - us0   # WK-249 QA
+	var s: Vector2 = _wk249_shot
+	var dist: float = me_p.distance_to(pred)
+	var tgt: Vector2 = pred - s * minf(dist * Tuning.wk249_bot_lineup_frac, Tuning.wk249_bot_lineup_max)
+	var dir: Vector2 = tgt - me_p
+	if dir.length() < 1.0:
+		dir = s
+	var want: Vector2 = _fly_aim(dir.normalized())
+	if not _wk249_seeded:   # the stick was already pointed at the ball through the countdown (a human holds it there)
+		_wk249_seeded = true
+		_fly_out = want
+	it.aim = _smooth_fly(want, dt, Tuning.wk249_bot_turn_mult)
+	it.boost = me.fuel > 2.0
+	return true
+
+## WK-249: the kick's strike direction from the predicted contact ball `pred` (velocity `bv` there). Sweeps Tuning.wk249_bot_angles
+## directions over the half-plane toward the enemy goal, predicts each struck ball (_wk249_sim), groups the scoring directions into
+## bands of one kind, keeps each kind's widest band, and draws a kind among those my run (me -> ball) can take (cos >= wk249_bot_min_align)
+## by wk249_bot_angle_w x cos (x wk249_bot_repeat_mult per recent kick of that kind, any CPU). Strikes along a random lane in the
+## inner half of the drawn band. No scoring band
+## takeable -> the best-aligned scoring band; none at all -> straight at the goal centre.
+func _wk249_pick_shot(plan: Dictionary, me_p: Vector2, pred: Vector2, bv: Vector2) -> Vector2:   # WK-249
+	var goal: Vector2 = plan["goal"]
+	var side: float = signf(goal.x - pred.x) if absf(goal.x - pred.x) > 1.0 else 1.0
+	var run: Vector2 = (pred - me_p).normalized()
+	var n: int = maxi(8, Tuning.wk249_bot_angles)
+	var bands: Dictionary = {}   # kind -> [start index, length] of its widest run of consecutive scoring directions
+	var cur_kind := ""
+	var cur_start := 0
+	var kinds: Array = []
+	for i in range(n + 1):
+		var k := ""
+		if i < n:
+			var a: float = lerpf(-PI * 0.5 + 0.06, PI * 0.5 - 0.06, float(i) / float(n - 1))   # -90..90 deg off "straight at their end"
+			var d := Vector2(cos(a) * side, sin(a))
+			k = _wk249_sim(plan, pred, d, bv)
+			kinds.append(k)
+		if k != cur_kind:
+			if cur_kind != "":
+				var bl: int = i - cur_start
+				if not bands.has(cur_kind) or bl > int((bands[cur_kind] as Array)[1]):
+					bands[cur_kind] = [cur_start, bl]
+			cur_kind = k
+			cur_start = i
+	if bands.is_empty():
+		_wk249_last_kind = "none"
+		wk249_kick_log.append({"stage": _wk249_key, "kind": "none", "delay": snappedf(_wk249_delay, 0.001), "align": 0.0, "kinds": []})   # WK-249 QA
+		return (goal - pred).normalized()
+	var opts: Array = []   # [kind, dir, align, weight]
+	var tot := 0.0
+	for kind in bands.keys():
+		var b: Array = bands[kind]
+		var mid: float = float(int(b[0])) + float(int(b[1]) - 1) * randf_range(0.25, 0.75)   # a lane inside the band (top / bottom corner)
+		var a2: float = lerpf(-PI * 0.5 + 0.06, PI * 0.5 - 0.06, mid / float(n - 1))
+		var dd := Vector2(cos(a2) * side, sin(a2))
+		var al: float = run.dot(dd)
+		var w: float = float(Tuning.wk249_bot_angle_w.get(kind, 0.5)) * maxf(al, 0.0)
+		for rk in _wk249_recent:   # variety: every recent kick (any CPU striker) of this kind makes it less likely again
+			if str(rk) == str(kind):
+				w *= Tuning.wk249_bot_repeat_mult
+		opts.append([kind, dd, al, w])
+		if al >= Tuning.wk249_bot_min_align:
+			tot += w
+	var pick: Array = []
+	if tot > 0.0:
+		var roll: float = randf() * tot
+		for o in opts:
+			if float(o[2]) < Tuning.wk249_bot_min_align:
+				continue
+			roll -= float(o[3])
+			pick = o
+			if roll <= 0.0:
+				break
+	else:
+		for o in opts:
+			if pick.is_empty() or float(o[2]) > float(pick[2]):
+				pick = o
+	_wk249_last_kind = str(pick[0])
+	_wk249_recent.append(_wk249_last_kind)
+	while _wk249_recent.size() > maxi(0, Tuning.wk249_bot_recent_n):
+		_wk249_recent.pop_front()
+	wk249_kinds[_wk249_last_kind] = int(wk249_kinds.get(_wk249_last_kind, 0)) + 1
+	wk249_kick_log.append({"stage": _wk249_key, "kind": _wk249_last_kind, "delay": snappedf(_wk249_delay, 0.001),
+		"align": snappedf(float(pick[2]), 0.01), "kinds": opts.map(func(o: Array) -> String: return "%s %.2f" % [str(o[0]), float(o[2])])})   # WK-249 QA
+	if wk249_kick_log.size() > 200:
+		wk249_kick_log.pop_front()
+	return pick[1]
+
+## WK-249: predict the ball struck at `p0` along `d` (exit Tuning.wk249_bot_exit_speed + its velocity `bv`, capped), with full gravity
+## and wk249_bot_bounce off the court's platform rects, for wk249_bot_sim_s. Returns the kind of path that enters the enemy goal rect
+## (wk249_bot_goal_margin inside its top / bottom): "direct" / "lob" (no bounce, rose > wk249_bot_lob_px over its chord) / "ceiling" /
+## "floor" (the court-wide rect above / below) / "block" (a free-standing rect) / "post" (anything else), by the FIRST surface hit;
+## "" = no goal (own goal, > 2 bounces, or still out at the horizon).
+func _wk249_sim(plan: Dictionary, p0: Vector2, d: Vector2, bv: Vector2) -> String:   # WK-249
+	var gr: Rect2 = plan["goal_r"]
+	var orr: Rect2 = plan["own_r"]
+	var court: Rect2 = plan["court"]
+	var rects: Array = plan["rects"]
+	var r: float = float(plan["br"])
+	var g: Vector2 = plan["g_full"]
+	var dt: float = maxf(0.005, Tuning.wk249_bot_sim_dt)
+	var v: Vector2 = (d * Tuning.wk249_bot_exit_speed + bv).limit_length(float(plan.get("max_speed", 2400.0)))
+	var p: Vector2 = p0
+	var first := ""
+	var bounces := 0
+	var top_y: float = p0.y   # highest point (min y) of a no-bounce path
+	var gin := Rect2(gr.position.x, gr.position.y + Tuning.wk249_bot_goal_margin, gr.size.x, gr.size.y - 2.0 * Tuning.wk249_bot_goal_margin)
+	for _i in range(int(Tuning.wk249_bot_sim_s / dt)):
+		v += g * dt
+		p += v * dt
+		if gin.has_point(p):
+			if first != "":
+				return first
+			var c_y: float = minf(p0.y, p.y)   # the chord's higher end: a path that climbed well above both ends went OVER the top
+			return "lob" if c_y - top_y > Tuning.wk249_bot_lob_px else "direct"
+		if orr.has_point(p) or not court.grow(200.0).has_point(p):
+			return ""
+		top_y = minf(top_y, p.y)
+		for rc in rects:
+			if not (rc is Rect2):
+				continue
+			var rect: Rect2 = rc
+			var c := Vector2(clampf(p.x, rect.position.x, rect.end.x), clampf(p.y, rect.position.y, rect.end.y))
+			var off: Vector2 = p - c
+			var l: float = off.length()
+			if l >= r:
+				continue
+			var nrm: Vector2
+			if l > 0.01:
+				nrm = off / l
+			else:   # centre inside the rect: push out along the shallowest axis
+				var dx: float = minf(p.x - rect.position.x, rect.end.x - p.x)
+				var dy: float = minf(p.y - rect.position.y, rect.end.y - p.y)
+				nrm = Vector2(signf(p.x - rect.get_center().x), 0.0) if dx < dy else Vector2(0.0, signf(p.y - rect.get_center().y))
+			if v.dot(nrm) < 0.0:
+				v -= (1.0 + Tuning.wk249_bot_bounce) * v.dot(nrm) * nrm
+			p = c + nrm * r
+			bounces += 1
+			if bounces > 2:
+				return ""
+			if first == "":
+				if rect.size.x >= court.size.x * 0.5:
+					first = "ceiling" if rect.get_center().y < court.get_center().y else "floor"
+				elif rect.position.x > court.position.x + court.size.x * 0.2 and rect.end.x < court.end.x - court.size.x * 0.2:
+					first = "block"
+				else:
+					first = "post"
+	return ""
 
 ## §2c RETREAT state machine. Returns true when RETREAT is driving movement this tick (caller returns).
 ## Entry: damaged + no attack opportunity + a heal window worth fleeing for, rolled on flee_skill.

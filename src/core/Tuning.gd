@@ -652,6 +652,36 @@ var wk249_hang_gravity: float = 0.35           # gravity fraction until the firs
 var wk249_hang_s: float = 1.5                  # s: an untouched KICK hang drops to normal gravity after this (no dead ball)  # WK-249
 var wk249_pileup_s: float = 0.30               # QA only (spec §4.4 K1): the other team's first touch within this of the first touch = a pile-up  # WK-249
 var wk249_instant_goal_s: float = 4.0          # QA only (spec §4.4 K2): a goal with ball_t below this = an instant (kickoff) goal  # WK-249
+# WK-249 fix pass (F-gate BUG-1): the CPU KICK TAKER. A CPU striker on a KICK runs at the teed-up ball from GO and strikes it at the  # WK-249
+# enemy goal (straight, or banked off the ceiling / floor when that line suits its run better) instead of running the generic chase  # WK-249
+# (which flew under / past the ball on LEVEL / LOW). Acts only while wk249_kick_rule is ON, only for the striker, only until the  # WK-249
+# first touch or wk249_bot_kick_s. CD target: the ball is never untouched > 0.6 s after GO. Skill dials: the GO reaction scales BotProfile.reaction_time, the shot line error BotProfile.aim_error.  # WK-249
+var wk249_bot_kick: bool = true                # CPU kick taker on (inert with wk249_kick_rule 0: no KICK stage exists)  # WK-249
+var wk249_bot_kick_s: float = 1.5              # s of ball clock the CPU kick run lasts while the ball is untouched (= wk249_hang_s); then the normal brain  # WK-249
+var wk249_bot_react_mult: float = 0.3          # GO reaction = BotProfile.reaction_time x this (L1 0.15 / L3 0.084 / L5 0.03 s) ...  # WK-249
+var wk249_bot_react_min: float = 0.06          # ... floored here (the 3-2-1 beat is anticipated, but never a frame-perfect GO) ...  # WK-249
+var wk249_bot_react_jitter: float = 0.06       # ... plus 0..this s at random  # WK-249
+var wk249_bot_aim_mult: float = 0.5            # shot-line error = +-BotProfile.aim_error x this, rad (L1 +-20 deg / L3 +-9 / L5 +-2)  # WK-249
+# The ANGLE (CD F1/F8 note 34da1d0: "angles, not one lane"): at its first steering frame the striker sweeps wk249_bot_angles strike  # WK-249
+# directions, flies each as a ball (exit speed below, gravity, bounces off the court's platform rects) for wk249_bot_sim_s, and sorts  # WK-249
+# the ones that reach the enemy goal by kind: direct / lob (over the top) / ceiling / block / floor / post (first surface hit). It  # WK-249
+# picks one kind at random (weight x alignment with its run; x wk249_bot_repeat_mult per recent CPU kick of that kind) among kinds  # WK-249
+# whose line its run can take (alignment >= wk249_bot_min_align), then strikes along a random lane inside that kind's widest band.  # WK-249
+var wk249_bot_angles: int = 40                 # strike directions swept (over the half-plane toward the enemy goal)  # WK-249
+var wk249_bot_sim_s: float = 1.4               # s of predicted ball flight per direction (a wide court's ceiling bank / lob needs ~1.2 s)  # WK-249
+var wk249_bot_sim_dt: float = 0.03             # s step of that prediction (<= 72 px a step at 2400 px/s; a 70 px rect + the 60 px ball radius = 190)  # WK-249
+var wk249_bot_exit_speed: float = 1900.0       # px/s the bot assumes the struck ball leaves at ((500 + 0.9 x ~760) / 0.6, capped)  # WK-249
+var wk249_bot_bounce: float = 0.85             # restitution the prediction uses (Ball.BALL_RESTITUTION)  # WK-249
+var wk249_bot_min_align: float = 0.6           # a kind is takeable when cos(run vs its strike line) >= this (~53 deg: the run can curve onto it)  # WK-249
+var wk249_bot_angle_w: Dictionary = {"direct": 1.0, "lob": 1.2, "ceiling": 1.0, "block": 1.2, "floor": 1.0, "post": 0.7}   # pick weights per kind  # WK-249
+var wk249_bot_repeat_mult: float = 0.4         # x a kind's weight per time it was picked in the last wk249_bot_recent_n CPU kicks (variety)  # WK-249
+var wk249_bot_recent_n: int = 2                # CPU kicks the variety memory spans (any striker, either team: what the couch just saw)  # WK-249
+var wk249_bot_lob_px: float = 90.0             # a no-bounce path that rises this far above its straight chord = "lob" (over the top)  # WK-249
+var wk249_bot_goal_margin: float = 25.0        # the predicted ball centre must enter the goal rect this far inside its top / bottom  # WK-249
+var wk249_bot_lineup_frac: float = 0.35        # the run aims this share of my ball distance BEHIND the ball on the shot line (curves onto it) ...  # WK-249
+var wk249_bot_lineup_max: float = 90.0         # ... capped, px (shrinks to the ball as I close: the run ends driving through it)  # WK-249
+var wk249_bot_lead_max_s: float = 0.6          # s: the run leads the (slow, hanging) ball by my flight time to it, capped  # WK-249
+var wk249_bot_turn_mult: float = 2.0           # x bot_flight_turn_rate while running the kick (a committed run: the stick snaps a bit faster)  # WK-249
 var sports_assist_window: float = 3.0          # s: a teammate's touch this soon before the scorer's = ASSIST
 # WK-124 goal -> GO restart (WK-98 PROTECT: <= 2.8 s game time). Was round_end_freeze 1.4 + intro 0.2 x players
 # (0.8 in 2v2) + countdown 1.05 = 3.25 s in 2v2 (2.85 s in 1v1, where the 2.8 s was first measured). Now a sports-only
@@ -1283,6 +1313,9 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w249: String = OS.get_environment("GB_WK249").strip_edges()  # WK-249: THE KICK QA arm ("1" ON, "0" OFF, unset = wk249_kick_rule as authored)
 	if w249 == "1" or w249 == "0":  # WK-249
 		wk249_kick_rule = int(w249)  # WK-249
+	var w249b: String = OS.get_environment("GB_WK249_BOT").strip_edges()  # WK-249 fix pass: CPU kick taker QA arm ("1" / "0"; unset = wk249_bot_kick)
+	if w249b == "1" or w249b == "0":  # WK-249
+		wk249_bot_kick = w249b == "1"  # WK-249
 	var w109b: String = OS.get_environment("GB_WK109B").strip_edges().to_lower()  # WK-109b: "0" A0 (all WK-109 path values at the authored defaults, master OFF) | "hb" | "hbl"; read AFTER GB_WK109 so it wins
 	if w109b != "":  # WK-109b
 		wk109b_apply_arm(w109b)  # WK-109b

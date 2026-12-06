@@ -103,6 +103,7 @@ func _ready() -> void:
 	rec.set("cfg", {
 		"name": name_s, "mode": str(cfg.mode_id), "arena": arena, "levels": levels,
 		"seconds": float(args.get("seconds", "20")),
+		"cap_frames": int(args.get("cap_frames", "0")),   # WK-249 (BUG-5): the --quit-after cap; the recorder finishes just before it
 		"aim_legacy": not InputBot.aim_sweep_enabled, "hazard_legacy": MovingHazard.legacy_motion,
 		"pendulum_test": int(args.get("pendulum_test", "0")), "stamp": str(args.get("stamp", "1")) != "0",
 		"seed": int(args.get("seed", "-1")),

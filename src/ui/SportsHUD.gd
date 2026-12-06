@@ -302,14 +302,34 @@ const KICKOFF_WORDS := {"ROCKETBALL": "KICK OFF!", "DROPSHOT": "SERVE!"}
 
 func kickoff_word() -> String:
 	var mode = _runner._mode if _runner != null else null
+	var kt: int = _wk249_kick_team(mode)   # WK-249 F7: a KICK names the kicking team ("RED KICK!"); SHOWDOWN / OFF keep KICK OFF!
+	if kt >= 0:   # WK-249
+		return WK249_KICK_WORD % str(mode.team_name(kt))   # WK-249
 	var dn: String = str(mode.display_name()) if mode != null and mode.has_method("display_name") else ""
 	return str(KICKOFF_WORDS.get(dn, "PLAY!"))
+
+## WK-249 F7 (spec §2 step 7 / §4.7): the kicking team on a THE KICK stage (SportsMode.kick_info(): a formation mode and a receiving
+## team; only ever with Tuning.wk249_kick_rule ON), else -1. The word goes through the WK-248 Call Spot like KICK OFF! (same size,
+## motion, spot rules; wk248_call_word() measures this same word), in the team colour lifted for the dark outline.
+const WK249_KICK_WORD := "%s KICK!"   # WK-249
+
+func _wk249_kick_team(mode) -> int:   # WK-249
+	if mode == null or not mode.has_method("kick_info"):
+		return -1
+	var ki: Dictionary = mode.kick_info()
+	var m: String = str(ki.get("mode", "off"))
+	if m == "off" or m == "legacy" or m == "showdown":
+		return -1
+	return int(ki.get("receiving_team", -1))
 
 # ------------------------------------------------------------------ CENTER banner (countdown / GOAL freeze)
 func show_center(text: String, color: Color, hold: float, sub := "") -> void:
 	# WK-117 (SP-16): the runner's shared starting gun "BOUNCE!" is a brawl word; sports call their own kickoff.
 	if text == "BOUNCE!":
 		text = kickoff_word()
+		var wk249_t: int = _wk249_kick_team(_runner._mode if _runner != null else null)   # WK-249 F7: the kicking team's colour
+		if wk249_t >= 0:   # WK-249
+			color = PlayerIdentity.text_on_dark(_runner._mode.team_color(wk249_t))   # WK-249
 		if Tuning.wk248_on:   # WK-248: the call goes to the Call Spot (0.60 s, shrinks away from the Kickoff Zone)
 			_hide_center_now()   # WK-248
 			_call.show_call(text, color)   # WK-248

@@ -129,6 +129,8 @@ var _wk249_receives: Array = [0, 0]    # WK-249: KICKs each team has received th
 var _wk249_stage: Dictionary = {}      # WK-249 QA: this stage's kickoff row (filled ON and OFF; never read by decisions except "kick")
 var _wk249_log: Array = []             # WK-249 QA: every stage row this match (the same dicts; wk249_state())
 var _wk249_q: PhysicsShapeQueryParameters2D = null   # WK-249: cached validator probe (radius set per query)
+var _wk249_prev_log: Array = []        # WK-249 QA: the previous match's rows (archived by configure; wk249_state()["prev_log"])
+var _wk249_kick_geo: Dictionary = {}   # WK-249 fix pass: the CPU kick taker's per-stage court read (goal rects, platform rects, bounds)
 
 # --- SPORT VARIANT (owner 2026-07-18 item 5, DROPSHOT) ---
 # The court JSON declares its sport via a top-level "sport" field ("soccer" default | "dropshot").
@@ -513,7 +515,10 @@ func configure(runner, config: MatchConfig) -> void:
 	_wk249_last = -1   # WK-249
 	_wk249_receives = [0, 0]   # WK-249
 	_wk249_stage = {}   # WK-249
+	if not _wk249_log.is_empty():   # WK-249 fix pass (F-gate hook note): the finished match's rows stay readable after a rematch
+		_wk249_prev_log = _wk249_log   # WK-249: wk249_state()["prev_log"] (the live log is never cleared before this configure)
 	_wk249_log = []   # WK-249
+	_wk249_kick_geo = {}   # WK-249 fix pass: the CPU kick taker's per-stage court read
 	var w249_env: String = OS.get_environment("GB_WK249").strip_edges()   # WK-249: arm proof in run logs (the WK-116 pattern)
 	if w249_env != "" or int(Tuning.wk249_kick_rule) != 0:   # WK-249: a plain rule-0 run prints nothing (HEAD output)
 		print("WK-249: GB_WK249=%s -> kick_rule=%d" % [w249_env, int(Tuning.wk249_kick_rule)])   # WK-249
@@ -1464,6 +1469,8 @@ func _wk249_stale(runner, n: Node) -> bool:   # WK-249
 func _wk249_touch(team: int, idx: int, power: bool) -> void:   # WK-249
 	if _wk249_stage.is_empty() or not is_instance_valid(_ball):
 		return
+	if not _ball.live:   # WK-249 fix pass (F-gate BUG-4): this stage's ball is still ghosted (pre-GO), so the touch came from the
+		return   # previous stage's ball (freed with the old level, still overlapping a goat on the reload frame): never this kick's touch
 	var t: float = _ball.ball_clock()
 	var ft: int = int(_wk249_stage["first_touch_team"])
 	if ft < 0:
@@ -1496,15 +1503,62 @@ func _wk249_stats_into(d: Dictionary) -> void:   # WK-249
 ## WK-249 H7: read by SportsHUD at countdown start (the kick word is ship work with WK-248). mode = "off" | "legacy" | "showdown" |
 ## "level" | "high" | "low"; receiving_team = the kicking team on a KICK, else -1.
 func kick_info() -> Dictionary:   # WK-249
-	return {"mode": str(_wk249_stage.get("kick_mode", "off")), "receiving_team": int(_wk249_stage.get("receiving_team", -1))}
+	return {"mode": str(_wk249_stage.get("kick_mode", "off")), "receiving_team": int(_wk249_stage.get("receiving_team", -1)),
+		"striker_idx": int(_wk249_stage.get("striker_idx", -1))}   # WK-249 fix pass: + the striker seat
+
+## WK-249 fix pass (F-gate BUG-1; read by InputBot every physics frame): the CPU KICK TAKER's inputs, {} unless this stage is a KICK
+## (only ever with Tuning.wk249_kick_rule ON), Tuning.wk249_bot_kick, `bot_player` is its striker, the ball is live and untouched and
+## its clock is under Tuning.wk249_bot_kick_s. {stage, t (ball clock), ball, vel, g (the ball's gravity now, hang included), g_full
+## (after a touch), br (ball radius), goal (enemy goal centre), goal_r / own_r (the enemy / own goal zone rects: a ball centre inside
+## = a goal), rects (the court's platform rects), court (bounds)}. Where the bot flies is InputBot's (_wk249_kick); this only reads.
+func wk249_kick_plan(runner, bot_player) -> Dictionary:   # WK-249
+	if not bool(_wk249_stage.get("kick", false)) or not Tuning.wk249_bot_kick or not is_instance_valid(_ball) or not _ball.live:
+		return {}
+	if float(_wk249_stage["first_touch_t"]) >= 0.0 or runner.players.find(bot_player) != int(_wk249_stage["striker_idx"]):
+		return {}
+	var t: float = _ball.ball_clock()
+	if t > Tuning.wk249_bot_kick_s:
+		return {}
+	var idx: int = int(_wk249_stage["striker_idx"])
+	if idx < 0 or idx >= _teams.size():
+		return {}
+	var team: int = int(_teams[idx])
+	var st: int = int(runner.stage_index)
+	if int(_wk249_kick_geo.get("stage", -1)) != st or int(_wk249_kick_geo.get("team", -1)) != team:   # once per stage: the court
+		_wk249_kick_geo = {"stage": st, "team": team, "goal": Vector2.INF, "goal_r": Rect2(), "own_r": Rect2(),
+			"rects": runner.get("_platform_rects") if runner.get("_platform_rects") is Array else [], "court": runner.bounds}
+		for z in runner.get_tree().get_nodes_in_group("goal_zone"):
+			var zr := Rect2((z as Node2D).global_position - Vector2(float(z.w), float(z.h)) * 0.5, Vector2(float(z.w), float(z.h)))
+			if int(z.team) != team:
+				_wk249_kick_geo["goal"] = (z as Node2D).global_position
+				_wk249_kick_geo["goal_r"] = zr
+			else:
+				_wk249_kick_geo["own_r"] = zr
+	if _wk249_kick_geo["goal"] == Vector2.INF:
+		return {}
+	var bp: Vector2 = _ball.global_position
+	var hang: bool = float(_ball.get("_hang_t")) >= 0.0
+	var gf: Vector2 = GravityField.get_gravity_at(bp) * float(_ball.gravity_mult)
+	return {"stage": st, "t": t, "ball": bp, "vel": _ball.linear_velocity, "g": gf * (float(_ball.get("_hang_mult")) if hang else 1.0),
+		"g_full": gf, "br": float(_ball.radius), "max_speed": float(_ball.max_speed), "goal": _wk249_kick_geo["goal"],
+		"goal_r": _wk249_kick_geo["goal_r"], "own_r": _wk249_kick_geo["own_r"], "rects": _wk249_kick_geo["rects"],
+		"court": _wk249_kick_geo["court"]}
 
 ## WK-249 QA hook (gbplay eval / A/B rig): the switch, this stage's row, every row this match, and a running summary over stages >= 2
 ## (spec §4.1 drops stage 1 from every bar). Copies; nothing here is read by decisions.
 func wk249_state() -> Dictionary:   # WK-249
+	var cur: Array = _wk249_rows(_wk249_log)   # WK-249 fix pass: [rows, summary] (shared with the archived match below)
+	var prev: Array = _wk249_rows(_wk249_prev_log)   # WK-249 fix pass
+	return {"rule": int(Tuning.wk249_kick_rule), "stage": _wk249_stage.duplicate(), "log": cur[0], "summary": cur[1],
+		"bag": _wk249_bag.duplicate(), "last": _wk249_id(_wk249_last) if _wk249_last >= 0 else "",
+		"receives": _wk249_receives.duplicate(), "prev_log": prev[0], "prev_summary": prev[1]}   # WK-249 fix pass: + the previous match
+
+## WK-249 QA: copies of `log`'s rows and their summary over stages >= 2 ([rows, summary]).
+func _wk249_rows(log: Array) -> Array:   # WK-249
 	var rows: Array = []
 	var sm := {"stages": 0, "kicks": 0, "touched": 0, "pileups": 0, "goals": 0, "instant_goals": 0, "kick_goals": 0,
 		"receiving_scored": 0, "fallbacks": 0, "by_mode": {}}
-	for r in _wk249_log:
+	for r in log:
 		var row: Dictionary = (r as Dictionary).duplicate()
 		rows.append(row)
 		if int(row["stage"]) < 2:
@@ -1528,9 +1582,7 @@ func wk249_state() -> Dictionary:   # WK-249
 				sm["kick_goals"] = int(sm["kick_goals"]) + 1
 				if bool(row["receiving_scored"]):
 					sm["receiving_scored"] = int(sm["receiving_scored"]) + 1
-	return {"rule": int(Tuning.wk249_kick_rule), "stage": _wk249_stage.duplicate(), "log": rows, "summary": sm,
-		"bag": _wk249_bag.duplicate(), "last": _wk249_id(_wk249_last) if _wk249_last >= 0 else "",
-		"receives": _wk249_receives.duplicate()}
+	return [rows, sm]
 
 # ------------------------------------------------------------------ WK-116 PRESSURE NETS (spec §4 / §10.1)
 
