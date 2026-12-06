@@ -4,6 +4,9 @@ Author: art-director · Gate: one of kit 3's remaining ship gates (DECISIONS 202
 `docs/briefs/wk244c_team_jetpack_2026-11-22.md` §5.2 "Then I grade the shipped look from in-game screenshots before the switch flips").
 Build graded: masks c51bb4d (P1 SHIP 2d02328), dmg tint fix 6aad7f0, P4' PASS dcfe131, blind set 3v2 (5d9ab18).
 
+> **FINAL VERDICT (re-check, bottom of this file): SHIP.** The first-pass FIX list below was applied in 4b59ef0 + a705e58 + 1727996, and
+> every item passed from in-game frames.
+
 No Godot run. I graded only in-game frames already on disk:
 - `tools/out/wk/WK-244c/p1v3_proof/`: LONG HAUL 0.60 and zoom 0.92, every goat, idle both facings, squash, charge, flash, dmg1, dmg2. Raw 1080
   plus 5x nearest crops.
@@ -16,7 +19,7 @@ My own crops: `tools/out/wk/WK-244c/ad_shipped/` (S01-S07, git-ignored).
 
 ---
 
-## Verdict: **FIX**. Two items block the flip, and both are small. One more should ride the same build.
+## First-pass verdict: **FIX**. Two items block the flip, and both are small. One more should ride the same build.
 
 The kit belongs in Glossy Toybox. **The look direction is right, so this is not a Reject.** Once F1 and F2 are closed, my gate is
 SHIP. I do not need another full grade, only the F1 / F2 evidence.
@@ -103,3 +106,26 @@ wear the same team pack the goat wears on court.
     9d8cedf3 / 210c95fe, 738a1f48, a98c0347, 11d12334 / 970ed108, 49316d86, 0b63d1fa, 1cacd1fe);
   - S01 = 4x crops from MINEFIELD, LONG HAUL and THE BOX.
 - Lobby portraits (orange packs): `ad_shipped/S06`. MINEFIELD BLUE goal kickoff gate: `ad_shipped/S07`.
+
+---
+
+## Re-check after the fix pass (4b59ef0 + a705e58 + 1727996): **SHIP**
+
+I graded every item from in-game frames only. I measured the F2 consecutive frames myself (aligned frame to frame, see F2 below).
+**Kit 3's AD shipped-look gate is PASSED. `wk244c_on` may flip as far as this gate is concerned.**
+
+| # | Evidence | Result |
+|---|---|---|
+| F1 flame rim | `tools/out/wk/WK-244c/flame_masks_check.png` (10/10); `k3fix/F1_charge/` k1-k5 at 0.60 + 5x, k1 / k3 at 0.92 x3 | **PASS.** In every goat, on both teams, the flame leaves the nozzle with its own soft edge and no team band or keyline. The rim closes cleanly around the pack rear and nozzle caps, with no gap. Sweat drops (PUFF, BUTCH) stay outside the contour as drawn art, which is correct. The mask sheet: cyan covers only the flame; the red silhouette edge stops at the nozzle on all 10. **Signed.** |
+| F2 shimmer | `tools/out/rec/WK-244c_F2_shimmer/frames/` (120 Movie Maker frames, 60 fps, 1080, LONG HAUL 0.60), `strip_x5.png`, plus my own 5x strips of consecutive frames f30-f37 and f57-f64 | **PASS.** IMP moves about 1.6 screen px per frame. Measured on f1-f59, pack residual / pack spatial std = 0.280 vs body 0.232 (1.2x, which is expected for higher-frequency stripes), with no spikes (per-frame max 0.101 vs mean 0.088). By eye: band widths are stable, the phase slides smoothly with sub-pixel motion, and there is no popping or sparkle. The facing flip at f60 → f61 is a clean one-frame mirror. In the tumble from f83 the stripes ride the body rotation with no crawl. Caveats accepted: the recording uses the idle pose, not charge (charge stripes are already accepted as speckle), and the legend and toast in frame do not touch the goat. |
+| F3 COBALT dmg | `k3fix/F3_dmg/` (+ `measure.txt`), `k3fix/F3_dmg_night/` | **PASS.** IMP COBALT dmg2 is `#3B4996` (hue 231, L* 33.8), down from `#5D417E`. By eye at 5x, day and night, every COBALT pack (IMP, BUTCH, POGO, BILLY) stays blue at dmg1 and dmg2, and CANDY is unchanged. The `measure.txt` BUTCH row (L* 25.5 at dmg2) is a measurement confound: the hue selector picks up BUTCH's own blue body, which the crimson flush darkens. My pack-only sample reads hue 216 → 223 with L* held. That row is not a defect. |
+| F4 gate stripes | `k3fix/F4_kickoff/` (14 stills) | **Moot.** HEAD draws no kickoff gate pole. If gates return, the F4 recommendation (chocolate / warm-white barrier, no team hue) stands. |
+| Bust masks | `tools/out/wk/WK-244c/portrait_masks_check.png`, `portrait_masks_check_v2.png` (10/10, 4 hand fixes), `assets/ui/portraits/masks/` + `portrait_pack.json` | **Signed 10/10.** Each mask covers both tanks, bands, strap plate and nozzles. Nothing lands on horns, wool (PUFF), hair (MOPE), beard (GRIT) or the face mask (CHIVO). BUTCH's 14 px of paint on non-pack pixels (at 1004 px portrait scale) is invisible at the 242 px bust. |
+| Stripe band deviation | `k3fix/lobby/L04_busts_tray_x2.png`, `endcard/Z_*_endcard.png` | **Accepted.** The bands are sized by the square root of the pack-area ratio instead of 0.09 / 0.13 x the ball D. This keeps the stripe count per tank close to what the goat wears on court (about two periods per tank on the bust, and about four across both tanks on the podium CHIVO). Same paint, same rhythm, at every scale. That matches the intent of the D rule better than a literal ball-D scale would. Keep it. |
+| Lobby bust / flip | `k3fix/lobby/L01-L04, L07` | **PASS.** BILLY RED reads as a candy-cane rocket and BILLY or VEX BLUE as glossy cobalt. Form shading carries the cylinders, so the flat 45-degree stripes do not read as wrapping paper. PUFF BLUE is clean (no wool painted). |
+| CPU tray | `L04`, `L05` / `L06` / `L07` | **PASS.** Tray heads wear the same pack as the court ("the tray never lies"). |
+| End card / podium | `endcard/E01`, `Z_red_wins_endcard.png`, `Z_blue_wins_endcard.png` | **PASS.** Podium goats wear rim + pack; IMP COBALT and CHIVO CANDY at podium scale are the best-looking packs in the game. Row heads match. On the team-coloured rays the rim loses contrast, but the keyline carries the silhouette, and the whole card is already that team's colour, so no team read is at stake. No change. |
+
+**Watch items (no action):**
+- the podium rim on same-hue rays;
+- BUTCH's horn over his pack (as before).
