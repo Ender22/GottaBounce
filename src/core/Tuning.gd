@@ -2916,8 +2916,10 @@ var bomb_beep_db: float = -10.0               # "countdown" key volume for the m
 var bomb_beep_pitch_start: float = 1.4        # pitch at telegraph open (unchanged, was inline)  # WK-266
 var bomb_beep_pitch_end: float = 2.0          # pitch at the blast (unchanged, was inline 1.4 + 0.6)  # WK-266
 
-# --- WK-265 kit-3 live nits (UX ruling docs/audit/2026-11-21_wk244_ux.md "WK-265 ruling (2026-12-07)"). (a) + (b) here, each behind its  # WK-265
-# own switch, default ON; false gives the pre-WK-265 look for the A/B. (c) sports tag cream is held (its C5 contrast check failed).  # WK-265
-var wk265_pause_pack: bool = true             # (a) the pause card portrait wears the owner's team pack in team modes (TeamPackPaint; no rim)  # WK-265
+# --- WK-265 kit-3 live nits (UX ruling docs/audit/2026-11-21_wk244_ux.md "WK-265 ruling (2026-12-07)" + "WK-265 ruling addendum"). Each  # WK-265
+# fix behind its own switch, default ON; false gives the pre-WK-265 look for the A/B.  # WK-265
+var wk265_pause_pack: bool = true             # (a) + (e) modal portraits wear the kit: the pause card and the controller-disconnected card show the goat's team pack in team modes (TeamPackPaint; no rim)  # WK-265
 var wk265_legend_tag_yield: bool = true       # (b) a legend chip under a player TAG fades to wk265_legend_tag_alpha (a body / ball alone keeps legend_goat_overlap_alpha); tags join the WK-248 lead  # WK-265
 var wk265_legend_tag_alpha: float = 0.0       # (b) chip alpha under a tag (two text layers fight, so the chip goes fully out of the way); the lower alpha wins  # WK-265
+var wk265_tag_label_alpha_floor: float = 0.85 # (c') the cream tag's P# alpha floor via team_mark.gdshader (alpha_lift = floor / pip_idle_alpha): the must-read glyphs hold 0.85 while the plate recedes to 0.70. Same default as wk244d_mark_alpha_floor, separate knob. Addendum fallback: 1.0  # WK-265
+var wk265_sports_tag_cream: bool = true       # (c) a HUMAN sports tag's tab is cream with a chocolate P# (theme PlayerPipTeam / PlayerPipTeamLabel); false = the WK-119 goat-colour tab  # WK-265

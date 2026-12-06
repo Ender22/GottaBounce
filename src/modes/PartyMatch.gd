@@ -1798,10 +1798,11 @@ func pause_owner_info(key: String) -> Dictionary:
 		h = 0
 	if not is_human_player(h):
 		return {}
-	return {"index": h, "label": player_label(h), "color": player_color(h), "skin": str(players[h].skin), "team": _wk265_live_team(h)}
+	return {"index": h, "label": player_label(h), "color": player_color(h), "skin": str(players[h].skin), "team": live_team(h)}
 
-## WK-265 (a): player h's team in the running sports mode (the spawn-order SportsMode._teams), -1 outside sports.  # WK-265
-func _wk265_live_team(h: int) -> int:  # WK-265
+## WK-265 (a) / (e): player h's LIVE team in the running sports mode (the spawn-order SportsMode._teams), -1 outside sports.  # WK-265
+## The one source the modal portraits (PauseMenu, DisconnectOverlay) read; the UI never caches its own copy.  # WK-265
+func live_team(h: int) -> int:  # WK-265
 	if _config == null or not SportsMode.is_sports_mode(_config.mode_id) or _mode == null:  # WK-265
 		return -1  # WK-265
 	var ts: Variant = _mode.get("_teams")  # WK-265

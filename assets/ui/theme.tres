@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=85 format=3]
+[gd_resource type="Theme" load_steps=86 format=3]
 
 [ext_resource type="FontFile" uid="uid://chv67g8s80h1u" path="res://assets/fonts/lilitaone/LilitaOne-Regular.ttf" id="1_font_display"]
 [ext_resource type="FontFile" uid="uid://ddt1gwlfsoby1" path="res://assets/fonts/fredoka/Fredoka-Variable.ttf" id="2_font_body"]
@@ -1277,6 +1277,25 @@ expand_margin_top = 2.0
 expand_margin_right = 2.0
 expand_margin_bottom = 2.0
 
+[sub_resource type="StyleBoxFlat" id="wk265_pip_team"]
+content_margin_left = 9.0
+content_margin_top = 0.0
+content_margin_right = 9.0
+content_margin_bottom = 1.0
+bg_color = Color(1, 0.968627, 0.921569, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.231373, 0.141176, 0.105882, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0.12, 0.07, 0.05, 0.35)
+shadow_size = 3
+shadow_offset = Vector2(0, 2)
+
 [resource]
 default_font = ExtResource("1_font_display")
 default_font_size = 28
@@ -1456,6 +1475,12 @@ PlayerPipLabel/colors/font_color = Color(1, 1, 1, 1)
 PlayerPipLabel/colors/font_outline_color = Color(0.231373, 0.141176, 0.105882, 1)
 PlayerPipLabel/constants/outline_size = 9
 PlayerPipLabel/font_sizes/font_size = 30
+PlayerPipTeam/base_type = &"PlayerPip"
+PlayerPipTeam/styles/panel = SubResource("wk265_pip_team")
+PlayerPipTeamLabel/base_type = &"PlayerPipLabel"
+PlayerPipTeamLabel/colors/font_color = Color(0.231373, 0.141176, 0.105882, 1)
+PlayerPipTeamLabel/constants/outline_size = 0
+PlayerPipTeamLabel/font_sizes/font_size = 30
 PipEmpty/base_type = &"Panel"
 PipEmpty/styles/panel = SubResource("StyleBoxFlat_pip_empty")
 PlayerCard/base_type = &"Panel"

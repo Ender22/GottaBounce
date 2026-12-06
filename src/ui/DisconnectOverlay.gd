@@ -24,6 +24,7 @@ extends CanvasLayer
 
 const PORTRAIT := "res://assets/ui/portraits/portrait_%s.png"
 const FOCUS_FILL := Color("#ffd23f")   # neutral gold (no single owner) — the PauseMenu's no-owner colour
+const TeamPackPaint := preload("res://src/ui/TeamPackPaint.gd")   # WK-265 (e): the portrait wears the seat's team pack
 
 @onready var _menu: Control = $Root/Menu
 @onready var _panel: PanelContainer = $Root/Menu/Panel
@@ -148,7 +149,13 @@ func _refresh() -> void:
 	_medallion.visible = tex_path != ""
 	if _medallion.visible:
 		_portrait.texture = load(tex_path)
-	_portrait.modulate = Color.WHITE if back else Tuning.disconnect_portrait_tint
+		# WK-265 (e): the goat keeps its team pack on this modal too (pack only, no rim; band / medallion / pill stay goat colour).
+		# The seat's live team comes from PartyMatch.live_team (the pause card's source); null = unpainted (Brawl / Trials, pack off).
+		var team: int = int(match_ref.live_team(h)) if match_ref.has_method("live_team") else -1  # WK-265
+		_portrait.material = TeamPackPaint.for_texture(skin, team, _portrait.texture) if Tuning.wk265_pause_pack else null  # WK-265
+	else:
+		_portrait.material = null   # WK-265: no medallion -> no leftover material
+	_portrait.modulate = Color.WHITE if back else Tuning.disconnect_portrait_tint   # WK-265: the grey multiplies over the painted pack
 	_disc_chip.visible = not back
 	_back_chip.visible = back
 	_status.text = ("WELCOME BACK, %s!" % tag) if back else "PLUG IT BACK IN"

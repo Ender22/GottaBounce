@@ -2,6 +2,7 @@ extends Control
 ## One identity pip (BACKLOG WK-10 · audit C-09 / R-05 / R-17 · COUCH_CONVENTIONS CC-8.3): a small rounded
 ## tab with a speech-bubble pointer, positioned by PlayerPips at the goat's head. Origin = the pointer TIP.
 ##   human: "P3" (lobby label) on a tab filled with the goat's colour, chocolate outline, white type.
+##          WK-265 (c): in SPORTS team dress a human's tab is cream with a chocolate P# instead (Tuning.wk265_sports_tag_cream).
 ##   CPU:   its NAME ("VEX", CC-8.5 — the same word the HUD card and banners use) in the goat's colour, with a
 ##          small cream "CPU" sub-tag under it, on a dark chocolate tab with a goat-colour rim (reads "not a
 ##          person" at a glance while keeping the one-player-one-colour rule). Shown during the stage intro only.
@@ -31,6 +32,7 @@ const CPU_BG := Color(0.231373, 0.141176, 0.105882, 0.94)
 const MARK_TEX: Array[Texture2D] = [preload("res://assets/ui/icons/team_mark_red.png"), preload("res://assets/ui/icons/team_mark_blue.png")]   # WK-244d: 0 RED diamond, 1 BLUE club
 const MARK_GLYPH: Array[String] = ["diamond", "club"]   # WK-244d: QA names, same order
 const MARK_TEX_SCALE := 0.25   # WK-244d: the glyph PNGs are drawn at 4x (tools/art_team_marks.py)
+const LABEL_FLOOR_SHADER := preload("res://assets/shaders/team_mark.gdshader")   # WK-265 (c'): the cream tag's P# alpha floor (the mark's shader)
 const MARK_GLYPH_PX: Array[Vector2] = [Vector2(21.739, 28.0), Vector2(23.826, 28.0)]   # WK-244d QA: each glyph's outer box (keyline incl.) at 1080, centred in its rect
 
 @onready var _tab: PanelContainer = $Tab
@@ -60,6 +62,25 @@ func setup(text: String, color: Color, cpu: bool, sub: String = "") -> void:
 	_label.text = text
 	_sub.text = sub
 	_sub.visible = sub != ""
+	# WK-265 (c): a HUMAN sports tag's tab is cream with a chocolate P# (theme PlayerPipTeam / PlayerPipTeamLabel) inside the team rim.
+	# Same border widths / radius / margins / font size as PlayerPip, so the M1 rect lock holds. CPU and Brawl / Trials tags unchanged.
+	var cream: bool = not cpu and _team >= 0 and Tuning.wk265_sports_tag_cream  # WK-265
+	_tab.theme_type_variation = &"PlayerPipTeam" if cream else &"PlayerPip"  # WK-265
+	_label.theme_type_variation = &"PlayerPipTeamLabel" if cream else &"PlayerPipLabel"  # WK-265
+	_label.material = null  # WK-265 (c'): only the cream human P# carries the alpha floor (a recycled pip never keeps it)
+	if cream:  # WK-265: the theme variation carries the fill, border and type; no code colours on the tab or label
+		var lm := ShaderMaterial.new()  # WK-265 (c'): P# alpha = min(1, pip alpha x floor / pip_idle_alpha): 1.0 pop, 0.85 settled, 0.49 overlapped
+		lm.shader = LABEL_FLOOR_SHADER  # WK-265
+		lm.set_shader_parameter("alpha_lift", Tuning.wk265_tag_label_alpha_floor / maxf(Tuning.pip_idle_alpha, 0.01))  # WK-265
+		_label.material = lm  # WK-265
+		_tab.remove_theme_stylebox_override("panel")  # WK-265
+		_label.remove_theme_color_override("font_color")  # WK-265
+		_pointer.color = CHOCO  # WK-265: WK-119 values (chocolate tail outline, team-colour fill)
+		_fill.color = _team_color  # WK-265
+		_box.vertical = true  # WK-265: a human tag is never the one-row CPU layout
+		_box.add_theme_constant_override("separation", -8)  # WK-265
+		_layout()  # WK-265
+		return  # WK-265
 	var sb: StyleBoxFlat = (_tab.get_theme_stylebox("panel") as StyleBoxFlat).duplicate()
 	if cpu:
 		sb.bg_color = CPU_BG
