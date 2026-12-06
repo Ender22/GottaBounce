@@ -2,6 +2,18 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-256c / WK-257 / WK-270 / WK-190 G-1 RULED (designer, director accepts; docs/specs/wk256c_waits_rediagnosis_2026-12-07.md §5).
+  (1) MAYHEM's long waits are the gravity wells in every phase (3-alive p90 14.5-20 s; 62-86 % of long waits in 3 samples; non-well
+  remainder 3.1-4.4 %). Cause: the world-x air brake (1300 px/s^2) beats every well's pull (850-1100), so wells are non-lethal sideways
+  and an idle goat can hang in mid-air - a Pillar 2 / FEEL §1 defect. Lever WK-256d: air drift in the local-gravity frame
+  (Tuning drift_local_frame), flat arenas byte-identical; decided by WK-256d-b (rig A2 wells + cart_chaos control primary, MAYHEM
+  circuit = gate, seeds 25801-25830, bars as specced); ships on the defect rows even if the waits gate misses; the g edits shelved to
+  ladder step 2; the T-POGO bumper-tier change withdrawn. Because this touches movement feel (the product), a rendered feel check +
+  CD look are required before ON regardless of the batch. (2) WK-257 real but diffuse (6.2/7.3/9.4 %); GRASSY EXPANSE lever withdrawn;
+  QA decomposition M1-M3 picks the branch (opening deaths / pacing / format-normal). (3) WK-190 gate G-1, prospective only (n >= 150):
+  'max <= 30 s' becomes P(wait > 30 s) <= 1.5 %; median/p90/> 15 s unchanged; no past verdict changes (MEADOW still fails p90 and
+  > 15 s). (4) WK-270: trampoline core intended; bumper-floor kick-pogo checked by T-POGO2 (eval); if rest income > 28.6/s, ship
+  wr_bumper_floor_rearm (invariant #15 for bumper floors) after its A/B.
 - **2026-12-07** WK-256b RULED: WK-256 NOT SHIPPED; WK-257 REOPENED (director; tools/out/wk/WK-256_data/RESULTS.md, 66/66 jobs, 0
   exclusions, PREREG frozen pre-data). The table matches R5 (N1 fail by 0.54 pp) and R-NOISE (N2: BLACK HOLE BRAWL A tail median 7.74 s vs
   >= 12) at once; the overlap doesn't need resolving because no row reachable ships: P1 FAIL (BHB G 9.54 s vs <= 8), P4 FAIL (MAYHEM G p90
