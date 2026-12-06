@@ -41,6 +41,10 @@ const FREE_CIRCUITS := 3   # first N circuits in circuits.json "order" are launc
 # cross-mode "circuit:<id>" (cleared BRAWL circuit -> reuses circuits_cleared); "sports_matches:N";
 # or "sports_wins:N" (the marquee chaos-finale gate). Sports counters are Sports-specific so BRAWL
 # play never unlocks a Sports court and vice-versa.
+# WK-114 (SP-12a): a rule may list ALTERNATIVES joined by "|" ("sports_matches:3|circuit:scrapworks"):
+# the court opens when ANY one is met, so a sports-only couch reaches it by sports play while the old
+# Brawl-circuit path (and every save that already used it) keeps working. The FIRST alternative is the
+# one the locked card shows. A newly opened court sets pending_court_unlock (the court-select banner).
 const SPORTS_COURTS_PATH := "res://levels/sports_courts.json"
 var _sports_court_rules: Dictionary = {}   # cached court_id -> unlock rule string
 
@@ -77,6 +81,7 @@ var circuits_cleared: PackedStringArray = PackedStringArray()   # ids of circuit
 var pending_unlock: String = ""                                 # one id to celebrate next ArenaSelect (consume-once)
 var equipped_flair: String = ""                                 # v11: equipped flair item id ("" = stock look)
 var pending_flair_unlock: String = ""                           # v11: one id to celebrate next Herd Lobby entry (consume-once)
+var pending_court_unlock: String = ""                           # WK-114: court ids (CSV) owed a banner on the next court select that shows them
 var _circuit_plays: Dictionary = {}                             # circuit_id -> matches played on it (pity path)
 var _circuit_order: Array = []                                  # cached unlock chain from circuits.json
 
@@ -237,6 +242,12 @@ func _load() -> void:
 	pending_unlock = str(cfg.get_value("progression", "pending_unlock", ""))
 	equipped_flair = str(cfg.get_value("progression", "equipped_flair", ""))
 	pending_flair_unlock = str(cfg.get_value("progression", "pending_flair_unlock", ""))
+	pending_court_unlock = str(cfg.get_value("progression", "pending_court_unlock", ""))   # WK-114
+	var owed := PackedStringArray()   # WK-114: a stale / unknown id never fires a banner (no rewrite needed: the next save drops it)
+	for pc in pending_court_unlock.split(",", false):
+		if _court_unlock_rule(pc) != "" and is_court_unlocked(pc):
+			owed.append(pc)
+	pending_court_unlock = ",".join(owed)
 	_sanitize_progression()
 	_sanitize_flair()
 
@@ -310,6 +321,8 @@ func _save() -> void:
 	cfg.set_value("progression", "pending_unlock", pending_unlock)
 	cfg.set_value("progression", "equipped_flair", equipped_flair)
 	cfg.set_value("progression", "pending_flair_unlock", pending_flair_unlock)
+	if pending_court_unlock != "":   # WK-114: only while a banner is owed (a save that never earned one is unchanged)
+		cfg.set_value("progression", "pending_court_unlock", pending_court_unlock)
 	cfg.save(PATH)
 
 # ------------------------------------------------------------------- progression API (v6 §4)
@@ -467,17 +480,57 @@ func take_pending_flair_unlock() -> String:
 ## progression). Bumps the Sports match counter; a HUMAN win also bumps the Sports-wins counter (the
 ## chaos-finale gate). Write-through. BRAWL/TRIALS/GAUNTLET never call this.
 func record_sports_result(human_won: bool) -> void:
+	var before := _unlocked_courts()   # WK-114: diff the open-court set so a newly opened court gets its banner
 	sports_matches += 1
 	if human_won:
 		sports_wins += 1
+	var owed := pending_court_unlock.split(",", false)
+	for cid in _unlocked_courts():
+		if not before.has(cid) and not owed.has(cid):
+			owed.append(cid)   # every newly opened court, sports_courts.json order (twin of pending_unlock)
+	pending_court_unlock = ",".join(owed)
 	_save()
+
+## WK-114: ids of every court whose unlock rule is currently met (sports_courts.json order).
+func _unlocked_courts() -> PackedStringArray:
+	_court_unlock_rule("")   # fills the rule cache
+	var out := PackedStringArray()
+	for cid in _sports_court_rules.keys():
+		if is_court_unlocked(str(cid)):
+			out.append(str(cid))
+	return out
+
+## WK-114: return + clear the owed court banners for the courts on THIS shelf (`on_shelf` ids); a court the shelf
+## doesn't show (a ROCKETBALL court on DROPSHOT's court select) stays owed. Empty if none.
+func take_pending_courts(on_shelf: PackedStringArray) -> PackedStringArray:
+	var taken := PackedStringArray()
+	var kept := PackedStringArray()
+	for pc in pending_court_unlock.split(",", false):
+		if on_shelf.has(pc):
+			taken.append(pc)
+		else:
+			kept.append(pc)
+	if not taken.is_empty():
+		pending_court_unlock = ",".join(kept)
+		_save()
+	return taken
 
 ## True if a Sports court is playable (v8 §4.3). Reads the court's "unlock" rule from
 ## sports_courts.json: "always" (or absent/unknown court) -> open; "circuit:<id>" -> that BRAWL
 ## circuit is in circuits_cleared; "sports_matches:N" -> sports_matches >= N; "sports_wins:N" ->
 ## sports_wins >= N. An unrecognised rule defaults OPEN (never hard-lock in an odd data state).
+## WK-114: "a|b|..." -> open if ANY alternative is met.
 func is_court_unlocked(court_id: String) -> bool:
 	var rule := _court_unlock_rule(court_id)
+	if rule == "" or rule == "always":
+		return true
+	for alt in rule.split("|", false):
+		if _court_rule_met(str(alt).strip_edges()):
+			return true
+	return false
+
+## One unlock alternative (no "|"): "always" / "circuit:<id>" / "sports_matches:N" / "sports_wins:N".
+func _court_rule_met(rule: String) -> bool:
 	if rule == "" or rule == "always":
 		return true
 	var parts := rule.split(":")

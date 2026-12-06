@@ -279,9 +279,16 @@ func _ready() -> void:
 	_update_footer({})
 	_start_rays()
 	# one-shot unlock celebration (consume the pending flag now; play it after the entry stagger).
-	# BRAWL only: the celebration is a circuit moment and consuming the flag here would eat it.
+	# The CIRCUIT flag is BRAWL only (consuming it on another mode's select would eat it); sports reads its own court flag.
 	if not _sports and not _trials:
 		_pending_celebrate = Settings.take_pending_unlock()
+	elif _sports:
+		# WK-114: a court opened by sports play gets the same banner. Consume it only on the shelf that holds the
+		# court (a ROCKETBALL court waits through a DROPSHOT court select instead of being eaten off-screen).
+		var shown := PackedStringArray()
+		for card in _a_cards:
+			shown.append(str((card.get_meta("arena", {}) as Dictionary).get("court_id", "")))
+		_pending_celebrate = ",".join(Settings.take_pending_courts(shown))   # "" if none owed here
 	var ub := get_node_or_null("UnlockBanner") as Control
 	if ub != null:
 		_banner_rest_y = ub.position.y
@@ -476,7 +483,9 @@ func _load_court_cards() -> Array:
 ## "circuit:<id>" -> WIN <NAME> · "sports_matches:N" -> PLAY N SPORTS MATCHES ·
 ## "sports_wins:N" -> WIN N SPORTS MATCHES. Unknown rule -> generic (Settings treats it as open anyway).
 ## WK-60: {"short": card / preview chip line, "footer": the footer prompt that replaces "A PLAY!"}.
-func _court_lock_hint(rule: String) -> Dictionary:
+func _court_lock_hint(rule_in: String) -> Dictionary:
+	# WK-114: "a|b" = any-of; the card speaks the FIRST alternative (the sports path, authored first in the JSON)
+	var rule := rule_in.get_slice("|", 0).strip_edges()
 	var kind := rule.get_slice(":", 0)
 	var arg := rule.get_slice(":", 1) if rule.contains(":") else ""
 	match kind:
@@ -1035,23 +1044,40 @@ func enter() -> void:
 func _play_unlock_celebration(cid: String) -> void:
 	var banner := get_node_or_null("UnlockBanner") as Control
 	var title := get_node_or_null("Header/Title") as Control
-	# find the (now-unlocked) card for this circuit (Shelf A holds the circuits)
+	# find the (now-unlocked) card for this circuit (Shelf A holds the circuits) -- WK-114: or these courts (sports
+	# shelf; `cid` is a CSV of every court that opened: the first is focused, every one pops)
 	var target: Button = null
-	for card in _a_cards:
-		var a: Dictionary = card.get_meta("arena", {})
-		if bool(a.get("circuit", false)) and str(a.get("circuit_id", "")) == cid:
-			target = card
-			break
+	var extra: Array[Button] = []
+	var n_courts := 0
+	if _sports:
+		for court_id in cid.split(",", false):
+			var cc := _court_card(court_id)
+			if cc == null:
+				continue
+			n_courts += 1
+			if target == null:
+				target = cc
+			else:
+				extra.append(cc)
+	else:
+		for card in _a_cards:
+			var a: Dictionary = card.get_meta("arena", {})
+			if bool(a.get("circuit", false)) and str(a.get("circuit_id", "")) == cid:
+				target = card
+				break
 	# delay until the stagger has mostly landed, then celebrate
 	get_tree().create_timer(0.5).timeout.connect(func() -> void:
 		AudioManager.play_ui("ui_confirm", {"pitch": 1.2})   # WK-45 (the fanfare follows)
-		EventBus.unlock_celebrated.emit("circuit")   # WK-179: the fanfare only (match_won also swapped the music to the scoreboard loop)
+		EventBus.unlock_celebrated.emit("court" if _sports else "circuit")   # WK-179: the fanfare only (match_won also swapped the music to the scoreboard loop)
 		if is_instance_valid(target):
 			(_shelf_a as Object).call("scroll_to", target)
 		if banner != null:
 			var lbl := banner.get_node_or_null("Label") as Label
 			if lbl != null:
-				lbl.text = "CIRCUIT UNLOCKED!"
+				if _sports:
+					lbl.text = "%d COURTS UNLOCKED!" % n_courts if n_courts > 1 else "COURT UNLOCKED!"
+				else:
+					lbl.text = "CIRCUIT UNLOCKED!"
 			if title != null:
 				title.create_tween().tween_property(title, "modulate:a", 0.0, 0.12)
 			# the brief's 22..108 is centred on the header's AUTHORED centre line (y 65); WK-83 _fit_safe_area then nudges
@@ -1086,7 +1112,21 @@ func _play_unlock_celebration(cid: String) -> void:
 			target.pivot_offset = target.size * 0.5
 			var tc := target.create_tween()
 			tc.tween_property(target, "scale", Vector2(1.18, 1.18), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			tc.tween_property(target, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT))
+			tc.tween_property(target, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		for ec in extra:   # WK-114: the other courts that opened with it pop too (no focus)
+			if is_instance_valid(ec):
+				ec.pivot_offset = ec.size * 0.5
+				var te := ec.create_tween()
+				te.tween_property(ec, "scale", Vector2(1.18, 1.18), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				te.tween_property(ec, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT))
+
+## WK-114: the sports shelf's card for a court id, or null (not on this shelf, e.g. a ROCKETBALL court on DROPSHOT).
+func _court_card(court_id: String) -> Button:
+	for card in _a_cards:
+		var a: Dictionary = card.get_meta("arena", {})
+		if bool(a.get("court", false)) and str(a.get("court_id", "")) == court_id:
+			return card
+	return null
 
 ## Locked-card denied feedback: a quick horizontal shake (no launch).
 func _deny_shake(c: Control) -> void:
