@@ -4859,3 +4859,6 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 
 ### [x] WK-244e [P3][S] Kit 3 polish from the UX re-check (200a403): podium name-pill team borders blend into same-team rays (add a 2 px chocolate outline outside, as seat tokens do); Brawl keyboard footer 'GOAT / FLAIR' still shows only the left/right cap (use the WK-244c four-arrow cap) — 45f0e81
 - Owner: gameplay-programmer -> ui-ux · Not blocking the kit-3 switch. Status: open.
+
+### [ ] WK-263 [P3][S design] Powerup director picks spawners uniformly at random, so on wide 3-4P arenas a share of bubbles appear off-frame (CD12-01 rule); an on-screen-only (or in-view-weighted) pick would also let far islands hold a prize again
+- Owner: game-designer -> gameplay-programmer · Source: WK-253 f22621f (Moving Yard / Foundry far islands 6-36 % on screen in 3P/4P; a prize there would pull play over but would spawn off-frame ~1/4 of the time). Note golden drops already use an in-view rule (WK-226). Status: open.
