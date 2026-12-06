@@ -2,6 +2,12 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-06** WK-230b §7.14 RULED (game-designer, director accepts): §7.1's live-play rule is amended for ONE class only, the 'dying
+  roller' (untouched >= 3.0 s, resting on a surface, horizontal speed <= 550 px/s and not rising; release 650 px/s) - the claim may take it,
+  with no forced re-decide, normal turn rate, no perch, one claim through the hand-over. Scope-check: DO, one FINAL capped round, order
+  after WK-249 and the Brawl batches: §7.13.4 re-baseline first (before any roller code), then the rendered 'no snap at 3 s' R0-R7 check,
+  then a fresh screen. PRE-COMMITTED: any R felt fail, screen miss or A/B fail = DEFER (switches OFF, code dormant, [~]); this replaces
+  'next miss -> scope-check'. Reopens only on a CD/owner flag of Rocketball dead balls or a live-play brain rework.
 - **2026-12-06** WK-244c OPTION REVIEW RULED (director, on 77ece4e, docs/audit/2026-12-06_wk244c_option_review.md). The round-3 grey
   FAIL stays recorded as a FAIL (not re-scored, not re-labelled a pass). Chosen route: WK-244d, a shape-coded team mark INSIDE the existing
   name-tag cap (tag size unchanged, mark >= 4.5:1 on its own keyline), with bars set now, before data: arm M grey 'same team?' >= 95 % all,

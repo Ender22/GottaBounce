@@ -1025,3 +1025,206 @@ which gives a pass of ~0.55-0.65. Not recommended for the last gate.
    - `wk249` kick runs per stage.
 9. **Prediction, written before data:** Z ~0.07-0.12 (not a close), P ~0.07-0.09. P(close) ~0.01 if WK-249 removes every from-GO stretch
    and nothing else moves.
+
+
+### 7.14 Designer ruling on 7.13: the roller claim, and the scope check (game-designer, 2026-12-06; before any class-N build, re-baseline, rendered or screen data)
+
+**Status.** Written on b516d2a, after 7.12 (screen NO-GO) and 7.13 (diagnosis), before any data this section could be fitted to.
+Nothing in 7.1-7.13 is rewritten. The 7.4 / 7.11 bars, the 7.6 A/B and ship rule (plus DECISIONS 0e1e6ce's CD felt pass), F0 and the
+7.12 NO-GO all stand. This section does four things: (a) amends 7.1 for one class of ball and specifies the roller claim, (b) fixes its
+rendered gate, (c) gives the scope-check verdict with pre-committed outcomes, and (d) amends 7.13.4. **Git:** written without shell
+access; the orchestrator commits it.
+
+#### 7.14.1 Fantasy-fit check: a roller today, and with the claim
+
+- **Today (the 9 N-roll rows of 7.13.1).** A hard clear leaves the ball skimming the floor at 370-830 px/s. The rank-0 goat closes to
+  148-274 px, then **flies past** as its role flips to trackback / cover. Nobody touches the ball for 4-6 s while it dies across the
+  court. A naive viewer sees a goat fly past a loose ball and four goats ignore it. GAME_ESSENCE calls this dumb motion, and it is a fail
+  even when the numbers pass. Nobody is playing that ball, so it is not live play in any sense a player would recognise. 7.1's
+  ~400 px/s line was a proxy for "contested", and on a decelerating floor roller the proxy is wrong.
+- **With the claim, done right.** One goat per team turns and runs the dying ball down. It catches the ball from behind and dives
+  through it toward goal, or it gets in front of a ball rolling at its own net and clears it back. That reads as a player chasing a loose
+  ball. **It fits.**
+- **With the claim, done wrong, it reads as a robot.** There are four tells. This section forbids each one and the R gate measures each one:
+  1. **The 3 s snap.** Both teams' goats turn on the same tick at exactly 3.0 s, faster than any normal decision turn. Two parts of the
+     settled claim as built would cause this on a roller: the claim start forces both teams to re-decide on that tick (7.9), and the
+     approach stick runs at `wk230b_fly_turn_mult` 3. Both are fine on a settled ball that goats are already circling. On a roller they
+     make the pickup a visible timer.
+  2. **The escort.** This comes from running perch and pounce on a moving ball. The perch-speed condition (< 450 px/s within 90 px of P)
+     cannot hold while P moves at up to 550 px/s, so the goat shadows the ball for the 0.6 s forced-pounce wait. A goat flying alongside
+     a rolling ball without hitting it is the hover ring, in motion.
+  3. **The tail-chase.** A claim on a ball faster than a goat's cruise speed leaves the claimer trailing it across the court.
+  4. **Claim flicker.** A roller that slows into a settle gets re-picked at the hand-over. That is the N-hop pathology in a new place.
+- **Verdict.** The roller claim passes the fantasy-fit check **on the terms of 7.14.2 and only on those terms**. As proposed in 7.13.3,
+  with the settled claim's machinery applied unchanged, it would show tells 1 and 2.
+
+#### 7.14.2 (a) RULING: the roller claim is ALLOWED, amended
+
+**7.1 is amended for exactly one class of ball, the *dying roller*.** A ball is a dying roller when all four hold:
+- it has been untouched for >= `wk230b_roll_after_s`;
+- it is surface-resting by 7.8.1's test (the settle window's lowest point is within ball radius + 30 px of a surface);
+- the settle window's mean horizontal speed is <= `wk230b_roll_speed`;
+- it is not rising: the window's second-half mean horizontal speed is <= its first-half mean.
+
+A dying roller is a claim trigger alongside "settled" and "WK-230 idle 1.5 s". Every other ball moving faster than ~400 px/s net stays
+on the WK-108b brain byte for byte, as 7.1 says. F0 is unchanged and is not re-run: the roller is a separate trigger and never makes a
+ball read "settled". OFF is still the HEAD brain byte for byte.
+
+**Terms (these make it a chase, not a timer):**
+1. **The CPU picks the claim up on its own clock.** The roller trigger does NOT force a re-decide. Each CPU sees the new claim on its own
+   next scheduled decision tick (L3: within 0.3 s), the same way it notices any other change. The two teams' claimers therefore turn at
+   independent moments. The settled trigger keeps its 7.9 behaviour.
+2. **It turns at a normal rate.** For the first 0.4 s after pickup, and whenever the claimer is more than 400 px from the ball, its
+   flight-stick turn rate is its level's `bot_flight_turn_rate` (L3: 8 rad/s), with no `wk230b_fly_turn_mult`. Inside 400 px the
+   braked-arrive multiplier may apply, as it already does in the approach.
+3. **It runs the ball down without perching.** On a roller claim the PERCH state is skipped (hold 0). The claimer flies APPROACH to the
+   drift-led perch point, with 7.8.2 steps 1-2 unchanged ("behind" = the side away from its target goal; t_lead clamped to 0-0.8 s). It
+   commits the POUNCE on the first tick that meets any one of:
+   - (a) it is within `wk230b_perch_radius` of P, at any speed;
+   - (b) it meets the 7.8.2 shortcut (in cone, <= 320 px, >= 60 % toward the ball, < 900 px/s);
+   - (c) it meets the 7.10 momentum rule.
+
+   There is no 0.6 s wait and no speed condition. The pounce itself is 7.8.2 step 5 unchanged: cone 15-75 deg below horizontal toward
+   the target goal, heading locked, one aim-error roll, 25 deg turn cap, 0.6 s, and whiff -> RECOVER -> APPROACH. On a ball rolling
+   toward the claimer's own goal, "behind" is in front of the ball, so the claimer gets ahead of it and clears it back. That is correct
+   by construction.
+4. **One claim lasts through the hand-over.** A claim keeps running while ANY trigger holds (settled, idle 1.5 s, or dying roller). A
+   roller that slows into a settle keeps its claimer, which switches to the settled behaviour (PERCH re-enabled) with no re-pick. A
+   roller claim is released when no trigger has held for `wk230b_unsettle_s` (0.3 s). For that release test, the roller's speed
+   condition is read at `wk230b_roll_release_speed` (hysteresis).
+5. **Everything else is unchanged:** the pick, the fuel rules, the teammate, humans and Dropshot (7.8.1 / 7.9 / 7.10). The roller trigger
+   cannot overlap WK-249's kick window (GO -> first touch or 1.5 s) because it needs 3.0 s untouched.
+
+| Knob (Tuning, `# WK-230b`) | Value | Rationale |
+|---|---|---|
+| `wk230b_roll_after_s` | **3.0 s** | The same "outer limit of a loose ball being dealt with" as `wk230b_claim_timeout_s`. A clear at a 1,000-2,400 px/s exit crosses the court in < 3 s, so a ball still untouched at 3 s is no longer a pass or a shot in flight. An earlier trigger takes live balls from the line-up brain (7.1's blast radius). A later one gives back the N-roll stretches (7.13.3's counterfactual already floors the onset at 3.0 s) |
+| `wk230b_roll_speed` | **550 px/s** | Must stay under cruise speed so the claimer gains on the ball (tell 3). FEEL_REFERENCE's design terminal is 650 px/s and the built `normal_boost_max_speed` is 800, so at 550 the claimer closes by >= 250 px/s on cruise alone, more under the 1,100 approach cap. A lower cap (450-500) gains almost nothing over F0's 400 px/s boundary |
+| `wk230b_roll_release_speed` | **650 px/s** | 100 px/s of hysteresis over the trigger, so window noise on a ball near 550 does not flicker the claim (tell 4). 650 is also FEEL_REFERENCE's terminal: a ball faster than a goat flies is live again |
+| not-rising test | second-half mean <= first-half mean (strict) | As proposed in 7.13.3. A ball speeding up (down a BOWL slope, off a bumper) is live. This is not a tuning range: the R gate reports flicker but does not tune this test |
+| roller PERCH hold | **0** at every level | No hang over a moving ball (tell 2). On rollers the decision clock (term 1) and the single aim-error roll desync the levels |
+| roller turn rate | level `bot_flight_turn_rate` while > 400 px away and for the first 0.4 s | Term 2 (tell 1) |
+
+**Why allow it rather than reject it:**
+1. On its merits, it fixes a visible motion pathology: a goat flies past a loose ball and the whole court ignores the ball for 4-6 s.
+2. 7.1's line was there to protect live-play shot quality. That protection is the 7.4 guardrails (G1 own goals, G2 rally, G3
+   goals/min, G8 ladder), and the A/B still runs them unchanged.
+3. The in-bounds alternative (the box split, pass ~0.55-0.65) does not touch N-roll, so it would spend the last gate on a coin flip.
+
+**Rejected:**
+- running the settled claim unchanged on rollers (tells 1 and 2);
+- a speed cap under 550.
+
+**Expected effect:** 7.13.3's estimate of ~0.75-0.95 for the screen stands. Picking the claim up on the CPU's own clock adds ~0.15 s of
+mean latency. Skipping the perch saves the L3 hold (~0.2 s).
+
+#### 7.14.3 Rendered "no snap" gate R (before any screen; criteria fixed now)
+
+**Rig:** the 7.10 F rig (`fgate2.gd` placements, every-tick `rows.json`, 10 Hz frames, mode events). Run it with both switches ON and the
+roller trigger built in, all-CPU L3, rule 0 (and WK-249's shipped default, whatever it is), in real time, on the port the
+rendered-slot order gives.
+
+**Placements:**
+- A floor ball launched along the floor at **450, 550 and 1,200 px/s**, each in both directions, on **CENTER** and **THE BOWL**: 12
+  placements. The 1,200 px/s launch decelerates through the cap after 3 s, which is the N-roll profile.
+- Free-play time before each placement is drawn from 2.0-4.0 s on fresh seeds **2321 / 2322**.
+- A placement counts if the ball reaches a roller trigger untouched. Earlier touches are play: they are reported and excluded.
+- **At least 8 placements must count.** If fewer do, add placement pairs from seeds 2323 upward, up to 24 placements in total. Fewer than
+  8 at 24 is reported as "the rig cannot sample this", not as a pass.
+
+| # | Check | Pass |
+|---|---|---|
+| R0 | **Trigger correctness**, over every tick including free play. No roller trigger may fire while the touch age is < 3.0 s, the window's mean horizontal speed is > 550, the second half is faster than the first, or the ball is off the surface. An OFF smoke run has 0 claims | 0 ticks |
+| R1 | **No forced pickup.** Each claimer's first claim-driven decision lands on its own scheduled decision tick, not on the trigger tick through a forced re-decide. The two teams' pickup times are reported | 100 % of roller claims |
+| R2 | **No snap turn.** The emitted stick turn rate is <= 1.1 x the level's `bot_flight_turn_rate` for the first 0.4 s after pickup and while the claimer is > 400 px from the ball | 100 % of roller claims |
+| R3 | **No escort.** Count cases where a claimer stays within 300 px of a ball moving > 200 px/s for > 0.6 s without a pounce commit or a touch | 0 cases |
+| R4 | **It runs the ball down.** Time from the roller trigger to the first touch by any goat | median <= 1.8 s, max <= 3.0 s |
+| R5 | **One claim.** Re-picks at the roller -> settled hand-over; a claim ending and restarting within 0.5 s on the same untouched ball | 0 and 0 |
+| R6 | **Carried from 7.8.3, on roller pounces:** F3 one line >= 90 %; F3b 0 ticks; F4 0 ticks from the trigger; F8 conversion >= 70 %. F6 is exempt (no perch). First touch by a pounce is **reported, not gated** (DECISIONS 2026-11-22) | all |
+| R7 | **Eyes.** The creative-director (not the builder) reviews 10 Hz close-ups from 1.0 s before the trigger to the touch. They must read as "a loose ball dying on the floor; a goat turns and runs it down". They must not show: both teams turning on the same frame; a goat flying alongside the ball; a fly-past and U-turn (> 120 deg within 300 px of the ball); a dive into the floor in front of the ball | written verdict + sheet paths |
+
+R4 rationale: in 7.13.3's counterfactual, onset (3.0-4.3 s) plus conversion has to fit within ~6 s. A median of 1.8 s fits that budget
+at the late onset, with margin for the moving ball (+0.2-0.5 s).
+
+**Fix rounds:**
+- ONE builder fix-and-recheck is allowed, for R0 or R5 only. Those are trigger and claim bookkeeping, i.e. code defects.
+- A fail on R1-R4, R6 or R7 is a felt failure. There is no fix round, and 7.14.4's DEFER applies.
+
+#### 7.14.4 (b) Scope check
+
+```
+Scope check: WK-230b -> DO (one final, capped round; every miss is pre-committed to DEFER)
+Deepen/widen: deepen (Rocketball CPU play in an existing mode; no new content) | Verb: Pillar 2 constant motion; FLY (the run-down)
+  and BOUNCE (the pounce pops the ball off the trampoline). No core verb directly, which is a yellow flag; accepted because a dead
+  ball stops every verb on the court | Notice: a > 8 s CPU dead ball is visible in any game with CPU seats. The build already cuts
+  it to 0.22x, but it sits OFF, so the shipping game still has it. The 6-7 s residue on its own is marginal | Cost: S build (lane B)
+  + one rendered R session + ~75 min headless (the re-baseline only if 7.14.5 triggers it, plus the screen); the 5 h A/B only on a
+  screen GO | Delays: WK-238 / WK-237 (P3, lane B); nothing in the art, UX or level lanes
+Action: re-baseline if triggered (7.14.5) -> roller claim (7.14.2) -> R gate (7.14.3) -> screen -> A/B per 7.6.
+  An R felt fail or a screen miss -> DEFER; switches stay OFF; the code stays dormant.
+```
+
+**Reasons:**
+- **Why DO, not DEFER now.** What is left is one S change. The fix for the > 8 s tail (pilot 9 -> 2) is built and its looks pass
+  (F2-F8; the pounce reads as the hawk), and it can only reach players through this gate. Deferring now would shelve a working fix over a
+  one-stretch miss of a proxy line, without trying the one change aimed at the cause. The roller claim is also justified on its own
+  (7.14.1).
+- **Why not CUT.** It duplicates nothing, and the Pillar 2 defect is real in the shipping game (WK-230's OFF arm: 36 floor D8 stretches
+  in 1,030 kickoffs).
+- **Why the cap.** This is the fourth gate after three misses (F1 twice, the screen once). The studio has already spent more on WK-230b
+  than Rocketball dead balls are worth to a couch group. This is the last round, and its failure outcome is decided now, not after
+  the data.
+- **Opportunity cost against the rest of the list.** There is no open P0.
+  - **WK-249 (THE KICK)** goes first in every lane it shares. WK-230b's build waits for WK-249's InputBot hunks to commit, and WK-249's
+    A/B keeps the headless slot ahead of it.
+  - **WK-244c kit 3 and WK-244d** are in the art and UX lanes, so there is no conflict.
+  - **WK-256 (gravity duels), WK-260 (mines) and WK-253 / 255 / 261 (levels)** are Brawl, the core mode. **Their headless measures
+    (WK-256b and the scans on the WK-206 harness) go ahead of WK-230b's re-baseline and screen** in the headless queue. WK-230b takes
+    the slot only when no Brawl batch is waiting.
+  - The R gate takes the next rendered slot after Soak #4.
+
+**Pre-committed outcomes (no designer call is needed after the data):**
+- R gate felt fail (R1-R4, R6, R7), or an R0 / R5 fail after its one fix -> **DEFER**.
+- Fresh screen miss -> **DEFER**. This replaces "-> scope-check" in 7.13.4 step 7 and in DECISIONS 2026-12-06: this section is that
+  scope check.
+- Screen GO -> the 7.6 A/B, with the 7.4 / 7.11 bars unchanged. Any A/B fail -> 7.6's "both switches stay false", then **DEFER**.
+- **DEFER means:**
+  - `wk230_dead_ball_fetch` and `wk230b_settled_strike` stay false;
+  - the code stays dormant (OFF = the HEAD brain; nothing is deleted);
+  - BACKLOG marks WK-230b `[~]` with the failing line.
+- **Reopen only if** one of these happens, and then re-baseline first, on new seeds:
+  - (1) a creative-director cold pass or the owner names Rocketball CPU dead balls as a felt problem;
+  - (2) the WK-108b live-play brain is reworked so that the rank-0 goat no longer flies past a rolling ball (the N-roll root cause).
+
+#### 7.14.5 7.13.4 re-baseline: CONFIRMED, with three amendments (pre-data)
+
+**Confirmed as written:**
+- arms Z / P, seeds 920-925, courts, run settings, measure and E checks;
+- Z <= 0.0430 -> CLOSE;
+- P as the new reference, so the screen line is 0.5 x P;
+- screen seeds 926-931;
+- the prediction.
+
+**Amendments:**
+1. **Wider trigger.** The batch runs if WK-249 ships, OR if any other default-on change has landed since the 7.12 build (b113dee) by
+   the time the fresh screen is built, in any of: `InputBot.gd`, `SportsMode.gd`, `Ball.gd`, the sports `Tuning.gd` block, or the four
+   courts' JSON. The reference must come from the same world as the screen, whatever changed that world. Only when neither holds does
+   the 7.12 pilot (0.0861; line 0.0430) stay the reference. If WK-249 does not ship, `GB_WK249` is unset and the meta check reads its
+   shipped default.
+2. **Order.** When the batch runs, it runs BEFORE any roller-claim code is written, so a Z close costs no lane-B time. 7.13.4 step 1
+   already queues it "before any WK-230b class-N code"; this makes that binding. The R gate follows the build, and the screen follows
+   the R gate.
+3. **Miss outcome and reporting.**
+   - Step 7's "a fresh screen miss -> scope-check" becomes "-> DEFER" (7.14.4).
+   - Step 8 (reported, not gating) adds, for the fresh screen:
+     - roller claims per kickoff;
+     - roller -> settled hand-overs;
+     - roller-claimed stretches by court;
+     - the 7.13.1 sub-cause table with a new row, "roller-claimed".
+
+**Nothing else moves:**
+- the 7.4 / 7.11 bars and chance-fails;
+- the 7.6 n, seeds, blocks and ship rule (plus the CD felt pass);
+- F0;
+- the 7.12 NO-GO.
+
+**Director:** record the 7.1 amendment and the pre-committed DEFER in DECISIONS.
