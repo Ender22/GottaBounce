@@ -4759,5 +4759,5 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   in 100 kickoffs on this court (tracked exception in WK-248 A1). Camera = repeated owner pain: prove the fix with motion evidence (30 fps bursts of
   a full rally), not stills. Status: open.
 
-### [ ] WK-248d [P3][S] Kickoff call fast exit (guard trip) fades in place and reads as a cut: shrink to 0.75 + fade together over the same 0.06 s as the normal exit
+### [x] WK-248d [P3][S] Kickoff call fast exit (guard trip) fades in place and reads as a cut: shrink to 0.75 + fade together over the same 0.06 s as the normal exit — c7ad055
 - Owner: gameplay-programmer -> ui-ux-designer · Source: WK-248 UX re-grade a7d554d. Also: A2 QA readout per HUD element (atoll rows can't separate call vs legend). One 30 fps trip burst to grade. Status: open.
