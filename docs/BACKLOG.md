@@ -3570,7 +3570,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
     (GO rise ~+5.5, still under 2 of 4 KO medians); or (c) SFX bus -4.5 -> -6 dB so the busy bed drops under the Stingers payoffs.
     A music duck on super_fired / killed hardly moves these rises (music is -8..-10 dB of the combat mix), so it was not added.
 
-### [ ] WK-209 [P3][S] REPRODUCED 2026-12-07 9/9 by another route (any other device input while the confirm is held steals the auto-join: ModeSelect.gd:131 reads InputRouter.last_device_key on RELEASE; fix = record the device on press; tools/out/wk/WK-209_recheck/RESULTS.md) (CD7-09) Once, the device that confirmed the mode card was not auto-joined (CC-4.8)
+### [x] WK-209 [P3][S] REPRODUCED 2026-12-07 9/9 by another route (any other device input while the confirm is held steals the auto-join: ModeSelect.gd:131 reads InputRouter.last_device_key on RELEASE; fix = record the device on press; tools/out/wk/WK-209_recheck/RESULTS.md) (CD7-09) Once, the device that confirmed the mode card was not auto-joined (CC-4.8) — ca2b67a
 - Area: menus (lobby) · Owner: qa-playtester (repro) -> gameplay-programmer · Source: WK-CD7 CD7-09
 - Evidence: route CORAL COVE -> keyboard pause -> CHANGE SETUP -> THE DOME -> pad pause -> hold QUIT TO MENU -> -> (wrap) -> A on TRIALS:
   Trials lobby came up empty; SfxLog shows `ui_all_ready` x3 at lobby entry before any press (`CD7_data/`); next presses seated P1 = pad 1,
@@ -4936,7 +4936,7 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 ### [ ] WK-270 [P3][S design] Gravity-well cores are refuel perches: a 0-fuel goat resting on a trampoline OR bumper core refuels to 100 in ~2-6 s (BLACK HOLE BRAWL, shipped GRAVITY GAUNTLET, MOON PIT)
 - Owner: game-designer (is this a Pillar 2 defect or intended orbit play? refund_rearm_min_px doesn't stop it) · Source: WK-256b T-POGO, tools/out/wk/WK-256_data/checks/summary.txt. Status: open.
 
-### [ ] WK-271 [P3][S] (CD11 pause nit, reproduced 3/3) An unseated keyboard pressing Esc opens 'PAUSED · P1' with pad 0's goat; then only the keyboard can drive the menu (PartyMatch.gd:1795-1801 keyboard->P1 fallback + PauseMenu.gd:115-120 opener-only input)
+### [x] WK-271 [P3][S] (CD11 pause nit, reproduced 3/3) An unseated keyboard pressing Esc opens 'PAUSED · P1' with pad 0's goat; then only the keyboard can drive the menu (PartyMatch.gd:1795-1801 keyboard->P1 fallback + PauseMenu.gd:115-120 opener-only input) — ca2b67a
 - Owner: gameplay-programmer · Ruling (director): an unseated keyboard gets the neutral yellow 'PAUSED' header, exactly like an unseated pad (Q_06 contrast); seated keyboard behaviour unchanged. Source: tools/out/wk/WK-209_recheck/RESULTS.md. Status: open.
 
 ### [x] WK-272 [P2][S] Hazard re-KO on the respawn frame: a goat killed by the hammer at the top of its swing died again the instant it respawned, 400-2150 px away (9/71 KOs on SCRAPHEAP/HAMMER YARD; brawl FIRST HAMMER too) — bd6750c
