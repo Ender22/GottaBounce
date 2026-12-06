@@ -40,6 +40,11 @@ const MODE_ART := {
 @onready var _toast: Label = $Toast
 
 var _cards: Array[Button] = []
+# WK-209 (CC-4.8): the device whose ui_accept PRESS began the card's activation, and the card it pressed. The card
+# Button fires `pressed` on the RELEASE, so InputRouter.last_device_key at activation time is whoever touched
+# anything last (a friend's stick or button while A was held stole the auto-join). Recorded on the press instead.
+var _press_key := ""
+var _press_card: Control = null
 
 func _ready() -> void:
 	for m in MODES:
@@ -113,6 +118,7 @@ func accent_for(c: Control) -> Color:
 
 ## WK-40: a single row — up / down have nowhere to go, so they deny (CC-5.2 / CC-9.2: tick + shake).
 func _on_card_gui(e: InputEvent, c: Control) -> void:
+	_note_confirm_press(e, c)   # WK-209
 	if InputRouter.is_repeat(e):
 		return   # WK-46: holding up / down denies once (the fresh press), not at the repeat rate
 	if e.is_action_pressed("ui_up") or e.is_action_pressed("ui_down"):
@@ -127,9 +133,30 @@ func activate(c: Control) -> void:
 		_show_toast("Coming soon!")
 		return
 	GameConfig.match_config.mode_id = StringName(str(m.get("id", "brawl")))
-	# CC-4.8: the device that confirmed the mode card is auto-joined as P1 by the Herd Lobby.
-	GameConfig.lobby_autojoin_key = InputRouter.last_device_key
+	# CC-4.8: the device that confirmed the mode card is auto-joined as P1 by the Herd Lobby. WK-209: the device of
+	# the PRESS on this card (the release that fires `pressed` can come after another device's input); the last
+	# active device only when no press was recorded on this card.
+	var key: String = _press_key if (_press_card == c and _press_key != "") else InputRouter.last_device_key
+	_press_key = ""
+	_press_card = null
+	GameConfig.lobby_autojoin_key = key
 	shell.go_forward("lobby")
+
+## WK-209: remember which device pressed ui_accept (Enter / Space / pad A) or clicked on card `c`. A mouse click is a
+## keyboard+mouse player (InputRouter's rule). Echoes and WK-46 synthetic events are not fresh presses.
+func _note_confirm_press(e: InputEvent, c: Control) -> void:
+	if InputRouter.is_synthetic(e):
+		return
+	var key: String = ""
+	if e is InputEventMouseButton:
+		var mb := e as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			key = InputRouter.KB
+	elif e.is_action_pressed("ui_accept"):
+		key = InputRouter.device_key(e)
+	if key != "":
+		_press_key = key
+		_press_card = c
 
 func _show_toast(text: String) -> void:
 	_toast.text = text

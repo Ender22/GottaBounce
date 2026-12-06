@@ -1790,15 +1790,23 @@ func on_pause_resumed() -> void:
 
 ## WK-09 (CC-1.5 / CC-7.2): who owns a pause opened by device `key` — {index, label, color, skin, team}, or {} for
 ## a device that drives no human (the header then reads plain "PAUSED"). Humans-first: human h = player h.
-## Fallback (BACKLOG WK-09 deps): the keyboard / an unkeyed pause belongs to P1 when no human is bound to it.
+## Fallback (BACKLOG WK-09 deps): an unkeyed pause belongs to P1; so does the keyboard, but only while P1 has no real
+## device of its own (a legacy / unbound P1). WK-271 (director ruling): an UNSEATED keyboard on a couch whose P1 holds
+## a pad gets the neutral "PAUSED" header exactly like an unseated pad (it used to wear P1's goat while P1's pad was
+## locked out of the menu). A seated keyboard matches its own human above and is unchanged.
 ## WK-265 (a): "team" = the owner's LIVE team from the running mode (0 RED / 1 BLUE), -1 in Brawl / Trials or with no team.
 func pause_owner_info(key: String) -> Dictionary:
 	var h: int = human_index_for_device(key)
-	if h < 0 and (key == InputRouter.KB or key == ""):
+	if h < 0 and (key == "" or (key == InputRouter.KB and not _p1_has_device())):   # WK-271
 		h = 0
 	if not is_human_player(h):
 		return {}
 	return {"index": h, "label": player_label(h), "color": player_color(h), "skin": str(players[h].skin), "team": live_team(h)}
+
+## WK-271: true when human P1 is bound to a real device ("kb" / "pad:N"); false for an any-device P1 (""), an
+## unbound one ("none") or no humans.
+func _p1_has_device() -> bool:
+	return human_device_keys.size() > 0 and InputRouter.kind_of(human_device_keys[0]) != ""
 
 ## WK-265 (a) / (e): player h's LIVE team in the running sports mode (the spawn-order SportsMode._teams), -1 outside sports.  # WK-265
 ## The one source the modal portraits (PauseMenu, DisconnectOverlay) read; the UI never caches its own copy.  # WK-265
