@@ -598,3 +598,410 @@ pilot runs of that seat type; seed 2491, 20,000 iterations).
   (no recentring), a no-effect ON arm with this rate falls outside [0.42, 0.62] **0.33** of the time. §4.4 states K3's null as fair
   0.50, so the recentred 0.000 is the figure as written. The raw rate says the `bot` baseline is not 0.50.
 - The pile-up check passes in both seat types (0.363 `bot`, 0.443 `hum`). The CD's "most kickoffs" reads as about 4 in 10 here.
+
+---
+
+## §pre-A/B freeze (2026-12-06)
+
+Game-designer, before any A/B data. Inputs:
+- the fix pass **ca88147** (rendered, 4 CPUs L3, 78 KICKs: BOX 30, CENTER PITCH 24, LONG HAUL 24; rows in
+  `tools/out/wk/WK-249/fix_probe/fin2_*.json`);
+- the OFF pilot (§pilot results);
+- the F-gate (`docs/audit/2026-12-06_wk249_fgate.md`);
+- the CD F1 pass and the **CD F8 re-check, 9af83e6: SHIP-to-A/B** (`docs/audit/2026-12-06_wk249_cd_f1.md`);
+- DECISIONS 2026-12-06 "WK-249 PILOT RULINGS".
+
+Nothing below reads ON batch data. Where this section and §4 differ, **this section wins**. Everything in §4 that isn't restated
+here stands as written.
+
+### P1. Wide-court LOW: new spot, and the CD gate's scope
+
+**Facts (fin2, first touch after GO).**
+
+| Court | LEVEL | HIGH | LOW | LOW over 0.60 s |
+|---|---|---|---|---|
+| THE BOX (overrides) | 0.40-0.50 s | 0.31-0.38 s | 0.54-0.58 s | 0/10 |
+| CENTER PITCH (defaults, D 700) | 0.48-0.57 s | 0.43-0.48 s | 0.59-0.66 s | 4/8 |
+| LONG HAUL (defaults, D 700) | 0.48-0.54 s | 0.44-0.49 s | 0.60-0.64 s | 6/8 |
+
+**Why wide LOW is late (geometry, not the bot).**
+- The default LOW `(-0.42, +0.30)` puts the striker 294 px back and 210 px *below* the spot.
+- By the touch, the pop has lifted the ball 60-90 px. So the striker climbs ~280 px, against gravity, to a ball rising away from it.
+- Distance from the striker's start to the ball at the touch: LOW ≈ 405 px, LEVEL ≈ 357 px, HIGH ≈ 326 px (gravity helps HIGH).
+- After the 0.08-0.14 s GO hold, every wide striker closes at about 600-650 px/s. So LOW is ~0.07 s behind LEVEL, and that lands
+  right on the 0.60 s line.
+
+**Ruling: raise LOW, don't move it nearer.** The default LOW changes from `(-0.42, 0.30)` to **`(-0.42, 0.20)`**.
+- **Where it puts the striker** (D 700): spot + (-294, +140).
+  - CENTER PITCH team 0: (1106, 940). LONG HAUL team 0: (1306, 990).
+  - 326 px from the ball (was 361), so 374 px nearer than the opponents (F1 needs ≥ 200).
+- **What it buys.** The start-to-ball distance drops to ≈ 355 px, the same as LEVEL. Predicted wide LOW first touch: median
+  ~0.53 s, max ~0.58 s.
+- **Why not nearer** (the CD suggested ~40 px nearer). Wide LOW is already the most-converted look in the fix pass: the receiving
+  team won **12/16** wide LOW points (CENTER PITCH 7/8, LONG HAUL 5/8). Moving the striker nearer adds head start where there's
+  already a gift. Raising it only takes away the climb.
+- **Readability.**
+  - LOW keeps HIGH's x, so the two still mirror each other across the ball line.
+  - The vertical offsets differ (140 px below vs 210 px above). That corrects for gravity and the rising pop.
+  - The striker still reads as "under the ball": 140 world px, ~95 screen px at the wide zoom.
+- **Scope.**
+  - This is a Tuning default, so it reaches every court without `kick_slots` (all except THE BOX), in 1v1 and 2v2.
+  - THE BOX keeps its override (670, 458). It passes 30/30, and BOX LOW readability (the CD's one "unsure") belongs to WK-249b,
+    after the A/B.
+  - The CD's F8 re-check says the wide LOW tail doesn't need fixing before the BOX A/B. It goes in now anyway because it's cheap
+    and the secondary courts run in the same batch (P4).
+- **Clearance.**
+  - LONG HAUL LOW moves *away* from the low inner bumper: 108 px to its corner (1210, 1040), was 96 px.
+  - CENTER PITCH has no surface within 200 px of the new spot.
+  - The other five courts are covered by re-running the §4.6 smoke on all 8 courts. LOW must show `validator_steps` 0 and no
+    fallback on every court. Any validator move over 40 px goes to the level-designer, as in §4.6.
+
+**Ruling: the CD gate applies on all courts.** It reads as follows:
+
+| Court | Line |
+|---|---|
+| THE BOX | 100 % of KICKs touched ≤ 0.60 s after GO (already 30/30) |
+| Every other court | ≥ 95 % of KICKs ≤ 0.60 s, **and** 100 % ≤ 0.70 s |
+| Every court | 0 KICKs untouched > 1.0 s (the dead-air ceiling) |
+
+Why the other courts get a 0.10 s tail:
+- **What the gate is for.** The CD's gate targets dead air: BUG-1's 1.5-6.7 s hangs with nobody going to the ball. The CD's own
+  F8 re-check says the same: "at 0.66 s the striker is visibly already on its way."
+- **Why 100 % at 0.60 s doesn't measure feel.** On the slowest look, the 0.06 s reaction jitter plus the 1/120 s frame step
+  decide whether the last kick lands under the line. That's a coin flip, not a quality test.
+- **What still holds.** The 0.70 s ceiling and the 1.0 s dead-air ceiling keep the CD's intent.
+
+### P2. The gift risk
+
+**Facts (fix pass, CPU only).** The receiving team scored the next goal:
+
+| Court / formation | Receiving team scored |
+|---|---|
+| THE BOX | 19/30 = 0.63 (an earlier run: 22/31) |
+| THE BOX by formation | **HIGH 8/10**, LOW 6/10, LEVEL 5/10 |
+| CENTER PITCH | 12/24 = 0.50 |
+| LONG HAUL | 15/24 = 0.63 |
+| All courts | **46/78 = 0.59** |
+| All courts by formation | LEVEL 15/26, HIGH 13/26 (wide HIGH 5/16, a block-and-counter look), LOW 18/26 |
+
+**Where the skew sits on THE BOX** (the CD's cut, checked against the rows):
+- 15/30 points ended inside 4 s. **13 of the 15 went to the kicking team, 12 of them within 1.6 s.** In 4 of those 12 the
+  defenders never touched the ball; 2 were defender own goals.
+- Points after 4 s split fairly: 6/15 to the receivers.
+- So the whole gift lives in the first 1.6 s.
+
+**Is it the bots' reaction time? No (from the code).**
+- Every CPU polls through COUNTDOWN. `Player._frozen_preaim()` calls `provider.poll()` while frozen, so InputBot's reaction tick
+  and `_decide()` run during the countdown.
+- So every non-striker CPU leaves on the GO frame with a chase or keep order already cached. The CD saw the same thing: "all four
+  goats launch on the same frame at GO."
+- The striker is the *only* CPU that holds after GO (`wk249_bot_react_*`: 0.084-0.144 s at L3). Against CPU defenders, it is the
+  slowest goat on the court to react.
+
+**What it is: the kick taker shoots better than the CPU that takes it.**
+- The kick taker sweeps 40 strike lines through a ball-flight prediction and keeps only lines predicted to reach the mouth.
+- It then adds ±`aim_error` × `wk249_bot_aim_mult` = ±0.32 × 0.5 = ±0.16 rad (±9°) at L3.
+- From the BOX spot the mouth's half-angle is ~10° (130 px at ~710 px). So the error stays inside the mouth: a CPU kick is a
+  goal-checked shot that almost can't miss.
+- HIGH carries the most because its touch comes earliest (0.31-0.38 s). The checked shot leaves before the defence is set, which
+  explains the two 0.70 s goals.
+- No other L3 shot works like that. The normal brain shoots unchecked lines with the full ±0.32 rad.
+- So the CPU-only 0.59-0.63 is a **real gift, caused by a CPU kick more skilled than its CPU**. The rule itself isn't the cause.
+- A human striker has no flight prediction. HumanSim strikers won 3/9 points before the fix (tiny n).
+
+**Ruling: one lever, bots only. `wk249_bot_aim_mult` 0.5 → 1.0.** The striker now shoots with its profile's own `aim_error`,
+like every other CPU shot: L1 ±40°, L2 ±29°, L3 ±18°, L4 ±9°, L5 ±3.4°.
+- **No change for HumanSim or human strikers.** The lever lives in InputBot only. No spot moves on THE BOX. The wide LOW change
+  (P1) only makes a human LOW striker faster. In `hum` seats the lever touches only the CPU seat's kicks.
+- **The set piece survives.** The striker still strikes within 1.0 s and still picks varied angles. More of its shots now go
+  wide or into the defenders. That is F3, "the defence has a job", which the CD called the highlight.
+- **It hits the scripted line hardest.** On a 1310 px LONG HAUL direct shot the mouth's half-angle is ~7.4°. At ±18° a centred
+  aim is on target ~40 % of the time, against ~80 % at ±9° (P4, LONG HAUL LEVEL).
+- **Why not the spot scale ×1.24 now.** It shrinks the head start for humans too. The `hum` receiving share hasn't been measured,
+  and HumanSim leaned toward backfire. Spot scaling stays as the §4.5 continuation only, restated in P6.
+- **Predictions (CPU only, THE BOX):**
+
+| Measure | Fix pass | Predicted |
+|---|---|---|
+| Kicker goal within 1.6 s, per KICK | 12/30 = 0.40 | 0.18-0.28 |
+| Receiving share | 0.63 (HIGH 0.80) | 0.52-0.57 (HIGH ≤ 0.62) |
+| Points under 4 s | 0.50 | 0.38-0.44 |
+
+The fix pass's 0.50 points under 4 s would also have failed K2-upper: the line is OFF + 10 pts = 0.464 at the pilot's OFF. This
+lever removes that risk as well.
+
+**Ruling: no CPU kick reaction floor before the A/B** (the CD's item 4). Reasons:
+1. **It breaks the gate the CD just passed.** A 0.18 s floor adds ~0.07 s to every CPU strike. BOX LOW (0.54-0.58 s) would land at
+   0.61-0.65 s and fail the 100 % ≤ 0.60 s BOX gate. The only fix for that is a nearer LOW spot, which adds gift. The lever undoes
+   itself.
+2. **It's aimed at the wrong opponent.** Against CPU defenders the striker is already the slowest reactor. The floor would only
+   matter against a human who *waits to see* GO, and a couch player holding the stick through the rhythmic 3-2-1 (0.35 s beats;
+   the stick pre-aims while frozen) launches on the GO frame too.
+3. **One bot lever per batch.** Aim and reaction both move K3. Changing both now would leave the A/B unable to say which one
+   worked.
+
+Pre-registered follow-up instead:
+- **Trigger:** BOX `hum` K3 ≥ `bot` K3 + 0.05, which would mean the CPU striker beats human-paced defenders.
+- **Then:** a bot item that floors the CPU kick reaction at 0.18 s and re-checks the BOX LOW gate with it.
+- That is the CD's own proposal, with its trigger fixed before the data.
+
+**Quick rendered recheck (before the A/B).**
+- **Setup.** Rendered, `GB_WK249=1`, 4 CPUs L3, the fix-pass rig, the build with the P5 changes. Seeds **2601-2604**.
+- **n.** THE BOX 60 KICKs (stage ≥ 2, at least 2 runs), CENTER PITCH 24, LONG HAUL 24: 108 in all.
+- **Rule.** Every line below is binding. Any miss means no A/B; back to the designer. RC10 is the one exception: it routes to a
+  LONG HAUL re-spot (P4) and doesn't hold the BOX A/B.
+
+| # | Check | Line | Fix pass |
+|---|---|---|---|
+| RC1 | Striker makes the first touch within 1.0 s | 108/108 | 78/78 |
+| RC2 | CD gate (P1) | BOX 60/60 ≤ 0.60 s; each wide court ≥ 23/24 ≤ 0.60 s and 24/24 ≤ 0.70 s; 0 untouched > 1.0 s | BOX 30/30, PITCH 20/24, HAUL 18/24 |
+| RC3 | Wide LOW timing (PITCH + HAUL LOW, ~16 KICKs) | median ≤ 0.56 s, max ≤ 0.62 s | median 0.61, max 0.66 |
+| RC4 | Aim error is live. Log the rolled `_wk249_err` (rad) in `wk249_kick_log` | every abs ≤ 0.32 rad; ≥ 30 % of CPU kicks with abs > 0.16 rad (uniform ±0.32 gives 50 %) | none > 0.16 possible |
+| RC5 | Gift screen (stops only on a clear miss) | BOX kicker goal within 1.6 s ≤ 0.33 of KICKs; BOX receiving share ≤ 0.65; BOX HIGH receiving ≤ 0.75; all 108 KICKs in [0.40, 0.62] | 0.40; 0.63; 0.80; 0.59 |
+| RC6 | Contest (F3) | defending team touches before any goal on ≥ 3 of the first 10 consecutive BOX KICKs | 8/10 |
+| RC7 | Angle variety | ≥ 4 shot kinds across the 108; no kind > 60 % | 5 kinds, direct 50 % |
+| RC8 | Spawns | smoke on all 8 courts: LOW `validator_steps` 0, no fallback. GO stills of LOW on PITCH and HAUL show no surface press | n/a |
+| RC9 | K2-upper screen | BOX points < 4 s ≤ 0.50 | 0.50 |
+| RC10 | LONG HAUL LEVEL script (P4) | kicker goals with no defender touch ≤ 2 of the HAUL LEVEL KICKs (~8) | 5/8, all at 1.14-1.21 s |
+
+RC5 and RC9 are screens, not bars; K2 and K3 are the bars. Chance of a false stop at the predicted values:
+- BOX receiving share at 0.55 vs the 0.65 line, n 60: ≈ 0.06.
+- Kicker 1.6 s goals at 0.23 vs the 0.33 line: ≈ 0.04.
+- BOX HIGH receiving at 0.60 vs 0.75, n ~20: ≈ 0.09.
+- Points under 4 s at 0.41 vs 0.50: ≈ 0.08.
+
+### P3. Frozen lines, n and chance-fail
+
+**How n was derived.** By hand from the pilot's own bootstrap outputs, because this designer seat has no shell. The confirmation
+recipe follows.
+- **G4 (`bot`).** The bootstrap's 0.0537 at n 16 means z = 1.61. So SD(ln ratio) = ln 1.05 / 1.61 = **0.0303** at n 16.
+- **K3 one-arm SD (`bot`).** The pilot's "K3 out as-is" figure is 0.3277, around a mean of 57/132 = 0.432. Reading the 0.42 edge
+  off it gives **0.0265** at n 16. That is binomial 0.0216 × a run-level design effect of 1.23.
+- **K3 one-arm SD (`hum`).** The pilot gives no `hum` tail to read, so binomial × 1.3 = **0.0254** at n 16.
+- **Pessimistic column.** Four pilot runs under-sample the spread, so a second `bot` K3 column uses design effect 1.5, the top of
+  WK-218b's range.
+- **Scaling.** Every SD scales as 1/√n.
+
+**What counts as a chance-fail.**
+- **K3, restated.** The null is ON true = OFF true (no effect). Chance-fail = P(ON − OFF < −0.05) + P(ON > 0.62).
+  - The second term is < 0.0001 at both seat means (0.432 / 0.488 are ≥ 5 SD from 0.62).
+  - So chance-fail ≈ Φ(−0.05 / (√2 × SD_n)).
+- **G4.** The null is no harm. Chance-fail = Φ(−ln 1.05 / SD_n).
+
+| Runs per arm per seat | G4 `bot` | K3 `bot` (bootstrap SD) | K3 `bot` (pessimistic) | K3 `hum` |
+|---|---|---|---|---|
+| 16 | 0.054 | 0.091 | 0.137 | 0.082 |
+| 24 | 0.024 | 0.051 | 0.090 | 0.044 |
+| 32 | 0.011 | 0.030 | 0.061 | 0.025 |
+| 36 | 0.008 | 0.023 | 0.051 | 0.018 |
+| **40** | **0.005** | **0.017** | **0.042** | **0.014** |
+
+**Frozen: n = 40 runs per arm per seat type on THE BOX.** It is the smallest n tested (16 / 24 / 32 / 36 / 40) where every column
+is ≤ 0.05, including the pessimistic one.
+
+**Confirmation recipe** (the batch runner runs it before launch; it reads only the OFF pilot, never ON data):
+1. Copy `harness/wk249_pilot.py` to `harness/wk249_nfreeze.py`.
+2. Make `NRUN` an argument, and run n = 40.
+3. Keep the draw as it is: OFF and a no-effect ON each drawn with replacement from the same seat type's 4 pilot runs,
+   independently.
+4. Add the restated K3 test, with no recentring:
+   `k3_fail = not (x["conc_p"] >= o["conc_p"] - 0.05 and x["conc_p"] <= 0.62)`
+5. Keep G4 as written: `not (x["stuck_pm"] <= 1.05 * o["stuck_pm"])`.
+6. Re-run every other line at n 40 as well (K1 null, K2, G1-G5, "any").
+7. Run 20,000 iterations on each of seeds 2491, 2492 and 2493, and report the **maximum** of the three per line.
+8. **Go** if G4 `bot`, K3 `bot` and K3 `hum` are each ≤ 0.05, and G1-G5 "any" is ≤ 0.15 per seat type.
+9. **Any line over → the director, before data.** n does not creep past 40 without the director.
+
+**K1: still reachable?** Yes on THE BOX, which is where K1 binds.
+- **`bot`.** In the fix pass, BOX pile-ups were 5/30 = 0.17 (HIGH 2/10, LEVEL 2/10, LOW 1/10). That is 0.46 × the OFF `bot`
+  0.363, against a 0.60 × line.
+  - The pooled HIGH 42 % comes from the wide courts (PITCH 6/8, HAUL 3/8), where K1 is report-only.
+  - On the wide courts it's mostly a defender meeting the strike within 0.1 s, which is a block (good for F3). K1 counts it anyway.
+  - Watched in R1. Any change there belongs to WK-249b.
+- **`hum`.** The line is 0.60 × 0.443 = 0.266. There's no ON `hum` measure yet. HumanSim strikers touch at 0.27-0.71 s, and OFF
+  `hum` defenders reach the ball at a median 1.09 s. Predicted ≤ 0.25.
+- **The exposure, stated up front.** 5/30 has a 95 % interval of ~0.07-0.35. If the true BOX `bot` share is ≥ 0.22 (0.60 × OFF),
+  K1 `bot` is a coin flip.
+  - Accepted, with no pre-data change. The lever that cuts pile-ups (a nearer striker) is the same lever that adds gift.
+  - The aim-mult change has no predictable direction on K1. RC-time numbers are reported, not gated.
+
+**Lines the CD flagged as most likely to fail** (stated here so a miss is never a surprise):
+- **K3-upper.** P(fail): ≈ 0.008 at a true 0.58, ≈ 0.12 at 0.60, ≈ 0.85 at the fix pass's 0.63. The lever (P2) is what moves the
+  true value. The branch for a miss is fixed in P6.
+- **K2-upper on `bot`.** Arm-difference SD ≈ 0.025 at n 40. P(fail): ≈ 0.01 at a true ON 0.41, ≈ 0.17 at 0.44, ≈ 0.6 at the fix
+  pass's 0.50.
+- **G1-upper on `bot`** (≤ OFF + 20 %). SD(ln ratio) ≈ 0.043 at n 40, scaled from the pilot's 0.003 at n 16. P(fail): ≈ 0.02 at a
+  true +10 %, ≈ 0.16 at +15 %.
+- **The rule if any of these fails.** K3-upper follows the P6 branch. Any K2 or G1 miss means no ship, no re-read, back to the
+  designer (§4.5 step 3).
+
+**The frozen bar table** (supersedes §4.4's n, K3 line and E count; every other line as §4.4):
+
+| # | Bar (scope) | Line | n | Null chance-fail at the frozen n | At prediction |
+|---|---|---|---|---|---|
+| K1 | Pile-up share (BOX, per seat) | ON ≤ 0.60 × OFF | 40 / arm / seat | null P(pass) < 0.001 (pilot 0.000 at n 16) | P(fail) ≈ 0.002 at 0.46 ×; ≈ 0.02 at 0.50 × |
+| K2 | Instant goals alive (BOX, per seat) | ON ≥ 0.60 × OFF and ON ≤ OFF + 10 pts | 40 | `bot` ≈ 0.001 (n 16: 0.017; z 2.14 → 3.38); `hum` ≈ 0.000 | `bot` upper: ≈ 0.01 at 0.41, ≈ 0.17 at 0.44 |
+| K3 | Edge, not gift (BOX, per seat) | **ON receiving share ≥ OFF conceding-wins-next − 0.05 and ≤ 0.62**, same batch | 40 | `bot` 0.017 (pessimistic 0.042); `hum` 0.014 | at 0.55: < 0.001; at 0.58: ≈ 0.008; at 0.60: ≈ 0.12 |
+| G1 | Goals/min | as §4.4 | 40 | `bot` < 0.001, `hum` 0.000 | `bot` upper: ≈ 0.02 at +10 % |
+| G2 | Rally median | as §4.4 | 40 | ≈ 0.000 / 0.000 | n/a |
+| G3 | CPU own goals | as §4.4 | 40 | 0.000 / 0.000 | n/a |
+| G4 | Stuck `bot` | ≤ 1.05 × OFF (unchanged) | 40 | **0.005** (n 16: 0.054) | n/a |
+| G5 | Underside `bot` | ≤ 1.08 × OFF | 40 | 0.000 | n/a |
+| G1-G5 | any | ≤ 0.15 combined | 40 | `bot` ≈ 0.006, `hum` ≈ 0.000 | n/a |
+| G6 | Placement (all 3 courts) | as §4.4 (deterministic) | all runs | none | n/a |
+| E | Integrity | as §4.4 with **224 / 224** complete; also 0 KICK rows with `first_touch_t` 0.00 (the BUG-4 pre-GO touch) | all runs | none | n/a |
+| S-K2 | Secondary courts (CENTER PITCH, LONG HAUL; per court and seat) | K2-lower ON ≥ 0.40 × OFF; report-only if OFF share < 15 % | 8 / arm / seat | ≈ 0.01-0.03 (as §4.4; there's no wide-court pilot) | n/a |
+| S-SCRIPT | Secondary courts, per court, formation and seat (P4) | ON kicker goals with no defender touch ≤ 0.35 of that formation's KICKs | 8 | ≈ 0.002 at a true 0.20 (~100 KICKs per cell, SD ≈ 0.05) | fix pass HAUL LEVEL 0.63 would fail |
+| S-R | Secondary courts | everything else report-only, incl. K3 and the R1 split. **Watch:** wide LOW receiving share > 0.70 → a WK-249b item (LOW scale on wide courts), not a ship blocker | 8 | n/a | n/a |
+
+How the K3 line is read:
+- **ON:** the share of stage ≥ 2 goals won by `receiving_team`. With cap 999 there's no decider, so every stage ≥ 2 is a KICK.
+- **OFF:** the share of stage ≥ 2 goals won by `conceding_team`, from the same batch and seat type.
+- **Stats:** pooled points per arm, exactly as `wk249_pilot.py` computes `conc_p`.
+
+**New report-only line R10: "did the defence get to play?"** (the CD's item 3; all courts, each seat type, both arms):
+- **R10a.** Kicker goals within 1.6 s of GO, as a share of KICKs.
+  - ON: the receiving team scores with `ball_t` ≤ 1.6 s.
+  - OFF: the first-touch team scores with `ball_t` ≤ 1.6 s.
+  - Fix pass, BOX ON `bot`: 12/30.
+- **R10b.** Kicker goals with no defender touch, as a share of KICKs: the same goals with `other_first_t` = −1 at the goal.
+  - OFF baseline: "other team never touched before the goal" was 18/135 (`bot`) and 22/167 (`hum`), both 0.13.
+  - Fix pass, BOX ON `bot`: 4/30 = 0.13.
+- **Reading, pre-registered.** If BOX ON R10b is > 0.20 in either seat type, the CD's next felt pass must judge "made or given" on
+  those goals specifically before any ship. That holds even if K3 passes. It is a ship hold for judgement, not a re-run and not a
+  new line.
+- Also split by formation in R1.
+
+### P4. The A/B arms
+
+- **Arms: two.**
+  - OFF = `GB_WK249=0`. ON = `GB_WK249=1`, with the CPU kick taker on by default.
+  - `GB_WK249_BOT` stays unset in both arms.
+  - Both arms run the same build: a `git archive` of the commit carrying the P5 Tuning changes, hash-verified.
+- **Third arm (`GB_WK249_BOT=0`): rejected.**
+  - It is the BUG-1 configuration (13/28 dead-ball kicks), which can never ship, so it answers no ship question.
+  - Its only use would be to put a number on how much of the CPU receiving share comes from the kick taker. P2's code reading and
+    the recheck's RC4 / RC5 already cover that.
+  - It would cost +50 % of the batch.
+- **Courts.** THE BOX (primary, the bars), CENTER PITCH (`levels/sports_court.json`) and LONG HAUL (secondary). Optional: BOX `hum`
+  1v1, 4 per arm (report only, R8).
+- **Secondary courts: they stay in the batch, binding only on S-K2, S-SCRIPT, G6 and E.** Everything else on them is
+  report-only. This is the ruling on LONG HAUL LEVEL (CD item 5): 5/8 kicks scored at 1.14-1.21 s with no defender touch, a
+  scripted goal.
+  - **Not excluded.** The rule is one global switch, so shipping it ships it on every court. The batch has to measure the courts
+    the switch reaches.
+  - **Not re-spotted before the batch, unless RC10 fails.** The predicted cause is the old ±9° aim on a 1310 px straight lane
+    between LONG HAUL's staggered bumpers. The P2 aim lever cuts that line's on-target rate roughly in half. A re-spot now would
+    change two things at once.
+  - **If RC10 fails** (> 2 kicker goals with no defender touch on HAUL LEVEL in the recheck): before the A/B, the designer and
+    level-designer author LONG HAUL `kick_slots.level`. The direction is off the flat lane: about 60-80 px above or below the ball
+    line, so the striker's natural line meets a bumper or a defender. Then RC10 re-runs on HAUL only, and the BOX part of the
+    recheck stands. If time matters, the BOX A/B may launch with LONG HAUL removed and its 32 jobs run after the re-spot. In that
+    case THE KICK doesn't ship until LONG HAUL's S-lines pass.
+  - **Ship rule.** If THE BOX passes but S-SCRIPT fails on any court, the rule doesn't ship (it's one switch). That court gets
+    authored `kick_slots` for the failing formation, followed by a secondary-only re-batch on fresh seeds 2551-2558 against the
+    same S-lines. THE BOX result stands; nothing is re-read there.
+- **Seat types.**
+  - `bot` = 4 CPUs, levels 3,3,3,3.
+  - `hum` = the WK-218b HumanSim3 couch replica, exactly as in the OFF pilot.
+- **n and jobs.**
+
+| Court | Runs per arm per seat type | Jobs |
+|---|---|---|
+| THE BOX | 40 | 40 × 2 × 2 = 160 |
+| CENTER PITCH, LONG HAUL | 8 each | 8 × 2 × 2 × 2 = 64 |
+| **Total** | | **224** |
+
+- **Seeds.**
+
+| Use | THE BOX | Secondary courts |
+|---|---|---|
+| A/B | 2491-2530 | 2491-2498 |
+| §4.5 / P6 continuation (if any) | **2541-2580** (was 2511-2526, which now collides) | 2541-2548 |
+| Secondary re-spot re-batch (if any) | n/a | 2551-2558 |
+| Rendered recheck (P2) | 2601-2604 | 2601-2604 |
+| OFF pilot (never pooled) | 2481-2484 | n/a |
+
+  The builder greps every `jobs*.txt` under `tools/out/wk/` for collisions, as before.
+- **Interleaving.** Arms interleaved per seed.
+- **Rig.** Unchanged from §4.1: 240 s, `--fixed-fps 120`, `tune_sports_goal_target=999`, stage 1 dropped.
+- **Coloured 3-2-1 digits (the CD's item 6): before the A/B, and never holding it.**
+  - **The change.** On KICK stages the countdown digits take the kicking team's colour. Same Call Spot, no new art; the opener and
+    decider keep gold.
+  - **Why before.**
+    - It's sim-neutral: no bot or HumanSim reads the HUD, so the headless arms can't move. E's 0 SCRIPT ERROR covers the risk of it
+      running headless.
+    - It gives the human read 1 s earlier, which is what the next felt pass and F7 need at ship.
+    - The rendered recheck verifies it at no extra cost.
+  - **Lane.** H (`SportsHUD` / KickoffCall). It rides the same commit as the P5 changes.
+  - **Accept.** At the "1" beat on a KICK, the digit is in the kicking team's colour and readable at 540p, on still pairs from
+    both teams.
+  - **If it isn't ready** by the time the recheck starts, it drops to WK-249b, after the A/B, and the A/B doesn't wait for it.
+  - The rest of WK-249b (the striker ring, the decoy halo, the ball band, BOX LOW) stays after the A/B.
+- **Order.**
+  1. P5 Tuning changes (plus the digits if ready), then the parse gate.
+  2. The §4.6 step 1 smoke on all 8 courts.
+  3. The rendered recheck (P2).
+  4. The n confirmation recipe (P3).
+  5. The A/B.
+  6. `wk249_stats.py`, scoring the P3 table and R10.
+  7. §4.5 as restated in P6.
+
+  A miss at step 3 or step 4 stops the line before any batch data exists, except the RC10 route above.
+
+### P5. Tuning changes for the gameplay-programmer (the designer does not edit code)
+
+1. `wk249_bot_aim_mult`: **0.5 → 1.0**.
+   - Comment: "shot-line error = ±BotProfile.aim_error × this, rad (L1 ±40° / L2 ±29° / L3 ±18° / L4 ±9° / L5 ±3.4°). 1.0 = the
+     profile's own aim, as every other CPU shot. Spec §pre-A/B freeze P2."
+2. `wk249_formations[2]` (LOW): **`Vector2(-0.42, 0.30)` → `Vector2(-0.42, 0.20)`**.
+   - Comment: "LOW: raised so wide-court strikers don't climb to a rising ball (§pre-A/B freeze P1). THE BOX uses its kick_slots
+     override."
+3. Not Tuning, QA only (needed for RC4): append the rolled `_wk249_err` (rad) as `err` to each `wk249_kick_log` entry.
+4. Not Tuning, stats only: `wk249_stats.py` scores R10a / R10b and S-SCRIPT from the existing `ks` fields: `receiving_team`,
+   `other_first_t`, `first_touch_team`, plus the goal's `ball_t` and team.
+
+Unchanged:
+- `wk249_bot_react_mult` / `_min` / `_jitter` (the P2 ruling), the angle constants, and the BOX `kick_slots` in `the_box.json`.
+- Every other `wk249_*` value.
+
+Both changes are inert at `wk249_kick_rule` 0. The OFF arm stays byte-identical to the OFF pilot's behaviour, so the pilot remains
+the valid baseline for the P3 recipe.
+
+### P6. The continuation, restated (replaces §4.5 step 2; decided now, before any data)
+
+**When it applies.** K3 misses on one side, every other BOX bar passes, and the secondary S-lines pass. Any other miss means §4.5
+step 3: no ship, no re-read, back to the designer.
+
+**Which formations get scaled: one, if a single formation clearly carries the miss.** That's the CD's item 1. Read R1 in every
+seat type that missed K3. A formation is the **carrier** if:
+- its receiving share sits ≥ 0.10 beyond the mean of the other two, in the direction of the miss; **and**
+- the other two each sit inside the K3 band (≥ OFF − 0.05 and ≤ 0.62).
+
+| Situation | What gets scaled |
+|---|---|
+| Every missing seat type names the **same** carrier | **That formation only** |
+| No carrier, or the seat types disagree | All three, as §4.5 wrote |
+
+**Why allow it.** The fix pass puts the gift in BOX HIGH (8/10 vs LEVEL 5/10, LOW 6/10). A uniform ×1.24 would take head start
+away from LEVEL and LOW, which aren't the problem, and could tip them into backfire. The carrier test is mechanical and fixed now,
+so it can't be bent after the data.
+
+**How much.**
+- **Gift:** ×1.24, a smaller head start. **Backfire:** ×0.80.
+- The factor applies to the formation's offset from the ball: the default `wk249_formations` entry (both components) and the THE
+  BOX `kick_slots` offset.
+- **Exception: THE BOX HIGH keeps y 280** and scales x only. The y is the BUG-3 name-tag clearance and the ceiling air.
+
+Resolved THE BOX team-0 spots (the validator still runs, and the smoke prints every spot before the fresh A/B):
+
+| Formation | Today | ×1.24 (gift) | ×0.80 (backfire) |
+|---|---|---|---|
+| HIGH | (770, 280) | (715, 280) | (816, 280); ball gap 209 ≥ 200 |
+| LEVEL | (720, 380) | (653, 380) | (776, 380) |
+| LOW | (670, 458) | (591, 477) | (736, 442); block-top gap 78 ≥ 64 |
+
+**Then.**
+- A fresh A/B on seeds BOX 2541-2580 and secondary 2541-2548.
+- Same n, same bars, same chance-fail. No other change.
+- **One continuation only.** A second K3 miss sends the item to scope-check, with no third round.
