@@ -4855,3 +4855,6 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 
 ### [x] WK-262 [P3][S] Soak #4 F1 + N1: live bot_motion_health() keeps adding stuck time on the end screen (bots steer frozen goats; InputBot ~2342-2359 has no match-running check; per-stage stats are right); WK-248 prints an info line every stage (260+ lines / 80 min) — 0c09c23
 - Owner: gameplay-programmer · Source: Soak #4 a84b6ad. Do: gate the live stuck accumulator on the match actually running; drop / debug-gate the per-stage WK-248 print. Also owed: a 20-min frame-rate run with <= 1 other Godot running (Soak #4 fps not assessable under host load). Status: open.
+
+### [ ] WK-244e [P3][S] Kit 3 polish from the UX re-check (200a403): podium name-pill team borders blend into same-team rays (add a 2 px chocolate outline outside, as seat tokens do); Brawl keyboard footer 'GOAT / FLAIR' still shows only the left/right cap (use the WK-244c four-arrow cap)
+- Owner: gameplay-programmer -> ui-ux · Not blocking the kit-3 switch. Status: open.
