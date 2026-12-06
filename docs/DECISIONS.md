@@ -2,6 +2,15 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-263 STEP 0 RULED (designer, director accepts; spec '§ Step 0 designer ruling (2026-12-07)' D1-D8). Pre-A/B, from
+  rule-OFF survey data only (Step 0 is the instrument set up to inform the freeze). Smoke PASS (headless view/zoom within 0.02 %: view
+  bars stay headless); P0 PASS (30.6 % of picks off-frame today). The README lane rule picked narrow-frame arenas (<= 1 spawner in view on
+  82 % of beats) where F2 measures invisible variety: a lane problem, not a rule problem; no rebuild (b0ca150). New lane rule: >= 3
+  spawners, >= 2 in view and clear of HUD cards on >= 60 % of beats, would-hold <= 15 %, top 4 by e_today_off -> foundry_cascade,
+  crosswind_pillars, islands_void, pinball_pit (reserve press_and_mines); QA re-confirms the counts by script before the freeze (a failing
+  arena is replaced by the next in rank). Prospective bar changes (no ON data exists): F2 most-picked per arena 3P+4P pooled (0.65 stays),
+  F2 relaxed 3 % -> 5 %, F1 chance-fail column restated, set ~0.09-0.11 <= 0.15. New narrow-frame lane (old 4 arenas, 4P, seeds 141-143,
+  both arms) with gate G5 (seen bubbles per COMBAT-minute ON >= OFF); G5 fail -> not shipped. Seeds unchanged (141-147).
 - **2026-12-07** WK-256 RULED (a) + WK-257 RULED (c) + WK-190 batch-scale tolerance (designer, director accepts; spec
   docs/specs/wk256_circuit_waits_2026-12-06.md §8). WK-256: MAYHEM's long waits are the gravity wells cancelling the finishing hit (18/21
   > 15 s waits; BLACK HOLE BRAWL tail median 18.6 s). Escape rule for Brawl wells v_esc <= 1600 (Lv0 floor smash 1650): BLACK HOLE BRAWL
