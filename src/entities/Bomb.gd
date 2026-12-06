@@ -78,6 +78,7 @@ var _lethal := false                   # combat-live gate (shared hazard doctrin
                                        # at spawn during STAGE_INTRO/COUNTDOWN (or during a STAGE_END freeze).
 var _shape: CollisionShape2D
 var _last_beep := -1                   # accelerating-tick bookkeeping (one sfx per blink)
+var _beep_phase: float = 0.0           # WK-266: beep cycles elapsed IN THIS TELEGRAPH (integral of the ramped rate)
 
 func setup_from_json(o: Dictionary) -> void:
 	var cc = o.get("center", null)
@@ -207,16 +208,22 @@ func _enter_telegraph() -> void:
 	_state = TELEGRAPH
 	_tele_left = telegraph_lead
 	_last_beep = -1
+	_beep_phase = 0.0
 
 func _tick_telegraph(delta: float) -> void:
 	_tele_left -= delta
-	# accelerating beep: blink frequency ramps from ~4 Hz to ~14 Hz as the blast nears.
+	# accelerating beep: the rate ramps from bomb_beep_hz_start to bomb_beep_hz_end across the telegraph window.
+	# WK-266: the beep index is a phase accumulator that starts at 0 when the telegraph opens (one beep on entry,
+	# then one per whole cycle), so a telegraph_lead window plays 1 + floor(lead x (start + end) / 2) beeps.
+	# It was int(_t * freq) on the mine's clock since spawn, whose index changed almost every frame (CD13-01).
 	var prog := 1.0 - clampf(_tele_left / maxf(0.001, telegraph_lead), 0.0, 1.0)
-	var freq := lerpf(4.0, 14.0, prog)
-	var beep := int(_t * freq)
+	var freq := lerpf(Tuning.bomb_beep_hz_start, Tuning.bomb_beep_hz_end, prog)
+	var beep := int(_beep_phase)
 	if beep != _last_beep:
 		_last_beep = beep
-		AudioManager.play_sfx("countdown", {"volume_db": -10.0, "pitch": 1.4 + 0.6 * prog})
+		AudioManager.play_sfx("countdown", {"volume_db": Tuning.bomb_beep_db,
+			"pitch": lerpf(Tuning.bomb_beep_pitch_start, Tuning.bomb_beep_pitch_end, prog)})
+	_beep_phase += delta * freq
 	if _tele_left <= 0.0:
 		_detonate()
 

@@ -2904,3 +2904,14 @@ var wk247_view_margin_px: float = 300.0       # the burst centre stays this far 
 var wk247_view_margin_x_px: float = 0.0      # owner bug 2026-11-22: the 300 px margin also pulled SIDEWAYS, so a goal in the right net (near the screen edge) burst left of the net. Horizontal clamp only keeps the centre on screen; the vertical margin above still lifts Dropshot points out of the floor  # WK-247
                                               # floor tiles near the screen bottom, so it bursts out of the floor instead of off-screen  # WK-247
 var wk247_life_s: float = 2.2                 # the burst node frees itself after this (s); the stage reload frees it sooner  # WK-247
+
+# --- WK-266 mine warning beep cadence (CD13-01; Bomb.gd header doctrine (2) "a fuse that BEEPS + BLINKS at an accelerating  # WK-266
+# rate"). The beep rate ramps linearly from start -> end Hz across the TELEGRAPH window only (telegraph_lead), driven by a phase  # WK-266
+# accumulator that starts at 0 when the telegraph opens: one beep on entry, then one per whole cycle. Beeps per blast =  # WK-266
+# 1 + floor(telegraph_lead x (start + end) / 2): 0.75 s -> 7, 0.9 s -> 9, 1.1 s -> 10, 1.2 s -> 11. Before WK-266 the index was  # WK-266
+# int(_t x freq) on the mine's clock since spawn, so it changed almost every frame (MINEFIELD: 82 beeps per blast, 332/s peak).  # WK-266
+var bomb_beep_hz_start: float = 4.0           # beeps/s when the telegraph opens  # WK-266
+var bomb_beep_hz_end: float = 14.0            # beeps/s at the blast  # WK-266
+var bomb_beep_db: float = -10.0               # "countdown" key volume for the mine beep (unchanged value, was inline in Bomb.gd)  # WK-266
+var bomb_beep_pitch_start: float = 1.4        # pitch at telegraph open (unchanged, was inline)  # WK-266
+var bomb_beep_pitch_end: float = 2.0          # pitch at the blast (unchanged, was inline 1.4 + 0.6)  # WK-266
