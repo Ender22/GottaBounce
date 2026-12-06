@@ -22,6 +22,7 @@ extends Control
 ## the keyboard joined -> "mixed", nobody joined -> the last device used). A glyph placed in a .tscn can opt in with
 ## `device_ctx = "menu"` / `"play"`: it then re-skins itself on join / leave / last-device changes.
 ## New glyph "arrows": a key cap with left/right triangles (the font has no arrow characters).
+## WK-244c ux U5: "arrows4": the same cap with all four arrows (up / down change rows, left / right change the value).
 
 const CHOCO := Color(0.231373, 0.141176, 0.105882)
 const CREAM := Color(1.0, 1.0, 1.0, 0.97)
@@ -164,7 +165,7 @@ func setup(g: String) -> void:
 		_label.add_theme_font_size_override("font_size", LETTER_PX)
 		_label.add_theme_color_override("font_color", Color.WHITE)
 		w = PILL_W
-	elif _glyph == "arrows":
+	elif _glyph == "arrows" or _glyph == "arrows4":   # WK-244c ux U5: arrows4 = the same cap
 		_label.text = ""
 		w = ARROWS_W
 	elif _glyph.begins_with("key:"):
@@ -257,6 +258,24 @@ func _draw() -> void:
 		var cx: float = w * 0.5
 		draw_colored_polygon(PackedVector2Array([Vector2(cx - 24, cy), Vector2(cx - 8, cy - 10), Vector2(cx - 8, cy + 10)]), CHOCO)
 		draw_colored_polygon(PackedVector2Array([Vector2(cx + 24, cy), Vector2(cx + 8, cy - 10), Vector2(cx + 8, cy + 10)]), CHOCO)
+	elif _glyph == "arrows4":
+		# WK-244c ux U5: the arrow keys with all four directions (rows AND values): left / right as "arrows", up / down stacked between
+		var base_4 := StyleBoxFlat.new()
+		base_4.bg_color = CHOCO
+		base_4.set_corner_radius_all(10)
+		draw_style_box(base_4, Rect2(Vector2(1, 4), Vector2(w - 2, SIZE - 4)))
+		var face_4 := StyleBoxFlat.new()
+		face_4.bg_color = KEYCAP
+		face_4.border_color = CHOCO
+		face_4.set_border_width_all(3)
+		face_4.set_corner_radius_all(9)
+		draw_style_box(face_4, Rect2(Vector2(1, 0), Vector2(w - 2, SIZE - 6)))
+		var cy4: float = (SIZE - 6.0) * 0.5
+		var cx4: float = w * 0.5
+		draw_colored_polygon(PackedVector2Array([Vector2(cx4 - 27, cy4), Vector2(cx4 - 13, cy4 - 9), Vector2(cx4 - 13, cy4 + 9)]), CHOCO)
+		draw_colored_polygon(PackedVector2Array([Vector2(cx4 + 27, cy4), Vector2(cx4 + 13, cy4 - 9), Vector2(cx4 + 13, cy4 + 9)]), CHOCO)
+		draw_colored_polygon(PackedVector2Array([Vector2(cx4, cy4 - 13), Vector2(cx4 - 8, cy4 - 3), Vector2(cx4 + 8, cy4 - 3)]), CHOCO)
+		draw_colored_polygon(PackedVector2Array([Vector2(cx4, cy4 + 13), Vector2(cx4 - 8, cy4 + 3), Vector2(cx4 + 8, cy4 + 3)]), CHOCO)
 	elif _glyph == "pad":
 		_draw_pad_icon(c)
 	elif _glyph == "kb":

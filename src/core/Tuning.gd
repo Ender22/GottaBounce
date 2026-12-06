@@ -2760,8 +2760,15 @@ var wk244_team_deny_frac: float = 0.30        # a refused flip: the knob travels
 var wk244_team_deny_out_t: float = 0.08       # ... out (QUAD) ...  # WK-244c
 var wk244_team_deny_back_t: float = 0.14      # ... and springs back (TRANS_BACK)  # WK-244c
 var wk244_team_edge_nudge_px: float = 6.0     # press toward the current team: the knob nudges into the track wall  # WK-244c
-var wk244_suitup_pop: float = 1.10            # bust rim pop peak on a flip  # WK-244c
-var wk244_suitup_pop_t: float = 0.12          # ... duration  # WK-244c
+var wk244_suitup_pop: float = 1.10            # ux U1: the suit-up hop's x peak (the WHOLE bust, pivot at the feet; never the rim alone)  # WK-244c
+var wk244_suitup_pop_t: float = 0.18          # ux U1: ... total hop duration (was 0.12, rim-only pop)  # WK-244c
+var wk244_suitup_squash_y: float = 0.92       # ux U1: y at the x peak (squash, QUAD out)  # WK-244c
+var wk244_suitup_rebound: Vector2 = Vector2(0.96, 1.06)   # ux U1: the rebound (SINE), then (1, 1) BACK out  # WK-244c
+var wk244_suitup_phase_s: Vector2 = Vector2(0.05, 0.11)   # ux U1: s at the peak / at the rebound (settles at wk244_suitup_pop_t)  # WK-244c
+var wk244_team_swap_frac: float = 0.13        # ux U2: every team carrier swaps on ONE beat, at this x wk244_team_knob_t (the knob crossing the track centre under TRANS_BACK out)  # WK-244c
+var wk244_victory_pill_frame_px: float = 5.0        # ux U4: sports end card podium name pill, team-colour border  # WK-244c
+var wk244_victory_pill_frame_home_px: float = 10.0  # ux U4: ... on the team's home side (RED left, BLUE right)  # WK-244c
+var wk244_victory_mvp_border_px: float = 4.0        # ux U4: the MVP stats row keeps its team fill + this gold border  # WK-244c
 var wk244_team_chip_s: float = 1.2            # "BLUE IS FULL" / "MOVED TO BLUE" flash chip  # WK-244c
 # WK-244c round 3 TEAM JETPACK (art brief docs/briefs/wk244c_team_jetpack_2026-11-22.md, treatment M1c): the baked jetpack is repainted  # WK-244c
 # inside per-pose masks (assets/characters/masks, tools/art_pack_masks.py) by assets/shaders/team_pack.gdshader on the body sprite.  # WK-244c

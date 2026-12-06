@@ -406,6 +406,8 @@ func _build_slots(winners: Array, mvp: int, tcol: Color) -> void:
 		var wcol: Color = w.get("color", tcol)
 		# CC-8.5 NAME — WK-35: white on a goat-colour ribbon (kit F1 grammar)
 		ToyKit.id_pill(ribbon, nt, str(w.get("name", "P1")), wcol)
+		if Tuning.wk244c_on:   # WK-244c ux U4: the frame is the team, the fill is the goat (the lobby's dress rule) on the podium too
+			_wk244c_team_border(ribbon, int(w.get("team", -1)), Tuning.wk244_victory_pill_frame_px, Tuning.wk244_victory_pill_frame_home_px)
 		st.text = str(w.get("sub", ""))                            # + the small sub-tag
 		st.visible = st.text != ""
 		var mv: Control = root.get_node("Mvp")
@@ -454,6 +456,23 @@ func _wk244c_podium_rim(bust: TextureRect, team: int, own_mat: bool) -> void:  #
 	mat.set_shader_parameter("team_color", Tuning.wk244_rim_color(team, SportsMode.TEAM_COLORS[team]))  # WK-244c
 	mat.set_shader_parameter("home_sign", -1.0 if team == 0 else 1.0)  # WK-244c
 
+## WK-244c ux U4: a team-colour border on a podium name pill (its fill stays the goat colour): `px` all round, `home_px` on the team's
+## home side (RED left, BLUE right), the LobbyPlateRed / Blue widths at pill scale. Works on the pill's own override stylebox.
+func _wk244c_team_border(pill: PanelContainer, team: int, px: float, home_px: float) -> void:
+	if team < 0 or team > 1:
+		return
+	var sb := pill.get_theme_stylebox("panel") as StyleBoxFlat
+	if sb == null:
+		return
+	sb = sb.duplicate() as StyleBoxFlat
+	sb.border_color = SportsMode.TEAM_COLORS[team]
+	sb.set_border_width_all(int(px))
+	if team == 0:
+		sb.border_width_left = int(home_px)
+	else:
+		sb.border_width_right = int(home_px)
+	pill.add_theme_stylebox_override("panel", sb)
+
 func _build_row(r: Dictionary, columns: Array, leaders: Array, win: int, tcol: Color, lcol: Color, is_mvp: bool) -> Control:
 	var row: PanelContainer = _row_tpl.duplicate()
 	row.visible = true
@@ -461,7 +480,15 @@ func _build_row(r: Dictionary, columns: Array, leaders: Array, win: int, tcol: C
 	if is_mvp or won:
 		row.theme_type_variation = &"ToyRowWinner"     # WK-35: the MVP's gold well (chocolate rim)
 	_rows_box.add_child(row)   # in the tree first: the themed stylebox only resolves under Root's theme
-	if won and not is_mvp:
+	if is_mvp and Tuning.wk244c_on:
+		# WK-244c ux U4: the MVP row keeps its TEAM fill; MVP = the gold chip + a gold border on the row
+		var mc: Color = tcol if won else lcol
+		ToyKit.fill_panel(row, Color(mc.r, mc.g, mc.b, Tuning.sports_victory_win_tint_alpha if won else Tuning.sports_victory_lose_tint_alpha))
+		var msb := row.get_theme_stylebox("panel") as StyleBoxFlat
+		if msb != null:
+			msb.border_color = GOLD
+			msb.set_border_width_all(int(Tuning.wk244_victory_mvp_border_px))
+	elif won and not is_mvp:
 		# the rest of the winning team: the same rimmed well, tinted in the team colour
 		ToyKit.fill_panel(row, Color(tcol.r, tcol.g, tcol.b, Tuning.sports_victory_win_tint_alpha))
 	elif not won:

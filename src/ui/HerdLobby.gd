@@ -120,6 +120,8 @@ var _sports_total := 0        # SPORTS FORMAT seats: 2 = 1V1, 4 = 2V2 (set in RU
 var _medals: Array = []
 var _heroes: Array = []       # WK-241b: the roster this lobby offers (heroes(): shipped goats, + QA placeholders)
 var _bar_how: Dictionary = {} # WK-241b: slot -> the motion hint ("hop" / "pop") for the next _refresh_bar
+var _k244_bar_hold: Dictionary = {}   # WK-244c ux U2: slot -> the team its bar token keeps showing until the panel's swap beat
+var _k244_bar_team: Dictionary = {}   # WK-244c ux U2: slot -> the team last pushed to its bar token
 var _nudged: Dictionary = {}  # WK-241b: slot -> true once this hold's end nudge played (one nudge per held run)
 var _cpu_shown: Array = []    # WK-241b: the CPU skins the tray showed last (a CPU that changes goat pops its head)
 var _flair_vals: Array = []   # "" (NONE), unlocked ids, "__locked" tease
@@ -195,6 +197,8 @@ func _ready() -> void:
 		var sil_g: int = int(_pool[i % _pool.size()])
 		(_slot_views[i] as Object).call("setup_slot", i, _idle_tex(str((_heroes[sil_g] as Dictionary)["skin"])))
 		(_slot_views[i] as Object).call("set_sports_layout", _mode == "sports", _k244())   # WK-244c
+		if not (_slot_views[i] as Object).is_connected("team_beat", _k244_on_team_beat):   # WK-244c ux U2
+			(_slot_views[i] as Object).connect("team_beat", _k244_on_team_beat)   # WK-244c ux U2
 	_hint_default = _hint_text.text
 	_build_flair_vals()
 	# WK-52: flair is never worn in SPORTS (no FLAIR row), so a sports lobby leaves the one-shot celebration
@@ -1768,7 +1772,11 @@ func _refresh_bar(animate: bool) -> void:
 		var g: int = int(s["goat"])
 		var how: String = str(_bar_how.get(i, "auto")) if animate else "rest"
 		var col: Color = _hero(g)["color"] if s["state"] != S_EMPTY else Color.WHITE
-		_bar.call("set_seat", i, str(s["state"]), g, col, "P%d" % (i + 1), how, _seat_team(i) if _k244() else -1)   # WK-244c
+		var bt: int = _seat_team(i) if _k244() else -1   # WK-244c
+		if _k244() and _k244_bar_hold.has(i):   # WK-244c ux U2: the token keeps its dress until the panel's swap beat
+			bt = int(_k244_bar_hold[i])   # WK-244c
+		_k244_bar_team[i] = bt   # WK-244c
+		_bar.call("set_seat", i, str(s["state"]), g, col, "P%d" % (i + 1), how, bt)   # WK-244c
 	_bar_how.clear()
 
 ## "ENTER = KEYBOARD" key-cap hint: only while the keyboard is unjoined, and only on the panel it would
@@ -2055,12 +2063,13 @@ func _refresh_glyphs() -> void:
 		(get_node(str(pair[0])) as Control).visible = on
 		(get_node(str(pair[1])) as Control).visible = on
 	_refresh_back_chip()
-	(get_node("Footer/HintRow/GFlair/Glyph") as Object).call("setup", "arrows" if kb else "stick")   # WK-29: no stick on a keyboard
+	var kb_arrows: String = "arrows4" if _k244() else "arrows"   # WK-244c ux U5: GOAT / TEAM rows change with up / down: show all four
+	(get_node("Footer/HintRow/GFlair/Glyph") as Object).call("setup", kb_arrows if kb else "stick")   # WK-29: no stick on a keyboard
 	# WK-157 (CD4-07a, CC-1.6 / CC-1.7): with a pad AND the keyboard seated, the footer was pad-only (A / B / Y / stick),
 	# so the keyboard player had no footer prompt at all while ArenaSelect already said "A / ENTER". A mixed couch now
 	# sees both twins on every footer chip: [A] / [ENTER] JOIN / READY · [B] / [ESC] BACK OUT · [Y] / [R] RANDOM ·
 	# (+) / [< >] GOAT / FLAIR. Static (join / leave only), so nothing flickers while four people mash.
-	var twins := {"GJoin": "key:ENTER", "GBack": "key:ESC", "GRandom": "key:R", "GFlair": "arrows"}
+	var twins := {"GJoin": "key:ENTER", "GBack": "key:ESC", "GRandom": "key:R", "GFlair": kb_arrows}   # WK-244c ux U5
 	for gn in twins:
 		var g2: Control = get_node("Footer/HintRow/%s/Glyph2" % gn) as Control
 		var sl: Control = get_node("Footer/HintRow/%s/Slash" % gn) as Control
@@ -2287,10 +2296,10 @@ func _k244_flush_moves() -> void:
 	for i in _k244_moved.keys():
 		var v: Object = _slot_views[int(i)]
 		var t: int = int(_k244_moved[i])
+		_k244_bar_hold[int(i)] = int(_k244_bar_team.get(int(i), t))   # WK-244c ux U2: re-dressed on the panel's swap beat
 		v.call("set_ready", slots[int(i)]["state"] == S_READY, true)
 		v.call("set_team_kit", t, "move")
 		v.call("flash_chip", "MOVED TO %s" % SportsMode.TEAM_NAMES[t], Tuning.wk244_team_chip_s)
-		_bar_how[int(i)] = "team"
 	_k244_moved.clear()
 	AudioManager.play_ui("ui_value")
 
@@ -2310,10 +2319,19 @@ func _k244_team_press(si: int, dir: int, rep: bool) -> void:
 		v.call("team_deny", dir)
 		return
 	slots[si]["team"] = want
+	_k244_bar_hold[si] = int(_k244_bar_team.get(si, cur))   # WK-244c ux U2: the bar token restyles + pops on the panel's swap beat
 	v.call("set_team_kit", want, "flip")
-	_bar_how[si] = "team"   # the bar token restyles + pops
 	AudioManager.play_ui("ui_value")   # one sound per action
 	_after_change()
+
+## WK-244c ux U2: panel `si` reached its swap beat (the knob crossed the track centre): its bar token re-dresses + pops now, on the
+## same frame as the panel's knob / frame / rim / pack.
+func _k244_on_team_beat(si: int) -> void:
+	if not _k244_bar_hold.has(si):
+		return
+	_k244_bar_hold.erase(si)
+	_bar_how[si] = "team"
+	_refresh_bar(true)
 
 ## WK-244c (Fix 1): a flip / READY into team `t` that is full of READY seats: panel shake, "BLUE IS FULL" chip, ui_deny.
 func _k244_deny_team(si: int, t: int) -> void:
