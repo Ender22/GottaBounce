@@ -286,3 +286,161 @@ checks/summary.txt · my spec `wk256_circuit_waits_2026-12-06.md` · GAME_ESSENC
    changes."
 4. "WK-270: the trampoline core is intended (natural trampoline income). Bumper-floor kick-pogo under WR is checked by T-POGO2; if rest income
    is > 28.6/s, ship `wr_bumper_floor_rearm` (invariant #15 for bumper floors) after its A/B."
+
+---
+
+## § WK-256d-b bars re-set (2026-12-07)
+
+**This is the final, freeze-ready bar list.** It replaces the §1.6 bars and predictions, and the §3.2 "Eval" verification row. §1.6's builds,
+rigs, seeds, metric definitions, decision rows and run order are unchanged.
+- **Timing:** pre-data and prospective. No ON data exists.
+- **Inputs:** `tools/out/wk/WK-256c_data/ANSWERS.md` and `an256c_extra_output.txt` (E3 bootstrap); DECISIONS 2026-12-07 'WK-256c QA ANSWERS
+  RULED' (7d16c90).
+- **Rule (WK-109b):**
+  - Each guardrail's false-alarm chance on a no-change arm must be ≤ 0.05 at the planned n.
+  - The combined chance for the whole set must be ≤ 0.15.
+  - Each guardrail must catch a stated harm with ≥ 80 % power.
+  - Rates replace raw counts.
+  - Primary bars state their power.
+
+### A. What changed and why
+
+| Old bar | What the QA numbers show | New form |
+|---|---|---|
+| **P2**: W3 p90 ON ≤ OFF − 2 s | Passes by chance **22.6 %** of the time; the pooled null spread is ±4.9 s (E3) | Rate test on the share of stages with W3 > 8 s (S8) |
+| **GR5′**: no well arena's W3 p90 rises > 1 s | False-fails **74 %** of the time; the per-arena null spread is ±5.2 to ±8.6 s. MOON PIT's two identical arms already differ by 2.8 s | Per-arena S8 harm test |
+| **GR2**: ≤ 8 % absolute per arena | GG's own baseline is 6.3-7.4 % (WK-256b). At 360 human starts the absolute clause would false-fail about 1 time in 3 | Relative harm test, pooled and per arena. The absolute clause is dropped |
+| **GR3**: ≥ OFF − 5 pp | About 0.03 chance-fail at 360 stage-ends, which is most of a guardrail's budget | ≥ OFF − 6 pp |
+| **GR4**: "no new blocked_ascent stage" per arena | A raw count. 0 of 540 rig A bot-stages were flagged, but at an unobserved rate up to 0.5 % it false-fails up to about 25 % across three arenas | A rate, pooled |
+| **GR4**: stuck ratio 1.5× | MOON PIT's identical arms already read 1.24× at n 90 | Threshold taken from the resampled null |
+| **SP3**: control W3 p90 7-11 s | Every flat sample is 4.1-6.8 s | 4.5-7.5 s |
+| **N1, N2, P1** | N1's chance rates are 0.3 % / 0 % / 0.1 %. N2's baseline is 40 % (wells) vs about 6 % (flat) | Unchanged |
+
+**Why 8 s for S8.** S8 = the share of stages (all have ≥ 2 KOs on rig A) with W3 = e2 − e1 > 8.0 s.
+- 8 s is WK-190's W3 line.
+- Flat W3 p90 is 4.1-6.8 s in every sample (Q1), and the wells' is 11.5-20.3 s, so 8 s separates the two populations.
+- A rate also gives each stage one binomial vote.
+
+**Planning baselines (HEAD = OFF, from Q1):**
+- Wells P(F > 15) = **40.0 %** (n 270).
+- Wells S8 isn't in ANSWERS. **Planning value: 25 %**, interpolated between the W3 median of 3.2 s and the p90 of 16.4 s. QA computes the exact
+  value pre-freeze (§C step 1).
+
+### B. Final bar list
+
+Design: n = 120 stages per arena-arm (A2: 8 seeds × 15 stages), 360 pooled across the wells; about 460 waits per arm on B2. "Chance" means
+chance-fail for a guardrail, or chance-pass for a primary, when ON = OFF. Analytic estimates; the human-level rates use a design effect of 1.3.
+
+**Primary bars**
+
+| ID | Bar | Chance-pass | Power |
+|---|---|---|---|
+| **P1** | Wells P(F > 15): ON < OFF, one-sided Fisher **p < 0.05**, **and** ON ≤ **0.70 × OFF** | ≤ 0.001 (the ratio clause needs a 12 pp drop; null SE is 3.7 pp) | 0.98 at 40 → 22 % (SP1 midpoint); 0.92 at 40 → 24 %; 0.75 at 40 → 26 % |
+| **P2** | Wells S8: ON < OFF, one-sided Fisher **p < 0.05**, **and** ON ≤ **0.75 × OFF** | ≈ 0.025 | At the 25 % planning value: ≈ 0.98 at 25 → 14 % (SP2 midpoint); ≈ 0.9 at 25 → 15 %; ≈ 0.75 at a one-third cut (25 → 16.7 %) |
+| **P3** | B2 ON: MAYHEM inside the WK-190 gate with G-1 (ruled): median ≤ 6, p90 ≤ 13, > 15 s ≤ 5 %, P(wait > 30 s) ≤ 1.5 %. **This is the close-out gate, not a ship bar (row R2).** | n/a | **Low, by arithmetic.** Non-well waits sit at 3.1-4.4 % (Q2), and wells are about 15 % of waits. So the wells' per-wait > 15 s share must fall from 33-46 % to about 12 %. Predicted pass ≈ 25 % |
+
+**Validity checks** (unchanged)
+
+| ID | Check | Chance |
+|---|---|---|
+| **N1** | Control OFF vs ON: \|Δ P(F > 15)\| ≤ 10 pp, \|Δ W3 p90\| ≤ 3 s, \|Δ t2 median\| ≤ 2.5 s | Null: 0.1 % / 0.3 % / 0.0 % (E3b) |
+| **N2** | Wells OFF P(F > 15) ≥ control OFF + 10 pp | ≈ 0 (baseline 40 % vs 2.6-6.7 % flat) |
+| **n** | ≥ 100 stages per arena-arm; ≥ 400 waits per arm (B2) | n/a |
+
+**Guardrails** (ON vs OFF, rig A2)
+
+| ID | Bar | Chance-fail | Stated harm → power |
+|---|---|---|---|
+| **GR1** | Human self-KO share of human deaths, wells pooled: ON − OFF ≤ **+6 pp** (about 880 deaths per arm, base 21 %) | 0.004 | +8 pp → 0.80 |
+| **GR2** | Uncredited human top ring-outs < 4 s per human stage start (1080 per arm pooled, 360 per arena): pooled ON − OFF ≤ **+3 pp**, **and** each well arena ON − OFF ≤ **+6 pp** | 0.003 pooled + 3 × 0.004 per arena | Pooled +4 pp → ≈ 0.8; one arena +9 pp → 0.87 |
+| **GR3** | Credited share of stage-ending KOs, wells pooled: ON ≥ OFF − **6 pp** (360 per arm, base 85 %) | 0.012 | −9 pp → 0.85 |
+| **GR4a** | CPU stuck_secs per bot-stage, wells pooled: ON ≤ OFF × R **and** ≤ 0.10, where R = max(1.5, the 99th percentile of the null ON/OFF ratio from resampling rig A Build A bot-stages at 360 per arm), fixed pre-freeze | ≤ 0.01 by construction | ×2 stuck time; QA states the power pre-freeze |
+| **GR4b** | well_pinned_secs ≤ 0.01 per bot-stage (base 0.0008-0.0024) | ≈ 0 | A 4× rise over the worst baseline |
+| **GR4c** | Rate of blocked_ascent-flagged bot-stages, wells pooled: ON − OFF ≤ **+1.5 pp** (about 6 stages in 360) | ≤ 0.004, even at a true base rate of 0.55 % | A new pathology in ≥ 3 % of bot-stages → > 0.9 |
+| **GR5′** | Per well arena S8: ON − OFF ≤ **+14 pp** (120 stages per arm) | ≤ 0.013 per arena at a base of 20-40 %; ≤ 0.035 for all three | One arena +20 pp (its middle stall about doubles) → ≈ 0.83 at a base of 30 % |
+| **GR6** | 0 SCRIPT ERRORs, hangs or incomplete runs | Deterministic | n/a |
+| **GR7** | Rendered and watched, as §1.6. DECISIONS also requires the rendered feel check and CD look before ON | Judgment, not counted | n/a |
+| **GR8** | Trials `g6_*` check as §1.6. QA runs it on OFF first; any course that fails on OFF is reported and left out of the bar | ≈ 0 | n/a |
+
+- **Combined chance-fail** (union bound): GR1 0.004 + GR2 0.015 + GR3 0.012 + GR4a 0.01 + GR4c 0.004 + GR5′ 0.035 = **≈ 0.08** (≤ 0.15).
+
+**Defect targets** (expected OFF ≠ ON; not in the chance set):
+- T-FLAT and T-HANG, as in §1.5.
+- **GR4d:** `air_hang_secs` ON ≤ 0.01 per bot-stage on every arena.
+
+### C. Pre-freeze procedure (QA; existing data only; output committed into the PREREG)
+
+1. **Exact OFF baselines** from rig A Build A raw:
+   - wells S8, pooled and per arena;
+   - the pooled human-start top-ring-out rate, MOON PIT included;
+   - GR4a's R.
+2. **Re-run the E3 bootstrap** (`an256c_extra.py`: n 120 per arena-arm, 4000 pairs) with these bars. Report:
+   - each bar's chance rate and their union;
+   - each guardrail's power at its stated harm, by injecting the harm into the resampled ON arm;
+   - P1 and P2 power at the effects in the table.
+3. **Stop rules**, applied before the freeze and never after it:
+   - A guardrail over 0.05: widen it to its null 1 % point and re-state its power.
+   - The set over 0.15: widen the largest contributors until it's ≤ 0.15.
+   - P2's power at 25 → 15 % is below 0.8, or any widened guardrail's power at its stated harm is below 0.8: add **4 seeds per arena-arm
+     (25841-25844)**, collision-grepped.
+
+### D. Seeds and n
+- **Seeds are unchanged:** A2 25801-25808, B2 25811-25830.
+- **n is unchanged** unless the §C stop rule fires. The primary bars are powered at 360 per arm; only the per-arena guardrails are near their
+  limit.
+
+### E. Telemetry addition (the scratch recorder only)
+
+Add these fields to each entry in `round_stats[].smashes`, at the smash frame:
+- `victim_pos`
+- `attacker_pos`
+- the active gravity_source centre (null if the victim is outside every radius)
+
+Derived core-relative class of each launch (angle between the launch vector and core → victim):
+- radial-out: < 45°
+- tangential: 45-135°
+- inward: > 135°
+- flat: outside any well
+
+These feed the info rows below. They are not bars.
+
+| ID | Info row |
+|---|---|
+| **I1** | K3 by core-relative class, per arm, wells pooled |
+| **I2** | Stage-ending KO edge by the class of the victim's last smash |
+| **I3** | Q4's world-frame side-heading K3, for continuity |
+
+### F. Predictions (re-set; written before data)
+
+| ID | Prediction |
+|---|---|
+| SP1 | Wells P(F > 15): OFF 35-45 % (HEAD measured 40 %), ON 15-28 % |
+| SP2 | Wells S8: OFF 20-30 %, ON 10-18 % |
+| SP3 | Control (cart_chaos): W3 p90 4.5-7.5 s, P(F > 15) 2-12 % |
+| SP4 | MAYHEM ON: median 3.6-4.3, p90 11.5-14, > 15 s 5-8 %; P3 passes ≈ 25 % |
+| SP5 | GR1 Δ −1 to +5 pp; well side-edge (L + R) share of stage-ending KOs: OFF ≤ 8 %, ON 15-30 %; pooled wells K3 ON ≥ OFF + 3 pp (noise about ±4 pp) |
+| SP6 (I1) | Radial-out K3 for non-vertical launches: OFF ≤ 40 %, ON ≥ OFF + 10 pp. Tangential K3 changes by < 5 pp |
+| Forecast | R1 15 %, R2 40 %, R3 25 %, R4 10 %, R5 / R-NOISE 10 % |
+
+### G. WK-270 verification, re-set (DECISIONS: pump confirmed)
+
+This replaces the §3.2 "Eval" row.
+- **Method:** T-POGO2 using Q8's **uncapped** method: per-tick income with banking, cross-checked against the `wk128` refund counters. The
+  literal "fuel at 20 s" caps at 10/s, so it would pass trivially.
+- **Spots:**
+  - **MOON PIT top, the core-platform "sandwich"** (40.7/s on HEAD);
+  - MOON PIT bottom pole;
+  - GRAVITY GAUNTLET top and bottom;
+  - BUMPER GAUNTLET block tops (160 px and 140 px);
+  - singularity core.
+  - Controls: BHB trampoline core and GRASSY EXPANSE floor.
+- **Bar for the switch ON:**
+  - Rest income ≤ **17.2 fuel/s** at **every** bumper spot, **including the MOON PIT top**.
+  - Trampoline spots identical OFF vs ON (±0.5/s).
+  - A 200 px drop still pays on each hop of at least 67 px.
+- **Pre-decided if only the MOON PIT top still pays > 17.2/s:**
+  - The switch still goes to its A/B.
+  - The sandwich becomes a level item, because it's also a head-bang spot at the arena's centre.
+  - The level-designer raises MOON PIT's top platform (now 260 px above the core) until no rest hop off the core touches its underside. It's
+    re-verified with the same drop.
+- **Trials:** gates are brawl-only (WK-175c), so g6 bumper floors (predicted 33-34/s) are out of scope. Report them as info only.
