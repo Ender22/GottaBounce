@@ -175,7 +175,7 @@ func spawn_plan(_runner, config: MatchConfig) -> Array:
 		else:
 			lvl = clampi(config.bot_difficulty, 1, 5)               # fixed level for all bots (§2.3)
 		out.append({
-			"human": false, "skin": str(bot_sk[b]), "character": "bouncer",
+			"human": false, "skin": str(bot_sk[b]), "character": "bouncer",   # WK-32a cosmetic
 			"bot_level": lvl, "seed_damage": 0, "team": 0,
 		})
 	return out

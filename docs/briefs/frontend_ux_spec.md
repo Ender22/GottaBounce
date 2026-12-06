@@ -356,8 +356,8 @@ never hardcodes a character. This is the seam the art bible (in parallel) fills:
 **Slots for the six** (`blurb` = the one-line personality shown under the stage name):
 - **POGO** `#FF5FA8` — *"Can't stop boinging. Won't stop boinging."*
 - **BUTCH** `#4AA8FF` — *"Come at me. I've been stretching."*
-- **ZIGGY** `#54C94A` — *"Watch THIS recovery."*
-- **PUFF** `#FFC93F` — *"WHEEEE— wait which way?"*
+- **ZIGGY** `#54C94A` — *"Did anyone film that? FILM THAT."* (WK-32b; was a trait promise, goat pick is cosmetic per WK-32a)
+- **PUFF** `#FFC93F` — *"No plan. Big screams. Somehow winning."* (WK-32b; was a trait promise, goat pick is cosmetic per WK-32a)
 - **VEX** `#A15FFF` — *"You may bow now."*
 - **BILLY** `#FF7A2D` — *"Back in MY day the mountain was TALLER."*
 

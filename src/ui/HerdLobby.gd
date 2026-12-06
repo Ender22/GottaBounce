@@ -39,8 +39,8 @@ const SPRITE := "res://assets/characters/bouncer_%s_idle.png"
 const HEROES := [
 	{"id": "pogo", "skin": "pink", "blurb": "Can't stop boinging. Won't stop boinging."},
 	{"id": "butch", "skin": "blue", "blurb": "Come at me. I've been stretching."},
-	{"id": "ziggy", "skin": "green", "blurb": "Watch THIS recovery."},
-	{"id": "puff", "skin": "yellow", "blurb": "WHEEEE— wait which way?"},
+	{"id": "ziggy", "skin": "green", "blurb": "Did anyone film that? FILM THAT."},   # WK-32b
+	{"id": "puff", "skin": "yellow", "blurb": "No plan. Big screams. Somehow winning."},   # WK-32b
 	{"id": "vex", "skin": "purple", "blurb": "You may bow now."},
 	{"id": "billy", "skin": "orange", "blurb": "Back in MY day the mountain was TALLER."},
 	# WK-241e: the four new goats (docs/briefs/herd_expansion_2026-11-21.md §2), positions 7-10 (index-stable append).
@@ -1460,7 +1460,7 @@ func _proceed() -> void:
 		devs.append(str(s["device"]))
 		labels.append(i + 1)
 		skins.append(str((_heroes[int(s["goat"])] as Dictionary)["skin"]))
-		chars.append("bouncer")
+		chars.append("bouncer")   # WK-32a: the goat pick is COSMETIC by design (docs/specs/wk32a_goat_pick_2026-12-06.md); never route the goat id to CharacterProfiles
 		flairs.append(str(s["flair"]))
 	cfg.human_count = devs.size()
 	cfg.human_devices = devs

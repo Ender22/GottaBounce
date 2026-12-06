@@ -696,7 +696,7 @@ func _wk244c_qa_plan(config: MatchConfig) -> Array:  # WK-244c
 		var lvl: int = clampi(config.bot_difficulty, 1, 5) if config.bot_difficulty > 0 else int(Tuning.bot_levels[int(within[t]) % Tuning.bot_levels.size()])  # WK-244c
 		within[t] = int(within[t]) + 1  # WK-244c
 		_teams.append(t)  # WK-244c
-		out.append({"human": false, "skin": str((k as Array)[0]), "character": "bouncer", "bot_level": lvl, "seed_damage": 0, "team": t})  # WK-244c
+		out.append({"human": false, "skin": str((k as Array)[0]), "character": "bouncer", "bot_level": lvl, "seed_damage": 0, "team": t})  # WK-244c; WK-32a cosmetic
 	return out  # WK-244c
 
 func spawn_plan(_runner, config: MatchConfig) -> Array:

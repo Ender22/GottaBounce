@@ -2,6 +2,7 @@ class_name CharacterProfiles
 ## Phase-2 character registry (docs/specs/v2_character_feel_deltas.md §3). Maps a character_id to a
 ## fresh CharacterProfile carrying that hero's feel deltas. ANY unknown id, "" , "bouncer", "billy",
 ## or "standard" resolves to the all-identity Standard profile — so absence == today's feel.
+## DORMANT since WK-32a (2026-12-06): shipped play is cosmetic, every seat and CPU resolves to Standard. Kept for QA / art size checks (for_id) and reversibility; re-wiring needs a new design ruling.
 ##
 ## Data table (not one .tres per character) is the cleaner shape here: 6 heroes x 6 floats is a
 ## single greppable source of truth, avoids hand-authoring .tres/uid files, and still yields typed
