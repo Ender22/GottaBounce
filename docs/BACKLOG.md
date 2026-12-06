@@ -568,7 +568,7 @@ still come from the well); (12) the CD11 pause nit only if row 6 didn't close it
   colours. Per-player table: goals / assists / saves / touches / own goals, or Dropshot points / spikes. Also MVP, longest rally, winning
   goal, and a fresh-press button row. The couch read is re-judged in WK-CD3.
 
-### [ ] WK-112 [P2][S] Sports hazards knock and stun instead of killing; bombs off the kickoff lines (SP-10)
+### [ ] WK-112 [P3][S] NARROWED 2026-12-07 -> measure-first QA on THE SCRAPHEAP + HAMMER YARD (spec docs/specs/wk112_sports_hazards_call_2026-12-07.md; stun premise false, DECISIONS) - was: Sports hazards knock and stun instead of killing; bombs off the kickoff lines (SP-10)
 - Area: sports | levels · Owner: game-designer (ruling) + level-designer · Source: WK-98 SP-10
 - Evidence: SCRAPHEAP recording: 12 `killed` in 30 s, players dead 4-18 % of COMBAT time; first goal 1.5 s after GO among bombs
   (`tools/out/sports/evidence/sp_scrapheap_sheet.png`); CRUSHER: 6/8 goals own goals (the crusher swats the ball back).

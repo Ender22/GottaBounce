@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-112 NARROWED (designer, director accepts; docs/specs/wk112_sports_hazards_call_2026-12-07.md). Premise 'sports
+  hazards should stun, not kill' is false: a sports KO is a 1.0 s demolition-style respawn with the KO boom; stun keeps a limp goat in the
+  rally and removes the smash-into-a-mine payoff (CD13 MINEFIELD: 12/26 mine KOs rival-credited; court SHIP, median point 14.9 s). SP-10's
+  '< 3 % dead' bar retired (MINEFIELD 3.9 % mean / 5.4 % worst, shipped; MINEFIELD frozen). Left: one rendered measure-first QA on THE
+  SCRAPHEAP + HAMMER YARD against bars set now (dead mean <= 6 % / worst <= 8 %, <= 14 KO/min, <= 2/10 kickoffs with a KO before first
+  touch, <= 1/10 points <= 3 s and none right after a KO, median point >= 8 s, >= 30 % rival-credited); a fail -> level-JSON fixes in the
+  spec's order (no SportsMode change). WK-112 -> P3/S; WK-114 ships independently; CRUSHER own goals split out (geometry).
 - **2026-12-07** WK-263 STEP 0 RULED (designer, director accepts; spec '§ Step 0 designer ruling (2026-12-07)' D1-D8). Pre-A/B, from
   rule-OFF survey data only (Step 0 is the instrument set up to inform the freeze). Smoke PASS (headless view/zoom within 0.02 %: view
   bars stay headless); P0 PASS (30.6 % of picks off-frame today). The README lane rule picked narrow-frame arenas (<= 1 spawner in view on
