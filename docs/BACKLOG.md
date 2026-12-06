@@ -4942,7 +4942,7 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 ### [x] WK-272 [P2][S] Hazard re-KO on the respawn frame: a goat killed by the hammer at the top of its swing died again the instant it respawned, 400-2150 px away (9/71 KOs on SCRAPHEAP/HAMMER YARD; brawl FIRST HAMMER too) — bd6750c
 - Cause: the dead body stays at its death spot; the hazard's overlap list keeps it 2 physics frames after respawn(). Fix: Player.overlap_is_stale() + shared Hazard.overlap_can_kill() in SpinningHammer/Bomb/FallingDebris/Crusher/Hazard; no spawn invulnerability added; credit via KillPipeline unchanged. Repro 3/3 -> 0/3 on 3 arenas. Source: WK-112 QA.
 
-### [ ] WK-273 [P2][S design] Sports hammer courts are side-biased at kickoff: the hammer clock reads 1.45 s at every GO, so the hammer always starts on BLUE's side; all 15 KOs before GO+0.8 s on HAMMER YARD were BLUE's upper-slot goat
+### [x] WK-273 [P2][S design] Sports hammer courts are side-biased at kickoff: the hammer clock reads 1.45 s at every GO, so the hammer always starts on BLUE's side; all 15 KOs before GO+0.8 s on HAMMER YARD were BLUE's upper-slot goat — 9c6aedd
 - Owner: game-designer -> level-designer/gameplay-programmer · Source: WK-112 LADDER.md. Candidate levers (not on the WK-112 ladder): hammer phase key, kickoff pose mirrored per point / alternating by conceding team. Also THE SCRAPHEAP. Status: open.
 
 ### [ ] WK-256c [P3][S design] Re-diagnose MAYHEM long waits with the WK-256b data: escape model + lateral air brake (1300 px/s^2, also in stun), the premise gap (single-arena BHB A 7.74 s vs circuit 12.9 s), GR5 3-alive p90 on both builds; spec a new lever only with fresh bars
