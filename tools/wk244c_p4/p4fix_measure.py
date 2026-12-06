@@ -14,7 +14,10 @@ skipped (as the previous P4 script).
 Locator self-check (uses the PACK-OFF twin only as a check, never to locate): per goat, share of its credited 1080p px that the
 shader actually changed (off vs nopack, of the px the shader may repaint: max(rgb) of the unpainted twin >= line_v) = hit rate; and
 changed px NOT credited to any goat and not occluded = orphan px (a pack the locator misses / a neighbour mis-credit).
-Usage: python p4fix_measure.py [--overlay N]   (debug overlays of the N most crowded frames -> tools/out/wk/WK-244c/p4fix_overlay/)"""
+P4' (DECISIONS 2026-12-06 'WK-244c P4 RULED', set before the b_raw7 capture): the same score and floor over goats NOT in hit flash
+(body self_modulate r > 1.5 = the x2.6 white flash) and packs with >= 40 credited px at 960x540; smaller packs are reported (count +
+their gap), not scored; charge reported.
+Usage: python p4fix_measure.py [--raw <folder under WK-244c_data>] [--out <json name>] [--overlay N [frame ...]]   (debug overlays of the N most crowded frames -> tools/out/wk/WK-244c/p4fix_overlay/)"""
 import json, sys, os, math
 import numpy as np
 from PIL import Image, ImageDraw
@@ -24,8 +27,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cvd import M as CVD_M
 
 ROOT = 'D:/Projects/GottaBounce'
-RAW = ROOT + '/tools/out/wk/WK-244c_data/b_raw6_p4fix'
-OUTJ = ROOT + '/tools/out/wk/WK-244c_data/p4_p4fix.json'
+RAW = ROOT + '/tools/out/wk/WK-244c_data/' + (sys.argv[sys.argv.index('--raw') + 1] if '--raw' in sys.argv else 'b_raw6_p4fix')
+OUTJ = ROOT + '/tools/out/wk/WK-244c_data/' + (sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else 'p4_p4fix.json')
+P4P_MIN_PX = 40      # P4': packs smaller than this (credited px at 960x540) are reported, not scored
+P4P_FLASH_R = 1.5    # P4': body self_modulate r above this = hit flash (x2.6)
 OVL = ROOT + '/tools/out/wk/WK-244c/p4fix_overlay'
 VIS = ['normal', 'grey', 'deutan', 'protan', 'tritan']
 LINE_V = 0.30
@@ -202,7 +207,8 @@ def main():
             for v in VIS:
                 vals = Ls[v][mk]
                 rows.append({'frame': base, 'court': m['court'], 'name': g['name'], 'team': int(g['team']), 'pose': pose, 'vis': v,
-                             'n': int(mk.sum()), 'score': float(vals.mean() + vals.std())})
+                             'n': int(mk.sum()), 'score': float(vals.mean() + vals.std()),
+                             'flash': float(g.get('self_mod', [1, 1, 1])[0]) > P4P_FLASH_R})
         checks.append({'frame': base, 'orphan_px': int(orphan.sum())})
     out = {}
     for pose in ('idle', 'squash', 'charge', 'tumble'):
@@ -215,7 +221,29 @@ def main():
     gc = [k for k in checks if 'hit_rate' in k and k['cred_px'] >= 200]
     hr = sorted(k['hit_rate'] for k in gc)
     orph = [k for k in checks if 'orphan_px' in k]
-    json.dump({'summary': out, 'rows': rows, 'checks': checks}, open(OUTJ, 'w'))
+    # P4' (prospective, DECISIONS 2026-12-06): not in hit flash, >= P4P_MIN_PX credited px at 960
+    p4p, p4p_small = {}, {}
+    for pose in ('idle', 'squash', 'charge'):
+        for v in VIS:
+            sel = [r for r in rows if r['pose'] == pose and r['vis'] == v and not r['flash']]
+            big = [r for r in sel if r['n'] >= P4P_MIN_PX]
+            small = [r for r in sel if r['n'] < P4P_MIN_PX]
+            c = [r['score'] for r in big if r['team'] == 0]
+            b = [r['score'] for r in big if r['team'] == 1]
+            if c and b:
+                p4p['%s_%s' % (pose, v)] = {'gap': round(min(c) - max(b), 1), 'candy_min': round(min(c), 1), 'cobalt_max': round(max(b), 1),
+                                           'n': [len(c), len(b)]}
+            cs = [r['score'] for r in small if r['team'] == 0]
+            bs = [r['score'] for r in small if r['team'] == 1]
+            p4p_small['%s_%s' % (pose, v)] = {'n': [len(cs), len(bs)], 'gap': round(min(cs) - max(bs), 1) if cs and bs else None}
+    nflash = len({(r['frame'], r['name']) for r in rows if r['flash']})
+    json.dump({'summary': out, 'p4prime': p4p, 'p4prime_small_reported': p4p_small, 'p4prime_flash_goat_frames': nflash,
+               'rows': rows, 'checks': checks}, open(OUTJ, 'w'))
+    print("P4' (no hit flash, >= %d px at 960; floor gap > 0 idle + squash all five; charge reported). flash goat-frames excluded: %d" % (P4P_MIN_PX, nflash))
+    for k, v in p4p.items():
+        print("  P4'", k, v, ' small (reported):', p4p_small[k])
+    fl = [k for k in p4p if k.split('_')[0] in ('idle', 'squash')]
+    print("P4' VERDICT:", 'PASS' if fl and all(p4p[k]['gap'] > 0 for k in fl) and len(fl) == 10 else 'FAIL')
     for k, v in out.items():
         print(k, v)
     print('LOCATOR hit rate (goats with >= 200 credited px, n=%d): min %.3f p5 %.3f median %.3f' % (
@@ -234,7 +262,11 @@ def main():
     if nov:
         os.makedirs(OVL, exist_ok=True)
         sel = [b for _, b in sorted(crowd)[:nov]]
-        extra = [a for a in sys.argv[sys.argv.index('--overlay') + 2:] if not a.startswith('--')]
+        extra = []
+        for a in sys.argv[sys.argv.index('--overlay') + 2:]:
+            if a.startswith('--'):
+                break
+            extra.append(a)
         for base in sel + extra:
             overlay(base, meta[base])
         print('overlays ->', OVL, sel + extra)

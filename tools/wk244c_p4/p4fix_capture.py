@@ -10,7 +10,11 @@ import sys, time, json, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from drv import D
 
-RAW = 'D:/Projects/GottaBounce/tools/out/wk/WK-244c_data/b_raw6_p4fix'
+ARGS = [a for a in sys.argv[1:]]
+RAWNAME = ARGS[ARGS.index('--raw') + 1] if '--raw' in ARGS else 'b_raw6_p4fix'
+SEED_BASE = int(ARGS[ARGS.index('--seed-base') + 1]) if '--seed-base' in ARGS else -1   # >= 0: seed(SEED_BASE + combo index) before each launch
+POS = [a for i, a in enumerate(ARGS) if not a.startswith('--') and (i == 0 or ARGS[i - 1] not in ('--raw', '--seed-base'))]
+RAW = 'D:/Projects/GottaBounce/tools/out/wk/WK-244c_data/' + RAWNAME
 os.makedirs(RAW, exist_ok=True)
 META = RAW + '/meta.json'
 
@@ -36,7 +40,9 @@ P = d.p
 meta = json.load(open(META)) if os.path.exists(META) else {}
 
 
-def launch(mode, path, kits):
+def launch(mode, path, kits, sd=-1):
+    if sd >= 0:   # the global RNG (bots, spawns, FX) from a recorded seed: new seeds per capture set
+        d.ev('seed(%d)\nreturn true' % sd)
     code = '''SportsMode.wk244c_qa_kits = %s
 GameConfig.reset_to_defaults()
 var cfg = GameConfig.match_config
@@ -146,6 +152,9 @@ def scrum(gs):
     return best
 
 
+CUR_SEED = [-1]
+
+
 def capture(court, coding, kind, n, st, masks):
     base = '%s_%s_%s%02d' % (court, coding, kind[0], n)
     d.ev('get_tree().paused = true\nreturn true')
@@ -166,18 +175,19 @@ def capture(court, coding, kind, n, st, masks):
     d.ev(UNHIDE)
     d.ev(SET_TAGS % ('true', 'true'))
     d.ev('get_tree().paused = false\nreturn true')
-    meta[base] = {'kit': d.ev('return [Tuning.wk244_team_kit, Tuning.wk244_rim_lightness, Tuning.wk244c_pack_on()]'), 'forced': bool(st.get('forced', False)), 'court': court, 'coding': coding, 'kind': kind, 'masks': masks, 'zoom': st2.get('zoom'), 'goats': st2['goats']}
+    meta[base] = {'kit': d.ev('return [Tuning.wk244_team_kit, Tuning.wk244_rim_lightness, Tuning.wk244c_pack_on()]'), 'forced': bool(st.get('forced', False)), 'court': court, 'coding': coding, 'kind': kind, 'masks': masks, 'zoom': st2.get('zoom'), 'seed': CUR_SEED[0], 'goats': st2['goats']}
     json.dump(meta, open(META, 'w'), indent=0)
     P('  captured', base, 'scrum %.0f' % scrum(st2['goats']), [(g['name'], g['team'], g['hit'], g['pose']) for g in st2['goats']])
 
 
-def run_combo(court, mode, path, light, coding, kits, budget=170.0):
+def run_combo(court, mode, path, light, coding, kits, budget=170.0, sd=-1):
     have = {k: len([1 for b, m in meta.items() if m['court'] == court and m['coding'] == coding and m['kind'] == k]) for k in WANT}
     if all(have[k] >= WANT[k] for k in WANT):
         P('skip (done)', court, coding)
         return
     P('==', court, coding, kits, 'have', have)
-    launch(mode, path, kits)
+    launch(mode, path, kits, sd)
+    CUR_SEED[0] = sd
     t0 = time.time()
     while time.time() - t0 < 30:
         st = d.ev(STATE)
@@ -219,15 +229,17 @@ def run_combo(court, mode, path, light, coding, kits, budget=170.0):
     P('  done', court, coding, have, '%.0f s' % (time.time() - t0))
 
 
-cf = sys.argv[1] if len(sys.argv) > 1 else ''
-kf = sys.argv[2] if len(sys.argv) > 2 else ''
+cf = POS[0] if len(POS) > 0 else ''
+kf = POS[1] if len(POS) > 1 else ''
+ci = 0
 for court, mode, path, light in COURTS:
     if cf and court != cf:
         continue
     for coding, kits in CODINGS[court].items():
         if kf and coding != kf:
             continue
-        run_combo(court, mode, path, light, coding, kits)
+        run_combo(court, mode, path, light, coding, kits, sd=(SEED_BASE + ci) if SEED_BASE >= 0 else -1)
+        ci += 1
 d.ev('SportsMode.wk244c_qa_kits = []\nreturn true')
 P('ALL DONE', len(meta))
 d.save_log('capture_p4fix_log.txt')
