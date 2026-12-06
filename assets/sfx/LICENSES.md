@@ -385,3 +385,61 @@ ffmpeg -i "smashL_g4_Short_cartoon_smack__#3-1795238866549.wav" -i "kenney_impac
 # hurt_thwap_2b.ogg  (volume = M target, limiter GR 0.0 dB)
 ffmpeg -i "smashL_g4_Short_cartoon_smack__#2-1795238866547.wav" -i "smashL_g4_Short_cartoon_smack__#3-1795238866549.wav" -i "kenney_impactPunch_medium_001.ogg" -filter_complex "[0:a]atrim=start_sample=1459,asetpts=PTS-STARTPTS,asetrate=45600,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=300:poles=2,lowpass=f=5000:poles=2[l0];[1:a]atrim=start_sample=0,asetpts=PTS-STARTPTS,asetrate=43200,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=250:poles=2,lowpass=f=6000:poles=2[l1];[2:a]atrim=start_sample=0,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=200:poles=2,volume=-22.00dB[l2];[l0][l1][l2]amix=inputs=3:normalize=0:duration=longest,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.260,afade=t=out:st=0.120:d=0.140:curve=hsin,volume=7.80dB[out]" -map "[out]" -c:a libvorbis -q:a 6 hurt_thwap_2b.ogg
 ```
+
+## OWNER goat-death explosion (2026-12-06) — derived only from files already listed above (no download, no new generation, no synthesis)
+Owner feedback 2026-12-06: "okay it seems its actually the sound when people die that sounds ridiculous, just an explosion sound would be
+better". Every goat death now plays ONE sound, AudioManager key **`ko_boom`** (3 alternates, `pitch_var` 0.04), in **both** SFX sets
+(CLASSIC `AudioManager.SFX`; NEW `Tuning.aud3_new_sfx` maps `ko_boom` to the same files at offset 0.0):
+brawl / trials KO, every cause incl. ring-out = `ko_boom` at `KO_BOOM_DB` +1.0 on the **Stingers** bus + the WK-163 KO duck (unchanged);
+sports in-court hazard KO = `ko_boom` at `KO_BOOM_SPORTS_DB` -12.0 on SFX. Replaced: `ko_sting` + `death` (= `mm_quickdie.mp3`, CLASSIC)
++ the ring-out `death_whoosh`; NEW set `el_ko_01/02`. `mm_quickdie.mp3`, `ko_sting.ogg`, `el_ko_0*.ogg` stay on disk, unreferenced;
+`woosh.mp3` stays for the WK-132 hazard-pass whoosh. The sports out-of-court slide whistle (`sports_fall`, `lower.mp3`) is unchanged.
+- **Sources:** (1) the owner library's `explosion_boss.mp3` (the super's rumble; an owner-library mp3, see the top of this file) = the
+  BOOM body; (2) two **unused** takes of the ElevenLabs batch-1 prompt **P2** above (generation 1 variants #3 / #4: a bare balloon-pop
+  crack, 0 voiced frames; `el_ko_01..03` are generation 2), raw WAVs in `tools/out/audio_raw/sfx_b1/` (gitignored) = the POP on top;
+  (3) the owner library's `crunch.mp3` = debris (`ko_boom_01/02`) / an extra bright crack (`ko_boom_03`).
+- **Terms:** the files contain ElevenLabs output, so the **ElevenLabs terms above apply** (ship inside the game build only; never publish
+  the raw or processed files on their own). The rest is owner-library audio.
+- **Recipe (one ffmpeg pass per file, commands below):** pop cut at its onset (first sample within 30 dB of the take's peak, minus
+  2 ms), 500 Hz HPF; body = `explosion_boss` from its onset, plain-resampling pitch-up via `asetrate` (x1.20 / x1.32 / x1.10: smaller,
+  "toy", and apart from the super's full-size rumble), 110 Hz HPF 24 dB/oct (the source is 74 % 20-60 Hz and clipped near-square),
+  2.8-3.2 kHz LPF (the pop owns the top), pre-limited at -9 dBFS (the clipped source's HPF spikes), then an exponential decay (hold
+  50-70 ms, then -42..-50 dB/s via `aeval`) and an 8-14 ms delay behind the pop (crack, then boom); crunch pitched x0.90 / x1.08
+  (debris: 250 Hz HPF, 12-20 ms late, -9 dB) or x1.18 (700 Hz HPF crack, -6 dB). Layers summed (`amix normalize=0`), 2 ms fade-in, hard
+  length 0.90 / 0.85 / 0.95 s, 0.25 s `hsin` tail fade, `volume` +16 / +17 / +15 dB into a **Stingers-shelf-compensated limiter**
+  (`highshelf` +3 dB at 3 kHz, `alimiter` -4.5 dBFS / 15 ms release, `highshelf` -3 dB): the bus's own 3 kHz shelf lifts the pop's peaks
+  ~4 dB and its -3 dB HardLimiter (80 ms release) then pulled the body down right after the crack; a first cut limited plainly to -2 dBFS
+  measured 1.3-1.9 dB under the old KO in engine. Mono 44.1 kHz Vorbis q6.
+- **Measured.** File columns on the decoded Ogg (mono): M / S = max 400 ms / 3 s K-weighted, LK50 = max 50 ms, TP = 4x-oversampled
+  peak (ffmpeg `ebur128=peak=true` agrees), t-30 = loudest 5 ms to -30 dB, voiced / glide = librosa `pyin` 70-1800 Hz as in the
+  goat-hurt section, ">2k lead" = >2 kHz energy in 0-40 ms over 60-400 ms (the pop on top), lo/mid/hi = power share <200 Hz /
+  0.2-2 kHz / >2 kHz. **In engine** = a Movie Maker capture (scratch scene, not committed) of each sound alone on its real bus at its
+  call-site level (owner's settings.cfg: master 0.95, sfx 0.95 = -0.9 dB on Stingers), M / S / TP / att25 (first 25 ms vs the loudest
+  25 ms) of the capture.
+
+| File / event | Length | t-30 | M | S | LK50 | TP | Centroid Hz | lo/mid/hi | >2k lead | Voiced share / f0 / glide | **In engine** @ call: M / S / TP / att25 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `ko_boom_01.ogg` | 0.900 s | 0.47 s | -9.2 | -17.6 | -7.7 | -4.2 | 552 | .38/.56/.06 | +5.3 dB | 0.00 / - / 0.0 st | Stingers +1: **-11.2** / -19.6 / **-3.4** / -2.0 |
+| `ko_boom_02.ogg` | 0.850 s | 0.47 s | -9.3 | -17.8 | -8.0 | -4.1 | 574 | .36/.57/.06 | +5.9 dB | 0.05 (35 ms at the 70 Hz floor = rumble) / - / 0.1 st | Stingers +1: **-11.5** / -20.0 / **-3.7** / -2.8 |
+| `ko_boom_03.ogg` | 0.950 s | 0.50 s | -9.2 | -17.6 | -7.9 | -4.0 | 585 | .42/.52/.06 | +7.9 dB | 0.00 / - / 0.0 st | Stingers +1: **-11.4** / -19.8 / **-3.8** / -1.3 |
+| *was* CLASSIC brawl KO: `ko_sting` -2 + `mm_quickdie` +1 (Stingers; + `woosh` -3 on ring-outs) | 2.0 s | 1.41 s | -9.7 (sum) | -14.7 | -7.7 | -2.5 | 816 | .01/.98/.01 | - | 0.81, run 633 ms / ~420-480 Hz / **13-20 st** (mm_quickdie alone 0.90 / 422 Hz / 19.7 st; ko_sting's "vanish" 20.1 st) | **-11.1** / -16.2 / **-3.4** / -4.1 (ring-out -11.2 / -16.3 / -3.6) |
+| *was* NEW brawl KO: `el_ko_01` at -4.9 (Stingers) | 0.80 s | 0.58 s | -9.0 | -17.6 | -6.6 | -1.9 | 4629 | .01/.21/.78 | - | 0.80, run 493 ms / ~1.2 kHz / 5.4 st | -10.4 / -19.1 / -3.9 / -7.7 |
+| sports in-court KO: `ko_boom_01` at -12 (SFX) | | | | | | | | | | | -27.0 / -35.5 / -17.9 (*was* `mm_quickdie` at -8: -25.8 / -31.0 / -19.1) |
+| bomb `explode` (`explosion_01.mp3`, unchanged) at 0 (SFX) | 0.73 s | 0.27 s | -11.6 | -20.3 | -8.0 | -1.1 | 126 | .92/.08/.01 | (0-40 ms >2 kHz: -29 dB vs KO -18..-20) | - | -21.9 / -30.6 / -8.8 |
+
+S (3 s window) is 3.4-3.8 dB under the old KO by construction: the old KO was a 2.0 s tonal tail, the explosion is over in < 1 s.
+Distinctness (1/3-octave spectral-shape distance, first 0.6 s, level-normalised, RMS dB over 25 Hz-8 kHz): ko_boom vs
+the bomb `explosion_01` **14.4-14.6 dB** (bomb vs the super's `explosion_boss`: 5.8), vs `explosion_boss` 10.4-11.1, between the three
+alternates 1.7-2.2 (they differ mainly in body pitch x1.10 / x1.20 / x1.32 and in the pop: 1.0-1.6 kHz balloon pops vs a crunch crack).
+Not listened to (the studio cannot hear); this is a measurement call.
+
+ffmpeg command per file (inputs: the raw WAVs from `tools/out/audio_raw/sfx_b1/`, and `explosion_boss.mp3` / `crunch.mp3` from this folder):
+
+```
+# ko_boom_01.ogg  (volume +16.00 dB into the shelf-compensated limiter)
+ffmpeg -i "ko_g1_Cartoon_knockout_a_f_#4-1795238105192.wav" -i explosion_boss.mp3 -i crunch.mp3 -filter_complex "[0:a]atrim=start_sample=3466,asetpts=PTS-STARTPTS,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=500:poles=2,volume=-2.00dB[l0];[1:a]atrim=start_sample=3414,asetpts=PTS-STARTPTS,asetrate=52920,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=110:poles=2,highpass=f=110:poles=2,lowpass=f=3000:poles=2,alimiter=limit=0.3548:attack=1:release=30:level=0:latency=1,aeval=val(0)*if(lt(t\,0.060)\,1\,exp(-5.1808*(t-0.060))):c=same,volume=0.00dB,adelay=10[l1];[2:a]atrim=start_sample=0,asetpts=PTS-STARTPTS,asetrate=43200,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=250:poles=2,volume=-9.00dB,adelay=20[l2];[l0][l1][l2]amix=inputs=3:normalize=0:duration=longest,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.900,afade=t=out:st=0.650:d=0.250:curve=hsin,volume=16.00dB,highshelf=f=3000:g=3:t=q:w=0.707,alimiter=limit=0.5957:attack=1:release=15:level=0:latency=1,highshelf=f=3000:g=-3:t=q:w=0.707[out]" -map "[out]" -c:a libvorbis -q:a 6 ko_boom_01.ogg
+# ko_boom_02.ogg  (volume +17.00 dB into the shelf-compensated limiter)
+ffmpeg -i "ko_g1_Cartoon_knockout_a_f_#3-1795238105189.wav" -i explosion_boss.mp3 -i crunch.mp3 -filter_complex "[0:a]atrim=start_sample=4458,asetpts=PTS-STARTPTS,asetrate=50880,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=500:poles=2,volume=-2.00dB[l0];[1:a]atrim=start_sample=3414,asetpts=PTS-STARTPTS,asetrate=58212,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=110:poles=2,highpass=f=110:poles=2,lowpass=f=3200:poles=2,alimiter=limit=0.3548:attack=1:release=30:level=0:latency=1,aeval=val(0)*if(lt(t\,0.050)\,1\,exp(-5.7565*(t-0.050))):c=same,volume=0.00dB,adelay=8[l1];[2:a]atrim=start_sample=0,asetpts=PTS-STARTPTS,asetrate=51840,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=250:poles=2,volume=-9.00dB,adelay=12[l2];[l0][l1][l2]amix=inputs=3:normalize=0:duration=longest,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.850,afade=t=out:st=0.600:d=0.250:curve=hsin,volume=17.00dB,highshelf=f=3000:g=3:t=q:w=0.707,alimiter=limit=0.5957:attack=1:release=15:level=0:latency=1,highshelf=f=3000:g=-3:t=q:w=0.707[out]" -map "[out]" -c:a libvorbis -q:a 6 ko_boom_02.ogg
+# ko_boom_03.ogg  (volume +15.00 dB into the shelf-compensated limiter)
+ffmpeg -i crunch.mp3 -i "ko_g1_Cartoon_knockout_a_f_#4-1795238105192.wav" -i explosion_boss.mp3 -filter_complex "[0:a]atrim=start_sample=0,asetpts=PTS-STARTPTS,asetrate=56640,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=700:poles=2,volume=-6.00dB[l0];[1:a]atrim=start_sample=3466,asetpts=PTS-STARTPTS,asetrate=55200,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=500:poles=2,volume=-5.00dB[l1];[2:a]atrim=start_sample=3414,asetpts=PTS-STARTPTS,asetrate=48510,aresample=44100:resampler=soxr:precision=28,pan=mono|c0=0.5*c0+0.5*c1,highpass=f=110:poles=2,highpass=f=110:poles=2,lowpass=f=2800:poles=2,alimiter=limit=0.3548:attack=1:release=30:level=0:latency=1,aeval=val(0)*if(lt(t\,0.070)\,1\,exp(-4.8354*(t-0.070))):c=same,volume=0.00dB,adelay=14[l2];[l0][l1][l2]amix=inputs=3:normalize=0:duration=longest,afade=t=in:st=0:d=0.002:curve=hsin,atrim=end=0.950,afade=t=out:st=0.700:d=0.250:curve=hsin,volume=15.00dB,highshelf=f=3000:g=3:t=q:w=0.707,alimiter=limit=0.5957:attack=1:release=15:level=0:latency=1,highshelf=f=3000:g=-3:t=q:w=0.707[out]" -map "[out]" -c:a libvorbis -q:a 6 ko_boom_03.ogg
+```

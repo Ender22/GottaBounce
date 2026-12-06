@@ -2159,7 +2159,7 @@ var aud1_brawl_fallback: Array = [0, 1, 2]     # brawl_i -> the MUSIC_GAMEPLAY i
 # Each entry is [path, dB offset]: the offset is ADDED to the call site's volume_db so the new file lands on the replaced file's level  # AUD-3
 # (audit §4 target; unit LK50 for blips < ~0.4 s, M for longer). offset = target - measured (LICENSES.md). Clicky families measured  # AUD-3
 # short (the render limiter capped gain at 3 dB): smash light -> impact2 LK50 -7.3, ball_hit -> -7.9, ball_power -> -7.2, ball_body  # AUD-3
-# -> -7.8. KO: el_ko_* is ONE designed KO = the ko_sting slot (-2 dB Stingers); the brawl KO's mm_quickdie "death" layer is dropped in  # AUD-3
+# -> -7.8. KO: (superseded OWNER 2026-12-06, see "ko_boom" below) el_ko_* was ONE designed KO = the ko_sting slot; the mm_quickdie layer dropped in  # AUD-3
 # the new set (audit §4 #3); the sports in-court kill's "death" plays el_ko level-matched to mm_quickdie (M -12.3).  # AUD-3
 var sfx_set: String = "old"                    # "old" | "new"  # AUD-3
 var aud3_new_sfx: Dictionary = {  # AUD-3
@@ -2168,14 +2168,10 @@ var aud3_new_sfx: Dictionary = {  # AUD-3
 	"smash":           [["res://assets/sfx/el_smash_01.ogg", 5.3], ["res://assets/sfx/el_smash_02.ogg", 5.6],     # LK50 -12.6/-12.9/-15.8/-13.8 -> -7.3 (impact2)  # AUD-3
 	                    ["res://assets/sfx/el_smash_03.ogg", 8.5], ["res://assets/sfx/el_smash_04.ogg", 6.5]],    # AUD-3
 	"smash_heavy":     [["res://assets/sfx/el_smash_heavy_01.ogg", 0.3], ["res://assets/sfx/el_smash_heavy_02.ogg", 0.1]],   # LK50 -8.9/-8.7 -> -8.6 (slam_tight)  # AUD-3
-	# KO: file M -9.0/-9.0/-9.2 -> -8.9 (ko_sting) = +0.1/+0.1/+0.3, then -3.0 to the audit's in-mix KO target (~-10 LUFS M abs peak):  # AUD-3
-	# el_ko is 2-10 kHz heavy, so the bus shelves (+3 dB Stingers / +2.5 SFX at 3 kHz) + K-weighting put it over the old sting + pop pair  # AUD-3
-	# (AUD-3 WK-93 recs, Wrecking Yard s71 / s72: abs peak M at +0.1: -8.8 / -8.5; at -1.9: -9.3 / -9.4 (the Stingers limiter had been  # AUD-3
-	# eating the first dB); old CLASSIC -10.6 / -10.4). A louder NEW would bias the A/B toward "new = better".  # AUD-3
-	# el_ko_03 (offset would be -2.7) is OUT of the rotation: a small pop at 0 s, ~-50 LK50 for 0.2 s, then its main burst at 0.25-0.4 s  # AUD-3
-	# (LK50 -4), so the KO lands 250 ms after the hit - fails the audit's hard-attack acceptance (first 25 ms within 3 dB of the max).  # AUD-3
-	"ko_sting":        [["res://assets/sfx/el_ko_01.ogg", -2.9], ["res://assets/sfx/el_ko_02.ogg", -2.9]],   # AUD-3
-	"death":           [["res://assets/sfx/el_ko_01.ogg", -6.3], ["res://assets/sfx/el_ko_02.ogg", -6.3]],   # sports in-court kill only: M -12.3 (mm_quickdie), same -3.0  # AUD-3
+	# OWNER 2026-12-06 goat-death: the AUD-3 KO pair (ko_sting / death -> el_ko_01/02, a balloon pop + rubber yelp + ~1.2 kHz twinkle,  # OWNER-KO
+	# 0.8 s, 80 % voiced) is gone with the old KO keys: every KO plays "ko_boom" (one explosion). The NEW set maps it to the SAME files  # OWNER-KO
+	# as CLASSIC, offset 0.0, so both sets sound identical (AudioManager.KO_BOOM_DB / KO_BOOM_SPORTS_DB). el_ko_*.ogg stay on disk, unused.  # OWNER-KO
+	"ko_boom":         [["res://assets/sfx/ko_boom_01.ogg", 0.0], ["res://assets/sfx/ko_boom_02.ogg", 0.0], ["res://assets/sfx/ko_boom_03.ogg", 0.0]],   # OWNER-KO
 	"countdown":       [["res://assets/sfx/el_countdown.ogg", -0.1]],          # LK50 -7.8 -> -7.9 ("3" / "2" + the Bomb telegraph beep)  # AUD-3
 	"countdown_final": [["res://assets/sfx/el_countdown_final.ogg", 0.0]],     # LK50 -7.5 -> -7.5 ("1", +7 st baked)  # AUD-3
 	"go":              [["res://assets/sfx/el_go.ogg", 0.0]],                  # M -10.7 -> -10.7 (game_start)  # AUD-3

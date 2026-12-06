@@ -6,7 +6,7 @@ extends Node
 ## `AudioManager` (below EventBus/KillPipeline/PowerupSystem, which it depends on).
 ##
 ## Buses (res://default_bus_layout.tres): Master -> Music, SFX, Stingers. SFX players route to "SFX",
-## music/thrust as noted. WK-163: the payoffs (KO pop + sting + ring-out whoosh, goal sax + crowd, match-win cheer) play
+## music/thrust as noted. WK-163: the payoffs (the KO explosion "ko_boom" - OWNER 2026-12-06, goal sax + crowd, match-win cheer) play
 ## on "Stingers" (own light limiter, NO SFX compressor) via play_sfx opts.bus, so the shared compressor stops flattening
 ## them against the bed. No class_name (autoload rule); entity types are duck-typed, never
 ## referenced by class_name at parse time.
@@ -24,11 +24,14 @@ const SFX := {
 	# CD5-02: bright rocket-launch "FSHOOOM" front layer for the super (owner library fire_missile.mp3, leading silence trimmed;
 	# 2-5 kHz only 13 dB under the mids vs -28 dB for explosion_boss). Plays on the Stingers bus over the rumble + slam.
 	"super_launch":      ["res://assets/sfx/super_launch.ogg"],
-	"death":             ["res://assets/sfx/mm_quickdie.mp3"],
-	# WK-163: 0.55 s hard broadband crack + falling "vanish" sweep layered OVER the KO pop (mm_quickdie fades in over 0.4 s and
-	# has no attack of its own). Built from crunch.mp3 + Kenney CC0 sfx_disappear/sfx_throw by tools/audio/render_ko_sting.py.
-	"ko_sting":          ["res://assets/sfx/ko_sting.ogg"],
-	"death_whoosh":      ["res://assets/sfx/woosh.mp3"],
+	# OWNER 2026-12-06 ("the sound when people die sounds ridiculous, just an explosion sound would be better"): EVERY goat death is
+	# now ONE toy explosion, both SFX sets. Replaces the brawl KO's ko_sting (crack + falling 20 st "vanish" sweep) + "death"
+	# (mm_quickdie.mp3, a 2.0 s tonal ~420 Hz jingle with a 20 st glide = the "ridiculous" part) + the ring-out woosh, and the sports
+	# in-court "death". A bright balloon-pop crack (0-40 ms, +5..+8 dB over the body above 2 kHz) on a pitched-up, sub-cut boom with
+	# a crunch debris layer; 0.85-0.95 s, 0 voiced frames, no pitch glide. Deliberately unlike the bomb "explode" (explosion_01: a dark 126 Hz
+	# whump, soft attack). Provenance, recipe + measurements: assets/sfx/LICENSES.md (OWNER goat-death explosion section).
+	"ko_boom":           ["res://assets/sfx/ko_boom_01.ogg", "res://assets/sfx/ko_boom_02.ogg", "res://assets/sfx/ko_boom_03.ogg"],
+	"death_whoosh":      ["res://assets/sfx/woosh.mp3"],   # WK-132 hazard_whoosh ambience only (no longer a KO layer: OWNER 2026-12-06)
 	# OWNER 2026-12-06 ("goats getting hurt sound like a weird old man moaning"): was enemyHurt_01/02.mp3 (0.6 s growly vowel
 	# moans, overlapping into a drone in a scramble). Now a non-vocal rubber "thwap" (0.16 s) / heavier "thwack" + body (0.26 s),
 	# 0 voiced frames; provenance + measurements in assets/sfx/LICENSES.md (OWNER goat-hurt section). Same files in the NEW set.
@@ -205,8 +208,8 @@ const TIER_PRIORITY := 2
 const FILLER_MAX_VOICES := 5
 const PRIORITY_SFX := {
 	"super_launch": true,   # CD5-02
-	"smash": true, "smash_heavy": true, "super_fire": true, "death": true, "death_whoosh": true, "explode": true,
-	"ko_sting": true,   # WK-163
+	"smash": true, "smash_heavy": true, "super_fire": true, "death_whoosh": true, "explode": true,
+	"ko_boom": true,   # OWNER 2026-12-06: the one KO sound (was death + ko_sting, WK-163)
 	"go": true, "first_blood": true, "two_left": true, "match_win": true,
 	"goal_red": true, "goal_blue": true, "goal_crowd": true, "own_goal": true, "own_goal_groan": true,
 	"ball_power": true, "sports_fall": true, "tile_break": true,
@@ -229,10 +232,13 @@ const THRUST_FADE := 10.0        # db/sec toward target
 # --- WK-163 stinger bus + KO duck (audit docs/audit/2026-11-15_audio_measure.md, WK-79c + WK-163 sections). Payoff levels are set for the
 # Stingers bus (0 dB, 40 Hz HPF, HardLimiter -3 dB, no compressor): on the old SFX path the compressor took 3-7 dB off a KO.
 const STINGER_BUS := "Stingers"
-const KO_STING_DB := -2.0        # file peak -1.1 -> -3.1, at the stinger limiter ceiling; carries the KO's first 0.4 s
-const KO_POP_DB := 1.0           # mm_quickdie (file peak -5.6 -> -4.6): ~2 dB over its old in-mix level (-0.6..-1.7 vs file at +5
-                                 # on SFX) so the 0.4-1 s KO tail still clears a hot bed (WK-79c2 beds ran -14.5..-17.5 LUFS)
-const KO_WHOOSH_DB := -3.0       # ring-out woosh (file peak -1.0): old SFX +1 read ~-3.5 after bus + compressor
+# OWNER 2026-12-06: the KO is ONE sound, "ko_boom" (was ko_sting -2 + mm_quickdie +1 + ring-out woosh -3, all on Stingers). Level
+# matched to the old CLASSIC KO IN ENGINE (Movie Maker capture of the real Stingers bus, settings master / sfx 0.95): old M -11.1 /
+# TP -3.4; ko_boom_01/02/03 at +1.0: M -11.2 / -11.5 / -11.4, TP -3.4 / -3.7 / -3.8. The files are pre-limited for the Stingers
+# shelf (it lifts the pop ~4 dB in peak), so the bus limiter only trims; above ~+1 dB it limits hard (+2: M -11.0, -2: M -12.5).
+const KO_BOOM_DB := 1.0          # brawl / trials KO on Stingers (all causes, ring-out included)
+const KO_BOOM_PITCH_VAR := 0.04  # +-0.7 st on top of the 3 alternates (0.85-0.95 s; bodies pitched x1.10 / x1.20 / x1.32)
+const KO_BOOM_SPORTS_DB := -12.0 # sports in-court hazard KO, SFX bus: in engine M -27.0 vs the old mm_quickdie at -8 (M -25.8) - modest
 const GOAL_SAX_DB := 5.0         # was +9 on SFX (~+3.5 effective after -2.5 bus and ~3 dB of compression)
 const GOAL_CROWD_DB := -2.0      # was +2 on SFX (~-1.5 effective). At 0 its 3 s tail + the next "3" beep hit -1.95 dBFS in COUNTDOWN
 const MATCH_WIN_DB := -1.0       # rewardCheer (file peak -2.8)
@@ -666,7 +672,7 @@ func sfx_state() -> Dictionary:
 	for k in Tuning.aud3_new_sfx.keys():
 		keys[k] = _sfx_alts(str(k)).size()
 	return {"set": Tuning.sfx_set, "keys_new": keys, "new_plays": sfx_new_plays, "last_sfx": last_sfx, "last_path": last_sfx_path,
-		"bed": _pressure_loop_src("bed"), "chant": _pressure_loop_src("chant"), "ko_death_layer": not sfx_key_is_new("ko_sting")}
+		"bed": _pressure_loop_src("bed"), "chant": _pressure_loop_src("chant"), "ko_key": "ko_boom", "ko_key_new": sfx_key_is_new("ko_boom")}   # OWNER 2026-12-06
 
 # --------------------------------------------------------------------- music
 
@@ -1038,18 +1044,11 @@ func _on_killed(victim, cause, _attacker) -> void:
 		if _out_of_court(victim):
 			play_sfx("sports_fall", {"volume_db": -4.0, "pitch_var": 0.08})
 		else:
-			play_sfx("death", {"volume_db": -8.0, "pitch_var": 0.1})
+			play_sfx("ko_boom", {"volume_db": KO_BOOM_SPORTS_DB, "pitch_var": KO_BOOM_PITCH_VAR, "tag": "sports_ko"})   # OWNER 2026-12-06 (was "death" -8)
 		return
-	# off-screen / ring-out kills get the whoosh-out; other causes just the death pop
-	# WK-79b (both were -3): the KO measured only +2.9 dB over the thrust bed; +1 keeps its absolute level with the
-	# SFX makeup removed while the bed falls ~9 dB
-	# WK-163: all three on the Stingers bus (past the SFX compressor that took 3-7 dB off the pop); the sting supplies the
-	# hard attack, the pop the tail; the SFX bed ducks KO_DUCK_DB for ~0.3 s underneath.
-	if str(cause) == "ring_out":
-		play_sfx("death_whoosh", {"volume_db": KO_WHOOSH_DB, "bus": _stinger_bus})   # WK-163 (was +1 on SFX)
-	play_sfx("ko_sting", {"volume_db": KO_STING_DB, "pitch_var": 0.04, "bus": _stinger_bus})   # WK-163
-	if not sfx_key_is_new("ko_sting"):   # AUD-3: the new set's el_ko is one designed KO (attack + tail); the mm_quickdie layer drops
-		play_sfx("death", {"volume_db": KO_POP_DB, "pitch_var": 0.1, "bus": _stinger_bus})   # WK-163 (was +5 on SFX)
+	# OWNER 2026-12-06: every brawl / trials KO (any cause, ring-out included) = ONE explosion on the Stingers bus (past the SFX
+	# compressor, WK-163); the SFX bed ducks KO_DUCK_DB for ~0.3 s underneath. Same files in both SFX sets.
+	play_sfx("ko_boom", {"volume_db": KO_BOOM_DB, "pitch_var": KO_BOOM_PITCH_VAR, "bus": _stinger_bus, "tag": "ko_" + str(cause)})
 	_start_ko_duck()   # WK-163
 
 # --------------------------------------------------------------------- sports (WK-105 / SP-01)
