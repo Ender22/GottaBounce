@@ -4753,7 +4753,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Owner: ui-ux-designer -> gameplay-programmer · Source: WK-CD11 (2ebaac3, docs/audit/2026-11-22_cd11_playthrough.md; CD11_rb1_ko10_sheet.png).
 - Do: move / shrink / time the kickoff banners and plates so no HUD element covers the ball toss or the goats' charge lanes from GO to the first touch. Status: open (owner pause 2026-11-22).
 
-### [ ] WK-249 [P2][S design] CD11-02: instant kickoffs on THE BOX are the same mirrored race every time (64 % of points within 4 s; first touch always 1.07-1.33 s; 4/6 own goals in the scramble)
+### [~] WK-249 [P2][S design] CD11-02: instant kickoffs on THE BOX are the same mirrored race every time (64 % of points within 4 s; first touch always 1.07-1.33 s; 4/6 own goals in the scramble) — attempted: v2 THE WALL rendered recheck failed W4/W5 (c9ba508); designer DEFER - switch OFF; reopens on a CD/owner sameness flag + CPU sports-defence rework + human kick settled (spec §v2 recheck designer call)
 - Owner: game-designer · Source: WK-CD11. Frame: make instant kickoffs GREAT (owner ruled the gate a mistake, 7f3ba42) - vary the start (rotating diagonal
   kickoff spots, ball drop with random drift, higher meeting point), give the keeper a real counter to the straight shot. Never a gate. Status: open.
 

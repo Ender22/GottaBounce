@@ -2,6 +2,12 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-06** WK-249 THE KICK DEFERRED (designer call, director accepts; spec '§v2 recheck designer call'). The v2 rendered recheck failed
+  W4 (untouched kicker goals 0.140 vs 0.08 - the wall stands under the rising CPU shot) and W5 (2 BOX LOW touches at 0.608/0.617 s), and
+  the wall never fires in hum seats. A re-aimed wall is a v3, a W5 fix would be post-hoc, hum K1' (0.73x OFF) predicts a non-K3 miss. No
+  A/B; wk249_kick_rule stays 0 (shipped game unchanged); E fix + telemetry stay. Reopens only with ALL of: a CD/owner flag that kickoffs
+  feel samey; a CPU sports-defence rework that blocks struck balls from what a human could see (untouched kicker goals <= 0.08 on BOX);
+  the human kick settled first (W6 >= 9/10 + hum K1' <= 0.60x OFF). Seeds 2701-2740, 2751-2754, 2761-2800 retired.
 - **2026-12-06** WK-249 v2 'THE WALL' RULED (designer, director accepts; spec '§A/B part 1 designer ruling'): part 1 stays FAILED. On kick
   stages the scoring team's CPU chaser takes the shot lane at GO (wk249_bot_wall 1, 300 px, lift 80, max 1.0 s); humans/spots/kick taker
   unchanged. K1 is restated as K1' (clatter share: other team within 0.30 s AND 120 px of the first touch) - designed after seeing part 1,

@@ -1592,3 +1592,96 @@ touch, or until ball clock ≥ `wk249_bot_wall_max_s`. No ceiling re-clamp, sinc
   0.1 s strips, and INSTRUCTIONS.md.
 - The key is separate: `tools/out/wk/WK-249/v2/w6_key/KEY.md`.
 - Pass = ≥ 9 / 10 agreement. The QA must not open the key before recording the calls.
+
+
+---
+
+## §v2 recheck designer call (2026-12-06)
+
+Game-designer, under R6 step 4 ("any miss means no A/B, back to the designer") and R7.3. Inputs: §v2 smoke + rendered recheck
+(build c88bca4, report c9ba508), `tools/out/wk/WK-249/v2/wcheck_out.txt`, `lanegeo.py`. No A/B data exists and none is read.
+
+**Call: (b) DEFER WK-249 now.** The prepared v2 A/B (`tools/out/wk/WK-249_data/ab_v2/`, 224 jobs) is **not run**. This is the R7.3
+outcome of the final round, not a pause before a v3. No constant changes. No line is restated.
+
+### C1. What the recheck says (fantasy first)
+
+- **The wall made no difference to the gift.** W4 untouched kicker goals 0.140 (part 1 without a wall: 0.139). Points < 4 s 0.476
+  (part 1: 0.465). The CPU defence still has no job on a CPU kick. The goals still get *given*, not *made*, which was the one thing v2
+  existed to change.
+- **The wall itself works as a body.** It arrives (W2 0.93), releases cleanly (G7 132 / 132), and doesn't camp or snag (W3 mechanical
+  pass). It stands in the wrong place: the line from O to the mouth falls ~23°, while the CPU kick taker's strikes rise (median +10°).
+  So 74 / 86 BOX strikes pass 100-320 px over its head, and 11 of the 12 untouched kicker goals went over it.
+- **The error is mine.** R3.4's claim that "a striker's straight shot crosses [the O-to-mouth line]" is false for the lines the kick
+  taker actually picks: arcs, lobs and ceiling banks.
+
+### C2. Why not (a), a minimal pre-data fix
+
+The director offered three fixes. None of them is minimal, and the three together are a v3 under another name.
+
+1. **Re-aiming the wall isn't a constant. It's a new placement model.**
+   - BOX strikes pass *over* P_wall. On the wide courts P_wall meets only 13 / 46, and the HIGH strikes there pass *under* it.
+   - So one `wk249_bot_wall_lift_px` that catches BOX's rising lines moves the wide-court point off the lines it meets today. Courts
+     whose W4 lines pass now would become untested.
+   - A fix that holds everywhere needs aim by formation and by court. Or it aims at "the predicted strike path", and the only exact
+     source for that is the kick taker's chosen line.
+   - **Refused:** a CPU defender that reads the CPU striker's plan. That's omniscience. The wall would work against CPU strikers
+     and not against humans, so the CPU-vs-CPU kick and the human kick would become different games, and the CPU would appear
+     to "know" where the ball goes. That breaks Readable chaos.
+2. **W5 can't be fixed without breaking a rule I set.**
+   - The two misses (0.608 s and 0.617 s, BOX LOW, the tallest pops) are the frame-level coin flip P1 already named. The wall
+     doesn't cause them: there are 29 BOX LOW samples here against the fix pass's 10.
+   - One fix is to give BOX the wide-court tail (≥ 95 % ≤ 0.60 s, 100 % ≤ 0.70 s). That restates a binding line after seeing it
+     fail, which is the post-hoc move R7 forbids.
+   - The other fix is to move or raise the BOX LOW override (670, 458). That changes a human-facing spot that part 1 and the CD F8
+     re-check signed off, so it reopens the human kick.
+   - Neither is allowed in this round.
+3. **The A/B is predicted to DEFER even if 1 and 2 were fixed.**
+   - In the rendered `hum` runs, the clatter share (K1′) is 19 / 103 = 0.18. That's **~0.73× OFF** (p0 0.245) against the frozen
+     ≤ 0.60× line, and outside R5's predicted 0.15-0.45×.
+   - It's report-only at n 103 (SD ≈ 0.04), but it's the central estimate. P(pass) is roughly 0.2-0.3.
+   - The wall can't move it: it never fires in `hum` seats (0 / 103).
+   - K2 `bot` upper, the tight line stated up front in R5, would also need the re-aimed wall to remove ~0.09 of < 4 s points.
+     That's unproven.
+   - Running 224 jobs into a likely non-K3 miss spends a round to learn what the recheck already shows.
+
+**Does a fix count inside the last round?** No. I wrote "there is no v3", and a re-aimed wall plus a W5 change is a third design of
+the same lever, on its third set of seeds. The recheck exists to catch this before data, and it did.
+
+### C3. The `hum`-seat finding: working as specified, kept on record
+
+- R3.1 gives the wall to the team's CPU *chaser*. On equidistant 2v2 slots the seat-index tiebreak makes a human the chaser, so the
+  CPU teammate keeps the mouth and nobody walls. That's exactly what R3 promised: "nothing changes for any human on either side".
+- It also means v2 could only ever help **all-CPU defences** (solo play, or CPUs-only teams). That's where the gift lives (part 1
+  R10b `bot` 0.139 vs `hum` 0.011), so the target was right. The lever was in the wrong place.
+- No change. The reopen spec must not rank chasers by seat index. Rank by role or by geometry, and say so up front.
+
+### C4. State after the call
+
+| Item | State |
+|---|---|
+| `wk249_kick_rule` | **0** (unchanged; THE KICK, the kick taker, the wall and the §RC10 LONG HAUL re-spot stay dormant, inert at rule 0) |
+| `wk249_bot_wall` | stays 1 in Tuning, inert at rule 0. No code change is asked for |
+| E fix (`_kickoff_touch` live guard, R4.1) and R4 telemetry | **Keep.** They're a real stats fix plus WK-248's correct wing hold in both arms, and behaviour-identical in the sim |
+| v2 A/B pack `ab_v2/` | Archived as is, not run. Its seeds are **retired**: 2701-2740 (BOX), 2701-2708 (secondary), 2751-2754 (recheck), 2761-2800 / 2761-2768 (P6, unused) |
+| W3 QA watch, W6 blind call | No longer gating. **W6 is still worth one QA pass when free** (pack ready: `tools/out/wk/WK-249/v2/w6_blind/`). It settles whether K1′ is the right measure for the reopen. File the result under this section, report only |
+| BACKLOG | WK-249 `[~]` deferred. WK-250 (match pace): §5's WK-250b triggers fire only if WK-249 ships, so nothing is filed. Pace stays as is (§5 reasons 1, 2 and 4 stand on their own) |
+
+### C5. What reopens it (replaces R7.3's list; all three are needed)
+
+1. **A player signal.** A CD or owner flag that Rocketball kickoffs feel samey or like a coin flip. With the KICK OFF today, the old
+   centre drop clatters on ~25 % of kickoffs (OFF K1′ p0 0.245).
+2. **A landed CPU sports-defence rework (lane B)** that makes CPU defenders contest struck balls in open play, using only what a
+   human sees: ball position and velocity after the touch, never the striker's plan. Its own acceptance must include a set-piece
+   line: on THE BOX, against the CPU kick taker, a CPU defender touches the struck ball before a kicker goal on ≥ 0.92 of KICKs
+   (untouched kicker goals ≤ 0.08, the W4 line), with 0 omniscient reads.
+3. **The human kick settled first.** Before any reopen A/B:
+   - a rendered `hum` pilot with the W6 blind call (≥ 9 / 10 agreement);
+   - K1′ `hum` ≤ 0.60× OFF on that pilot.
+   If the classifier is valid and K1′ `hum` misses, the human kick really is a clatter. The reopen then moves the striker or the
+   tee, not the bots (R7.3, last bullet).
+
+**Pre-registered now for the reopen spec, so no one later reads it as post-hoc.**
+- THE BOX takes the all-court CD gate (≥ 95 % ≤ 0.60 s, 100 % ≤ 0.70 s, 0 untouched > 1.0 s). P1's coin-flip argument applies to
+  BOX LOW at n ≥ 29 as much as to the wide courts.
+- The reopen uses fresh seeds, outside every range retired in C4 and the reserved 2541-2580 / 2551-2558 / 2601-2605.
