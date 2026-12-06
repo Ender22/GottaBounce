@@ -400,6 +400,46 @@ a fair B2 reference for a CPU that follows GAME_DESIGN §8.1's fuel rules? This 
   The build is HEAD at the S1 commit (as §9 asks), so it also carries everything committed since ed3fb3e (e.g. WK-248 HUD, WK-249 KICK
   code, which is OFF by default and soccer-only). The new env switches `GB_WK248` / `GB_WK249` / `GB_WK249_BOT` are unset in the job lines.
 
+### 9.3 Pilot 2 results (2026-12-06). Line (1) MISSED again, line (2) passes on every court; the §10 A/B stays LOCKED (not run)
+
+- **Build:** BUILD 3911b79 (commit-tree of 8b13212 = S1 + the WK-205b `scratch_test/` blobs, unchanged), `git archive` to
+  `tools/out/wk/WK-205c_data/pilot2/build_p2/proj`, `finish_copy.py` (491 blobs verified, 0 mismatches). Sanity on this newer tree before
+  the jobs, as the README asks: the editor parse pass found 0 Parse Error / hides a native / Failed to load script / not declared. The
+  log ends on the same shader-compiler line as P1's parse log. Godot segfaulted on editor exit after the layout had loaded. A 30 s smoke of
+  `hum` BEACH 2193 completed cleanly (`complete` true, no stall, 0 SCRIPT ERROR) with `wk205_side` in round_stats. WK205Boot / WK205Rec
+  ran on the tree without errors. The smoke output was deleted.
+- **Runs:** 9/9 as `pilot2/pilot2_jobs.txt` (ON `GB_WK205=1`, every other GB_* unset incl. `GB_WK205C` / `GB_WK248` / `GB_WK249` /
+  `GB_WK249_BOT`; `hum` 2193 + 2194, `bot` 2193, x 3 courts; 120 fixed fps, 2 lanes, 14:42-14:51). Health: 9 complete, 0 stalls, 0
+  SCRIPT ERROR, 0 re-runs. Raw `pilot2/raw/`, read-out `pilot2/pilot2_summary.json` + `pilot2/pilot2_stats_output.txt` (P1's
+  `pilot_stats.py`, unchanged).
+- **Gate (frozen §9, same as P1; underside per court per DECISIONS 2026-11-22):**
+
+| Gate line | BEACH | REEF | THE DOME | Pooled | Result |
+|---|---|---|---|---|---|
+| (1) `hum` CPU F ≥ HumanSim F − 10 (**gated pooled**, 6 runs) | 58.2 vs 75.3 (gap 17.0; den 5 616) | 55.0 vs 66.6 (gap 11.7; den 6 325) | 42.5 vs 74.3 (gap 31.8; den 4 767) | **52.5 vs 71.9, gap 19.4** (CPU den 16 708) | **FAIL** (need ≤ 10) |
+| (2) `bot` underside per CPU-min ≤ 1.25 x WK-205b OFF `bot` (**gated per court**) | 1.935 (18 / 9.30 CPU-min) vs 2.375 pass | 1.848 (17 / 9.20) vs 2.387 pass | 1.872 (15 / 8.01) vs 3.563 pass | 1.89 vs 2.74 (printed, not gated) | **PASS** |
+| **Gate met** | | | | | **NO → §10 not launched** |
+
+  Per-court gap and per-run values are report-only (n = 2 per court). Per-run CPU F (`hum`): BEACH 67.8 / 46.5, REEF 53.2 / 56.2, DOME
+  43.8 / 40.5. Against P1, the pooled gap went from 22.5 to 19.4 (CPU F 50.1 → 52.5, HumanSim F 72.6 → 71.9). The seeds differ (2193-2194
+  vs 2191-2192), and the build also carries the 71+ commits since ed3fb3e. So this delta is not S1's effect alone. Report-only: `bot`
+  CPU F 70.9 / 57.2 / 62.3; `hum` CPU underside 2.91 / 3.09 / 3.31 per CPU-min.
+- **Consequence (frozen §9):** this is the second missed round. Per §9, "after two missed rounds, it goes to the director as a question,
+  not a ruling": is HumanSim3 (no refuel, no recovery in its sports plan) a fair B2 reference for a CPU that follows GAME_DESIGN §8.1's
+  fuel rules? No second lever is added and no third pilot is run. B2 stays as frozen. §10 stays locked.
+- **Report-only carries (README):**
+  - **Miss attribution (§5.6, pooled `hum` CPU seats, 7 937 miss frames):** path `plan` 62 % / `recover` 24 % / `refuel` 13 % / `aim`
+    1 %; role `line_up` 73 % / `front` 16 % / `cover` 7 % / `strike` 4 %; free = 1 in 100 %; age < 250 ms 32 %, 250-1000 ms 54 %
+    (lt1000 total 86 %), ≥ 1000 ms 14 %; mate dead 16 %; target on own half **33 % (P1 51 %)**, `plan` AND target home **8 % (P1 34
+    %)**. S1 removed most of its own bucket, as the §9.2 rendered check showed (about 7 %). For the record, no lever-map line matches now:
+    H1 24 % < 40, F1 13 % < 30, S1 `plan` & home 8 % < 30, T1b mate dead 16 % < 40. The map is not applied, because §9 stops at two
+    rounds.
+  - **T2 flip lag:** 2 094 free flips, 1 449 with a measured re-plan, mean lag **38.6 frames** (P1 36.8), max 949, against the §5.4
+    target of 9.6. It still misses its own spec. `front` as the cached role in miss frames rose 13 % → 16 %.
+  - **`under` rows by path (all 9 runs):** 92 (recover 76, aim 7, plan 9, refuel 0), across 22, K5 fly-home signature 3 (P1: 99 / 69 /
+    17 / 11 / 2, across 26, K5 1).
+  - The WK-205b harness blobs do not record the S1 counter (`SportsMode.wk205c_s1_n`), so clamped-plan counts are not in this batch.
+
 ---
 
 ## 10. FROZEN PRE-REGISTRATION, WK-205c A/B (locked until the §9 gate is met; nothing here changes after the first job starts)
