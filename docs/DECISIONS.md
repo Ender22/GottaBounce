@@ -2,6 +2,10 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-06** OWNER: GOAT HURT SOUNDS ARE AWFUL ("a weird old man saying oohahh..."; docs/feedback/owner_2026-12-06_hurt_sfx.md).
+  The CLASSIC set (the owner's, the default) still plays the robot-shooter enemyHurt voice clips on every hit. Ruling: replace
+  damage_1 / damage_2 in BOTH sets with a short non-vocal toy hit (Lv1 <= 0.18 s, Lv2 <= 0.28 s, no voicing or pitch glide, unlike
+  the bleats), checked by pitch-track numbers since nobody here can listen; the owner's ear is the real gate.
 - **2026-11-22** WK-218b THE BOX GEOMETRY RULED: NOT SHIPPED, `the_box.json` stays as is (director, on 5841427 / spec §7; bars frozen
   in §6.6 bee5e53 before data; 110/110 runs, 0 errors, n 16). B fails I1 (total underside 0.913x OFF vs <= 0.85x) though its block term
   passes I3 (0.658x) and every guardrail passes; R fails I1 (0.879x), I3 (0.791x), I4b and hum goals/min (-12.6 %). No post-hoc pass: a
