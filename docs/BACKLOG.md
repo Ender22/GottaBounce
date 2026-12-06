@@ -4779,7 +4779,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 ### [x] WK-226e [P2][S] CD12-01: three WK-226d spawners sit 610-650 px above the camera frame (moving_yard, crosswind_pillars, foundry_smelter) - power-ups spawn unseen — b7b4c20
 - Owner: level-designer · Source: WK-CD12 a029697 (Moving Yard spot on screen 0/1,186 live ticks; crosswind 0/1,121 recorded frames; ordinary power-ups pick a spawner at random, never expire, max 2 on field). Do: bring the three spots down inside the live camera frame while staying outside every hazard sweep (WK-226d margins); prove both offline (sweep check) and in live play (on-screen share of the spot over a real round). Status: open.
 
-### [ ] WK-183b [P3][S] CD12-03: the refuel ding is the most-played sports sound (~5/s THE BOX, ~4/s LONG HAUL), mostly tiny top-ups of a near-full tank
+### [x] WK-183b [P3][S] CD12-03: the refuel ding is the most-played sports sound (~5/s THE BOX, ~4/s LONG HAUL), mostly tiny top-ups of a near-full tank — 64f1055
 - Owner: sound-designer · Source: WK-CD12. Do: gate / rate-limit the ding to meaningful refuels (e.g. from below a fuel threshold, or a per-player cooldown), measure plays/s before/after on both courts, keep the empty->full cue. Owner ear is the real check (Needs a human #2). Status: open.
 
 ### [ ] WK-252 [P3][M] CD12-05: Trials FS8 sends every hit back to pad 1 (2/8 deaths while waiting on a pad, as the hint says to); FS9's last hop beat the pilot again (as CD10)
@@ -4838,7 +4838,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   EXPANSE / HIGH PASTURE tails. Could merge with WK-256 into one "waits" item.
 - Accept: a DECISIONS line, or MEADOW MILE inside the gate on a re-run.
 
-### [ ] WK-258 [P3][S] SFX variant picker: no immediate repeats (one live run played ko_boom_01 three KOs in a row)
+### [x] WK-258 [P3][S] SFX variant picker: no immediate repeats (one live run played ko_boom_01 three KOs in a row) — 64f1055
 - Owner: gameplay-programmer (AudioManager) · Source: owner KO-sound change 8606191. Do: shuffle-bag or no-repeat-last pick for every multi-file key (ko_boom, hurt_thwap, bleats, impacts); verify with the sfx log over a brawl. Status: open.
 
 ### [ ] WK-259 [P3][S] Owner listen: the 'first blood' announcer voice (awYeah.mp3) plays on the same frame as the first KO; 'two left' (combo_preBreak) also at KO time
