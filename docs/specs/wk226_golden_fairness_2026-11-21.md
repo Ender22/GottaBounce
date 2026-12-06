@@ -428,3 +428,39 @@ under the hammer's lowest pass, between the mines (fits its 'mined centre, blade
 bubbles ever drawn over it. Cost (as §10): regular power-ups on these spawners move with them (higher on the 5 above-hub arenas).
 In real play the 5 above-hub spots sit 810-850 px over their platform, so the in-view filter will often skip them when both goats
 are low (a fair centre / side spawner is then picked); no fairness bar re-run here (rides WK-226c's result).
+
+## 10.x WK-226c re-test: Results (2026-12-06)
+
+Appended after the batch; nothing in §10 changed. Run exactly as frozen (PREREG_226c.json, run226c.sh): build = `git archive f3eb8c5`
++ the main `.godot/imported`, parse pass clean (build_hash.txt f3eb8c5; the three lane levels are byte-identical at HEAD). Two streams
+(one per arm, max 2 Godot), seeds 101-110 x first_hammer / single_stomp / pendulum_heights: **60/60 runs, all exit 0, 0 SCRIPT ERROR**.
+Drops B 355 / C 378 (both >= 300, so the remedy seeds 111-112 were NOT run). Analysis `tools/out/wk/WK-226c_data/an226c.py` = the
+hazard-lane half of an226r.py verbatim with globs WK-226c_h_{B,C}_*, run from the build root (offline sweep on the f3eb8c5 levels);
+full output result226c.txt. Recordings: tools/out/rec/WK-226c_h_*; logs: tools/out/wk/WK-226c_data/logs/.
+
+| Bar | Line | B | C | Result |
+|---|---|---|---|---|
+| a: C drops with record `sweep` true / offline JSON check / field missing | 0 / 0 / 0 | 34 / 34 / 0 (9.6 %) | 0 / 0 / 0 | PASS |
+| b: decided share, pooled over the lane | C <= B + 3.0 pts | 60/355 = 16.9 % | 100/378 = 26.5 % (+9.55 pts) | **FAIL** |
+| c G1: SCRIPT ERROR in any run log (60 logs) | 0 | 0 | 0 | PASS |
+| c G2: self-KO share of SD deaths | C <= B + 0.10 | 0.188 (70/372) | 0.169 (64/379) | PASS |
+| c G3: collected share | C >= B - 0.05 | 0.335 (119/355) | 0.373 (141/378) | PASS |
+| c G4: P(tail t2 > 15 s) | C <= B + 5 pts | 3.37 % (n 1275) | 2.97 % (n 1245) | PASS |
+
+**All of a, b, c required -> the frozen pass condition is NOT met (fails on b only).** Ruling is the director's.
+
+Next to bar b (prereg caveats; report only, no bar):
+- Binomial, one-sided C > B: z 3.13, p 0.0009 (anti-conservative: drops cluster within runs).
+- Run-level spread (decided share per run, 30 runs per arm): B mean 17.4 % (sd 11.3, min 0, median 15.4, max 44.4); C mean 28.0 %
+  (sd 14.4, min 0, median 25.0, max 55.6). Difference +10.6 pts, SE 3.3 (Welch t 3.2, 95 % ~ +4.1..+17.2) - the gap survives the
+  run-level view; it is not a clustering artefact. Prereg chance-fail at the expected +2.1 was 0.37; the observed +9.55 is far past it.
+- Per arena (B -> C decided, delta; C's paired `c226` pick on the same drops; B drops in a sweep):
+  first_hammer 22.0 % -> 42.0 % (+20.0; c226 35.0 %; B swept 9 %) · pendulum_heights 10.2 % -> 20.1 % (+9.9; c226 10.4 %; B swept
+  19.7 %) · single_stomp 19.5 % -> 21.5 % (+2.0; c226 21.5 %; B swept 0 %). Offline expectation was +3.3 / +3.8 / 0.0.
+- Paired offline counterfactual (logged `wk226.c226` = plain WK-226's pick from the same positions, on C's 378 drops): C actual 26.5 %
+  vs c226 21.2 % decided -> the filter's own paired cost is **+5.3 pts** (expected +2.1); c226 would have dropped in a sweep on
+  35/378 = 9.3 % (B measured 9.6 %, expected 7.1 %). The rest of the +9.55 is between-arm sample noise (B's independent 16.9 % vs
+  C's c226 21.2 %, first_hammer 22 vs 35 %).
+- Where the cost comes from: C's `fallback` kind doubled (B 51 -> C 100 drops, 76 of C's 100 decided) while `spawner` fell (104 -> 88);
+  on first_hammer and pendulum_heights the filter often rejects the fair spot and falls back to a lopsided one. single_stomp (0 B drops
+  in a sweep after the move) is unaffected, as predicted.
