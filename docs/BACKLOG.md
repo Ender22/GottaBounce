@@ -4866,7 +4866,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   BLACK HOLE BRAWL g 1100 -> 850, GRAVITY GAUNTLET 1000 -> 900, MOON PIT control. **WK-256b batch RUNNING** (headless #1, bars §5.5 in
   PREREG); ships only on a pass. Next-10 #5.
 
-### [ ] WK-257 [P3][S] REOPENED 2026-12-07 (falsifier failed on fresh seeds: p90 14.4, 9.4 % > 15 s; pre-set GRASSY EXPANSE lever off-target) -> designer re-diagnosis - (WK-206 (b), CD8-08) MEADOW MILE human waits: > 15 s share 6.2 % (gate 5 %)
+### [~] WK-257 [P3][S] DEFERRED 2026-12-07 to the WK-190 gate review (M1-M3: format-normal, no lever) - was REOPENED 2026-12-07 (falsifier failed on fresh seeds: p90 14.4, 9.4 % > 15 s; pre-set GRASSY EXPANSE lever off-target) -> designer re-diagnosis - (WK-206 (b), CD8-08) MEADOW MILE human waits: > 15 s share 6.2 % (gate 5 %)
 - Area: brawl (pacing) · Owner: game-designer · Source: WK-206 (b)
 - Evidence: MEADOW MILE HEAD+A0 n 325: median 4.4, p90 13.0, > 15 s 6.2 %, max 26.9 (OFF 7.3 %). Spread across arenas: GRASSY
   EXPANSE 5/15, HIGH PASTURE 3/16, rest 1-2. HIGH WIRE is also over (6.1 %, max 31.1) but was outside this act line's scope.
@@ -4933,7 +4933,7 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 ### [ ] WK-269 [P3][S audio] NEW sfx set: a power shot (ball_power + ball body) pushed the SFX bus to +0.9 dBFS; re-check the NEW-set ball_power offsets (+4..+6 dB)
 - Owner: sound-designer · Source: WK-266b 0a1a623 report. Status: open.
 
-### [ ] WK-270 [P3][S design] Gravity-well cores are refuel perches: a 0-fuel goat resting on a trampoline OR bumper core refuels to 100 in ~2-6 s (BLACK HOLE BRAWL, shipped GRAVITY GAUNTLET, MOON PIT)
+### [ ] WK-270 [P3][S] DEFECT CONFIRMED (bumper floors pay 30.8-41.4/s at rest > 28.6 drain; build wr_bumper_floor_rearm + A/B, verify incl. MOON PIT top sandwich) - Gravity-well cores are refuel perches: a 0-fuel goat resting on a trampoline OR bumper core refuels to 100 in ~2-6 s (BLACK HOLE BRAWL, shipped GRAVITY GAUNTLET, MOON PIT)
 - Owner: game-designer (is this a Pillar 2 defect or intended orbit play? refund_rearm_min_px doesn't stop it) · Source: WK-256b T-POGO, tools/out/wk/WK-256_data/checks/summary.txt. Status: open.
 
 ### [x] WK-271 [P3][S] (CD11 pause nit, reproduced 3/3) An unseated keyboard pressing Esc opens 'PAUSED · P1' with pad 0's goat; then only the keyboard can drive the menu (PartyMatch.gd:1795-1801 keyboard->P1 fallback + PauseMenu.gd:115-120 opener-only input) — ca2b67a

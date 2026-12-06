@@ -2,6 +2,14 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-256c QA ANSWERS RULED (director; tools/out/wk/WK-256c_data/ANSWERS.md, existing data + one eval). (a) WK-257 MEADOW:
+  M1-M3 select the pre-set branch 'Neither' (format-normal: early credited first deaths + normal stages, no arena >= 40 % of long
+  stages) -> DEFERRED to the WK-190 gate review; no lever. (b) WK-270 DEFECT CONFIRMED: every bumper floor pays above the 28.6/s boost
+  drain at rest (30.8-41.4/s; trampolines 14-17/s, fine) -> build the pre-decided wr_bumper_floor_rearm (switch, A/B); its verification
+  must include the MOON PIT top 'sandwich' (platform underside -> core, 40.7/s). (c) WK-256d: flat W3 p90 4.1-6.8 s vs wells 12-16 s
+  confirms a well-specific stall; sideways smashes kill within 3 s 33.8 % in wells vs 55.1 % flat (p 3e-7). The single-arena rig is a
+  valid mechanism rig (only arena order differs). (d) Before the WK-256d-b PREREG freeze the designer must re-set GR5' (74 % false-fail
+  at planned n) and P2 (22.6 % chance-pass) - pre-data, no ON data exists - and add victim_pos to the smash record.
 - **2026-12-07** WK-256c / WK-257 / WK-270 / WK-190 G-1 RULED (designer, director accepts; docs/specs/wk256c_waits_rediagnosis_2026-12-07.md §5).
   (1) MAYHEM's long waits are the gravity wells in every phase (3-alive p90 14.5-20 s; 62-86 % of long waits in 3 samples; non-well
   remainder 3.1-4.4 %). Cause: the world-x air brake (1300 px/s^2) beats every well's pull (850-1100), so wells are non-lethal sideways
