@@ -4867,3 +4867,6 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 frames sit ~8.0-8.2 ms, right at the 8.33 ms refresh
 - Owner: performance-analyst · Source: DECISIONS 2026-12-07 WK-244c C5 RULED. Next quiet soak: count missed-refresh frames (> 8.6 ms) kit on vs
   kit off (in-situ toggle). Bar set now: kit-on missed share <= kit-off + 2 pp; a miss -> pre-set fallback (rim 3.5->2.5 px / keyline 1.5->1.0) + re-measure. Status: open.
+
+### [ ] WK-265 [P3][S] Kit 3 live nits from the switch-on check (5bada6f): the pause card portrait shows the stock orange pack, not the team pack; at kickoff a pip (MOPE) overlaps the fading controls-hint bar
+- Owner: ui-ux-designer (call: is the team pack wanted on the pause card?) -> gameplay-programmer · Source: tools/out/wk/WK-244c/switch_on/08_match_kickoff.png, 12_pause.png. Status: open.
