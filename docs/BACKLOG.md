@@ -20,57 +20,56 @@ Standard: `docs/COUCH_CONVENTIONS.md` (CC-x.y). Procedure: `docs/WEEKEND_LOOP.md
 
 Legend: `[ ]` open · `[~]` attempted · `[x]` done · `[>]` merged into another item · Size S = one pass, 1-2 files · M = one full slice · L = split it.
 
-## In flight (do NOT reassign) — re-rank #16 (2026-12-06, after WK-CD11 + the owner's resume)
-- **WK-249 THE KICK fix pass** (lanes B + S + H + Lv; gameplay-programmer): F-gate BUG-1 (356b82b: CPU strikers skip LEVEL / LOW kicks,
-  13/28 BOX kicks untouched > 1.5 s) -> CPU kick taker in `InputBot.gd`, tag behind the score panel, pre-GO touch, stats hook, RED KICK!
-  word (`SportsHUD.gd` / KickoffCall), recorder cap. Uncommitted hunks in `InputBot.gd`, `SportsMode.gd`, `SportsHUD.gd`, `Tuning.gd`,
-  `the_box.json`, `MatchRecorder.gd`, `RecordBoot.gd`, `record_match.ps1` are this item's (or WK-244c's): nobody else edits those files
-  until it commits. Next: CD gate (no ball untouched > 0.6 s after GO; F8 felt) -> spec freezes G4 n + K3 (DECISIONS 2026-12-06) -> A/B.
-- **WK-244c P4 locator + dmg2 tint fix** (art-director + gameplay-programmer; `team_pack.gdshader`, `Player.gd` hunks): P1 masks AD SHIP
-  30/30 (2d02328); P4 now locates each pack by its own goat's mask (the old locator credited a touching neighbour's pack, d73a930); dmg2
-  tint fix (cobalt packs go near-black at dmg2). THEN recapture blind set 3 on the final masks (the current `blind3` = v1 masks: do NOT test).
-- **WK-CD12 cold playthrough** (creative-director, port 9104): CD11's carried scope (LONG HAUL, FS8 / FS9 by real play, tags, audio) plus
-  the WK-248 kickoff HUD, WK-251 LONG HAUL ceiling and WK-226c/d golden drops in play. Producer re-rank #17 follows its triage.
-- **WK-206 headless batch** (qa-playtester): the one headless slot. Self-KO causes, top ring-outs, CPU-duel tails, super-last per circuit.
+## In flight (do NOT reassign) — re-rank #17 (2026-12-07, after WK-CD12 a029697 + WK-CD13 aa02180)
+- **WK-256b headless batch** (qa-playtester): the one headless slot. Build A vs Build G (BLACK HOLE BRAWL g 1100 -> 850, GRAVITY GAUNTLET
+  1000 -> 900, MOON PIT control), grav rig 540 stages + MAYHEM circuit 280 + rig C (WK-257's falsifier: fresh seeds, >= 300 waits); bars
+  §5.5 frozen in its PREREG (DECISIONS 2026-12-07). It rules WK-256 (ship the two well changes or not) and WK-257 (close, or reopen with
+  the GRASSY EXPANSE side-blast lever). `black_hole_brawl.json` / `gravity_gauntlet.json`: nobody edits them until it rules.
+- **WK-263 A/B is queued next** (headless #2): PREREG_263.json frozen (lane foundry_cascade / crosswind_pillars / islands_void /
+  pinball_pit + the narrow-frame G5 lane, confirmed by script, 196 jobs, 0 seed clashes). Starts when WK-256b ends; nothing jumps it.
+- **Rendered slots: all free.** CD13 (9102) stopped; WK-265 (ad733b8) and WK-266 (e7850f7) committed. The picks are under the Next 10.
 - **Ports and memory (DECISIONS / WEEKEND_LOOP cap):** port **9101 belongs to another project (BeatSamurai) on this machine: never use or
   stop it** (`stop_game.ps1 -Port` refuses foreign listeners, f515316). GottaBounce agents use **9102-9105**, at most **3 rendered games +
-  1 headless batch (<= 2 processes)**. Now: CD12 (9104) + WK-249 + WK-244c = 3 rendered, WK-206 = the batch. **No rendered slot is free**:
-  the next one goes to the "Rendered-slot order" below. Never no-arg `stop_game.ps1` / `run_game.ps1 -KillAll` while other lanes run.
+  1 headless batch (<= 2 processes)**. Now: 0 rendered + WK-256b. WK-264's frame-pacing count needs a QUIET machine (no other Godot at
+  all), so it can't run beside a batch (Next-10 #7). Never no-arg `stop_game.ps1` / `run_game.ps1 -KillAll` while other lanes run.
   Batches build from a pinned commit (archive / temp index), never the shared working tree.
-- **Commits:** shared files (`BACKLOG.md`, `STATUS.md`, `Tuning.gd`, `EventBus.gd`) = your own hunks via `tools/stage_hunks.py` + a plain
-  `git commit` (a pathspec commit takes the whole file: 0cc3841). The owner's untracked `PLAY GOTTABOUNCE.bat` and `__pycache__/`: leave them.
+- **Harness note (kit 3 is ON, 5bada6f):** an A/B arm built by unsetting GB_* now gets kit 3 + the mark. Sports arms that must be pre-kit
+  set `GB_WK244C=0 GB_WK244D=0`; every new sports job file names both explicitly (WK-230b's re-baseline included).
+- **Commits:** shared files (`BACKLOG.md`, `STATUS.md`, `Tuning.gd`, `EventBus.gd`) = your own hunks via a temp index
+  (`GIT_INDEX_FILE`) or `tools/stage_hunks.py`; never `git add -A`, never a pathspec commit of a shared file (0cc3841, 64f1055). The
+  owner's untracked `PLAY GOTTABOUNCE.bat` and `__pycache__/`: leave them.
 - **Lanes (hot files; one item per lane until it commits; `Tuning.gd` / `EventBus.gd`: your own block, your own hunks):**
-  - **B** bots (`InputBot.gd`) = **the bottleneck.** WK-249 CPU kick taker (IN FLIGHT) -> WK-205c S1 + 2nd pilot -> WK-230b class-N change +
-    fresh screen (next miss -> `scope-check`, DECISIONS 2026-12-06) -> WK-238 -> WK-237 -> WK-127b + WK-185 (re-verify 127b first) ->
-    WK-161c (bar restated first). Producer read of that order below ("Lane B order").
-  - **S** sports rules (`SportsMode.gd`, `Ball.gd`, sports `Tuning.gd` block): held by WK-249 -> WK-244c switch flip (only when ruled) ->
-    WK-112 / WK-114 (re-verify first).
-  - **H** sports HUD / tags (`SportsHUD.gd`, KickoffCall, `PlayerPips.gd`): held by WK-249 (KICK! word) -> WK-249b (after WK-249's A/B).
-    A tag re-think is a ui-ux design pass only after WK-244c is ruled (DECISIONS 2026-11-22 WK-245); WK-223b stays unpulled.
-  - **Lv** level data: `the_box.json` held by WK-249 (kick slots). WK-218c (post ends + blocks redesigned together) is NOT filed: only if
-    THE BOX still needs it after WK-249 rules. WK-206's flagged arenas after it reports.
-  - **L** lobby (`HerdLobby.gd`, `LobbySlot.gd`): free (WK-244c's lobby half is built behind the switch). WK-209 (unverified) only.
-  - **G** golden / showdown: free. The hazard filter is NOT shipped (WK-226c ruling); a retry needs a fair-fallback design first, not filed.
+  - **B** bots (`InputBot.gd`): **free for the first time since re-rank #12**, but both former leads are deferred by rule (WK-249
+    f110e89, WK-205c f9e2a23). Order: WK-230b final capped round (§7.14: headless re-baseline FIRST, no roller code before it) -> WK-238
+    -> WK-237 -> WK-161c (bar restated first). Filler: the WK-127b re-verify is read-only (Next-10 #9).
+  - **S** sports rules (`SportsMode.gd`, `Ball.gd`, sports `Tuning.gd` block): free. WK-112 is a design call first (Next-10 #3).
+  - **H** sports HUD / tags: free. WK-249b BLOCKED with WK-249. No tag re-think filed: kit 3 + mark + WK-265 shipped and CD13 rated the
+    team read SHIP on 5 courts. WK-223b stays unpulled.
+  - **Lv** level data: `levels/sports_courts.json` -> WK-114 (Next-10 #3). Gravity Brawl levels held by WK-256b (above).
+  - **L** lobby (`HerdLobby.gd`, `LobbySlot.gd`): free. WK-209 re-verify (Next-10 #6, read-only until it reproduces).
+  - **G** golden / showdown: free. A filter retry needs a fair-fallback design first (not filed; CD12-06 evidence is on WK-226b).
+  - **A** audio (`Bomb.gd` beep, `AudioManager` countdown key): WK-266b (Next-10 #1). AUD-5 HELD (Needs a human #2 and #7).
+  - **Art:** free (WK-244c shipped). WK-267 z-order call -> WK-233b -> WK-207 · WK-241 residuals. Art generation runs without a port.
+  - **Perf:** WK-264 (quiet machine only).
   - **T** Trials · **F** fuel / super · **U** copy / static UI: free.
-  - **A** audio: AUD-5 HELD (Needs a human #2 and #7). The new hurt SFX (f8620ff) waits on the owner's ears.
-  - **Art:** WK-244c (IN FLIGHT) -> WK-233b -> WK-207 · WK-241 residuals.
-  - **Design (no Godot):** WK-32a goat-pick call · WK-249b after the A/B · WK-248d ux re-grade of 6c92117 frames.
-- **Headless queue (one batch at a time):** 1. WK-206 (RUNNING) · 2. WK-249 A/B (after the fix pass, the CD gate and the G4 n / K3 freeze)
-  · 3. WK-205c 2nd pilot (seeds 2193-2194, after S1 commits) · 4. WK-230b fresh screen on new seeds (after the class-N change) · 5. WK-244c
-  C6 bot batch (never run; before its switch flip). **Slot-filler:** if the next item's deps are unmet, run the first queued item whose
-  are met (2 / 3 / 4 each wait on lane B), then a WK-127b re-measure on HEAD (stale evidence, see On deck).
+  - **Design (no Godot):** WK-112 re-verify call (game-designer), runs alongside WK-114.
+- **Headless queue (order fixed):** 1. WK-256b (RUNNING) · 2. WK-263 A/B (PREREG frozen) · 3. WK-230b §7.13.4 re-baseline (pinned HEAD;
+  both arms name GB_WK244C / GB_WK244D) · 4. WK-127b headless re-measure only if Next-10 #9's rendered re-verify is inconclusive.
+  WK-264 takes a quiet window BETWEEN batches, never beside one. Retired from the queue: WK-249 A/B (deferred), WK-205c 2nd pilot (ran,
+  deferred), WK-244c C6 (passed 889223c).
 
 ## Needs a human (outside the AI loop: NOT pullable; listed so nobody files them as loop items)
-There have been eleven cold passes (CD1-CD11), all on simulated pads, and nobody has heard the game (audio has never been judged by ear).
+There have been thirteen cold passes (CD1-CD13), all on simulated pads, and nobody has heard the game (audio has never been judged by ear).
 The loop cannot check these. The owner does not playtest (CLAUDE.md), so they stay open as "unverified by design". Checklists:
 `docs/feedback/owner_questions_2026-11-16.md`, `docs/feedback/owner_questions_2026-11-20_listen.md`.
 1. ~~GPU reboot / driver reset~~ **DONE 2026-11-20** (both adapters OK; CD7: 120 fps locked at 1080p).
 2. **Listen test on speakers / a TV.** The mix is measured only (CD6: -16.2 LUFS, TP -1.7 dBTP, KO +9.7 LU, countdown +8.4, super median
    +7.6 LU, showdown sting +6.7 LU). Unheard: **the new goat hurt SFX (f8620ff, owner ask 2026-12-06: non-vocal rubber slaps in BOTH sets,
    checked by pitch-track only - the owner's ear is the real gate)**, the WK-247 goal-burst pop + low boom under the stinger, overall
-   balance, the WK-183 refuel ding, the WK-116 crowd chant, bleats (incl. the four new goats, WK-241f, listen item 7), the WK-45 UI sounds,
+   balance, the WK-183 / WK-183b refuel ding, the owner-asked KO boom (8606191), the WK-266 mine beep, the WK-259 first-blood voice, the WK-116 crowd chant, bleats (incl. the four new goats, WK-241f, listen item 7), the WK-45 UI sounds,
    gameplay_3 (WK-208), the WK-232b refused-super cough, and the **ElevenLabs sets** (MUSIC SET / SFX SET = NEW: music M1 + M2, SFX batch
    1; listen items 6-7). Default stays CLASSIC until the owner rules. Music batch 2 and SFX batch 2 (AUD-5) are held until this check.
+   **Short list to relay now: "Owner listen list" under the Next 10 (re-rank #17).**
 3. **Real pads in real hands** (2+ Xbox-style pads + keyboard). Unverified: stick deadzones and flick response (WK-118), held-direction menu
    repeat (WK-46), rumble feel after WK-166's 1100 px/s threshold, analogue super aim, B/Start conventions on real hardware, and whether
    FLIGHT SCHOOL courses 6-9 are fair for real hands (PENDULUM PASS window is tight even when timed right: WK-234 level note).
@@ -82,95 +81,108 @@ The loop cannot check these. The owner does not playtest (CLAUDE.md), so they st
 7. **ElevenLabs account: the "share to Explore" toggle is On** (STATUS owner session). Owner's account setting and owner's call. Until he
    rules, the loop generates no new ElevenLabs audio (AUD-5, music batch 2).
 
-## Next 10 (producer re-rank #16, 2026-12-06: after WK-CD11 (Rocketball FIX, rest SHIP) and the owner's resume)
-**Re-rank #15 rows, resolved (each checked against its heading, commit or DECISIONS entry):** #1 WK-244: (c) seat memory DONE 8657563,
-(a) call 30b58b6 + ux 560aa6e, (b) = WK-244c built behind its switch (c2267f1 / e1310cd / ac4de42; P1 masks AD SHIP 2d02328), still open
-(row 2 below) · #2 WK-230 NOT SHIPPED b85317e, superseded by WK-230b · #3 WK-186b DONE 0e0c341 · #4 WK-241g DONE 2192b22 (audit; G-06..G-09
-folded into WK-244's bars b046c4d) · #5 WK-226 replication RULED 6586109 (WK-226 confirmed) -> WK-226c spawners 5baaac9 + filter NOT
-shipped 807a763 / 6a7f721 -> WK-226d DONE f9dbb9f · #6 Soak #3 PASS 4df44d4 · #7 WK-201c CANCELLED by the owner 7f3ba42 (kickoff gates
-removed; "kickoff free goals" is not a defect) · #8 WK-109b NOT SHIPPED 94530de · #9 WK-206 RUNNING (row 4) · #10 WK-218b NOT SHIPPED
-e2e4545. Off the on-deck list: WK-205b NOT SHIPPED f854568 -> WK-205c · WK-241i DONE b6cfa85 · WK-245 v2 / v3 NOT SHIPPED 34b63d1.
-**Done since re-rank #15:** WK-246 5effc26 · WK-247 goal burst d205db5 + 38bd78b + 112a3c2 + 4adb0e9 (owner ask) · **WK-CD11 2ebaac3**
-(partial: THE BOX only, Trials 1-2; Brawl / Dropshot / Trials / goal burst SHIP, Rocketball FIX; triage 6278464) · WK-248 kickoff HUD
-c444de5 + 3ad578f (UX SHIP a7d554d) · WK-248d c7ad055 (+ ease fix 6c92117, ux re-grade owed) · WK-251 56414d6 (30 fps LONG HAUL rally
-held one camera state) · owner hurt SFX f8620ff (ears owed) · WK-250 folded into WK-249's spec 15b61bd.
-**Filed from WK-CD11:** WK-248 (CD11-01, P1, done), WK-249 (CD11-02), WK-250 (CD11-03 -> folded into WK-249), WK-251 + WK-248d (from
-WK-248's grades), WK-249b (from CD F1 34da1d0). Watches, no id: CD11-04 goal-burst fatigue (11 bursts in 84 s; a small "pop" for sub-2 s
-kickoff goals only if a pass or the owner says "too much") · CD11-05 Brawl numbers -> WK-206 / Pinball Pit lopsided fallback (334 / 1,935
-px) -> CD12 watch · CD11-06 sports still seats the 4 team goats -> WK-244c. CD11 nit (seen once, no id): an unseated keyboard's ESC opened
-"PAUSED · P1" in a 2-pad Trials run and pad 0 could not drive it (CC-1.5 says the pauser owns pause, but an unseated device should not be
-"P1"): CD12 / QA re-check before filing.
+## Next 10 (producer re-rank #17, 2026-12-07: after WK-CD12 (a029697) and WK-CD13 (aa02180))
+**Re-rank #16 rows, resolved (each checked against its heading, commit or DECISIONS entry):** #1 WK-249 **DEFERRED** f110e89 (A/B part 1
+NOT SHIPPED c50b4fc / aee2716; v2 THE WALL c88bca4, rendered recheck W4 + W5 FAIL c9ba508; switch 0, shipped game unchanged) · #2 WK-244c kit
+3 + WK-244d team mark **DEFAULT ON 5bada6f** (AD 68c519e, CD gate D b3ea1b8, UX 200a403, mark blind 11d5e93, C1-C4 1102391, C6 889223c, C5
+36a0418; CD13 rendered SHIP on 5 courts aa02180) -> WK-244, WK-244d and the WK-241 epic closed · #3 WK-CD12 DONE a029697 · #4 WK-206 DONE
+fbf534a (filed WK-254..257) · #5 Soak #4 PASS a84b6ad (filed WK-262) · #6 WK-205c **DEFERRED** f9e2a23 (pilot 2 6624b2a) · #7 WK-230b §7.14
+RULED 53ab08b (one final capped round, re-baseline first; row 8) · #8 WK-32a RULED cosmetic dd2f6f0 -> WK-32b DONE 4b9b7cb · #9 WK-249b
+BLOCKED with WK-249 · #10 WK-238 still behind WK-230b in lane B.
+**Done since re-rank #16:** WK-CD12 a029697 · WK-CD13 aa02180 · WK-226e b7b4c20 · WK-183b + WK-258 64f1055 / 010df6c · WK-252 afea0db ·
+WK-253 f22621f · WK-254 af199b2 + 9edcfaa · WK-255 / WK-261 5724d2f · WK-260 b9c0ed4 · WK-262 0c09c23 · WK-244e 45f0e81 · WK-32b 4b9b7cb ·
+kit 3 + team mark ON 5bada6f · WK-265 389f0ac + ad733b8 · WK-266 e7850f7 · owner KO boom 8606191 (owner ask; ears owed).
+**CD12 / CD13 findings -> ids (every one mapped):** CD12-01 -> WK-226e done b7b4c20 (+ WK-253 f22621f) · CD12-02 -> WK-249 (deferred) ·
+CD12-03 -> WK-183b done 64f1055 · CD12-04 thwaps inside the slam -> owner listen list (no id) · CD12-05 -> WK-252 done afea0db · CD12-06
+lopsided `synth_gap` golden fallbacks -> evidence added to WK-226b (a retry needs a fair-fallback design; not filed) · CD13-01 -> WK-266
+done e7850f7 + **WK-266b** (the rest of it, raised P3 -> P2) · CD13-02 -> **WK-263** (A/B queued; CD13's SpawnProbe table is its rendered
+gate; raised P3 -> P2) · CD13-03 -> WK-249 reopen condition 1 (an unprimed CD sameness flag: MET; condition 2, a CPU sports-defence rework
+with untouched kicker goals <= 0.08 on BOX: NOT met; condition 3, the human kick settled: NOT met -> stays DEFERRED, nothing filed) ·
+CD13-04 -> WK-265 done ad733b8 · CD13-05 solo human + 3 CPUs -> CD14 watch · CD13 nit "mines draw over goats" -> **WK-267 filed** (P3/S) ·
+CD13 nit own goals -> CD14 watch · CD13 nits ding / FS9 / FS2 -> no item (listen list; WK-252 ruling holds; harness only) · CD11 nit
+(unseated keyboard ESC opened "PAUSED · P1", pad 0 could not drive it) -> neither CD12 nor CD13 re-checked it -> row 6 (QA), filed only
+if it reproduces.
 
 **Ranking logic:**
-- **No P0 and no open P1 besides the recurring CD pass.** The game ships on every mode but one: CD11 rated Rocketball FIX because THE BOX
-  kickoff is the same mirrored race every time (64 % of points within 4 s) under the owner's instant-kickoff ruling. **WK-249 leads**: it
-  deepens the mode the owner asked about, and its in-flight fix (BUG-1, CPU strikers ignore the kick) blocks its A/B.
-- **WK-244c is second**: the owner's "10 to select from" is still unmet in 2 of 4 modes (CD11-06). It is in flight and has a hard stop:
-  one more blind-read miss -> option review (shape badge / TEAM_SKINS for colour-blind settings), not a fourth tint pass (DECISIONS 2026-11-22).
-- **The soak is due.** Soak #3 (4df44d4) ran on 2f763c8; ~11 default-on changes have landed since (WK-244b seat memory, WK-241i, WK-246,
-  WK-247 burst, kickoff rule 0, WK-226c/d spawners, WK-248 + 248d HUD, WK-251 camera framing, hurt SFX), more than WEEKEND_LOOP's ~12-item
-  cadence allows once WK-249 lands. It takes the first free rendered slot after the CD gate.
-- **Lane B is the bottleneck** (5 of the 10 touch `InputBot.gd`). See "Lane B order".
-- **Cheap no-Godot calls run alongside:** WK-32a (WK-241i found every seat spawns with the "bouncer" profile, so the pick IS cosmetic in play
-  today; rule it and make the copy honest) and the WK-248d ux re-grade.
-- **No new mode, court or circuit is in the 10** (WK-115, WK-62/63, WK-78 stay below). WK-218c and a golden-filter retry are not filed.
+- **No P0 and no open P1.** CD13 rated every mode SHIP except THE BOX kickoff (FIX carried; WK-249 deferred by its own rule) and audio
+  (FIX: the mine beep). CD13 named the next two player-visible gains: finish the mine beep, then get every prize on screen. They lead.
+- **Depth-first:** both continue slices already in flight. WK-266 landed but its beep still overlaps itself (45 % of sfx events on mine
+  courts, ~395 capped / 117 s); WK-263 is built and pre-registered. WK-114 is reachability of a court CD13 rated SHIP (MINEFIELD is locked
+  behind WIN MAYHEM MILE: CD13 had to eval-launch it), not new content. It also gates the owner hearing the mine beep (listen list #4).
+- **Soak #5 is due.** Since Soak #4 (a84b6ad): kit 3 + mark on every sports goat (the biggest sports change yet), WK-266 beep, WK-265
+  pause / tags, WK-253 / 255 / 260 / 261 levels, WK-262, WK-244e: ~9 default-on changes, ~11 with rows 1 and 3 (WEEKEND_LOOP cadence ~12).
+- **Lane B is free, but its leads are deferred by rule.** WK-230b's final round is the only bot item with a live ruling and it waits on
+  headless #3. Lane B's idle time goes to a read-only WK-127b re-verify (stale since 2026-11-15), not a new bot change.
+- **No widening:** no new mode, court or circuit (WK-115, WK-62/63, WK-78 below). WK-249b is blocked with WK-249.
 
-| # | Item | P/Size | Lane | Owner | Can start |
-|---|------|--------|------|-------|-----------|
-| 1 | **WK-249** THE KICK: vary instant kickoffs on THE BOX (conceding striker forward on a LEVEL / HIGH / LOW spot; WK-250 folded) | P2/S | B + S + H + Lv, then headless #2 | gameplay-programmer -> creative-director (gate) -> game-designer (freeze) | IN FLIGHT (fix pass). Then the CD gate (no ball untouched > 0.6 s after GO, F8 felt), G4 n + K3 frozen in the spec, A/B |
-| 2 | **WK-244** (244c) all 10 goats in sports: team kit = rim + RED candy / BLUE cobalt jetpack, switch OFF until ruled | P2/S-M | Art + S (flip) | art-director + gameplay-programmer -> blind testers -> ui-ux -> creative-director | IN FLIGHT (P4 locator + dmg2 tint). Then recapture blind set 3, score vs round-3 bars (43223a7), ux grade, C6 bot batch (headless #5), CD felt pass, flip |
-| 3 | **WK-CD12** cold playthrough #12 (recurring) | P1/M | none (port 9104) | creative-director -> producer re-rank #17 | RUNNING |
-| 4 | **WK-206** (+ CD9-02, CD10-03/06, CD11-05) self-KO causes, top ring-outs, CPU-duel tails, super-last per circuit | P3/S | headless #1 | qa-playtester -> game-designer -> level-designer | RUNNING; act only on its pre-set lines |
-| 5 | **Soak #4** after Herd seat memory + goal burst + kickoff HUD + camera framing + hurt SFX (WEEKEND_LOOP step 6; no WK id) | P2/S (check) | none (one rendered process, hours) | qa-playtester (`soak-test`) | first free rendered slot after WK-249's CD gate (likely CD12's 9104); sports rematches (Soak #3 W1 +20-60 objects watch), both SFX SETs |
-| 6 | **WK-205c** S1 (clamp the free goat's line-up point into the enemy half) + 2nd pilot | P3/S | B, then headless #3 | gameplay-programmer | after WK-249's InputBot hunks commit; pilot gate per DECISIONS 2026-11-22 (underside per court); A/B stays locked until a pilot passes |
-| 7 | **WK-230b** class-N change (17/20 screen stretches) + fresh screen on new seeds | P2/S | B, then headless #4 | gameplay-programmer -> game-designer | diagnose now on the 7.12 screen data (no InputBot edit); build after WK-205c S1. **Next miss -> `scope-check` CUT / DEFER** |
-| 8 | **WK-32a** goat pick: rule cosmetic vs wired (the lobby sends "bouncer" for every seat: WK-241i) and make the lobby copy honest | P2/S | Design + U | game-designer (+ ui-ux for copy) | now, no Godot; a rendered lobby still only if copy changes |
-| 9 | **WK-249b** THE KICK readability (striker-only countdown cue, no decoy halo, kicking-team ball band on "1", clearer LOW spot) | P3/S | H | game-designer -> ui-ux -> gameplay-programmer | after WK-249's A/B ships; LOW checked against the K3 gift bar |
-| 10 | **WK-238** sports keepers park inside the goal mouth | P3/S | B | gameplay-programmer | after WK-230b's screen; re-measure on the post-WK-249 HEAD first (CD11: the keeper parks in the net at kickoff "by design"; THE KICK changes its job) |
+| # | Item | P/Size | Slot | Owner | Can start · why |
+|---|------|--------|------|-------|-----------------|
+| 1 | **WK-266b** mine beep overlaps itself at the 14 Hz end (the rest of CD13-01) | P2/S | **rendered** (MINEFIELD + one Mayhem Mile mine arena, sfx log) | sound-designer -> gameplay-programmer | **NOW.** Every mine arena in both modes; still 45 % of sfx events and the 3-voice cap full; it is CD14 gate line 2. Accept: <= 12 `countdown` per telegraph, `sfx_capped` near zero, onsets still ramp 4 -> 14 Hz with no overlap, then the owner listen list |
+| 2 | **WK-263** power-ups spawn in view + 4 s off-frame retire: paired A/B -> rendered gate -> flip | P2/M | **headless #2**, then rendered | qa-playtester -> director -> gameplay-programmer | after WK-256b ends (PREREG frozen). 2 / 15 bubbles never on screen in CD13 and one unseen bubble holds half the supply (max 2). On pass: SpawnProbe on Hammer and Swing / Single Swing / Wrecking Yard / Crusher Row (no never-seen bubble), then flip |
+| 3 | **WK-114** sports courts unlock from sports play, with a **WK-112** re-verify call | P2/S | **rendered** (fresh-save eval + court-select still) + design | level-designer (JSON) + game-designer (call) | **NOW.** MINEFIELD (CD13 SHIP) and HAMMER YARD are unreachable for a sports-first couch. WK-112 first as a no-Godot call: CD13 played MINEFIELD as "long, chaotic rallies" with 26 mine KOs and rated it SHIP; if hazard-to-stun is ruled not needed, WK-114 ships alone |
+| 4 | **Soak #5** (WEEKEND_LOOP step 6, no WK id) | P2/S check | rendered, one process, hours | qa-playtester (`soak-test`) | after rows 1 and 3 commit (so it covers them). Sports rematches with kit 3 + mark incl. MINEFIELD, one Mayhem mine arena, pause + disconnect cards (WK-265), both SFX SETs. fps not binding with a batch running (-> row 7) |
+| 5 | **WK-256b** -> rule WK-256 (gravity-well escape rule) + WK-257 (MEADOW MILE tolerance) | P3/S | **headless #1** | qa-playtester -> director (-> level-designer if it ships) | RUNNING. MAYHEM's 18 s two-alive duels on the gravity arenas; ship = level data only |
+| 6 | **QA re-verify:** WK-209 (confirming device not auto-joined) + the CD11 unseated-keyboard "PAUSED · P1" nit | P3/S | rendered (2 pads + keyboard) | qa-playtester | **NOW.** Pause and joining conventions were the owner's first complaint (B paused; two pads couldn't pick). Exact paths 3x each: close as not reproduced with the log, or file the nit with evidence |
+| 7 | **WK-264** kit 3 frame pacing at 120 Hz (+ WK-262's owed quiet fps run, merged) | P3/S | quiet machine (no other Godot) | performance-analyst | in the gap between WK-256b and WK-263 (~30 min, director holds the A/B start) or after WK-263; never beside a batch. Kit 3 now draws on every sports frame with 0.009-0.049 ms margin; bar pre-set (kit-on missed share <= kit-off + 2 pp, else the fallback rim) |
+| 8 | **WK-230b** final capped round (§7.14): re-baseline -> R0-R7 rendered "no snap at 3 s" -> fresh screen | P2/S | **headless #3**, then rendered | gameplay-programmer -> game-designer | re-baseline after the WK-263 A/B. **Cheap close first:** if HEAD's OFF floor-stretch rate is already under 0.0430 per kickoff, close as not needed. Any R fail / screen miss / A/B fail = DEFER (pre-committed). Neither CD12 nor CD13 flagged dead balls |
+| 9 | **WK-127b** (+ WK-185) bot motion: re-verify on HEAD | P2/S | rendered, read-only (no `InputBot.gd` edit) | qa-playtester -> gameplay-programmer | when a port frees after rows 1 / 3 / 6. the_ascent, 4 bots, stuck/min vs the 1.1x pre-WK-127 bar + one WK-93 recording. Not reproduced -> close; reproduced -> lane B fix on a brawl-only path, landed before or after WK-230b's pinned re-baseline build, never during it |
+| 10 | **WK-CD14** cold playthrough #14 (recurring) | P1/M | rendered (own port) | creative-director -> producer re-rank #18 | on its trigger below |
 
-**Lane B order (producer read, by impact per cost):** WK-249 first is right: it is the only lane-B item that unblocks a ship decision on the
-one mode CD11 rated FIX, and every Rocketball kickoff shows it. WK-205c before WK-230b is right even though WK-230b is P2 and WK-205c P3:
-(1) WK-205c S1 is one lever with a probe behind it (target on own half in 51 % of miss frames) and a 9-run pilot; WK-230b has no change
-yet, only a class to diagnose, which it can do offline while the lane is busy; (2) WK-230b's dead-ball stretches are measured on the
-pre-WK-249 kickoff, and THE KICK plus its CPU kick taker change what CPUs do with a resting ball after GO. **Mis-scope flag:** before
-WK-230b's fresh screen, re-take its floor-stretch baseline on the post-WK-249 HEAD; if the OFF rate there is already under the screen line
-(0.0430 per kickoff), close WK-230b as no longer needed rather than spend the third gate. WK-238 -> WK-237 next (keeper and ceiling routes,
-both measured by the WK-164b rig). WK-127b (P2) sits after them only because its evidence (1.4x stuck on THE ASCENT, 2026-11-15) predates
-WK-164b / WK-175 / WK-189c: re-measure it as a headless slot-filler; if it still reproduces, it jumps WK-238 / WK-237. WK-161c stays last
-(not pullable until its bar is restated in DECISIONS).
+**Rendered-slot picks (dispatch now, one port each in 9102-9105):**
+1. **WK-266b** -> **sound-designer** (beep length / own key / per-mine voice cap, from the e7850f7 numbers), then **gameplay-programmer**
+   (`Bomb.gd` / `AudioManager`), rendered sfx-log proof on MINEFIELD + one Mayhem Mile mine arena.
+2. **WK-114** -> **level-designer** (`levels/sports_courts.json`: HAMMER YARD and MINEFIELD to `sports_matches:N` / `sports_wins:N`), with the
+   **game-designer**'s WK-112 call alongside (no Godot). Rendered proof: fresh-save eval after N sports matches + the court-select still.
+3. **WK-209 + CD11 pause nit re-verify** -> **qa-playtester** (2 pads + keyboard, exact paths 3x).
+Soak #5 takes the first port freed after picks 1 and 2 commit. WK-127b's re-verify takes the next. Art (WK-267 call, WK-233b) needs no port.
 
-**Rendered-slot order** (none free now; ports 9102-9105 only): WK-249 CD gate on the fix pass -> Soak #4 -> WK-205c S1 rendered check
-(incl. the A3 DOME check never run) -> WK-244c ux grade + CD felt pass (after the blind read) -> WK-249b. WK-244c's blind-set-3 recapture
-stays on the port it already holds. Design calls (WK-32a, WK-248d re-grade) need no Godot and run alongside.
+**Owner listen list (relay as one message; sounds the owner has not heard; both SFX SETs unless noted):**
+1. **KO boom** `ko_boom` (8606191, his own ask "just an explosion"): any Brawl KO. Is it the explosion he wanted?
+2. **Hurt thwaps** (f8620ff): any Brawl hit. 77 of 85 land within 60 ms of the slam (CD12-04 / CD13), so: can he hear them at all, and is
+   the moan gone?
+3. **Refuel ding** (WK-183b 64f1055, about halved): Rocketball THE BOX. Still the #2 sports sound at ~2.4-3.1 per second. Too much?
+4. **Mine warning beep** after WK-266 (e7850f7), and after WK-266b if it has landed: Rocketball MINEFIELD or a Mayhem Mile mine arena (both
+   locked on a fresh save until WK-114 lands). Does it read as a countdown that speeds up?
+5. **First-blood announcer** "aw yeah" + "two left" (WK-259): Brawl, first KO of a stage. Both play on the KO frame: keep, move or cut?
+The long list (goal-burst pop + boom, crowd chant, bleats, UI sounds, ElevenLabs sets) stays in Needs a human #2.
+
+**Mis-scope flags:** (1) WK-263 was filed [S design]; it is now a built switch + a 196-job A/B + a rendered gate + a flip = one full slice:
+re-sized M. (2) WK-112's premise (hazards kill too much in sports) is contradicted by CD13's MINEFIELD SHIP; it needs a call, not a build,
+before WK-114 waits on it. (3) WK-230b: P2 by its filing, but two CD passes in a row found no dead-ball problem; take the cheap close first.
+(4) WK-264 is S but needs a machine with no other Godot, and the headless queue runs back to back: the director must hold a window.
 
 **On deck (11+, in order; lane in brackets):**
-1. WK-237 bot ceiling target from the ceiling, not bounds (P3/S) [B, after WK-238]
-2. WK-127b + WK-185 bot motion pass (P2/S + P3/S) [B] - re-measure 127b on HEAD first (headless slot-filler)
-3. WK-248d ux re-grade of the ease fix 6c92117 (frames `tools/out/wk/WK-248/d_trip_easeout`) [design, no Godot]
-4. WK-241 epic residuals (P3/S each): intake padding trim (CHIVO / GRIT bottom rows), CATALOG / bible / CC docs, GhostLegend title raw goat
-   colour for the deep goats. The epic closes when WK-244 closes (WK-241g closed 2192b22).
-5. WK-233b hazard-court paintings (HAMMER YARD / SCRAPHEAP / MINEFIELD / CRUSHER) (P3/M) [art] -> WK-207 art seams (P3/M) [art]
-6. WK-112 / WK-114 sports hazards stun + sports unlocks (P2/S) [S, after WK-249] - re-verify first: no CD flag in 11 passes; read WK-112's
-   "bombs off the kickoff lines" against instant kickoffs and THE KICK's spots
-7. WK-209 (unverified) confirming device not auto-joined (P3/S) [L]
-8. WK-161c (bar restated first) [B]
-9. AUD-5 SFX batch 2 (P3/S) [A]: HELD (Needs a human #2, #7)
-10. Re-verify before pulling: WK-47 (identity rim; sports may get WK-244c's team rim instead, Brawl only), WK-49, WK-50, WK-51, WK-54, WK-69
-    ("likely already built": one QA still closes it)
-11. WK-168, WK-177, WK-129, WK-103, WK-57, WK-53c, WK-84, WK-102, WK-43
+1. WK-238 sports keepers park inside the goal mouth (P3/S) [B, after WK-230b] -> WK-237 ceiling target (P3/S) [B]
+2. WK-267 mines draw over goats (P3/S) [art call -> entity z-order]; CD14 looks first now that the beep is fixed
+3. WK-233b hazard-court paintings (HAMMER YARD / SCRAPHEAP / MINEFIELD / CRUSHER) (P3/M) [art] -> WK-207 art seams (P3/M) [art]
+4. WK-241 residuals (P3/S each; the epic closed with WK-244): intake padding trim (CHIVO / GRIT bottom rows), CATALOG / bible / CC docs,
+   GhostLegend title raw goat colour for the deep goats
+5. WK-112 build, only if row 3's call says it is still needed [S + Lv]
+6. WK-259 first-blood voice on the KO frame: the owner's word only (listen list #5)
+7. WK-161c (bar restated first) [B]
+8. AUD-5 SFX batch 2 (P3/S) [A]: HELD (Needs a human #2, #7)
+9. Re-verify before pulling: WK-47 (Brawl identity rim; sports now wears the team rim), WK-49, WK-50, WK-51, WK-54, WK-69
+10. WK-168, WK-177, WK-129, WK-103, WK-57, WK-53c, WK-84, WK-102, WK-43
+11. Deferred by ruling (not pullable until their reopen conditions in DECISIONS): WK-249 (+ WK-249b), WK-205c, WK-109b, WK-218b, WK-245,
+    golden filter (WK-226b / c). A CD14 solo-human repeat (CD13-05) would add a game-designer solo-partner item beside WK-230b.
 12. Width, below polish (not pulled without owner feedback): WK-115 courts, WK-55, WK-58, WK-59, WK-61, WK-62 / 63 Team Brawl, WK-64,
-    WK-67..WK-77, WK-78 BRAWL SCHOOL. Not filed on purpose: WK-218c (only if THE BOX needs it after WK-249), golden-filter retry (needs a
-    fair-fallback design), tag re-think (after WK-244c is ruled), WK-223b.
+    WK-67..WK-77, WK-78 BRAWL SCHOOL. Not filed on purpose: WK-218c, golden-filter retry, WK-223b.
 13. Parked on the owner: WK-152 stage-start zoom (OQ list). Not a loop item: a visible lid on open-sky arenas (owner 2026-07-18).
 
-**Next cold playthrough: WK-CD13** (WK-CD12 is running now on 9104; its triage is producer re-rank #17). Trigger: WK-249 ruled (A/B
-shipped or not) + WK-244c ruled (switch on, or the option review) + Soak #4 reported, or ~6 deliverables after CD12, whichever comes first.
-Same rig (pinned export, own port in 9102-9105, real GPU, HumanSim5g md5 8410119505ebdf83fb75c376cbddb5ca). Watch: (1) **THE KICK** if
-shipped: THE BOX + one long court, share of points within 4 s (CD11 64 %), striker read without the question asked (CD F1 was primed),
-no ball untouched > 0.6 s after GO; (2) **all 10 goats in sports** if WK-244c flips: team read at play zoom on LONG HAUL day, THE BOWL
-sunset, THE BOX, SUNSET BEACH, MINEFIELD night (G-07 courts), the dmg2 cobalt pack, picks carried between modes; (3) **CPU sports play**
-if WK-205c or WK-230b shipped: Dropshot CPU follow on the enemy half, Rocketball dead balls > 6 s; (4) goal-burst fatigue (CD11-04) at the
-new goal rate; (5) whatever CD12 carries forward (its findings doc names it).
+**Next cold playthrough: WK-CD14** (triage = producer re-rank #18). Trigger: WK-266b landed + WK-263 ruled (A/B shipped and switched on,
+or not shipped) + Soak #5 reported, or ~6 deliverables after CD13 (aa02180; 2 so far: WK-266 e7850f7, WK-265 389f0ac + ad733b8), whichever
+comes first. If WK-256b ships the gravity change first, it is in scope. Same rig (pinned export, own port in 9102-9105, real GPU,
+HumanSim5g md5 8410119505ebdf83fb75c376cbddb5ca, settings.cfg / save.json backed up first). Watch, CD13's carry-forward in its order:
+(1) **audio by ear** if the owner listened (list above), else logs: thwaps vs the slam, ding per second, beep; (2) **CD13-01 re-measure**:
+<= 12 `countdown` per telegraph on MINEFIELD + one Mayhem Mile mine arena (Brawl), `sfx_capped` near zero; MINEFIELD by the real unlock
+path if WK-114 landed; (3) **CD13-02 / WK-263** if switched on: SpawnProbe on SCRAPWORKS, Hammer and Swing / Single Swing / Wrecking Yard /
+Crusher Row show no bubble that is never on screen; (4) **CD13-05**: a second 1 human + 3 CPU match on THE BOX: do the CPUs finish while
+the human carries? (a repeat -> game-designer solo-partner item); (5) **the dmg2 cobalt pack** isolated in play (owed since the WK-244c
+brief); (6) **THE BOX kickoff** share <= 4 s and the sameness read only if WK-249 reopens, else just log the share (CD12 5/10, CD13 5/10);
+(7) **own-goal share** on THE BOX / THE BOWL (CD13 4/10 each, 8 of 11 HumanSim's); (8) real hands (Needs a human #3, stays unverified).
+New for CD14: (9) WK-267 mines over goats, now that the beep is fixed; (10) WK-265 in play: cream sports tags with the P#, pause and
+disconnect cards in the team pack; (11) gravity Brawl duels if WK-256 shipped (BLACK HOLE BRAWL / GRAVITY GAUNTLET waits; credited KOs
+still come from the well); (12) the CD11 pause nit only if row 6 didn't close it.
 
 ---
 
@@ -565,6 +577,9 @@ new goal rate; (5) whatever CD12 carries forward (its findings doc names it).
 - Accept: SCRAPHEAP 30 s bot recording: dead fraction < 3 % per player; no goal in the first 3 s across 10 kickoffs; a brawl pendulum /
   bomb arena still kills (regression check).
 - Status: open (on deck)
+- Re-rank #17: **re-verify as a design call before any build.** CD13 played MINEFIELD (159 mine blasts, 26 goat KOs) as "long, chaotic
+  rallies" (median point 14.9 s, 1/10 <= 4 s) and rated it SHIP. game-designer rules: still needed (which courts) or closed as
+  superseded by play evidence. Runs alongside WK-114 (Next-10 #3).
 
 ### [x] WK-113 [P2][S] Sports legend off the scoring surface + a sports smash line (SP-11 + SP-22) — 5a74fa8
 - Area: sports | HUD · Owner: ui-ux-designer · Source: WK-98 SP-11 (WK-15 follow-up) + SP-22 (merged)
@@ -584,6 +599,9 @@ new goal rate; (5) whatever CD12 carries forward (its findings doc names it).
   `sports_wins:2`, SCRAPHEAP `sports_wins:3`). WK-112 should land first or together: these are hazard courts.
 - Accept: eval on a fresh save after N sports matches: both courts unlocked; court-select screenshot shows them open.
 - Status: open (on deck)
+- Re-verified re-rank #17: still true on HEAD. CD13 (aa02180) found MINEFIELD "locked in this save (WIN MAYHEM MILE)" and had to launch
+  it by eval, then rated it SHIP. `levels/sports_courts.json` still gates hammer_yard `circuit:scrapworks`, minefield
+  `circuit:mayhem_mile`. **Next-10 #3, rendered now.** WK-112 no longer blocks it unless the game-designer's call says hazards must stun.
 
 ### [ ] WK-115 [P3][M] Three geometry-first Rocketball courts: PINBALL, SKY GOALS, TWIN NETS (SP-12b)
 - Area: sports | levels · Owner: level-designer + game-designer · Source: WK-98 SP-12 · **widening (new content): `scope-check` first**
@@ -1613,6 +1631,8 @@ new goal rate; (5) whatever CD12 carries forward (its findings doc names it).
 - WK-CD3 did not check the_ascent. Folded in from WK-126 (closed): in `tools/out/cd3/rec_ghost_islands/follow3.png` f520-f548 one bot
   hovers almost in place for ~1 s while its target is above it. Watch for it in the same pass.
 - Status: open (on deck after re-rank #7). Lane S (`InputBot.gd`) after WK-108b.
+- Re-rank #17: Next-10 #9 as a **read-only rendered re-verify** on HEAD (evidence from 2026-11-15 predates WK-164b / WK-175 / WK-189c):
+  the_ascent, 4 bots, stuck/min vs the 1.1x bar + one WK-93 recording. Not reproduced -> close; reproduced -> lane B fix (brawl path).
 
 
 ### [x] WK-37c [P1][S] Ghost goats follow-ups: bot-ghost stacking, art-director look pass, faintness on wide cameras — ee46c22
@@ -3561,6 +3581,8 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
 - Accept: the exact path 3x: confirming device seated as P1, no `ui_all_ready` at entry. Or close as not reproduced with the repro log.
 - Status: open (unverified). On deck #7. Re-rank #13: CD8 saw auto-join work on 5 of 5 mode entries (lobby logs), but not on the exact path
   above; still needs the 3x repro or a not-reproduced close. On deck #4, lane L after WK-225.
+- Re-rank #17: Next-10 #6, paired with the CD11 nit (an unseated keyboard's ESC opened "PAUSED · P1" in a 2-pad Trials run and pad 0
+  could not drive it; not re-checked by CD12 or CD13). qa-playtester, rendered, exact paths 3x each; close or file with evidence.
 
 ### [x] WK-210 [P2][S] (CD7-10 + CD8-11) Trials framing: the goat is a speck on tall courses and was off-screen once at a course start — 7c5d5a1
 - Area: trials (camera) · Owner: gameplay-programmer (+ game-designer) · Source: WK-CD7 CD7-10
@@ -3966,6 +3988,9 @@ CD8 played 88509f9 on a real GPU (1280x720 window, so stills are 2/3 of design s
 - Do: cap the fallback pick's nearer-goat distance (keep 189c reach rule), or prefer the synth point within a camera-frame margin; banner
   dodges an on-screen goat (or sits lower) during the race.
 - Accept: re-run WK-226's batch analysis: far-fallback drops <= 1 %, B-bars still pass; still of a top-edge goat at live with banner clear.
+- Evidence added re-rank #17 (CD12-06, a029697; carry of CD11-05): both golden drops CD12 saw were lopsided `synth_gap` fallbacks (Girder
+  Gap live 912 / 458 px, never collected; Crosswind Pillars 258 / 887 px, collected 0.02 s after live by the goat beside it). No new id:
+  a retry needs a fair-fallback design first (WK-226c ruling).
 - Status: **REPLICATION 2026-11-21 (seeds 81-90): WK-226 CONFIRMED (25.4 -> 12.2 % decided); the hazard-sweep filter alone fails C <= B + 3 pts
   (31.8 vs 18.0 %) while cutting sweep drops 34 % -> 0** -> filter stays off; needs a design call (hazard-clear centre spawners?) before a retry.
   Data tools/out/wk/WK-226r_data/. Earlier: **TRIED 2026-11-21 (DECISIONS): A/B FAIL as written** -> wk226b_on stays false; banner dodge ON. 226b bars passed (far-fallback
@@ -4295,13 +4320,14 @@ into existing items (WK-206, WK-226b, WK-175, WK-186 / WK-223b).
   so columns are not cough-aligned between rows.
 
 - Art-director SHIP ea4e002 (docs/audit/2026-11-21_wk239_wk240_art.md).
-### [ ] WK-241 [P1][L epic] OWNER REQUEST: Herd expansion 6 -> 10 goats; the 4 new ones much bolder (goth, devil, rugged bearded, +1)
+### [x] WK-241 [P1][L epic] OWNER REQUEST: Herd expansion 6 -> 10 goats; the 4 new ones much bolder (goth, devil, rugged bearded, +1) — 5bada6f (sports half via WK-244; CD13 aa02180)
 - Source: owner 2026-11-21 (docs/feedback/owner_2026-11-21_herd_expansion.md). Same body proportions/hitbox (balance).
 - Split: 241a art brief (art-director) · 241b lobby picker for 10 (ui-ux spec -> gameplay-programmer) · 241c code inventory + data
   (roster, colours, CPU names, every per-goat table) · 241d generation + grading per goat (art pipeline) · 241e wiring + rendered checks
   (lobby, HUD, tags, end cards, Trials crests if per-goat) · 241f bleats (ElevenLabs SFX or CC0) · 241g colour set re-check for 10
   (CC-8 colourblind) · then a CD pass on the new cast.
-- Status: in progress (241a/b/c started 2026-11-21). 241b built e8a7d98 (SELECT BAR, roster-size driven, shipped roster still 6; QA env
+- Status (re-rank #17): **DONE**: all 10 goats in all 4 modes (Brawl / Trials via the 241 slices, sports via WK-244 5bada6f; rendered SHIP
+  WK-CD13 aa02180). Residuals (P3/S, not blocking) are on deck #4 under the Next 10. Earlier: in progress (241a/b/c started 2026-11-21). 241b built e8a7d98 (SELECT BAR, roster-size driven, shipped roster still 6; QA env
   GB_QA_ROSTER10=1 for a 10-goat test roster; stills tools/out/wk/WK-241b/; ui-ux grade per spec §11 pending; not done:
   score-screen / victory capture with new goats, the optional NEW! chip, new-goat art/names/bleats (241d-f)).
   241e wired 3bdd9d8 (MOPE/IMP/GRIT/CHIVO = roster 7-10, SKIN_FRAMING rows, temp borrowed bleats # WK-241f, QA placeholders retired,
@@ -4406,7 +4432,7 @@ CD10 played 63eb647 (a `git archive` export) on a real GPU on port 9103 (1280x72
 Evidence paths are under `tools/out/wk/` unless stated; data `tools/out/wk/CD10_data/`, recordings `tools/out/rec/CD10_*`. Director rulings:
 DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are folded into existing items (WK-206, WK-226b, WK-175, AUD-6).
 
-### [ ] WK-244 [P2][S call + S + S-M] (CD10-01, owner intent) All 10 goats in sports, and each seat's goat follows the couch between modes
+### [x] WK-244 [P2][S call + S + S-M] (CD10-01, owner intent) All 10 goats in sports, and each seat's goat follows the couch between modes — 5bada6f
 - Area: sports | menus · Owner: (a) game-designer + ui-ux-designer · (b)(c) gameplay-programmer (+ art-director only if the call needs art)
 - Source: WK-CD10 CD10-01; DECISIONS 2026-11-21 "CD10 RULINGS" (1), raised P3 -> P2 as owner intent; owner_2026-11-21_herd_expansion.md
   ("get the num chars to select from up to 10"). Closes the owner's ask that WK-241 shipped for Brawl and Trials only.
@@ -4433,7 +4459,9 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   comes back on its goat wherever it is pickable; a cold session is unchanged. (b) per the call; minimum: Rocketball 2v2 + Dropshot 2v2 stills
   at play zoom with all four new goats seated, on LONG HAUL (day), THE BOWL (sunset), THE BOX and SUNSET BEACH; team readable in a blind read
   (ui-ux + art-director); the end card adds up; the sports lobby select bar shows what the call allows. WK-CD11 watch (1).
-- Status: open. Next-10 #1.
+- Status: **DONE 5bada6f** (re-rank #17): (c) seat memory 8657563; (b) kit 3 team rim + RED candy / BLUE cobalt pack + WK-244d mark,
+  default ON after every gate (AD 68c519e, CD D b3ea1b8, UX 200a403, blind mark 11d5e93, C1-C4 1102391, C6 889223c, C5 36a0418).
+  Rendered re-check: WK-CD13 aa02180 SHIP (worst-case picks on 5 courts, picks carried across modes). Superseded note: open. Next-10 #1.
 - **244b built 8657563 (seat memory = spec wk244 §4 / §10 step 1; this is the (c) split above, briefed as "WK-244b").** Each seat keeps
   ONE goat for the session in every mode (`GameConfig.lobby[i].goat` = the session goat) plus its last sports team / goat (`team` /
   `kit`, -1 = never). WK-193 sports re-seat deleted. Sports still offers only the 4 TEAM_SKINS, so a seat whose goat sports can't offer
@@ -4606,6 +4634,10 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Owner: gameplay-programmer · Spec: docs/specs/wk230_dead_ball_fetch_2026-11-21.md §7 (5ee858a; bars frozen: P1/P2 keep WK-230's lines;
   new G9 ball-pinned guard; fantasy-fit rig gate F0-F5 before any batch; 0a offline sort + 0b 24-run pilot + build screen shape the build only).
 - Queue: headless after WK-201c v3 (already running; its rate bar is unaffected), before WK-109b. Build + rig gate on the next free rendered port.
+- Status (re-rank #17): **§7.14 RULED 53ab08b** (DECISIONS 2026-12-06): one FINAL capped round: §7.13.4 re-baseline (headless #3,
+  after the WK-263 A/B; pinned HEAD; both arms name GB_WK244C / GB_WK244D) -> rendered R0-R7 "no snap at 3 s" -> fresh screen.
+  Pre-committed: any R fail, screen miss or A/B fail = DEFER. Producer: if HEAD's OFF floor-stretch rate is already under 0.0430 per
+  kickoff (WK-249 never shipped, so the kickoff is unchanged), close as not needed. Neither CD12 nor CD13 flagged dead balls. Next-10 #8.
 - Status (A/B PREPARED, 2026-11-22): **F gate waived for the A/B only (DECISIONS 0e1e6ce; F1 recorded as failed; ship also needs a CD felt pass on a WK-93 recording). Pre-data §7.11 committed 2aadc55: bars re-checked for rule 0 (every line vs this batch's OFF, T 3.5 -> 0, E rule = 0; null-arm chance-fail G1-G8 <= 0.077, family 0.11; P1 / P2 reachable). Build tools/out/wk/WK-230b_data/build/proj = b113dee (tree of 2aadc55, brain 7d42918), recorder checked rendered (rectest2). Jobs: harness/jobs_pilot.txt (24, ~25 min) -> jobs_screen.txt (24, ~25 min, go / no-go) -> jobs_ab.txt (288, ~4 h 50 min); order + commands in harness/RUN_ORDER.txt. NOT RUN: queued by the orchestrator behind WK-218b / WK-226c.**
 - Status (v2 re-gate, 2026-11-22): **class A / C fixes 7d42918 (low-fuel claimer flies its refuel bounce; a claimer already diving at the ball in-cone and inside one reaction tick commits it as the pounce); FRESH F gate (seeds 2311-2314) FAILED F1 by-pounce again 13 / 20 (scaled line 15); F2-F4, F6-F8 pass; F5 partial.** Class A gone, C converted once, B 2, NEW class D 5/7: non-claimers WITH fuel (keepers / covers in the danger-recovery reflex or keeper routes, 4 on THE BOX) fly through the claimed ball. Ball-alone 0.6-1.0 s = claimer distance (not A/C; noted). No screen / pilot / A/B. Next: designer call on D (non-claimers keep WK-108 clearance from a claimed ball, or an F1 restatement). Spec §7.10, data tools/out/wk/WK-230b2_F2.
 - Status (v2, 2026-11-22): **perch-and-pounce (spec §7.8) built OFF in 4e1677e (on 7f3ba42, gates removed); F gate (§7.8.3, 24 placements, port 9103) FAILED on F1 by-pounce 12 / 18 (scaled line 13); F1 timing (median 0.80 s, max 1.47 s), F2, F3 18/18, F3b 0, F4 0, F6 14/14, F7 0, F8 17/18 pass; F5 partial (the pounce reads as the hawk and the mirrored showdown; the ball rests alone 0.6-1.0 s while claimers fly in; 1/3 of restarts are skids / ballistic goats).** Failure classes: A claimer's own low-fuel refuel dive slides into the ball (2), B 0-fuel ballistic non-claimers (3, post-super), C momentum at the claim (1). No build screen / pilot / A/B / build copy. Next = builder fix for A (+ C) and a designer ruling on B, then re-gate. Spec §7.9; data tools/out/wk/WK-230b2_F.
@@ -4770,7 +4802,8 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 
 ### [ ] WK-249b [P3][S design] THE KICK readability: a striker-only countdown cue (team ring / pulse + idle 'rev'), drop the decoy orange halo on non-kickers, tint the ball band in the kicking team's colour on '1', clearer LOW spot
 - Owner: game-designer -> ui-ux-designer -> gameplay-programmer · Source: CD F1 34da1d0 (blind read 8/8 but 'I knew the question'; LOW reads as ordinary positioning; a
-  halo behind kickers AND non-kickers looks like a marker and means nothing). LOW change must be checked against the K3 gift bar. No camera changes. After the WK-249 A/B. Status: open.
+  halo behind kickers AND non-kickers looks like a marker and means nothing). LOW change must be checked against the K3 gift bar. No camera changes. After the WK-249 A/B. Status: open, **BLOCKED with WK-249**
+  (DEFERRED f110e89; re-rank #17): pullable only if WK-249 reopens and ships.
 
 ### [x] WK-32b [P2][S] Goat pick is cosmetic (WK-32a): rewrite the ZIGGY + PUFF lobby blurbs, comment the deliberate "bouncer" write, prove every seat plays Standard — 4b9b7cb
 - Owner: gameplay-programmer (+ ui-ux-designer copy sign-off) · Source: WK-32a spec docs/specs/wk32a_goat_pick_2026-12-06.md §4-§5 + DECISIONS 2026-12-06.
@@ -4829,6 +4862,9 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Do: look at why two-alive duels on the gravity arenas don't close (orbit stalls, the golden drop's reach inside wells), or
   start showdown pressure earlier on gravity kill shapes. No timer ending a stage (WK-190 constraint).
 - Accept: MAYHEM inside WK-190's gate on a WK-206-rig batch (≥ 200 waits); the gravity arenas' tail median ≤ 8 s.
+- Status (re-rank #17): **RULED (a)** (DECISIONS 2026-12-07, spec docs/specs/wk256_circuit_waits_2026-12-06.md §8): escape rule v_esc <= 1600,
+  BLACK HOLE BRAWL g 1100 -> 850, GRAVITY GAUNTLET 1000 -> 900, MOON PIT control. **WK-256b batch RUNNING** (headless #1, bars §5.5 in
+  PREREG); ships only on a pass. Next-10 #5.
 
 ### [ ] WK-257 [P3][S] (WK-206 (b), CD8-08) MEADOW MILE human waits: > 15 s share 6.2 % (gate 5 %)
 - Area: brawl (pacing) · Owner: game-designer · Source: WK-206 (b)
@@ -4838,6 +4874,8 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Do: director call. Either treat a ~1 pp miss with no single cause as inside tolerance (DECISIONS line), or look at GRASSY
   EXPANSE / HIGH PASTURE tails. Could merge with WK-256 into one "waits" item.
 - Accept: a DECISIONS line, or MEADOW MILE inside the gate on a re-run.
+- Status (re-rank #17): **RULED (c) tolerance miss** (DECISIONS 2026-12-07): closes if WK-256b rig C (fresh seeds, >= 300 waits) has
+  > 15 s <= 6.5 %, max <= 30, p90 <= 13.5; else reopens with the GRASSY EXPANSE side-blast lever. Rides Next-10 #5.
 
 ### [x] WK-258 [P3][S] SFX variant picker: no immediate repeats (one live run played ko_boom_01 three KOs in a row) — 64f1055
 - Owner: gameplay-programmer (AudioManager) · Source: owner KO-sound change 8606191. Do: shuffle-bag or no-repeat-last pick for every multi-file key (ko_boom, hurt_thwap, bleats, impacts); verify with the sfx log over a brawl. Status: open.
@@ -4845,8 +4883,9 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 ### [ ] WK-259 [P3][S] Owner listen: the 'first blood' announcer voice (awYeah.mp3) plays on the same frame as the first KO; 'two left' (combo_preBreak) also at KO time
 - Owner: sound-designer after the owner's listen (Needs a human #2) · Source: 8606191 report. The owner asked for 'just an explosion' on a death; these voice/stinger layers ride the KO. Remove or move off the KO frame only on the owner's word. Status: open (owner).
 
-### [ ] WK-244d [P2][S build + M QA] Shape-coded team mark inside the name-tag cap (non-colour team channel; WK-244c round-3 grey FAIL)
-- Owner: art-director + ui-ux-designer (glyph pair) -> gameplay-programmer -> blind testers · Source: option review 77ece4e + DECISIONS 2026-12-06. Pre-blind: tag size identical to HEAD, mark >= 4.5:1 vs its keyline on 4 courts, AD + ux sign-off, cap side unchanged, no mark in Brawl/Trials. Blind: arms 0 vs M on fresh seeds, 7 folders / 14 testers, neutral grey question 'Which goats are on the same team?'; bars + decision table frozen in DECISIONS. Status: open.
+### [x] WK-244d [P2][S build + M QA] Shape-coded team mark inside the name-tag cap (non-colour team channel; WK-244c round-3 grey FAIL) — 5bada6f
+- Owner: art-director + ui-ux-designer (glyph pair) -> gameplay-programmer -> blind testers · Source: option review 77ece4e + DECISIONS 2026-12-06. Pre-blind: tag size identical to HEAD, mark >= 4.5:1 vs its keyline on 4 courts, AD + ux sign-off, cap side unchanged, no mark in Brawl/Trials. Blind: arms 0 vs M on fresh seeds, 7 folders / 14 testers, neutral grey question 'Which goats are on the same team?'; bars + decision table frozen in DECISIONS. Status: **DONE 5bada6f** (built c4fc546 /
+  3285030, AD 09cb26a, ux 2508629, blind ruled 11d5e93: grey 97.5 % vs arm 0 83.2 %, CVD pass; ON with kit 3; CD13 aa02180 SHIP in play).
 
 ### [x] WK-260 [P2][S] Mines between two same-island spawns: the first exchange sets them off (WK-206: 8 deaths in 12 stages on Pandemonium, 8/15 on Press and Mines at 1.1-1.4 s) — b9c0ed4
 - Owner: level-designer · Source: WK-254 report (93c786d). Arenas: pandemonium_prime, press_and_mines, first_sparks, bumper_mines, everything_yard, minefield. Do: move mines or spawns so no mine sits between two spawns on one island; measure deaths < 2 s before/after (scan254.py + WK-206 harness). Status: open.
@@ -4855,18 +4894,24 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Owner: level-designer · Source: WK-254 report. Do: per arena phase/spawn nudge or a ruled 'fine' with reasons; same scan + harness. Status: open. Done 5724d2f: Pendulum Heights / Wrecking Towers / Twin Swing seats moved out of the ball/blade reach (phase alone cannot delay Twin Swing's first outward pass: 0.68/0.18 is already within 0.07 s of the latest); SD revive points out of reach on Cart Chaos, Pandemonium Prime, Hammer Arena (an offline phase-free SD scan found Hammer Arena's two points at 60-65 % revive death). LEFT: Foundry: The Smelter (SD 3260 on the hammer island, ~60 %) and Moving Yard (SD tie 840/4960, 4960 ~60 %) are mid-edit by WK-253 - fix there; pendulum-only SD points (Windmill Meadow, Wrecking Yard, Hammer and Swing, Swing Mines) are non-lethal and pendulums skip frozen goats; 3P Pandemonium lone seat vs the blade (WK-260 note) not touched (SD-only scope). Headless WK-206-harness counts owed (slot was busy). WK-260 add (b9c0ed4): in 3P PANDEMONIUM PRIME the lone seat 2 (x2250) crosses the centre under the blade and dies at 1.7-1.9 s in 5 of 19 rendered stages (positions x930-1350, y665-845; not the mines) - tools/out/wk/WK-260/rend/p3_pandemonium_prime_*.
 
 ### [x] WK-262 [P3][S] Soak #4 F1 + N1: live bot_motion_health() keeps adding stuck time on the end screen (bots steer frozen goats; InputBot ~2342-2359 has no match-running check; per-stage stats are right); WK-248 prints an info line every stage (260+ lines / 80 min) — 0c09c23
-- Owner: gameplay-programmer · Source: Soak #4 a84b6ad. Do: gate the live stuck accumulator on the match actually running; drop / debug-gate the per-stage WK-248 print. Also owed: a 20-min frame-rate run with <= 1 other Godot running (Soak #4 fps not assessable under host load). Status: open.
+- Owner: gameplay-programmer · Source: Soak #4 a84b6ad. Do: gate the live stuck accumulator on the match actually running; drop / debug-gate the per-stage WK-248 print. Also owed: a 20-min frame-rate run with <= 1 other Godot running (Soak #4 fps not assessable under host load) -> merged into WK-264 (re-rank #17). Status: done 0c09c23 (the fps run lives in WK-264).
 
 ### [x] WK-244e [P3][S] Kit 3 polish from the UX re-check (200a403): podium name-pill team borders blend into same-team rays (add a 2 px chocolate outline outside, as seat tokens do); Brawl keyboard footer 'GOAT / FLAIR' still shows only the left/right cap (use the WK-244c four-arrow cap) — 45f0e81
 - Owner: gameplay-programmer -> ui-ux · Not blocking the kit-3 switch. Status: open.
 
-### [ ] WK-263 [P3][S design] Powerup director picks spawners uniformly at random, so on wide 3-4P arenas a share of bubbles appear off-frame (CD12-01 rule); an on-screen-only (or in-view-weighted) pick would also let far islands hold a prize again
+### [ ] WK-263 [P2][M] Powerup director picks spawners uniformly at random, so on wide 3-4P arenas a share of bubbles appear off-frame (CD12-01 rule); an on-screen-only (or in-view-weighted) pick would also let far islands hold a prize again
 - Owner: game-designer -> gameplay-programmer · Source: WK-253 f22621f (Moving Yard / Foundry far islands 6-36 % on screen in 3P/4P; a prize there would pull play over but would spawn off-frame ~1/4 of the time). Note golden drops already use an in-view rule (WK-226). Status: open.
+- Re-rank #17: **raised P3 -> P2 and re-sized S -> M** (CD13-02: Hammer and Swing / Single Swing spawners on screen 2-6 %, bubbles born
+  off-screen and never seen, 2 / 15 in 11 SCRAPWORKS stages, one unseen bubble holds half the supply; `tools/out/cd13/data/sc_spawn.json`;
+  CD13 calls it the next player-visible gain). Built OFF b0ca150; Step 0 31e2d71 / DECISIONS 2026-12-07; PREREG_263.json frozen (196
+  jobs). Next-10 #2: headless A/B after WK-256b -> CD13's SpawnProbe table as the rendered gate -> flip. No new level moves.
 
 ### [ ] WK-264 [P3][S] Kit 3 frame-pacing watch at 120 Hz: C5 passed on GPU render median with 0.009-0.049 ms to spare; under vsync the
 wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 frames sit ~8.0-8.2 ms, right at the 8.33 ms refresh
 - Owner: performance-analyst · Source: DECISIONS 2026-12-07 WK-244c C5 RULED. Next quiet soak: count missed-refresh frames (> 8.6 ms) kit on vs
   kit off (in-situ toggle). Bar set now: kit-on missed share <= kit-off + 2 pp; a miss -> pre-set fallback (rim 3.5->2.5 px / keyline 1.5->1.0) + re-measure. Status: open.
+- Re-rank #17: **merged in WK-262's owed 20-min quiet fps run** (Soak #4 fps not assessable under host load; same root: no quiet machine).
+  One quiet window (no other Godot, no batch) covers both. Next-10 #7: between WK-256b and WK-263, or after WK-263.
 
 ### [x] WK-265 [P3][S] Kit 3 live nits from the switch-on check (5bada6f): the pause card portrait shows the stock orange pack, not the team pack; at kickoff a pip (MOPE) overlaps the fading controls-hint bar; + CD13-04: in sports the P1/P2 pill is the goat colour inside the team-coloured tag (blue 'P1' in a RED tag) — ad733b8
 - Owner: ui-ux-designer (call: is the team pack wanted on the pause card?) -> gameplay-programmer · Source: tools/out/wk/WK-244c/switch_on/08_match_kickoff.png, 12_pause.png. Status: open.
@@ -4874,5 +4919,37 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 ### [x] WK-266 [P2][S] (CD13-01) Mine warning beep re-fires almost every frame: driven by the mine's clock since spawn, not time in the warning - MINEFIELD 13,090 beeps / 159 blasts (~8x design, peak 332/s, 87 % of all sfx events); the speeding-up warning becomes a buzz. Same code on brawl mine arenas — e7850f7
 - Owner: gameplay-programmer (src/entities/Bomb.gd) · Source: docs/audit/2026-12-07_cd13_playthrough.md CD13-01, tools/out/cd13/data. Status: open.
 
-### [ ] WK-266b [P3][S audio] Mine 'countdown' beep (0.22-0.32 s long) overlaps itself at the 14 Hz end of the ramp, so one mine fills the 3-voice cap (sfx_capped ~395 / 117 s on MINEFIELD); still 45 % of sfx events on mine courts at the designed cadence
+### [ ] WK-266b [P2][S audio] Mine 'countdown' beep (0.22-0.32 s long) overlaps itself at the 14 Hz end of the ramp, so one mine fills the 3-voice cap (sfx_capped ~395 / 117 s on MINEFIELD); still 45 % of sfx events on mine courts at the designed cadence
 - Owner: sound-designer (shorter beep / own key + cap; listen first) · Source: WK-266 e7850f7 report. Status: open.
+- Re-rank #17: **raised P3 -> P2** as the rest of CD13-01 (P2) and CD14's gate line 2 (`sfx_capped` near zero). Next-10 #1, rendered now.
+  Accept: <= 12 `countdown` per telegraph on MINEFIELD + one Mayhem Mile mine arena, `sfx_capped` near zero, onsets still ramp
+  4 -> 14 Hz with no self-overlap; then owner listen list #4.
+
+## Re-rank #17 filings (WK-CD12 `docs/audit/2026-12-06_cd12_playthrough.md`, WK-CD13 `docs/audit/2026-12-07_cd13_playthrough.md`)
+
+### [x] WK-CD12 [P1][M] Creative-director cold playthrough #12 (recurring) — a029697
+- Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #17 · Area: all
+- Result: LONG HAUL / Brawl / Trials (thin) / front end / WK-248 HUD / WK-251 camera SHIP; THE BOX FIX (carried = WK-249). Triage a1ef152:
+  CD12-01 -> WK-226e, CD12-03 -> WK-183b, CD12-05 -> WK-252, CD12-02 -> WK-249, CD12-04 -> owner listen list, CD12-06 -> WK-226b evidence.
+
+### [x] WK-CD13 [P1][M] Creative-director cold playthrough #13 (recurring) — aa02180
+- Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #17 · Area: all
+- Result: SHIP the team kit (kit 3 + mark, worst-case picks on 5 courts, picks carried across modes); LONG HAUL / BOWL / MINEFIELD /
+  Dropshot / Brawl / Trials SHIP; THE BOX FIX (carried); audio FIX (CD13-01). Triage 02061a3: CD13-01 -> WK-266 + WK-266b,
+  CD13-02 -> WK-263, CD13-03 -> WK-249 reopen file, CD13-04 -> WK-265, CD13-05 -> CD14 watch, nit -> WK-267.
+
+### [ ] WK-267 [P3][S] (CD13 nit) Mines draw over goats: on MINEFIELD night IMP was almost hidden behind a mine, only its tag showing
+- Area: sports | brawl (render order) · Owner: art-director (call: goats above mines, or a mine outline / alpha when a goat overlaps) ->
+  gameplay-programmer · Source: WK-CD13 nit (aa02180)
+- Evidence: `tools/out/cd13/CD13_mf_c014_0_crop.png` (one frame, MINEFIELD night). Every mine arena shares `Bomb.gd`, so Brawl's Mayhem
+  Mile mine arenas likely do the same (unverified there).
+- Impact: a goat behind a mine loses its silhouette at the moment the mine matters most (Pillar 5, readable chaos). The tag survives,
+  so nobody is lost: CD13 called it harmless at night and asked for a look once the beep was fixed (WK-266 e7850f7).
+- Do: CD14 looks first (watch 9). If it repeats: z-order goats above mines (keep the telegraph flash readable) or an overlap treatment;
+  one rendered still per mine court, day and night.
+- Status: open (on deck #2).
+
+### [ ] WK-CD14 [P1][M] Creative-director cold playthrough #14 (recurring)
+- Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #18 · Area: all
+- When / how / watch: the "Next cold playthrough: WK-CD14" block under the Next 10 (re-rank #17). Same rig as CD12 / CD13.
+- Status: open (Next-10 #10).
