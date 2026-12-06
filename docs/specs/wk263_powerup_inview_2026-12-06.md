@@ -1,0 +1,314 @@
+# WK-263: regular power-ups spawn only where the players can see them. Spec + pre-registration
+
+- Author: game-designer, 2026-12-06. Status: **PRE-REGISTERED, nothing built.** Next: level-designer (§6, two far-island spawners),
+  gameplay-programmer (§3 rule, §8 telemetry, switch OFF by default), then QA: step 0 survey (§9.1), the A/B (§9.2), and the rendered
+  checks (§9.4). The director rules from the §9.5 table.
+- Sources: BACKLOG WK-263 / WK-253 (f22621f) / WK-226e (b7b4c20, CD12-01); `src/systems/PowerupSpawnDirector.gd` (`_pick_point`,
+  `_start_telegraph`, `claim_point`); `src/systems/ShowdownDirector.gd` (`fair_point`, `_view_rect`); `src/entities/PowerupBubble.gd`;
+  `src/core/InputBot.gd` `_tick_powerup` (bots never seek regular bubbles); spec `docs/specs/v1_powerups.md` §4; spec
+  `docs/specs/wk226_golden_fairness_2026-11-21.md` §3.1 (race model), §9-§10.x (WK-226c filter failure), §10.d-§10.e (spawner moves);
+  `tools/out/wk/WK-253/*_after_share.json`.
+- **Provenance caveat:** this session had no shell, so I couldn't run Godot or Python. No new data was produced. The chance-fail figures in
+  §9.3 come from **stated assumptions** (per-pick SDs, picks per run, cluster design effect 2). Step 0 (§9.1) measures those inputs. If any
+  is off by more than 50 %, QA re-derives the **chance-fail column only** before the A/B. The bars, formulas, lanes, seeds and constants
+  stay as written.
+
+---
+
+## 1. Player fantasy
+
+"A sparkle appears on my screen, so I fly for it."
+
+- The 1.0 s converging sparkle is the **starting gun for the scramble** (v1 §2). A starting gun that fires off-screen starts no race.
+- A bubble nobody can see is **not a dare**. "Uncollected bubbles never despawn: a standing dare" (v1 §4) only works if the dare is
+  visible. Unseen, it is a **dead cap slot**. With `pu_max_on_field` = 2, one unseen bubble removes half of the stage's power-up
+  supply, and a stage median is ~14 s, about two beats (CD12-01).
+- The far island should be **a prize you can see across the void**. A bubble on Moving Yard's far yard, next to the rotor, sits
+  2,000 px of carts and void from the fight. That is the game in one picture: **fly a real distance, dodge the blade, grab it, and get
+  smashed for it.** Today that spot can't exist, because CD12's on-frame rule and a uniform pick conflict.
+- Pillar 5 (readable chaos): everything that changes the fight has to happen where the players are looking. Bots ignore the frame. Humans
+  can't.
+
+## 2. Diagnosis
+
+### 2.1 The rule today (`PowerupSpawnDirector._pick_point`)
+
+1. The beat fires when the timer runs out (first at `pu_first_spawn` 2.5 s after BOUNCE!, then `pu_spawn_interval` 7.0 s after the previous
+   bubble went live). At cap (2 regular bubbles), it re-checks every `CAP_RETRY` 0.5 s.
+2. **Pick:** uniform over every `powerup_spawner` except the last one used. While a golden claim is live, claimed points are removed
+   first, and "every point claimed" makes the director wait.
+3. **The camera is never consulted.** A regular bubble never expires. Only sudden death (pop) and stage end (field sweep) remove it.
+4. **Latent stacking bug (found while reading, never measured):** "not the last point" is the only exclusion. A, B, then A again
+   (after B is collected and A is still live) spawns a second bubble **on top of** the live one at A. Two overlapping 72 px bubbles read as
+   one, and a single touch takes the first.
+
+### 2.2 Why bubbles land off-frame
+
+- The camera frames every in-bounds living goat (owner rule 2) and can't zoom in past `cam_close_fraction` 0.75 of the camera bounds.
+- On a wide arena, the 25 % or more of the bounds that isn't framed is always on the side **away from the goats**. A spawner there is far
+  from every goat.
+- With 3 spawners and a uniform pick, an off-frame spawner gets 1/2 of the picks whenever it is eligible. Bots don't seek regular bubbles
+  (`_tick_powerup`: "No seeking/strategy yet"), so that bubble is only collected by accident. It holds a cap slot until stage end.
+- Known shares at HEAD (WK-253 after-probes, rendered, L3 CPUs):
+  - Moving Yard 4P: (500,900) 97.7 %, (2900,900) 100 %, (2900,480) 100 %. The worst spots were already moved by WK-226e and WK-253.
+  - Crosswind S4 (3720,480): 54-79 %.
+  - The far islands themselves are on screen 6-36 % in 3P / 4P. A spawner there under today's rule would sit unseen for most of its life.
+- **Unknown:** the off-frame share on the rest of the ~94 brawl arenas. Step 0 measures it and states the premise check (§9.1, bar P0).
+  If the premise fails, this item does not ship for readability alone.
+
+## 3. The rule (one rule, switch `wk263_inview_on`)
+
+**At the moment a regular beat fires, pick uniformly among the eligible spawners. A spawner is eligible only if the player can see it.
+If no spawner is eligible, hold the beat. Never spawn off-frame and never fall back to a hidden spot. A live regular bubble that stays
+unseen for 4 s, with no goat near it, quietly retires.**
+
+### 3.1 Eligibility (all of these, evaluated at telegraph start)
+
+| # | Test | Why |
+|---|---|---|
+| E1 | Not claimed by a live golden drop (WK-169c, unchanged) | as today |
+| E2 | **Not occupied:** no live regular bubble within `wk263_occupied_px` (72 = one bubble diameter) of the point | fixes the §2.1 (4) stacking bug |
+| E3 | **In frame:** inside the live camera's visible world rect inset by `wk263_view_inset_px` (120 **screen** px, divided by zoom, exactly as `ShowdownDirector.fair_point`) | the sparkle and bubble are seen |
+| E4 | **Not under a HUD corner card:** the point's screen position is outside the four corner zones, x < `wk263_card_zone_w_px` (340) or x > 1920 - 340, **and** y < `wk263_card_zone_h_px` (200) or y > 1080 - 200 (1080p reference, scaled by viewport / 1920x1080) | same zones as WK-226e's measurement; a bubble behind GRIT's card is not seen |
+| E5 | Not the last point used, **unless** the beat has been held for >= `wk263_relax_after_s` (3.0 s) and the last point is the only E1-E4 survivor | no back-to-back same spot as today; relaxes before a whole beat is lost |
+
+- **Pick:** uniform random over the survivors.
+- **No survivor:** hold the beat. Re-check every `wk263_hold_retry_s` (0.5 s = `CAP_RETRY`). There is no catch-up: the next beat's clock
+  starts when this bubble goes live, as today.
+- **Golden drops are unchanged.** `fair_point` keeps its own in-view rule and fallback. This rule is for regular bubbles only.
+
+### 3.2 Off-frame retirement (live regular bubbles only, never golden)
+
+- **Off-frame:** the bubble's centre is outside the visible world rect grown by `PowerupBubble.RADIUS` (36). In other words, not one
+  pixel of the bubble is on screen.
+- **The clock:** game seconds, pause- and hit-stop-aware, the same as the golden `life` clock. It counts continuous off-frame time and
+  resets to 0 on any frame where the bubble is on screen.
+- **The guard:** the clock also resets while any **living** goat (in bounds or recovering off-screen) is within `wk263_offframe_keep_r`
+  (700 world px).
+- **Retirement:** when the clock reaches `wk263_offframe_expire_s` (4.0 s), the bubble calls `pop()`. That plays the burst only, which is
+  off-screen, and no SFX or grant. The freed cap slot is picked up by the director's normal cap re-check.
+
+### 3.3 Constants (all in `Tuning.gd`, lane G, `wk263_` prefix; env `GB_WK263` "0" / "1")
+
+| Constant | Value | Rationale |
+|---|---|---|
+| `wk263_inview_on` | `false` until §9.5 rules | A/B switch, as every WK item |
+| `wk263_view_inset_px` | 120.0 (screen px) | **Equals `showdown_drop_view_inset`:** one frame rule for every prize, so players learn "prizes appear where I can see." At wide-arena zooms (0.41-0.6), 120 screen px = 200-290 world px. That keeps the 72 px bubble and its 150 world px converging ring (62-90 screen px at those zooms) fully on screen, and leaves headroom for the camera drifting during the 1.0 s telegraph. |
+| `wk263_card_zone_w_px` / `_h_px` | 340 / 200 | WK-226e's "under a HUD card" zones (cards ~265 x 125 + keyline + TV-safe 4 %). They found a spot hidden behind a card 5.4 % of ticks, so this is a real failure, not a theoretical one. |
+| `wk263_hold_retry_s` | 0.5 | = `CAP_RETRY` (one cadence for every skipped beat) |
+| `wk263_relax_after_s` | 3.0 | Six retries, 43 % of the 7.0 s interval. Holding longer would cost a whole beat in a ~14 s stage, and the last point is on screen anyway (no readability cost). |
+| `wk263_occupied_px` | 72.0 | One bubble diameter (2 x `RADIUS`): two bubbles closer than this overlap visually |
+| `wk263_offframe_expire_s` | 4.0 | About the time to fly across a 3,200 px frame at `normal_boost_max_speed` 800 px/s: if nobody brought the bubble into view in that time, nobody is going for it. It is under the 7.0 s interval, so the freed slot can still be refilled inside a median ~14 s stage. It is also well over a human see-and-commit time (~0.25 s reaction + a boost). |
+| `wk263_offframe_keep_r` | 700.0 | 0.875 s of flight at 800 px/s, under one boost. A goat that close may be about to bring the bubble on screen, so the game must not delete a prize from under someone mid-approach. |
+
+## 4. Edge cases (programmer: implement exactly)
+
+1. **No camera / zero-size view** (boot placeholder, headless without a camera): behave exactly as today (uniform over E1 + E5 only)
+   and log `kind: "noview"`. Expected count in the batch: 0.
+2. **One-spawner level:** E5 never applies. If the single point is off-frame, hold.
+3. **Zero spawners** (sports courts, Trials): unchanged. Spawning stays disabled.
+4. **Every spawner claimed** (WK-169c `-2` path): unchanged (`wk169c_claim_waits`). If some points are unclaimed but none passes E2-E4,
+   it is a view hold: count it as `wk263_holds`, separately.
+5. **Telegraph in frame, then the frame moves** (a KO re-frames, or a goat flies off): the bubble still goes live (the telegraph was
+   seen). §3.2 then applies.
+6. **Off-screen goats** (recovering past the frame edge, WK-36 magnifier bubbles) count for the keep-radius guard. They don't count for
+   E3, which is the frame, not the goats.
+7. **Sudden death:** unchanged (spawning off, live bubbles pop). The retirement clock dies with the bubble.
+8. **Stage end:** unchanged (the field sweep).
+9. **Golden claim upgrade-pop** of a regular bubble: unchanged. The retirement clock dies with it.
+10. **Stage start:** the camera snaps during STAGE_INTRO. The first beat is 2.5 s into COMBAT, so the frame has settled. No special
+    case.
+11. **Regular bubbles that collide with nobody:** bots still collect only by touch. This rule doesn't change bot behaviour. That matters
+    for reading the "collected" metrics (§9).
+12. **Hit-stop / pause:** the hold and retirement clocks use physics delta, as the director's timer does.
+
+## 5. Alternatives considered (and why not)
+
+- **Fallback to the nearest off-frame spawner (or to "all") when none is in view.** Rejected, and this is **the WK-226c lesson**.
+  - The spawner just outside the frame sits beyond the **extreme** goat. It hands the bubble to that goat: the lopsided pick, by
+    construction.
+  - In WK-226c the hazard filter's fallback doubled the `fallback` kind (51 -> 100 drops, 76 of those 100 decided) and cost +5.3 pts
+    decided, paired.
+  - Holding costs supply, not fairness, and §9 measures supply directly (S1, S2).
+- **In-view weighting** (off-frame spawners kept at a low weight). Rejected. Any non-zero weight still spawns unseen bubbles and still
+  clogs the cap. It halves the readability fix and keeps the whole cost.
+- **Fairest-gap pick among in-view spawners** (the WK-226 golden rule). Rejected for regular bubbles.
+  - The golden drop is the showdown's decisive race. A regular bubble is a beat (v1 §4).
+  - A deterministic "fair" spot is a predictable spot, and a predictable spot is a camping spot (Pillar 2).
+  - Randomness among visible authored spots keeps the scramble open. F1 checks that it doesn't get *less* fair than today.
+- **Synthetic regular spawn points** (WK-189-style). Rejected. Authored spawners encode "contested airspace, never inherently suicidal"
+  (v1 §4) plus the WK-226d sweep margins. A synthetic point inherits neither.
+- **Off-frame spawn plus an edge marker** (WK-210b-style). Rejected for now.
+  - In 4P the edge already carries up to four WK-36 goat bubbles.
+  - It keeps the cap clog.
+  - A marker for a bubble nobody can reach in time is noise, not a dare.
+- **Expire every uncollected bubble after N s.** Rejected. A **visible** standing dare is good design (v1 §4). Only the invisible ones
+  retire.
+
+## 6. Far-island prizes: they come back, under the rule (level-designer)
+
+With E3, a far-island spawner is only ever picked while the island is in frame. That is exactly when it can lure someone: the fight has
+drifted toward it, or a goat is already there. CD12's on-frame objection then no longer applies.
+
+| Arena | New `powerup_spawner` (start point) | Why there |
+|---|---|---|
+| moving_yard | **(4960, 900)**, 100 px above seat 1 (4960,1000) on the far yard's left-edge refuge (x 4900-5050) | It is the island's inner end, the part of the far yard the frame shows first (frame centre >= ~2,930 at 4P zoom). It mirrors the A goat's home spawner (500,900), which gives the 2P mirror duel (A vs B) a home prize on **both** sides. Today only A has one. Reaching it from the centre is 2,060 px across two 530 px void gaps (FLY), and staying is a rotor dodge (DODGE). |
+| foundry_smelter | **(3215, 900)**, 100 px above seat 1 (3215,1000) on island C's left-edge refuge | Same reasons: the inner end of the hammer island, nearest the crusher axis (frame centre >= ~1,790), and a mirror of A's (450,900) home prize for 2P A vs C. |
+
+**Constraints (hard; v1 §4 + WK-226d):**
+
+- Each new point must pass the WK-226d offline sweep scan (`tools/out/wk/WK-226d/scan.py`, golden pad 103.2) with **margin >= +60 px**,
+  because the spawner list is shared with golden drops.
+- It must sit over the island's deck x-range (no void-gap point, director ruling) and >= 200 px inside every blast line.
+- **Search if the start point fails:** step y down in 20 px steps to 960 (further from the blade's apex), then x toward the island's inner
+  edge (not below deck-left + 36). If nothing passes, **no spawner on that island**. Write down why in the `_note`. Never put a prize
+  inside a sweep.
+- Each spawner's `_note` must say "WK-263: legal only under wk263_inview_on". If §9.5 rules the switch OFF, these two points are
+  **removed** in the same commit.
+- **Golden:** the far point joins `fair_point`'s candidates too (in-view, gap-first). G4 checks that no golden drop lands in a sweep.
+
+**Not added now:** Gravity Gauntlet's hammer island (WK-253 ruled it fine and rewrote its intent), and Crosswind (S4 already holds
+(3720,480)). Revisit them after §9.5 passes, one arena at a time, with the same constraints.
+
+## 7. Fantasy-fit check (GAME_ESSENCE)
+
+- **FLY:** a seen sparkle is a reason to boost now. Today about 1 in 3 beats on a wide arena may fire where nobody looks, which is a
+  wasted reason to fly (P0 measures how often). The far-island prize is a 2,000 px flight plus a blade dodge, the verb at full size. R2
+  reports the distance from the nearest goat to seen prizes, so we can tell the rule didn't turn prizes into handouts dropped on the fight.
+- **SUPER-SMASH:** two goats racing to one visible bubble collide over it. A bubble nobody sees creates no collision. F1 checks the
+  geometry didn't tilt toward "nearest goat gets it free".
+- **BOUNCE / no camping (Pillar 2):** E2 removes stacked bubbles. E5 keeps no back-to-back, and F2 caps relaxations and the share of any
+  one spot. F3 gates "already parked on it" grabs.
+- **Readable chaos (Pillar 5):** P1 (seen telegraphs) and P2 (unseen cap time) are the point of the item.
+- **What bots can't show:** CPUs never chase regular bubbles. The batch proves the **geometry** (where and whether prizes are seen).
+  Whether a seen far-island prize **pulls a human across the void** is judged at the next creative-director playthrough with a
+  human-style seat (R3, reported, not gated).
+
+## 8. Telemetry (both arms; `round_stats.wk263`)
+
+- **Per beat that fires** (pick or hold end):
+  - t, arena, N, the living goats' `[x,y]`, the view rect `[x,y,w,h]`, zoom;
+  - per spawner `{i, x, y, inview(E3), card(E4), occupied(E2), claimed(E1), last}`;
+  - `pick`, kind (`inview` / `relaxed` / `noview`; OFF arm: `today`), `held_s`;
+  - d1, d2 (the two nearest living goats to the pick);
+  - `dec_pick`;
+  - the paired expectations: **`e_today_dec`** (mean decided indicator over **today's** candidate set = all points minus last minus
+    claimed, on far-island arenas **excluding the new WK-263 point**, identified by coordinates), **`e_rule_dec`** (the same over the
+    E1-E5 set), and **`e_today_off`** (the share of today's candidate set failing E3 or E4).
+  - Both arms log both expectations, so the OFF arm replicates the paired test on its own play.
+- **Per regular bubble:** pick i, t_tel, t_live, `seen_tel_s` (seconds of the 1.0 s telegraph the point sat inside the visible rect inset
+  40 screen px and outside E4), `onscreen_live` (at t_live), life_s, `offframe_s` (total), end (`collected` / `retired_offframe` /
+  `sd_pop` / `round_end` / `claim_pop`), collector, collector's distance at t_tel.
+- **Per run:** `wk263_holds`, total hold seconds, the longest hold, `relaxed` count, `stacked` spawns (a new bubble within 72 px of a live
+  one: ON 0 by construction, OFF measured), seconds at cap with >= 1 off-frame bubble.
+- **"Decided"** is WK-226 §3.1's race model, taken over the nearest two living goats: **d2 > max(d1, 800) + 300** (T 1.0 s telegraph,
+  v 800 px/s, 0.375 s margin). Telegraphs with fewer than 2 living goats are logged and excluded.
+
+## 9. Pre-registered measurement
+
+### 9.1 Step 0: survey and premise (OFF build with §8 telemetry, before any A/B data)
+
+- **Rig:**
+  - headless RecordBoot `--fixed-fps 30`, brawl, single arena, `levels=3,3,3,3` (4 L3 CPUs), lives 3 (no `eliminate`), `seconds=120`;
+  - **every brawl arena**, seed 131 (fresh), `GB_WK263=0`;
+  - ~94 runs, 2 Godot max (~50 min).
+- **Smoke first:** one headless and one rendered run of the same arena (`the_cliff`) must log view rects of the same size, 1920 x 1080 /
+  zoom within 1 %. If they don't, all view-based bars move to rendered runs.
+- **Output:** per arena, mean `e_today_off` and the realized off-frame share at telegraph. Also the per-pick SD of
+  (`e_rule_dec` - `e_today_dec`), picks per run, and run-level ICC, which are the inputs to §9.3's chance-fail column.
+- **Lane selection (frozen in `tools/out/wk/WK-263_data/PREREG_263.json` before the A/B):** the **main lane** is the 4 arenas with the
+  highest mean `e_today_off`, excluding moving_yard and foundry_smelter. Ties go to the wider camera bounds.
+- **P0 (premise):** the pooled `e_today_off` over all arenas >= 2 %, **or** the main lane's >= 8 %.
+  - If P0 fails, the readability problem is too small to justify the rule on its own merits. QA still runs §9.2's far-island lane only,
+    and the director rules whether to ship the rule for the far islands alone. That is a design call, written in DECISIONS.
+
+### 9.2 The A/B
+
+- **Build:** one build containing the §3 rule (switch) **and** the §6 levels. The arms differ by env only (`GB_WK263=0` / `1`). The OFF arm
+  on the far-island lane is therefore "spawner added, rule off", the cost of the spawner without the rule. Its "today" baseline is the
+  paired `e_today_*` (HEAD's point set), never the OFF arm's realized numbers.
+- **Seeds:** fresh **141-145**. The programmer greps `tools/out/wk/*/PREREG*.json` and every `run*.sh`. If any of these seeds was
+  used, shift the whole range by +10.
+- **Main lane:** 4 arenas x {3P `levels=3,3,3`, 4P `3,3,3,3`} x 5 seeds = 40 runs per arm, `seconds=300`, lives 3.
+- **Far-island lane:** moving_yard, foundry_smelter x {2P, 3P, 4P} x 5 seeds = 30 runs per arm.
+- 140 runs, ~2 min each, 2 streams (one per arm), ~2.5 h.
+- **n rule:** >= 900 ON picks on the main lane (expected ~1,200: ~30 beats per 300 s run). Remedy, once only: seeds 146-147 on that lane,
+  both arms.
+- **Clustering:** picks cluster within runs. Every binomial SE below carries a design effect of 2, and the run-level spread is reported
+  next to every gated rate.
+
+### 9.3 Bars (ship requires all of them, on the main lane unless stated)
+
+| ID | Bar | Today / OFF (expected) | Predicted ON | Chance-fail (assumptions in header) |
+|---|---|---|---|---|
+| **P1a** (construction) | ON telegraphs whose point fails E3 or E4 at telegraph start = **0** | `e_today_off` on the lane: >= 8 % (by lane choice) | 0 | ~0 (deterministic) |
+| **P1b** (seen) | ON share of regular bubbles with `seen_tel_s` >= 0.5 s **>= 0.95** | ~0.80-0.92 (the realized complement of off-frame picks) | 0.98-0.99 (only KO re-frames move a 120 px-inset point out within 1 s) | true 0.98: ~0; true 0.96: 0.11 (SE 0.8 pt at n 1,200, deff 2) |
+| **P2** (unseen cap time) | Share of regular-bubble live-seconds spent off-frame: ON **<= 0.5 x OFF** and ON **<= 5 %** | 10-30 % (never retired, bots don't fetch) | <= 3 % (post-live drift, capped at 4 s by retirement) | ~0 if OFF >= 8 % |
+| **S1** (supply) | Regular bubbles gone live per COMBAT-minute: ON **>= 0.90 x OFF** | measured | 1.00-1.15 x (retirement frees clogged slots and outweighs holds) | true 1.00: 0.04; true 0.95: 0.19 (SE ~5.8 % on the ratio) |
+| **S2** (hold cost) | Hold seconds <= **5 %** of COMBAT time **and** beats held > 3 s (relaxed or longer) <= **5 %** of beats | 0 | ~1-2 % / ~1-3 % | low (deterministic geometry; rises only if a lane arena frames a single spawner for long stretches, which is exactly the failure to catch) |
+| **F1** (fairness, paired, **primary**) | mean(`e_rule_dec` - `e_today_dec`) over ON-arm picks **<= +3.0 pts** pooled, and **<= +5.0 pts** in each of 3P and 4P. Far-island lane pooled (2P incl.) **<= +5.0 pts** | today's expected decided share, measured (no prior data) | -4 to +1 pts. Off-frame spots sit beyond the extreme goat (one-sided, often decided), and in-frame spots sit among the goats. The sign is uncertain, so the bar is non-inferiority. | pooled at true 0: ~0.0001; +1: 0.007; +2: 0.11; +3: 0.5 (SD 0.20 per pick, SE 0.82 pt). Per-N at +2: 0.005. Far lane at +2: 0.001 |
+| **F2** (no favourite spot) | Every arena x N cell with >= 3 spawners: the most-picked spawner's share of ON picks **<= 0.65**; `relaxed` picks **<= 3 %** of ON picks; `stacked` spawns ON **= 0** | uniform ~0.33-0.50; stacked measured | 0.40-0.55; relaxed ~1 %; 0 | per cell at true 0.50: 0.0025 (n ~150, SE 5.3 pt); 14 cells: ~0.035 family |
+| **F3** (no parked grabs) | Collected regular bubbles whose collector was within 250 px of the point at t_tel: ON **<= OFF + 5 pts** | measured (bots collect by touch only) | +0 to +2 pts (prizes nearer the fight) | true 0: 0.03; +2: 0.14 (n ~600 collected per arm, SE 2.7 pt) |
+
+**Guardrails (gated):**
+
+| ID | Guardrail | Bar |
+|---|---|---|
+| G1 | `SCRIPT ERROR` in any run log (both lanes, both arms) | = 0 |
+| G2 | Self-KO share (uncredited / all deaths), main lane | ON <= OFF + 0.05 (chance-fail at true 0: ~0.003). Far-island lane: hazard deaths per stage per arena are **reported** (a prize beside the rotor is meant to cost lives) |
+| G3 | Bot motion health per CPU-minute (`stuck_episodes`, `underside_bounces`) | ON <= 1.2 x OFF + 0.05 |
+| G4 | Golden drops on the far-island lane with `sweep == true` | = 0 (plus the offline scan, FI1). Golden decided share on those arenas is reported, ON vs OFF |
+| FI1 | Offline: both new spawners pass `scan.py` at margin >= +60, over the deck, >= 200 px inside the blast lines | pass, or the island gets no spawner (§6) |
+
+**Reported, not gated (each with a prediction):**
+
+| ID | Metric | Prediction |
+|---|---|---|
+| R1 | Realized (unpaired) decided share of picks, ON vs OFF, with the run-level spread | Within +/- 3 pts. Unpaired arms are noisy (the WK-226c lesson), which is why F1 is paired. |
+| R2 | Seen-prize distance: median d1 and the share with d1 > 527 px (beyond a spring bounce's reach, so it needs a boost) over **seen** picks, ON vs OFF's seen picks | Equal within 10 %. The rule removes unseen picks; it doesn't move seen ones. |
+| R3 | Far-island pull: the far-island pick share per N, the island's on-screen share, and goat-seconds on the island, ON vs OFF | Pick share 5-15 % (4P) to 25-35 % (2P); pull ~0 with bots (they don't seek regular bubbles). Judged at the next CD playthrough. |
+| R4 | `retired_offframe` count and share of bubbles; collected share | Retired 3-10 %; collected share up |
+| R5 | Holds per run, longest hold, `noview` count | Longest < 6 s; `noview` 0 |
+| R6 | The step-0 per-arena `e_today_off` table, all ~94 arenas | Names the arenas a later level pass should look at; no bar |
+
+### 9.4 Rendered checks (accept, after the batch, all stills LOOKED at)
+
+1. **Main lane:** the arena with the highest `e_today_off`, 4P, ON, 1080p, port per PIPELINE. Stills at t_tel, t_live and +2 s for
+   >= 5 consecutive beats. Pass: every sparkle and bubble is on screen, none under a card, nothing stacked.
+2. **Far islands:** moving_yard and foundry_smelter, 3P, ON. One WK-93 recording each containing >= 1 far-island telegraph, with stills
+   at t_tel, t_live, and at both hammer apexes while the bubble is live. Pass: the bubble reads; it is clear of the blade at every phase;
+   no card covers it; a goat's flight toward it (if any) reads as a commit across the void.
+3. **Retirement:** one forced case. A fixture holds the 4 goats on the left after a far-right spawn, ON. Pass: the bubble pops 4.0 s
+   (+/- 1 frame) after it left the frame. Then move a goat within 700 px of an off-frame bubble: the clock resets and nothing pops.
+
+### 9.5 Decision table (director)
+
+| Result | Action |
+|---|---|
+| P0 pass, all of P1a / P1b / P2 / S1 / S2 / F1 / F2 / F3 / G1-G4 / FI1 / rendered pass | `wk263_inview_on = true`; far spawners stay; DECISIONS entry; BACKLOG [x]; CD playthrough reads R3 |
+| F1 fails | **Not shipped**, spawners removed. Back to the designer: the next candidate is a gap-aware pick among in-view spawners, pre-registered separately. Never a filter plus a lopsided fallback. |
+| Only P1b, P2 or S1/S2 fail | Not shipped. The designer re-tunes `wk263_view_inset_px` / `relax_after_s` / `offframe_expire_s` with a new pre-registration (no loosening of bars on the same data). |
+| F2 or F3 fails | Not shipped (Pillar 2). The designer decides between a per-spot cooldown and a wider eligible set. |
+| Only FI1, G4 or rendered check 2 fails on an island | Ship the rule. Remove that island's spawner. File a level item. |
+| P0 fails (premise too small) | §9.1's far-island-only path; director ruling in DECISIONS |
+
+**Fail handling:** the switch stays false, the patch goes to `docs/wip/`, BACKLOG gets [~], a DECISIONS entry is written, and the
+commit is docs-only (house rule).
+
+## 10. Build notes (size S build, M QA)
+
+- **gameplay-programmer:**
+  - `PowerupSpawnDirector._pick_point`: an E1-E5 filter behind the switch (OFF = today's code byte for byte). Read the view rect the
+    same way as `ShowdownDirector._view_rect` (`runner._camera`, viewport size / zoom). Do not duplicate the math with a drift; a
+    shared static helper is fine.
+  - The hold path in `_start_telegraph` (new return code, like the `-2` claim wait).
+  - The retirement clock in `PowerupBubble._physics_process` for non-golden bubbles when the switch is on. It reads the camera via
+    `get_viewport().get_camera_2d()`.
+  - §8 telemetry in both arms.
+  - Constants in `Tuning.gd` with `# WK-263` tags; env hook `GB_WK263` next to `GB_WK226`.
+  - About 80-110 lines. Parse gate, then a 1-run smoke per arm: 0 errors, `wk263` records present, ON P1a = 0.
+- **level-designer:** §6, both spawners, FI1 evidence, `_note`s. Same commit as the build, before step 0's freeze.
+- **QA:** §9.1, then `PREREG_263.json` (lane, seeds, re-derived chance-fail), then §9.2 (`run263.sh` modelled on `run226c.sh`), `an263.py`,
+  and §9.4. Evidence goes in `tools/out/wk/WK-263_data/`. Max 2 Godot processes.
+- No art, no UI, no bot change. (A bot regular-bubble seek is its own future item, spec v1 §7. It would make R3 measurable, and it is
+  not needed for this rule.)
