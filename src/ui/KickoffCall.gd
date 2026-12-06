@@ -225,9 +225,13 @@ func _guard_trip(what: String, gap_px: float = -1.0) -> void:
 	_exiting = true
 	_fast_out = true
 	_kill_tw()
-	_tw = create_tween()
-	_tw.tween_property(_target, "modulate:a", 0.0, Tuning.wk248_guard_out_s)
-	_tw.tween_callback(_finish_call)
+	# WK-248d: the fast exit is the normal exit's shape, compressed - shrink to wk248_call_out_scale and fade TOGETHER over
+	# wk248_guard_out_s (no drift: the word leaves where it is). A bare alpha fade read as a cut (UX re-grade a7d554d).
+	var tt: float = Tuning.wk248_guard_out_s
+	_tw = create_tween().set_parallel(true)
+	_tw.tween_property(_target, "scale", Vector2.ONE * Tuning.wk248_call_out_scale, tt).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tw.tween_property(_target, "modulate:a", 0.0, tt).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tw.chain().tween_callback(_finish_call)
 	if not entry.is_empty():
 		entry["guard_trips"] = int(entry["guard_trips"]) + 1
 		entry["guard_what"] = what
