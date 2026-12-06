@@ -119,6 +119,8 @@ var _word_tw: Tween                     # WK-244c
 var _rim_tw: Tween                      # WK-244c
 const TEAM_COLORS_244 := [Color("#ff4b6a"), Color("#3fa9ff")]   # WK-244c: = SportsMode.TEAM_COLORS (R1: the one team ink set)
 const TEAM_NAMES_244 := ["RED", "BLUE"]  # WK-244c
+const TeamPackPaint := preload("res://src/ui/TeamPackPaint.gd")  # WK-244c kit 3 bust pack pass
+var _bust_skin := ""                    # WK-244c kit 3: the skin of the goat on the bust (the team pack mask key)
 
 func _ready() -> void:
 	if _bust_rim.material != null:   # WK-244c: the scene's rim material is one sub-resource shared by the 4 panels: own a copy
@@ -188,6 +190,7 @@ func _apply_empty_visibility() -> void:
 	for n in [_chev_l, _chev_r, _taken, _banner, _blurb, _flair_row, _ribbon, _status, _stamp, _dev_name, _dev_icon, _team_row]:
 		(n as Control).visible = false
 	_bust_rim.visible = false  # WK-244c
+	_paint_bust(false)  # WK-244c kit 3
 	kit_team = -1  # WK-244c
 	_team_block = ""  # WK-244c
 	_header.modulate.a = 1.0
@@ -291,6 +294,7 @@ func show_goat(hero: Dictionary, tex: Texture2D, dir: int) -> void:
 func _apply_hero(hero: Dictionary, tex: Texture2D) -> void:
 	_color = hero.get("color", _color)
 	_bust.texture = tex
+	_bust_skin = str(hero.get("skin", ""))  # WK-244c kit 3
 	_name.text = str(hero.get("name", ""))
 	_blurb.text = str(hero.get("blurb", ""))
 	_set_banner(_color)
@@ -940,6 +944,7 @@ func set_team_kit(team: int, how: String = "rest") -> void:  # WK-244c
 	_apply_mode_rows(_joined and not _on_back and not disconnected)  # WK-244c
 	if kit_team < 0:  # WK-244c
 		_bust_rim.visible = false  # WK-244c
+		_paint_bust(false)  # WK-244c kit 3
 		return  # WK-244c
 	var to_x: float = _knob_x(kit_team)  # WK-244c
 	_kill(_knob_tw)  # WK-244c
@@ -1011,6 +1016,7 @@ func _pop_rim() -> void:  # WK-244c (spec §2.3): the suit-up pop 1.0 -> 1.10 ->
 func _layout_bust_rim() -> void:  # WK-244c
 	var on: bool = _wk244c and kit_team >= 0 and _joined and _bust.texture != null  # WK-244c
 	_bust_rim.visible = on  # WK-244c
+	_paint_bust(on)  # WK-244c kit 3: the team pack on the bust follows every rim layout (goat change, team flip at mid-slide = the pop)
 	if not on:  # WK-244c
 		return  # WK-244c
 	var tex: Texture2D = _bust.texture  # WK-244c
@@ -1036,6 +1042,21 @@ func _layout_bust_rim() -> void:  # WK-244c
 		mat.set_shader_parameter("dirs", Tuning.wk244_rim_dirs)  # WK-244c
 		mat.set_shader_parameter("team_color", Tuning.wk244_rim_color(kit_team, TEAM_COLORS_244[kit_team]))  # WK-244c: lightness-coded rim ink
 		mat.set_shader_parameter("home_sign", -1.0 if kit_team == 0 else 1.0)  # WK-244c
+
+## WK-244c kit 3 (AD bust pass): the bust wears the team jetpack the goat wears on court (team_pack material on _bust, never on
+## _bust_rim). `on` = the rim's own condition (sports + switch + a team + joined); off / Brawl / switch OFF -> no material.  # WK-244c
+func _paint_bust(on: bool) -> void:  # WK-244c
+	var mat: ShaderMaterial = TeamPackPaint.for_texture(_bust_skin, kit_team, _bust.texture) if on else null  # WK-244c
+	_bust.material = mat  # WK-244c
+
+## QA (eval, WK-244c kit 3): the bust's pack paint ({} = unpainted).  # WK-244c
+func qa_bust_pack() -> Dictionary:  # WK-244c
+	var mat := _bust.material as ShaderMaterial  # WK-244c
+	if mat == null:  # WK-244c
+		return {}  # WK-244c
+	var mk: Texture2D = mat.get_shader_parameter("pack_mask")  # WK-244c
+	return {"skin": _bust_skin, "team": kit_team, "kind": mat.get_shader_parameter("kind"),  # WK-244c
+		"mask": mk.resource_path if mk != null else "", "band_a_px": mat.get_shader_parameter("band_a_px")}  # WK-244c
 
 ## WK-244c (Fix 7): a refused flip into a READY-full team: the knob travels 30 % of the way and springs back.  # WK-244c
 func team_deny(dir: int) -> void:  # WK-244c

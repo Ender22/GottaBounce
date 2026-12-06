@@ -84,6 +84,7 @@ var wk244c_team: int = -1  # WK-244c
 var wk244c_team_color: Color = Color.WHITE  # WK-244c
 var _wk244c_rim: Sprite2D = null  # WK-244c: behind the body sprite (its child, show_behind_parent), same texture in a grown quad
 var _wk244c_tw: Tween = null  # WK-244c: the kickoff suit-up stroke
+var _wk244c_flame: Texture2D = null  # WK-244c F1: this goat's charge flame mask (the rim's silhouette skips it in the charge pose)
 var _wk244c_pack: ShaderMaterial = null  # WK-244c round 3: the team-jetpack material on the body sprite
 var _wk244c_pack_ovl: ShaderMaterial = null  # WK-244c: its copy on the damage overlay (damage_overlay on: the pack keeps its team hue)
 var _wk244c_pack_masks: Dictionary = {}  # WK-244c: pose texture -> [mask Texture2D, mask path, pack median luma]
@@ -2735,6 +2736,9 @@ func _wk244c_make_rim() -> void:  # WK-244c
 	mat.set_shader_parameter("dirs", Tuning.wk244_rim_dirs)  # WK-244c
 	mat.set_shader_parameter("march_px", Tuning.wk244_rim_march_px)  # WK-244c (C5 cost)
 	mat.set_shader_parameter("reveal", 1.0)  # WK-244c
+	var fpath := "res://assets/characters/masks/bouncer_%s_charge_flame.png" % PlayerIdentity.art_skin(skin)  # WK-244c F1
+	if _charge_tex != null and ResourceLoader.exists(fpath):  # WK-244c F1: preloaded here, never inside a swap
+		_wk244c_flame = load(fpath)  # WK-244c F1
 	_wk244c_rim.material = mat  # WK-244c
 	_sprite.add_child(_wk244c_rim)  # WK-244c
 	_wk244c_sync_rim()  # WK-244c
@@ -2747,6 +2751,11 @@ func _wk244c_sync_rim() -> void:  # WK-244c
 	var tex: Texture2D = _sprite.texture  # WK-244c
 	if _wk244c_rim.texture != tex:  # WK-244c
 		_wk244c_rim.texture = tex  # WK-244c
+		var fmat := _wk244c_rim.material as ShaderMaterial  # WK-244c F1 (AD kit-3 grade): the charge flame is not silhouette
+		if fmat != null:  # WK-244c F1: bound on the charge swap only, cleared on idle / squash
+			var fl: bool = _wk244c_flame != null and tex == _charge_tex  # WK-244c F1
+			fmat.set_shader_parameter("flame_mask", _wk244c_flame if fl else null)  # WK-244c F1
+			fmat.set_shader_parameter("use_flame", fl)  # WK-244c F1
 	var sz: Vector2 = tex.get_size()  # WK-244c
 	var sc: Vector2 = _sprite.get_global_transform_with_canvas().get_scale()  # WK-244c
 	var k: float = maxf(minf(absf(sc.x), absf(sc.y)), 0.001)  # WK-244c: canvas px per texture px
@@ -2809,7 +2818,7 @@ func _wk244c_make_pack() -> void:  # WK-244c
 	if _dmg_overlay != null:  # WK-244c: a copy (same paint / mask / bands, kept in step by _wk244c_sync_pack) in damage-overlay mode
 		_wk244c_pack_ovl = _wk244c_pack.duplicate() as ShaderMaterial  # WK-244c
 		_wk244c_pack_ovl.set_shader_parameter("damage_overlay", true)  # WK-244c
-		_wk244c_pack_ovl.set_shader_parameter("dmg_pack_mix", Tuning.wk244c_pack_dmg_mix)  # WK-244c
+		_wk244c_pack_ovl.set_shader_parameter("dmg_pack_mix", Tuning.wk244c_pack_dmg_mix if red else Tuning.wk244c_pack_dmg_mix_blue)  # WK-244c (F3: BLUE pulls less)
 		_dmg_overlay.material = _wk244c_pack_ovl  # WK-244c
 	_wk244c_sync_pack()  # WK-244c
 
@@ -2851,4 +2860,5 @@ func wk244c_rim_state() -> Dictionary:  # WK-244c
 		return {}  # WK-244c
 	var mat := _wk244c_rim.material as ShaderMaterial  # WK-244c
 	return {"team": wk244c_team, "visible": _wk244c_rim.is_visible_in_tree(), "region": _wk244c_rim.region_rect,  # WK-244c
-		"reveal": mat.get_shader_parameter("reveal") if mat != null else -1.0}  # WK-244c
+		"reveal": mat.get_shader_parameter("reveal") if mat != null else -1.0,  # WK-244c
+		"flame": mat.get_shader_parameter("use_flame") if mat != null else false}  # WK-244c F1

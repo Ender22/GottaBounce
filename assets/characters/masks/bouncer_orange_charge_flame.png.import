@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://tsge8dixvwq1"
-path="res://.godot/imported/team_mark_blue.png-e60334db9285754151d02afbe5e5e8e9.ctex"
+uid="uid://2um46wdk0est"
+path="res://.godot/imported/bouncer_orange_charge_flame.png-0ba57b114ecd4cd1b5ec35d696270a4e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/team_mark_blue.png"
-dest_files=["res://.godot/imported/team_mark_blue.png-e60334db9285754151d02afbe5e5e8e9.ctex"]
+source_file="res://assets/characters/masks/bouncer_orange_charge_flame.png"
+dest_files=["res://.godot/imported/bouncer_orange_charge_flame.png-0ba57b114ecd4cd1b5ec35d696270a4e.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

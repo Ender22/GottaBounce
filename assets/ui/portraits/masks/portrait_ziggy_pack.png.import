@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ddyim38fqic6u"
-path="res://.godot/imported/team_mark_red.png-96fb5cb4c3da81d88dd5318cca363a17.ctex"
+uid="uid://c4fv4yre88omj"
+path="res://.godot/imported/portrait_ziggy_pack.png-d1793e1d3f3f9b9b061960de7a97585a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/icons/team_mark_red.png"
-dest_files=["res://.godot/imported/team_mark_red.png-96fb5cb4c3da81d88dd5318cca363a17.ctex"]
+source_file="res://assets/ui/portraits/masks/portrait_ziggy_pack.png"
+dest_files=["res://.godot/imported/portrait_ziggy_pack.png-d1793e1d3f3f9b9b061960de7a97585a.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

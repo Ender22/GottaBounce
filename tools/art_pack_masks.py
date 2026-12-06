@@ -44,7 +44,15 @@ body or horn), per mask:
           blob >= PAINT_BLOB.
   EMPTY masks: FAIL if the pack zone holds a pack-coloured cell >= 150 px that is >= 40 % bright chrome (a visible ring / cap).
   STRAY: painted islands under 8 % of the largest painted piece count as PAINT (eye whites, stitches, sparks).
+PORTRAIT RULE (WK-244c kit 3 AD bust pass, docs/audit/2026-12-06_wk244c_kit3_ad_shipped.md 'bust / tray pack pass'): pose 'portrait'
+= the lobby bust art assets/ui/portraits/portrait_<name>.png. Same colour / cell / grow / snap rule as idle (no vivid-only cell test, no
+contour test, no y cut), pack zone = the cells behind the ball: seed centroid x < PORTRAIT_ZONE[0] x W, max x < PORTRAIT_ZONE[1] x W.
+Writes assets/ui/portraits/masks/portrait_<name>_pack.png + masks/portrait_pack.json ({name: {pack_median, ball_frac}}; ball_frac =
+the band unit D / texture width, court-matched: the idle sprite's D scaled by sqrt(bust pack area / idle pack area), so the D rule
+0.09 / 0.13 x D puts as many stripes on a bust tank as on the same tank on court) and the check sheets tools/out/wk/WK-244c/portrait_masks_check.png (mask
+tinted over the art) + portrait_masks_check_v2.png (self-check view). Hand fixes key 'portrait_<name>' in the same fixes file.
 Usage: python tools/art_pack_masks.py [--force] [--only skin_pose,...]
+       python tools/art_pack_masks.py --portraits
 """
 import sys, os, json
 import numpy as np
@@ -67,6 +75,11 @@ FRAMING = {  # PlayerIdentity.SKIN_FRAMING: ball_center (frac of the texture), b
     'yellow': ((0.583, 0.499), 0.755), 'purple': ((0.629, 0.623), 0.655), 'orange': ((0.634, 0.562), 0.643),
     'indigo': ((0.595, 0.514), 0.700), 'wine': ((0.621, 0.520), 0.648), 'pine': ((0.610, 0.514), 0.688),
     'aqua': ((0.643, 0.510), 0.684)}
+PORTRAITS = os.path.join(ROOT, 'assets', 'ui', 'portraits')
+PORTRAIT_OUT = os.path.join(PORTRAITS, 'masks')
+PORTRAIT_SHEET = os.path.join(OUTDIR, 'portrait_masks_check.png')
+PORTRAIT_SHEET2 = os.path.join(OUTDIR, 'portrait_masks_check_v2.png')
+PORTRAIT_ZONE = (0.40, 0.55)   # portrait pack zone: seed blob centroid x < 0.40 W, max x < 0.55 W (the pack sits behind the ball, left)
 HAND_EDITED_FILES = []   # file names hand-painted in an editor after generation (never regenerated); none: fixes live in FIXES
 WARM_LINE_V = 0.52       # charge only: flame-lit outline (hue <= 35, sat >= 0.55, darker than this) also counts as line art
 LINE_V = 0.30            # = Tuning.wk244_pack_line_v (the shader keeps px darker than this)
@@ -95,6 +108,8 @@ def hsv(a):
 
 
 def load(skin, pose):
+    if pose == 'portrait':
+        return np.asarray(Image.open(os.path.join(PORTRAITS, 'portrait_%s.png' % NAMES[skin].lower())).convert('RGBA')).astype(np.float64) / 255
     return np.asarray(Image.open(os.path.join(ROOT, 'assets', 'characters', 'bouncer_%s_%s.png' % (skin, pose))).convert('RGBA')).astype(np.float64) / 255
 
 
@@ -110,6 +125,8 @@ def close_fill(keep, solid, W):
 
 
 def zone(skin, pose, W):
+    if pose == 'portrait':
+        return PORTRAIT_ZONE[0] * W, PORTRAIT_ZONE[1] * W
     if pose == 'idle':
         (bcx, bcy), bf = FRAMING[skin]
         cx, R = bcx * W, bf * W * 0.5
@@ -172,7 +189,7 @@ class Art:
         self.mhue = np.asarray(ndi.median(h, lab, idx)) if n else np.zeros(1)
         # ... and bright: median v >= 0.70 (the flame-lit brown outline next to a rear ring is ~0.6)
         self.mval = np.asarray(ndi.median(v, lab, idx)) if n else np.zeros(1)
-        self.dull = (self.chf < 0.20) & ((self.msat < 0.80) | (self.mval < 0.70)) & (self.mhue <= 70) & (pose != 'idle')
+        self.dull = (self.chf < 0.20) & ((self.msat < 0.80) | (self.mval < 0.70)) & (self.mhue <= 70) & (pose not in ('idle', 'portrait'))
         self.dull[0] = False
         # the goat's chocolate contour (the flame trail and loose sparks sit outside it)
         self.inside = ndi.binary_fill_holes(ndi.binary_dilation(self.line, iterations=2))
@@ -228,7 +245,7 @@ def seed_mask(art):
         for i in range(n):
             if cnt[i] < 0.00015 * W * H or cx[i] > zone_x or sl[i][1].stop - 1 > reach_x:
                 continue
-            if pose != 'idle' and cy[i] > 0.70 * H:
+            if pose not in ('idle', 'portrait') and cy[i] > 0.70 * H:
                 continue
             keep |= lab == i + 1
     m = close_fill(keep, art.solid, W)
@@ -265,7 +282,7 @@ def pack_mask(skin, pose, fixes=None):
     lab, n = art.lab, art.n
     _, reach_x = zone(skin, pose, W)
     cov = ndi.sum(seed, lab, np.arange(n + 1)) / np.maximum(art.cnt, 1)
-    if pose != 'idle':
+    if pose not in ('idle', 'portrait'):
         reach_x = GROW_REACH * W   # the head-end caps run past the seed's 0.62 W
     ok = (art.pf >= PF_MIN) & (art.core >= CORE_MIN) & ~art.dull & (art.cnt <= 0.06 * W * H) & (art.cmaxx <= reach_x)
     if pose == 'charge':
@@ -353,6 +370,8 @@ def self_check(m, art, fix):
     miss[0] = False
     left |= miss[lab] & ~m & (art.v >= LINE_V)
     left &= ~art.line          # line art is excepted (charge: includes the flame-lit brown outline)
+    if fix.get('drop_cell'):   # hand-declared NON-pack cells (listed with the reason in the fixes file) are not leftovers either
+        left &= ~np.isin(lab, [art.cell_at(int(x), int(y)) for x, y in fix['drop_cell']])
     nonpack = (art.pf < 0.45) | (art.core < 0.20) | art.dull
     for x, y in fix.get('add_cell', []):   # hand-declared pack cells (listed with the reason in the fixes file)
         nonpack[art.cell_at(int(x), int(y))] = False
@@ -499,5 +518,67 @@ def main():
         sys.exit(1)
 
 
+def portrait_ball_frac(sk, art, m):
+    """the bust's band unit D as a share of the portrait width, COURT-MATCHED: the idle sprite's D (FRAMING ball_frac x W) scaled by
+    sqrt(portrait pack area / idle pack area), so a bust tank carries as many stripes as the same tank on court (a direct ball fit on
+    the portraits is unreliable: the pack hides the ball's left edge and arms / horns / feet break the right and bottom)"""
+    mi = np.asarray(Image.open(os.path.join(OUT, 'bouncer_%s_idle_pack.png' % sk)).convert('L')) >= 128
+    if not mi.any() or not m.any():
+        return 0.65
+    d_idle = FRAMING[sk][1] * mi.shape[1]
+    return float(d_idle * np.sqrt(m.sum() / mi.sum()) / art.W)
+
+
+def portraits_main():
+    fixes = load_fixes()
+    os.makedirs(PORTRAIT_OUT, exist_ok=True)
+    data, tiles, nfail = {}, [], 0
+    for sk in SKINS:
+        name = NAMES[sk].lower()
+        key = 'portrait_%s' % name
+        fix = fixes.get(key, {})
+        m, art = pack_mask(sk, 'portrait', {sk + '_portrait': fix})
+        Image.fromarray((m * 255).astype(np.uint8), 'L').save(os.path.join(PORTRAIT_OUT, 'portrait_%s_pack.png' % name))
+        im = art.im
+        luma = im[..., 0] * 0.2126 + im[..., 1] * 0.7152 + im[..., 2] * 0.0722
+        bf = portrait_ball_frac(sk, art, m)
+        data[name] = {'pack_median': round(float(np.median(luma[m])), 4) if m.any() else 0.5, 'ball_frac': round(bf, 4)}
+        chk = self_check(m, art, fix)
+        nfail += 0 if chk['ok'] else 1
+        print('%-8s %-6s %s  px %6d  repaint %6d  LEFT %5d (max blob %4d)  PAINT %5d (max blob %4d)  ball_frac %.3f  median %.3f' % (
+            key, NAMES[sk], 'PASS' if chk['ok'] else 'FAIL', chk['npx'], chk['rep'], chk['left'], chk['left_blob'], chk['paint'],
+            chk['paint_blob'], bf, data[name]['pack_median']))
+        bg = np.array([0.45, 0.62, 0.80])
+        a = art.a[..., None]
+        rgb = im[..., :3] * a + bg * (1 - a)
+        rep = m & (art.v >= LINE_V) & art.solid
+        rgb[rep] = rgb[rep] * 0.35 + np.array([0.0, 1.0, 0.47]) * 0.65
+        t = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8))
+        t.thumbnail((380, 380), Image.LANCZOS)
+        v2 = v2_view(art, m, chk)
+        v2.thumbnail((380, 380), Image.LANCZOS)
+        tiles.append((sk, t, v2, chk))
+    json.dump(data, open(os.path.join(PORTRAIT_OUT, 'portrait_pack.json'), 'w'), indent=1, sort_keys=True)
+    for path, k in ((PORTRAIT_SHEET, 1), (PORTRAIT_SHEET2, 2)):
+        sheet = Image.new('RGB', (5 * 390 + 10, 2 * 410 + 40), (40, 40, 48))
+        d = ImageDraw.Draw(sheet)
+        d.text((10, 10), ('WK-244c bust pack masks: GREEN = px the team_pack shader repaints on the lobby bust' if k == 1 else
+                          'WK-244c bust pack masks v2: GREEN = repainted; MAGENTA = pack orange / chrome left; RED = paint on non-pack') +
+               '   self-check %d / 10 pass' % (10 - nfail), fill=(255, 240, 200))
+        for i, (sk, t, v2, chk) in enumerate(tiles):
+            x, y = 10 + (i % 5) * 390, 40 + (i // 5) * 410
+            sheet.paste(t if k == 1 else v2, (x, y))
+            d.text((x + 4, y + 386), '%s %s  L%d P%d' % (NAMES[sk], 'PASS' if chk['ok'] else 'FAIL', chk['left_blob'], chk['paint_blob']),
+                   fill=(140, 255, 160) if chk['ok'] else (255, 90, 90))
+        sheet.save(path)
+    print('portrait masks ->', PORTRAIT_OUT, '| sheets ->', PORTRAIT_SHEET, PORTRAIT_SHEET2)
+    print('PORTRAIT SELF-CHECK %d / 10 pass' % (10 - nfail))
+    if nfail:
+        sys.exit(1)
+
+
 if __name__ == '__main__':
-    main()
+    if '--portraits' in sys.argv:
+        portraits_main()
+    else:
+        main()

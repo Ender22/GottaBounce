@@ -30,6 +30,7 @@ extends MenuScreen
 
 const MEDAL := preload("res://scenes/ui/RosterMedallion.tscn")
 const PORTRAIT := "res://assets/ui/portraits/portrait_%s.png"
+const TeamPackPaint := preload("res://src/ui/TeamPackPaint.gd")  # WK-244c kit 3 tray pack pass
 const SPRITE := "res://assets/characters/bouncer_%s_idle.png"
 
 ## The shipped goats, in select-bar order. Colour + display name come from PlayerIdentity (WK-08: the ONE
@@ -1806,6 +1807,7 @@ func _refresh_cpu_tray(animate := false) -> void:
 		if b < n:
 			var head: TextureRect = chip.get_node("Box/Head") as TextureRect
 			head.texture = _idle_tex(str(skins[b]))
+			head.material = null   # WK-244c kit 3: Brawl CPU heads are never team-painted (a chip reused after a sports visit)
 			# WK-241b (spec §8): a human took the goat this CPU was wearing -> the CPU moves to the next goat in its
 			# order and its head swaps with a pop + ui_value (a CPU added / removed is the LB / RB answer, not this).
 			if animate and b < _cpu_shown.size() and str(_cpu_shown[b]) != str(skins[b]):
@@ -1830,7 +1832,10 @@ func _refresh_sports_tray() -> void:
 		if b >= fill.size():
 			continue
 		var d: Dictionary = fill[b]
-		(chip.get_node("Box/Head") as TextureRect).texture = _idle_tex(str(d["skin"]))
+		var head: TextureRect = chip.get_node("Box/Head") as TextureRect
+		head.texture = _idle_tex(str(d["skin"]))
+		# WK-244c kit 3 (AD tray pass, spec §2.3 "the tray never lies"): the CPU head wears its team jetpack, as in play
+		head.material = TeamPackPaint.for_texture(str(d["skin"]), int(d["team"]), head.texture) if _k244() else null
 		(chip.get_node("Box/Tag") as Label).text = "CPU L%d" % int(d["bot_level"])
 		if _k244():   # WK-244c (Fix 5): the chip frame is the team dress (home side 10 px), from the theme
 			chip.remove_theme_stylebox_override("panel")

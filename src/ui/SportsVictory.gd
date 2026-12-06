@@ -35,6 +35,7 @@ signal menu_pressed
 const ToyKit := preload("res://src/ui/ToyKit.gd")
 const FocusRow := preload("res://src/ui/FocusRow.gd")   # WK-14: one focus look (CC-5.1)
 const GoatFade := preload("res://src/ui/WorldGoatFade.gd")   # WK-187 ux FIX 4: the frozen world goats fade out
+const TeamPackPaint := preload("res://src/ui/TeamPackPaint.gd")   # WK-244c kit 3: busts / row heads wear the team jetpack
 const GOLD := Color("#ffd23f")
 const CREAM := Color(1.0, 0.97, 0.9)
 const TRAY_IN := 0.50 + 0.28   # s from present() to the tray landing (rows fade + count from then)
@@ -388,6 +389,10 @@ func _build_slots(winners: Array, mvp: int, tcol: Color) -> void:
 			var tex: Texture2D = load(tex_path)
 			bust.texture = tex
 			shadow.texture = tex
+		# WK-244c kit 3 (AD end-card pass): the bust wears the team jetpack it wore on court (null = switch off / no mask). The
+		# shadow is a silhouette: no material.
+		bust.material = TeamPackPaint.for_texture(str(w.get("skin", "pink")), int(w.get("team", -1)), bust.texture)
+		_wk244c_podium_rim(bust, int(w.get("team", -1)), i > 0)   # WK-244c kit 3 (CD gate D FIX-1): + the UI-scale team rim
 		# the right-hand goat faces the left one (they celebrate together)
 		bust.flip_h = i == 1
 		shadow.flip_h = i == 1
@@ -408,6 +413,47 @@ func _build_slots(winners: Array, mvp: int, tcol: Color) -> void:
 		_slots.append({"root": root, "bust": bust, "shadow": shadow, "name_l": name_l, "mvp": mv,
 			"rest_y": BUST_REST_Y})
 
+## WK-244c kit 3 (CD felt gate D FIX-1, spec wk244 §3.3): the podium goats wear the team rim (team_rim.gdshader on Bust/BustRim,
+## drawn behind the bust) as well as the team pack, sized like LobbySlot._layout_bust_rim (the bust's drawn keep-aspect rect grown by
+## the ring's widest extent; uv_xform maps it back). Rim off (switch OFF / kit without a rim / no team) -> hidden. `own_mat` = this slot
+## is a duplicate of Slot0, whose material sub-resource it shares: take a private copy.  # WK-244c
+func _wk244c_podium_rim(bust: TextureRect, team: int, own_mat: bool) -> void:  # WK-244c
+	var rim: TextureRect = bust.get_node_or_null("BustRim") as TextureRect  # WK-244c
+	if rim == null:  # WK-244c
+		return  # WK-244c
+	var on: bool = Tuning.wk244c_rim_on() and team >= 0 and team <= 1 and bust.texture != null  # WK-244c
+	rim.visible = on  # WK-244c
+	if not on:  # WK-244c
+		return  # WK-244c
+	if own_mat and rim.material != null and not rim.has_meta("own_mat"):  # WK-244c
+		rim.material = rim.material.duplicate()  # WK-244c
+		rim.set_meta("own_mat", true)  # WK-244c
+	var tex: Texture2D = bust.texture  # WK-244c
+	rim.texture = tex  # WK-244c
+	rim.flip_h = bust.flip_h  # WK-244c: the silhouette mirrors with the bust (the crescent is screen-fixed in the shader)
+	var ts: Vector2 = tex.get_size()  # WK-244c
+	var bs: Vector2 = bust.size  # WK-244c
+	var k: float = minf(bs.x / maxf(ts.x, 1.0), bs.y / maxf(ts.y, 1.0))  # WK-244c
+	var dw: Vector2 = ts * k  # WK-244c
+	var pos: Vector2 = (bs - dw) * 0.5  # WK-244c
+	var m: float = ceilf(Tuning.wk244_rim_ui_px + maxf(Tuning.wk244_rim_ui_home_px, Tuning.wk244_rim_ui_px) + Tuning.wk244_rim_ui_keyline_px + 3.0)  # WK-244c
+	rim.position = pos - Vector2(m, m)  # WK-244c
+	rim.size = dw + Vector2(2.0 * m, 2.0 * m)  # WK-244c
+	var mat := rim.material as ShaderMaterial  # WK-244c
+	if mat == null:  # WK-244c
+		return  # WK-244c
+	var g: Vector2 = dw + Vector2(2.0 * m, 2.0 * m)  # WK-244c
+	mat.set_shader_parameter("uv_xform", Vector4(g.x / dw.x, g.y / dw.y, -m / dw.x, -m / dw.y))  # WK-244c
+	mat.set_shader_parameter("rim_px", Tuning.wk244_rim_ui_px)  # WK-244c
+	mat.set_shader_parameter("keyline_px", Tuning.wk244_rim_ui_keyline_px)  # WK-244c
+	mat.set_shader_parameter("home_px", Tuning.wk244_rim_ui_home_px)  # WK-244c
+	mat.set_shader_parameter("home_spread_deg", Tuning.wk244_rim_home_spread_deg)  # WK-244c
+	mat.set_shader_parameter("keyline_color", Tuning.wk244_rim_keyline_color)  # WK-244c
+	mat.set_shader_parameter("alpha_cut", Tuning.wk244_rim_alpha_cut)  # WK-244c
+	mat.set_shader_parameter("dirs", Tuning.wk244_rim_dirs)  # WK-244c
+	mat.set_shader_parameter("team_color", Tuning.wk244_rim_color(team, SportsMode.TEAM_COLORS[team]))  # WK-244c
+	mat.set_shader_parameter("home_sign", -1.0 if team == 0 else 1.0)  # WK-244c
+
 func _build_row(r: Dictionary, columns: Array, leaders: Array, win: int, tcol: Color, lcol: Color, is_mvp: bool) -> Control:
 	var row: PanelContainer = _row_tpl.duplicate()
 	row.visible = true
@@ -426,6 +472,7 @@ func _build_row(r: Dictionary, columns: Array, leaders: Array, win: int, tcol: C
 	var head_path := "res://assets/characters/bouncer_%s_idle.png" % str(r.get("skin", "pink"))
 	if ResourceLoader.exists(head_path):
 		head.texture = load(head_path)
+	head.material = TeamPackPaint.for_texture(str(r.get("skin", "pink")), int(r.get("team", -1)), head.texture)   # WK-244c kit 3
 	# WK-35: the WK-34 F1 identity pill (goat-colour fill, white type)
 	ToyKit.id_pill(row.get_node("RowBox/NameBox/NamePill"), row.get_node("RowBox/NameBox/NamePill/PName"),
 		str(r.get("name", "P1")), r.get("color", Color.WHITE))

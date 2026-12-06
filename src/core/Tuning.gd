@@ -1403,9 +1403,6 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w244c: String = OS.get_environment("GB_WK244C").strip_edges()  # WK-244c: "1" ON (10-goat sports + TEAM row + rim), "0" OFF
 	if w244c != "":  # WK-244c
 		wk244c_on = w244c == "1"  # WK-244c
-	var w244d: String = OS.get_environment("GB_WK244D").strip_edges()  # WK-244d: TEAM MARK QA arm ("1" ON, "0" OFF, unset = wk244d_team_mark)
-	if w244d != "":  # WK-244d
-		wk244d_team_mark = w244d == "1"  # WK-244d
 	var aud1: String = OS.get_environment("GB_MUSIC").strip_edges().to_lower()  # AUD-1: music-set A/B ("old" | "new"; else ignored)
 	if aud1 == "old" or aud1 == "new":  # AUD-1
 		music_set = aud1  # AUD-1
@@ -2780,6 +2777,9 @@ var wk244_pack_gloss_mix: float = 0.45        # the hottest gloss (luma > 0.93) 
 # cobalt pack to near-black at Lv2. Inside the painted pack the overlay instead lerps the team paint this far toward dmg_tint (final  # WK-244c
 # pull = overlay alpha x this), so the pack reads hurt but keeps its team hue; the body outside the mask is unchanged.  # WK-244c
 var wk244c_pack_dmg_mix: float = 0.45  # WK-244c
+# WK-244c kit 3 AD fix F3 (docs/audit/2026-12-06_wk244c_kit3_ad_shipped.md): at Lv2 the 0.45 pull drifts COBALT to violet (#3462B7 ->  # WK-244c
+# #6B4D87, VEX's colour). BLUE packs use this smaller pull (the body flush carries the damage read); RED keeps wk244c_pack_dmg_mix.  # WK-244c
+var wk244c_pack_dmg_mix_blue: float = 0.20  # WK-244c
 
 ## WK-244c: the team rim is drawn (sports, master on, a rim kit).  # WK-244c
 func wk244c_rim_on() -> bool:  # WK-244c
@@ -2795,15 +2795,6 @@ func wk244_rim_color(team: int, ink: Color) -> Color:  # WK-244c
 	if not wk244_rim_lightness:  # WK-244c
 		return ink  # WK-244c
 	return wk244_rim_red_color if team == 0 else wk244_rim_blue_color  # WK-244c
-
-# --- WK-244d TEAM MARK (art brief docs/briefs/wk244d_team_mark_2026-12-06.md + ux §8; option review  # WK-244d
-# docs/audit/2026-12-06_wk244c_option_review.md §4; DECISIONS 2026-12-06 "WK-244c OPTION REVIEW RULED"). A cream card-suit sticker on a  # WK-244d
-# chocolate keyline inside a SPORTS tag's home-side cap: RED diamond (left cap), BLUE club (right cap). Tag size / placement unchanged  # WK-244d
-# (M1 rect lock). Read by src/ui/PlayerPip.gd + src/ui/PlayerPips.gd. Default OFF until the blind run + the decision table rule.  # WK-244d
-# QA arm: env GB_WK244D = "1" / "0"; live toggle (re-applies to every live pip) via PlayerPips.wk244d_set(on).  # WK-244d
-var wk244d_team_mark: bool = false            # master  # WK-244d
-var wk244d_mark_inset_px: float = 13.5        # mark centre, px in from the rim's outer HOME edge (1080 px, pip-local, before pip scale)  # WK-244d
-var wk244d_mark_alpha_floor: float = 0.85     # mark alpha on a tag settled at pip_idle_alpha (lift = this / pip_idle_alpha; 1.0 from 0.82 up)  # WK-244d
 
 # --- WK-247 GOAL BURST (owner 2026-11-22: "have the ball explode into cool particle effects when a goal is scored"). On  # WK-247
 # EventBus.goal_scored the ball's VISUAL bursts where it is (scenes/fx/GoalBurst.tscn, src/entities/GoalBurst.gd): flash glow +  # WK-247

@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://src/ui/SportsVictory.gd" id="1_sv"]
 [ext_resource type="Theme" path="res://assets/ui/theme.tres" id="2_theme"]
@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icons/end_arena.png" id="wk221_arena"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/end_setup.png" id="wk221_setup"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/end_quit.png" id="wk221_quit"]
+[ext_resource type="Shader" path="res://assets/shaders/team_rim.gdshader" id="wk244c_rim"]
 
 [sub_resource type="Shader" id="rays_tint"]
 code = "shader_type canvas_item;
@@ -23,6 +24,9 @@ void fragment() {
 	COLOR.rgb = t;
 }
 "
+
+[sub_resource type="ShaderMaterial" id="podium_rim_mat"]
+shader = ExtResource("wk244c_rim")
 
 [sub_resource type="ShaderMaterial" id="rays_mat"]
 shader = SubResource("rays_tint")
@@ -135,6 +139,16 @@ pivot_offset = Vector2(220, 440)
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
+
+[node name="BustRim" type="TextureRect" parent="Root/Team/Slot0/Bust"]
+visible = false
+show_behind_parent = true
+material = SubResource("podium_rim_mat")
+layout_mode = 0
+offset_right = 440.0
+offset_bottom = 440.0
+mouse_filter = 2
+expand_mode = 1
 
 [node name="NameL" type="CenterContainer" parent="Root/Team/Slot0"]
 layout_mode = 0

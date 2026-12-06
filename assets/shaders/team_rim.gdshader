@@ -22,6 +22,11 @@ uniform float march_px = 1.0;        // ray march step in framebuffer px (the al
 uniform vec4 uv_xform = vec4(1.0, 1.0, 0.0, 0.0);   // texture uv = UV * xy + zw (UI: the grown rect -> the drawn texture)
 uniform vec2 center_uv = vec2(0.5);  // body centre in texture uv (the suit-up stroke's pivot)
 uniform float reveal = 1.0;          // 0..1 suit-up stroke: visible within reveal * 180 deg of the home axis
+// WK-244c kit 3 AD fix F1: the baked charge flame is not silhouette (a team-keylined flame reads as a powerup comet, spec §3.1).
+// Player binds the per-goat flame mask (assets/characters/masks/bouncer_<skin>_charge_flame.png, tools/art_flame_masks.py) on the
+// charge texture swap only and clears use_flame on idle / squash. The flame still draws: it is body-sprite px above this node.
+uniform sampler2D flame_mask : hint_default_black, filter_linear;
+uniform bool use_flame = false;
 
 varying vec2 v_pos;
 varying vec4 v_mod;
@@ -35,7 +40,11 @@ float sil(sampler2D tex, vec2 t) {
 	if (t.x < 0.0 || t.y < 0.0 || t.x > 1.0 || t.y > 1.0) {
 		return 0.0;
 	}
-	return texture(tex, t).a;
+	float a = texture(tex, t).a;
+	if (use_flame) {
+		a *= 1.0 - texture(flame_mask, t).r;
+	}
+	return a;
 }
 
 void fragment() {

@@ -36,5 +36,21 @@
  "pink_squash": {
   "add_cell": [[265, 235], [400, 112]],
   "_why": "POGO squash: the lower tank's head-end nozzle dome (darker gold, median sat 0.76) and the upper tank's head-end orange cap top (amber, sat 0.75) fail the vivid rule; both are pack (v1 painted the dome; AD row 2 PASS)"
+ },
+ "portrait_billy": {
+  "add_cell": [[273, 523]],
+  "_why": "BILLY bust: the strap plate's lower rivet (pf 0.43, its gold highlight is outside the pack-orange hue band) is pack hardware like the upper rivet"
+ },
+ "portrait_vex": {
+  "add_cell": [[279, 469], [209, 710], [194, 735], [235, 630]],
+  "_why": "VEX bust: the strap plate's upper rivet (pf 0.40, gold highlight) is pack hardware like the lower rivet; the rear (lower) nozzle's chrome barrel is tinted lilac by the body (pf 0.22) and walls off its orange bore (pf 0.99) from the grow, so both are declared, plus the orange sliver of the rear tank between the front tank and the arm"
+ },
+ "portrait_grit": {
+  "add_cell": [[286, 326]],
+  "_why": "GRIT bust: the rear tank's top cap sliver peeking over the front tank (124 px, pf 0.55, just under PF_MIN)"
+ },
+ "portrait_chivo": {
+  "drop_cell": [[293, 414], [301, 540]],
+  "_why": "CHIVO bust: the chrome eyelet rings of the X stitches on the face mask, beside the strap plate; never pack (declared so the self-check does not count them as leftovers)"
  }
 }
