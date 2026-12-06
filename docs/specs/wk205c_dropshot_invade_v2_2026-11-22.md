@@ -322,6 +322,43 @@ not a ship blocker under the frozen rule). Rally-median < 8 s stays the second t
 After two missed rounds, it goes to the director as a question, not a ruling. Is HumanSim3 (no refuel, no recovery in its sports plan)
 a fair B2 reference for a CPU that follows GAME_DESIGN §8.1's fuel rules? This is flagged only. B2 stays as frozen.
 
+### 9.1 Pilot results (2026-12-06). GATE MISSED on both lines; the §10 A/B stays LOCKED (not run)
+
+- **Build:** BUILD 4b29eb1 (commit-tree of ed3fb3e + the WK-205b `scratch_test/` blobs), `git archive` to
+  `tools/out/wk/WK-205c_data/build/proj`, `finish_copy.py` (487 blobs verified, 0 mismatches), editor parse pass on the copy (0 Parse
+  Error / Failed to load / not declared). Sanity: `pilot_stats.py` on the WK-205b raw dir reproduces the spec (ON `hum` CPU F 44.1 /
+  55.6 / 52.0, 262 K5-signature `under` rows).
+- **Runs:** 9/9 as `harness/pilot_jobs.txt` (ON `GB_WK205=1`, every other GB_* unset; `hum` 2191 + 2192, `bot` 2191, x 3 courts; 120
+  fixed fps, 2 lanes, 11:54-12:01). Health: 9 MATCH_END, 0 stalls, 0 SCRIPT ERROR, 0 re-runs. Raw `pilot_raw/`, read-out
+  `pilot_summary.json` + `pilot_stats_output.txt`.
+- **Gate (frozen §9; underside per court per DECISIONS 2026-11-22 "WK-205c PILOT UNDERSIDE GATE IS PER COURT"):**
+
+| Gate line | BEACH | REEF | THE DOME | Pooled | Result |
+|---|---|---|---|---|---|
+| (1) `hum` CPU F ≥ HumanSim F − 10 (**gated pooled**, 6 runs) | 50.4 vs 73.2 (gap 22.8; den 3 243) | 41.6 vs 69.3 (gap 27.7; den 4 933) | 59.9 vs 76.8 (gap 17.0; den 4 182) | **50.1 vs 72.6, gap 22.5** (CPU den 12 358) | **FAIL** (need ≤ 10) |
+| (2) `bot` underside per CPU-min ≤ 1.25 x WK-205b OFF `bot` (**gated per court**) | **2.388** (27 / 11.31 CPU-min) vs 2.375 **FAIL** | 0.945 (8 / 8.46) vs 2.387 pass | 2.600 (29 / 11.16) vs 3.563 pass | 2.07 vs 2.81 (printed, not gated) | **FAIL** (BEACH, by 0.15 of one bounce at n = 1) |
+| **Gate met** | | | | | **NO → §10 not launched** |
+
+  Per-court gap and per-run values are report-only (n = 2 per court). Per-run CPU F (`hum`): BEACH 53.8 / 48.5, REEF 34.9 / 48.8,
+  DOME 56.7 / 63.6. Line (1) misses by 12.5 pts, so it alone locks the A/B; the BEACH underside miss is marginal and does not change
+  that. Report-only: `bot` CPU F 60.3 / 63.6 / 59.7; `hum` CPU underside 2.11 / 3.28 / 3.35 per CPU-min.
+- **Miss attribution (§5.6, pooled `hum` CPU seats, 6 169 miss frames):** path `plan` 69 % / `recover` 23 % / `refuel` 8 % / `aim`
+  0 %; role `line_up` 81 % / `front` 13 % / `cover` 4 % / `strike` 2 %; free = 1 in 100 %; age < 250 ms 31 %, 250-1000 ms 58 %
+  (lt1000 total 89 %), ≥ 1000 ms 11 %; mate dead 9 %; target on own half 51 %, `plan` AND target home 34 %.
+- **Lever map (frozen):** H1 recover 23 % < 40 (no); F1 refuel 8 % < 30 (no); **S1 target home 51 % (34 % with path `plan`) ≥ 30
+  (MATCHES)**; T1b age lt1000 89 % ≥ 50 but mate dead 9 % < 40 (no). The only matching bucket is **S1** (a free goat's strike /
+  line-up point clamped ≥ `wk108b_net_margin` into the enemy half). Per §9 that is the one lever for the next pilot round (seeds
+  2193-2194, same gate). It needs a build. This pilot does not make that build and does not rule it.
+- **Miss probe on the T1 front-post question (DECISIONS 2026-11-22: post held 7 % in rendered checks):** the misses are not mainly at
+  the T1 post. 81 % of miss frames are the free chaser itself in `line_up` on the `plan` path, inside 1 s of becoming rank 0, and half
+  of those have its target on its own half. That is S1's bucket. `front` is the cached role in 13 % of miss frames (BEACH 7 %, REEF 15
+  %, DOME 16 %): the goat became rank 0 while still on the T1 objective and had not re-planned yet. That ties to **T2 latency: 2 268
+  free flips, 1 602 with a measured re-plan, mean lag 36.8 frames (0.31 s), max 1 023, against the §5.4 target of 0.08 s (9.6 frames)
+  and A5's ≤ 10.** T2 is not meeting its own spec in the batch. This is reported, not ruled; the frozen lever map is unchanged by it.
+  Recovery (the "post over a broken tile reads as danger" route) is 23 % of misses, under H1's 40 % line.
+- **G1 routing (report-only):** `under` rows over all 9 runs: 99 (recover 69, aim 17, plan 11, refuel 2), across 26, **K5 fly-home
+  signature 1** (WK-205b ON: 262 over 36 runs). R1 / R2 removed the diagnosed stick.
+
 ---
 
 ## 10. FROZEN PRE-REGISTRATION, WK-205c A/B (locked until the §9 gate is met; nothing here changes after the first job starts)
