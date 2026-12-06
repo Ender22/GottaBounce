@@ -4776,7 +4776,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Owner: gameplay-programmer (+ ui-ux-designer copy sign-off) · Source: WK-32a spec docs/specs/wk32a_goat_pick_2026-12-06.md §4-§5 + DECISIONS 2026-12-06.
 - Accept: A1 rendered lobby stills (ZIGGY, PUFF, BILLY in Brawl; ZIGGY + PUFF in the sports lobby with WK-244c on), A2 identity-profile eval on every seat (1.0 on all six levers, 44 px radius), A3 text check, A4 no stat pips. Status: open.
 
-### [ ] WK-226e [P2][S] CD12-01: three WK-226d spawners sit 610-650 px above the camera frame (moving_yard, crosswind_pillars, foundry_smelter) - power-ups spawn unseen
+### [x] WK-226e [P2][S] CD12-01: three WK-226d spawners sit 610-650 px above the camera frame (moving_yard, crosswind_pillars, foundry_smelter) - power-ups spawn unseen — b7b4c20
 - Owner: level-designer · Source: WK-CD12 a029697 (Moving Yard spot on screen 0/1,186 live ticks; crosswind 0/1,121 recorded frames; ordinary power-ups pick a spawner at random, never expire, max 2 on field). Do: bring the three spots down inside the live camera frame while staying outside every hazard sweep (WK-226d margins); prove both offline (sweep check) and in live play (on-screen share of the spot over a real round). Status: open.
 
 ### [ ] WK-183b [P3][S] CD12-03: the refuel ding is the most-played sports sound (~5/s THE BOX, ~4/s LONG HAUL), mostly tiny top-ups of a near-full tank
