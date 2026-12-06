@@ -19,10 +19,18 @@ extends Control
 ## WK-245v3 (name tags v3 "pinned flags", spec §9.2): set_v3(true) = the same pose, but the tail is capped at
 ## Tuning.tag_v3_tail_len_px (12) from the tab edge toward `tip` (the goat's pin head); any longer gap is the stem, which PlayerPips
 ## draws (with the pin) on its under-layer from tail_base() to the pin. Origin = the pin top (the home tip).
+## WK-244d TEAM MARK (art brief docs/briefs/wk244d_team_mark_2026-12-06.md, ux sign-off §8): under Tuning.wk244d_team_mark a sports tag
+## wears a cream card-suit sticker on its home-side cap (RED diamond on the left cap, BLUE club on the right), centred
+## Tuning.wk244d_mark_inset_px in from the rim's outer home edge. TeamMark is the LAST child (over Fill: a ceiling-orbit tail leaves from
+## behind the sticker). It sits wholly inside TeamRim, so local_rect() / tab_rect() / cap_side() never read it (M1 rect lock).
+## assets/shaders/team_mark.gdshader lifts its alpha to min(1, pip alpha x floor / pip_idle_alpha) (0.85 on a settled 0.70 tag).
 
 const TAB_BOTTOM := -12.0      # y of the tab's bottom edge (the pointer hangs below it to the origin)
 const CHOCO := Color(0.231373, 0.141176, 0.105882, 1.0)
 const CPU_BG := Color(0.231373, 0.141176, 0.105882, 0.94)
+const MARK_TEX: Array[Texture2D] = [preload("res://assets/ui/icons/team_mark_red.png"), preload("res://assets/ui/icons/team_mark_blue.png")]   # WK-244d: 0 RED diamond, 1 BLUE club
+const MARK_GLYPH: Array[String] = ["diamond", "club"]   # WK-244d: QA names, same order
+const MARK_TEX_SCALE := 0.25   # WK-244d: the glyph PNGs are drawn at 4x (tools/art_team_marks.py)
 
 @onready var _tab: PanelContainer = $Tab
 @onready var _label: Label = $Tab/Box/Label
@@ -31,6 +39,7 @@ const CPU_BG := Color(0.231373, 0.141176, 0.105882, 0.94)
 @onready var _fill: Polygon2D = $Fill
 @onready var _rim: Panel = $TeamRim
 @onready var _box: BoxContainer = $Tab/Box
+@onready var _mark: TextureRect = $TeamMark   # WK-244d
 
 var _flipped := false
 var _pop_tw: Tween
@@ -81,6 +90,26 @@ func set_team(team: int, team_color: Color) -> void:
 		var sb: StyleBoxFlat = (_rim.get_theme_stylebox("panel") as StyleBoxFlat).duplicate()
 		sb.bg_color = team_color
 		_rim.add_theme_stylebox_override("panel", sb)
+		var tex: Texture2D = MARK_TEX[team % MARK_TEX.size()]   # WK-244d
+		_mark.texture = tex   # WK-244d
+		_mark.size = tex.get_size() * MARK_TEX_SCALE   # WK-244d: 23 x 28 (RED) / 25 x 28 (BLUE): the glyph's outer box + its padding
+		var mat: ShaderMaterial = _mark.material as ShaderMaterial   # WK-244d
+		if mat != null:   # WK-244d
+			mat.set_shader_parameter("alpha_lift", Tuning.wk244d_mark_alpha_floor / maxf(Tuning.pip_idle_alpha, 0.01))   # WK-244d
+	refresh_team_mark()   # WK-244d
+
+## WK-244d: show / hide the TEAM MARK from the live switch (no cached copy: PlayerPips re-calls this when the switch changes).
+## Brawl / Trials pips stay _team < 0, so they never wear one.
+func refresh_team_mark() -> void:
+	_mark.visible = _team >= 0 and Tuning.wk244d_team_mark
+
+## WK-244d QA: the mark node (PlayerPips.wk244d_marks reads its drawn rect, visibility and glyph).
+func team_mark() -> TextureRect:
+	return _mark
+
+## WK-244d QA: "diamond" / "club", or "" with no team dress.
+func team_mark_glyph() -> String:
+	return MARK_GLYPH[_team % MARK_GLYPH.size()] if _team >= 0 else ""
 
 func team() -> int:
 	return _team
@@ -201,6 +230,7 @@ func _layout() -> void:
 			_rim.position += _v2_off
 			_tab.position += _v2_off
 			_v2_tail(_rim.get_rect())
+		_place_team_mark()   # WK-244d: from the final rim rect (v2 / v3 offset and the flip ride along)
 		return
 	if _flipped:
 		_tab.position = Vector2(-sz.x * 0.5, -TAB_BOTTOM)
@@ -209,6 +239,14 @@ func _layout() -> void:
 	if _v2:   # WK-245
 		_tab.position += _v2_off
 		_v2_tail(_tab.get_rect())
+
+## WK-244d (brief §3.2): centre the mark wk244d_mark_inset_px in from the rim's outer HOME edge (RED left, BLUE right), at the rim's
+## vertical centre. Reads _rim only; nothing reads the mark back.
+func _place_team_mark() -> void:
+	var ins: float = Tuning.wk244d_mark_inset_px
+	var cx: float = _rim.position.x + ins if _team == 0 else _rim.position.x + _rim.size.x - ins
+	var c := Vector2(cx, _rim.position.y + _rim.size.y * 0.5)
+	_mark.position = c - _mark.size * 0.5
 
 ## WK-245 (spec §4.1 rule 5): the tail = a 24 px-base triangle from the tab edge nearest the tip to the tip. Its base centre is
 ## the point of that edge closest to the tip, kept Tuning.tag_v2_tail_inset_px from the corners. Same proportions as the
