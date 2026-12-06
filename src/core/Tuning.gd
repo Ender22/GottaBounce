@@ -2759,8 +2759,8 @@ func _wk175c_env_modes(g135: String, g175: String, modes: String) -> void:  # WK
 # docs/audit/2026-11-21_wk244_ux.md + WK-241g G-06..G-09). ONE switch: wk244c_on turns on TOGETHER the 10-goat sports roster, the  # WK-244c
 # TEAM row (team picked on the seat panel, not by the goat), the team rim in play / on the lobby bust, the dressed tokens / CPU chips  # WK-244c
 # and the §5 CPU goat picks. OFF = the WK-27 / WK-244b sports lobby and match, byte-identical. QA arm: env GB_WK244C = "1" / "0".  # WK-244c
-# Default OFF until the spec §8 B team-read bars pass (spec §10 step 2: a sports match never runs all-10 without a team carrier).  # WK-244c
-var wk244c_on: bool = false                   # master (see above)  # WK-244c
+# Was default OFF until the spec §8 B team-read bars passed (spec §10 step 2: a sports match never runs all-10 without a team carrier); ON since 2026-12-07.  # WK-244c
+var wk244c_on: bool = true                    # master (see above); default ON 2026-12-07 (DECISIONS 'WK-244c C5 RULED PASS')  # WK-244c
 var wk244_team_kit: int = 3                   # 0 off / 1 rim / 2 team jetpack / 3 rim + jetpack (round 3, DECISIONS 2026-11-22 'WK-244c ROUND 2 RULED'); all behind wk244c_on  # WK-244c
 var wk244_rim_px: float = 3.5                 # team band, screen px at 1080 (x viewport h / 1080 via the canvas): same at every sports zoom  # WK-244c
 var wk244_rim_keyline_px: float = 1.5         # chocolate keyline outside the band (never lets the band touch the sky)  # WK-244c
@@ -2850,9 +2850,9 @@ func wk244_rim_color(team: int, ink: Color) -> Color:  # WK-244c
 # --- WK-244d TEAM MARK (art brief docs/briefs/wk244d_team_mark_2026-12-06.md + ux §8; option review  # WK-244d
 # docs/audit/2026-12-06_wk244c_option_review.md §4; DECISIONS 2026-12-06 "WK-244c OPTION REVIEW RULED"). A cream card-suit sticker on a  # WK-244d
 # chocolate keyline inside a SPORTS tag's home-side cap: RED diamond (left cap), BLUE club (right cap). Tag size / placement unchanged  # WK-244d
-# (M1 rect lock). Read by src/ui/PlayerPip.gd + src/ui/PlayerPips.gd. Default OFF until the blind run + the decision table rule.  # WK-244d
+# (M1 rect lock). Read by src/ui/PlayerPip.gd + src/ui/PlayerPips.gd. Was default OFF until the blind run + the decision table ruled; ON since 2026-12-07.  # WK-244d
 # QA arm: env GB_WK244D = "1" / "0"; live toggle (re-applies to every live pip) via PlayerPips.wk244d_set(on).  # WK-244d
-var wk244d_team_mark: bool = false            # master  # WK-244d
+var wk244d_team_mark: bool = true             # master; default ON 2026-12-07 (DECISIONS 'WK-244c C5 RULED PASS')  # WK-244d
 var wk244d_mark_inset_px: float = 13.5        # mark centre, px in from the rim's outer HOME edge (1080 px, pip-local, before pip scale)  # WK-244d
 var wk244d_mark_alpha_floor: float = 0.85     # mark alpha on a tag settled at pip_idle_alpha (lift = this / pip_idle_alpha; 1.0 from 0.82 up)  # WK-244d
 
