@@ -23,6 +23,7 @@ const OPTIONS := preload("res://scenes/ui/Options.tscn")
 const CONTROLS := preload("res://scenes/ui/ControlsScreen.tscn")   # WK-33
 const PORTRAIT := "res://assets/ui/portraits/portrait_%s.png"
 const NEUTRAL := Color("#ffd23f")   # header colour when the pausing device drives no human
+const TeamPackPaint := preload("res://src/ui/TeamPackPaint.gd")   # WK-265 (a): the portrait wears the owner's team pack
 
 @onready var _root: Control = $Root
 @onready var _menu: Control = $Root/Menu
@@ -161,6 +162,12 @@ func _apply_owner() -> void:
 	_medallion.visible = has_owner and skin != "" and tex_path != ""
 	if _medallion.visible:
 		_portrait.texture = load(tex_path)
+		# WK-265 (a): the portrait wears the owner's team pack in team modes (pack only, no rim: the band / medallion / pill stay
+		# goat colour). TeamPackPaint returns null for team -1 (Brawl / Trials), the kit-3 pack off or no mask = unpainted.
+		var team: int = int(info.get("team", -1))  # WK-265
+		_portrait.material = TeamPackPaint.for_texture(skin, team, _portrait.texture) if Tuning.wk265_pause_pack else null  # WK-265
+	else:
+		_portrait.material = null   # WK-265: neutral "PAUSED" / owner gone -> no leftover material
 	for b: Button in [_restart, _setup_btn, _quit]:
 		(b as HoldButton).ring_color = _owner_color
 	_apply_context()

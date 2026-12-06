@@ -57,6 +57,8 @@ var _popped := false                # WK-156: the staggered pop-in has finished 
 var _goat_dim: Dictionary = {}      # WK-156: chip instance id -> 0..1 "a goat is under this chip" dim
 var _wk248_prev: Dictionary = {}    # WK-248 Fix 2: goat / ball instance id -> its canvas centre last frame (the lead velocity)
 var _wk248_bottom := false          # WK-248 §3.6: this sports stage-1 legend docked at the BOTTOM (its top rows met the Kickoff Zone)
+var _wk265_tag_dim: Dictionary = {}  # WK-265 (b): chip instance id -> 0..1 "a player TAG is under this chip" dim (target wk265_legend_tag_alpha)
+var _wk265_vel: Dictionary = {}      # WK-265 (b): goat instance id -> its canvas velocity (px/s) from the WK-248 lead (the tag lead rides it)
 
 func _ready() -> void:
 	visible = false
@@ -82,6 +84,7 @@ func present(verbs: Array = DEFAULT_VERBS, goal: String = "") -> void:
 	_goal_pill.self_modulate.a = 1.0
 	_popped = false   # WK-156
 	_goat_dim.clear()   # WK-156
+	_wk265_tag_dim.clear()   # WK-265
 	_wk248_bottom = false   # WK-248
 	var sports: bool = _is_sports()   # WK-113
 	_sports = sports
@@ -249,13 +252,20 @@ func _process(delta: float) -> void:
 ## chip) that a living goat's body or its identity tag overlaps fades to Tuning.legend_goat_overlap_alpha and comes back
 ## when the goat leaves (hysteresis: a dimmed chip tests a wider rect). Per chip, so the rest of the strip stays readable.
 ## Multiplies on top of the row / layer alphas (fade-out, WK-141 touch dim), never fights them.
+## WK-265 (b): with Tuning.wk265_legend_tag_yield the hit test is split. Goat bodies / the ball keep the WK-156 dim above (target
+## legend_goat_overlap_alpha 0.15); a player TAG over a chip drives a second dim toward wk265_legend_tag_alpha (0.0: two text layers
+## fight, so the chip goes fully out of the way). Tag dims in at the fast wk243_yield_fade, back at legend_goat_overlap_fade with the
+## same hysteresis. The lower alpha wins. Inside the kickoff window each tag is also tested wk248_legend_lead_s ahead (its owner's lead).
 func _dim_under_goats(delta: float) -> void:
-	var keep: Array = _goat_rects()
+	var tag_split: bool = Tuning.wk265_legend_tag_yield   # WK-265
+	var keep: Array = _goat_rects(not tag_split)   # WK-265: tags tested on their own when split
 	var wk248_win: bool = _wk248_kickoff_window()   # WK-248 Fix 2: predictive inside the kickoff window
 	if wk248_win:   # WK-248
 		keep.append_array(_wk248_lead_rects(delta))   # WK-248: + every goat / ball rect wk248_legend_lead_s ahead
 	else:   # WK-248
 		_wk248_prev.clear()   # WK-248
+		_wk265_vel.clear()   # WK-265
+	var tags: Array = _wk265_tag_rects(wk248_win) if tag_split else []   # WK-265
 	var chips: Array = []
 	for c in _chip_nodes:
 		chips.append(c["panel"])
@@ -285,11 +295,24 @@ func _dim_under_goats(delta: float) -> void:
 		var fast_in: bool = hit_credit or (wk248_win and hit and d < 1.0)   # WK-248 Fix 2: in the kickoff window a goat / ball dims in fast
 		d = move_toward(d, 1.0 if (hit or hit_credit) else 0.0, step_fast if fast_in else step)   # WK-243: a chip in flight gets the fast dim
 		_goat_dim[id] = d
-		chip.modulate.a = lerpf(1.0, Tuning.legend_goat_overlap_alpha, d)
+		var a: float = lerpf(1.0, Tuning.legend_goat_overlap_alpha, d)
+		if tag_split:   # WK-265 (b)
+			var td: float = float(_wk265_tag_dim.get(id, 0.0))   # WK-265
+			var tpad: float = Tuning.legend_goat_pad_px + (Tuning.legend_goat_hysteresis_px if td > 0.5 else 0.0)   # WK-265
+			var tr: Rect2 = chip.get_global_rect().grow(tpad)   # WK-265
+			var hit_tag := false   # WK-265
+			for t in tags:   # WK-265
+				if tr.intersects(t as Rect2):   # WK-265
+					hit_tag = true   # WK-265
+					break   # WK-265
+			td = move_toward(td, 1.0 if hit_tag else 0.0, step_fast if hit_tag else step)   # WK-265: in fast (0.05 s), back at the goat-dim time
+			_wk265_tag_dim[id] = td   # WK-265
+			a = minf(a, lerpf(1.0, Tuning.wk265_legend_tag_alpha, td))   # WK-265: the lower alpha wins
+		chip.modulate.a = a
 
 ## WK-156: screen rects of every living goat (body x 1.15 for horns / jet flame) and every visible identity tag.
-## WK-197: plus every "sports_ball" (radius x 1.15).
-func _goat_rects() -> Array:
+## WK-197: plus every "sports_ball" (radius x 1.15). WK-265: `with_tags` false = bodies + ball only (the tags are tested on their own).
+func _goat_rects(with_tags: bool = true) -> Array:
 	var out: Array = []
 	var m: Node = get_parent()
 	if m == null:
@@ -314,6 +337,8 @@ func _goat_rects() -> Array:
 		var bv: Variant = b.get("radius")
 		var br: float = (float(bv) if bv != null else 60.0) * 1.15 * bxf.get_scale().x
 		out.append(Rect2(bxf.origin - Vector2(br, br), Vector2(br, br) * 2.0))
+	if not with_tags:   # WK-265
+		return out   # WK-265
 	var pips: Variant = m.get("_pips")
 	if pips is Control and is_instance_valid(pips):
 		for pip in (pips as Control).get_children():
@@ -322,6 +347,36 @@ func _goat_rects() -> Array:
 				var lr: Rect2 = pip.call("local_rect")   # already x the pip's scale
 				out.append(Rect2((pip as Control).position + lr.position, lr.size))
 	return out
+
+## WK-265 (b): every visible identity tag's screen rect (the same test as _goat_rects' pip part) and, with `lead` (inside the WK-248
+## kickoff window), the same rect moved by its owner goat's displacement over wk248_legend_lead_s (the velocity the body lead computed).
+func _wk265_tag_rects(lead: bool) -> Array:   # WK-265
+	var out: Array = []   # WK-265
+	var m: Node = get_parent()   # WK-265
+	var pips: Variant = m.get("_pips") if m != null else null   # WK-265
+	if not (pips is Control) or not is_instance_valid(pips):   # WK-265
+		return out   # WK-265
+	var list: Variant = (pips as Control).get("_pips")   # WK-265: PlayerPips' pip per player
+	var owners: Variant = (pips as Control).get("_owners")   # WK-265: the goat per pip (same index)
+	if not (list is Array):   # WK-265
+		return out   # WK-265
+	for i in range((list as Array).size()):   # WK-265
+		var pip: Variant = (list as Array)[i]   # WK-265
+		if not (pip is Control) or not is_instance_valid(pip) or not (pip as Control).visible or (pip as Control).modulate.a <= 0.05 \
+				or not (pip as Control).has_method("local_rect"):   # WK-265
+			continue   # WK-265
+		var lr: Rect2 = pip.call("local_rect")   # WK-265: already x the pip's scale
+		var r := Rect2((pip as Control).position + lr.position, lr.size)   # WK-265
+		out.append(r)   # WK-265
+		if not lead or not (owners is Array) or i >= (owners as Array).size():   # WK-265
+			continue   # WK-265
+		var o: Variant = (owners as Array)[i]   # WK-265
+		if not (o is Object) or not is_instance_valid(o):   # WK-265
+			continue   # WK-265
+		var oid: int = (o as Object).get_instance_id()   # WK-265
+		if _wk265_vel.has(oid):   # WK-265
+			out.append(Rect2(r.position + (_wk265_vel[oid] as Vector2) * Tuning.wk248_legend_lead_s, r.size))   # WK-265
+	return out   # WK-265
 
 ## WK-243: the live KO credit chips' screen rects, plus where each one in flight will be over the next
 ## Tuning.wk243_yield_lookahead s (so the yield has finished before the chip arrives).
@@ -554,6 +609,7 @@ func _wk248_lead_rects(delta: float) -> Array:   # WK-248
 			var bv: Variant = b.get("radius")   # WK-248
 			nodes.append([b, (float(bv) if bv != null else 60.0) * 1.15])   # WK-248
 	var seen: Dictionary = {}   # WK-248
+	_wk265_vel.clear()   # WK-265
 	for nv in nodes:   # WK-248
 		var n: Node2D = nv[0]   # WK-248
 		var xf: Transform2D = n.get_global_transform_with_canvas()   # WK-248
@@ -561,7 +617,9 @@ func _wk248_lead_rects(delta: float) -> Array:   # WK-248
 		seen[id] = xf.origin   # WK-248
 		if not _wk248_prev.has(id) or delta <= 0.0:   # WK-248
 			continue   # WK-248
-		var at: Vector2 = xf.origin + (xf.origin - (_wk248_prev[id] as Vector2)) / delta * Tuning.wk248_legend_lead_s   # WK-248
+		var vel: Vector2 = (xf.origin - (_wk248_prev[id] as Vector2)) / delta   # WK-265: kept for the tag lead
+		_wk265_vel[id] = vel   # WK-265
+		var at: Vector2 = xf.origin + vel * Tuning.wk248_legend_lead_s   # WK-248
 		var rr: float = float(nv[1]) * xf.get_scale().x   # WK-248
 		out.append(Rect2(at - Vector2(rr, rr), Vector2(rr, rr) * 2.0))   # WK-248
 	_wk248_prev = seen   # WK-248

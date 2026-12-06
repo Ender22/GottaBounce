@@ -2915,3 +2915,9 @@ var bomb_beep_hz_end: float = 14.0            # beeps/s at the blast  # WK-266
 var bomb_beep_db: float = -10.0               # "countdown" key volume for the mine beep (unchanged value, was inline in Bomb.gd)  # WK-266
 var bomb_beep_pitch_start: float = 1.4        # pitch at telegraph open (unchanged, was inline)  # WK-266
 var bomb_beep_pitch_end: float = 2.0          # pitch at the blast (unchanged, was inline 1.4 + 0.6)  # WK-266
+
+# --- WK-265 kit-3 live nits (UX ruling docs/audit/2026-11-21_wk244_ux.md "WK-265 ruling (2026-12-07)"). (a) + (b) here, each behind its  # WK-265
+# own switch, default ON; false gives the pre-WK-265 look for the A/B. (c) sports tag cream is held (its C5 contrast check failed).  # WK-265
+var wk265_pause_pack: bool = true             # (a) the pause card portrait wears the owner's team pack in team modes (TeamPackPaint; no rim)  # WK-265
+var wk265_legend_tag_yield: bool = true       # (b) a legend chip under a player TAG fades to wk265_legend_tag_alpha (a body / ball alone keeps legend_goat_overlap_alpha); tags join the WK-248 lead  # WK-265
+var wk265_legend_tag_alpha: float = 0.0       # (b) chip alpha under a tag (two text layers fight, so the chip goes fully out of the way); the lower alpha wins  # WK-265

@@ -1788,16 +1788,26 @@ func on_pause_resumed() -> void:
 		if is_instance_valid(p) and p.provider != null and p.provider.has_method("swallow_until_release"):
 			p.provider.swallow_until_release()
 
-## WK-09 (CC-1.5 / CC-7.2): who owns a pause opened by device `key` — {index, label, color, skin}, or {} for
+## WK-09 (CC-1.5 / CC-7.2): who owns a pause opened by device `key` — {index, label, color, skin, team}, or {} for
 ## a device that drives no human (the header then reads plain "PAUSED"). Humans-first: human h = player h.
 ## Fallback (BACKLOG WK-09 deps): the keyboard / an unkeyed pause belongs to P1 when no human is bound to it.
+## WK-265 (a): "team" = the owner's LIVE team from the running mode (0 RED / 1 BLUE), -1 in Brawl / Trials or with no team.
 func pause_owner_info(key: String) -> Dictionary:
 	var h: int = human_index_for_device(key)
 	if h < 0 and (key == InputRouter.KB or key == ""):
 		h = 0
 	if not is_human_player(h):
 		return {}
-	return {"index": h, "label": player_label(h), "color": player_color(h), "skin": str(players[h].skin)}
+	return {"index": h, "label": player_label(h), "color": player_color(h), "skin": str(players[h].skin), "team": _wk265_live_team(h)}
+
+## WK-265 (a): player h's team in the running sports mode (the spawn-order SportsMode._teams), -1 outside sports.  # WK-265
+func _wk265_live_team(h: int) -> int:  # WK-265
+	if _config == null or not SportsMode.is_sports_mode(_config.mode_id) or _mode == null:  # WK-265
+		return -1  # WK-265
+	var ts: Variant = _mode.get("_teams")  # WK-265
+	if ts is Array and h >= 0 and h < (ts as Array).size():  # WK-265
+		return int((ts as Array)[h])  # WK-265
+	return -1  # WK-265
 
 ## WK-09 (CC-7.2) pause context line: "BRAWL · DAISY RING · FIRST TO 10" + compact score chips
 ## [{text, color}] — per-player KOs (Brawl), team goals (Sports), the stage number (Trials).
