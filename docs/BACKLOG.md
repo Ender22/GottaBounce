@@ -4753,3 +4753,8 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 
 ### [ ] WK-250 [P3][S] CD11-03: first-to-6 on THE BOX now ~84 s, 35 % of it goal freeze + intro + countdown (2.6 s reset vs 3.8 s median point) - size the goal cap / freeze to the faster pace (may fold into WK-249)
 - Owner: game-designer · Source: WK-CD11. Watch CD11-04: the goal burst fired 11x in 84 s - still good, now the most repeated big effect. Status: open.
+
+### [ ] WK-251 [P2][S] LONG HAUL camera: the court ceiling sits at screen y 126, inside the top HUD strip (rule: ceiling at y >= 136, target 148)
+- Owner: gameplay-programmer (camera) -> level-designer · Source: WK-248 build A6 (c444de5) + UX grade 98405a4. The ball grazed a MATCH POINT wing once
+  in 100 kickoffs on this court (tracked exception in WK-248 A1). Camera = repeated owner pain: prove the fix with motion evidence (30 fps bursts of
+  a full rally), not stills. Status: open.
