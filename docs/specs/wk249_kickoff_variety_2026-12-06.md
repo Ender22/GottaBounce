@@ -1053,3 +1053,129 @@ In the original recheck this produced 4/8 untouched kicker goals, and 5/8 in fin
   band).
 
 THE BOX recheck stands untouched. LONG HAUL's 32 A/B jobs may run with this spot.
+
+## §A/B results part 1 (2026-12-06)
+
+Headless batch runner. THE BOX + CENTER PITCH only (`jobs_ab_nohaul.txt`, 192 jobs). LONG HAUL's 32 jobs are part 2, on a separate
+build that carries the §RC10 re-spot. Scored with `tools/out/wk/WK-249_data/ab/wk249_stats.py` exactly as written; full output in
+`ab/ab_stats_part1.txt`. This section reports. It does not rule on ship (§4.5 / P6 belong to the designer).
+
+**Build and rig.**
+- BUILD = `2828cc53021fd7f7f45da9b411e15d692fed7b0e` (`ab/build/BUILD.txt`). Before launch I re-verified the copy: 10 296 blobs
+  (src, scenes, levels, assets, project.godot) match the commit. `project.godot` differs only by the expected strip of the MCP
+  autoload plus the custom user dir. The 4 harness files are byte-identical to `../harness`, and the parse gate on the copy has 0 hits.
+- Before launch the scorer re-ran on the 8 OFF pilot runs and reproduced the README baselines exactly.
+- Rig as P4: OFF `GB_WK249=0` / ON `GB_WK249=1`, every other `GB_*` unset, `--fixed-fps 120`, 240 s, cap 999, 2 lanes, arms
+  interleaved per seed. Seeds: BOX 2491-2530, PITCH 2491-2498.
+
+**Runs, errors, exclusions.**
+- 192 / 192 complete. 0 SCRIPT ERROR, 0 non-zero exits, and the arm echo is in every log.
+- Interruption: the first launch was stopped by the host's memory reaper (another project shares the machine) after 75 clean runs.
+  - Two jobs were mid-run (`on.hum.box.2509`, `off.bot.box.2510`). They were re-run from scratch, same seed and arm; their
+    partial logs are kept in `ab/runs_interrupted/`.
+  - The remaining 115 jobs ran as one resume (`ab/run_resume.sh`, `jobs_ab_nohaul_resume.txt`). Same command lines, with a guard
+    that waits for >= 1.2 GB free memory before each job.
+  - Nothing was re-rolled. A run with a complete output was never re-run.
+- Exclusions: only the frozen one, stage 1 of every run. No run was dropped.
+- ON KICK rows (stage >= 2): BOX `bot` 1327, BOX `hum` 1885, PITCH `bot` 128, PITCH `hum` 229. Total 3569.
+
+**E: FAIL as written** (one sub-check; every other E sub-check is clean).
+- Clean: 192 / 192 complete for part 1 (LONG HAUL 0/32 by design). 0 KICKs on stage 1, 0 OFF KICK modes, 0 ON non-KICK stages,
+  and receiving == conceding on 100 % of KICKs.
+- Failing: 46 KICK rows (of 3569) with `ks.first_touch_t` == 0.00. BOX `bot` 24, BOX `hum` 20, PITCH 1 + 1.
+- **The 46 are not pre-GO touches of the KICK ball.** In every one, the recorder's own stage touch list puts the first touch at
+  0.33-0.83 s after GO, with the ball at the spot (y = `first_touch_ball_y`).
+- Why `ks` reads 0.00 (read from the build's code; I didn't change it):
+  - `ks.first_touch_t` is the older H3 counter `_ko_first_touch_t` (`SportsMode.kickoff_stats`, line 1247). It is set in
+    `_kickoff_touch`, which has no `_ball.live` guard.
+  - The BUG-4 fix guards only the WK-249 fields (`_wk249_touch`, line 1473): `first_touch_team`, `other_first_t`, `pileup`.
+  - So the ghost-ball touch on the reload frame still latches the H3 clock at 0.00, while the WK-249 fields stay clean.
+- The same artifact sits in OFF rows too: BOX `bot` 14 / 1055, `hum` 23 / 1743. E only checks KICK rows.
+- Effect on bars: the scorer's K1 computes the pile-up from `ks.first_touch_t`, so these rows can miscount. Report-only
+  sensitivity (not a bar): substituting the recorder's touch time, or using the game's own `ks.pileup`, moves BOX K1 by <= 0.007 in
+  either arm and seat. No K1 verdict changes (`bot` ON 0.094 vs line 0.238; `hum` ON 0.778 vs line 0.249). No other bar reads
+  `first_touch_t`.
+
+**G6: PASS.** 0 fallbacks, 0 striker gaps < 200 px, and 0 "no clear kick spot" warnings across all 96 ON runs.
+
+**THE BOX bars (n 40 per arm per seat).**
+
+| Line | Seat | OFF | ON | Bar | Result |
+|---|---|---|---|---|---|
+| K1 pile-up share | `bot` | 0.393 (415/1055) | 0.091 (120/1325) | ON ≤ 0.236 | **PASS** |
+| K1 | `hum` | 0.411 (716/1743) | 0.771 (1449/1880) | ON ≤ 0.246 | **FAIL** |
+| K2 points < 4 s | `bot` | 0.286 (292/1020) | 0.465 (598/1287) | ON in [0.172, 0.386] | **FAIL** (upper) |
+| K2 | `hum` | 0.501 (859/1715) | 0.527 (973/1845) | ON in [0.301, 0.601] | PASS |
+| K3 receiving share (OFF: conceding-wins-next) | `bot` | 0.475 (484/1020) | 0.597 (768/1287) | ON in [0.425, 0.62] | PASS |
+| K3 | `hum` | 0.491 (842/1715) | 0.558 (1029/1845) | ON in [0.441, 0.62] | PASS |
+| G1 goals/min | `bot` | 6.601 | 8.332 (×1.262) | ON in [4.951, 7.921] | **FAIL** (upper) |
+| G1 | `hum` | 10.942 | 11.753 (×1.074) | ON in [8.207, 12.584] | PASS |
+| G2 rally median | `bot` | 6.54 s | 4.57 s | ON ≥ 4.54 s | PASS (0.03 s margin) |
+| G2 | `hum` | 4.00 s | 3.76 s | ON ≥ 3.10 s | PASS |
+| G3 CPU own goals | `bot` | 20.10 % | 14.84 % | ON ≤ 28.10 % | PASS |
+| G3 | `hum` | 2.33 % | 2.17 % | ON ≤ 4.93 % | PASS |
+| G4 stuck / CPU-min | `bot` | 16.116 | 15.471 (×0.960) | ON ≤ 16.922 | PASS |
+| G5 underside / CPU-min | `bot` | 18.690 | 18.850 (×1.009) | ON ≤ 20.186 | PASS |
+
+Compared with the P2 predictions (CPU, BOX ON):
+- Kicker goal within 1.6 s: 0.245, predicted 0.18-0.28.
+- Receiving share: 0.597, predicted 0.52-0.57.
+- Points < 4 s: 0.465, predicted 0.38-0.44.
+- This batch's OFF `bot` < 4 s share is 0.286 (pilot 0.364), which puts K2-upper at 0.386.
+
+**CENTER PITCH (binding: S-K2, S-SCRIPT; n 8 per arm per seat).**
+
+| Line | Seat | OFF | ON | Bar | Result |
+|---|---|---|---|---|---|
+| S-K2 points < 4 s | `bot` | 0.158 (binding, ≥ 0.15) | 0.375 (45/120) | ON ≥ 0.063 | PASS |
+| S-K2 | `hum` | 0.247 | 0.348 (77/221) | ON ≥ 0.099 | PASS |
+| S-SCRIPT LEVEL (kicker goal, no defender touch / KICKs) | `bot` | | 16/43 = 0.372 | ≤ 0.35 | **FAIL** |
+| S-SCRIPT HIGH | `bot` | | 2/42 = 0.048 | ≤ 0.35 | PASS |
+| S-SCRIPT LOW | `bot` | | 5/43 = 0.116 | ≤ 0.35 | PASS |
+| S-SCRIPT LEVEL | `hum` | | 11/74 = 0.149 | ≤ 0.35 | PASS |
+| S-SCRIPT HIGH | `hum` | | 5/77 = 0.065 | ≤ 0.35 | PASS |
+| S-SCRIPT LOW | `hum` | | 6/77 = 0.078 | ≤ 0.35 | PASS |
+
+PITCH report-only lines (ON / OFF):
+
+| Seat | K1 | K3 | gpm | Rally |
+|---|---|---|---|---|
+| `bot` | 0.227 / 0.129 | 0.617 / 0.511 | 4.024 / 4.323 | 8.31 / 11.11 s |
+| `hum` | 0.439 / 0.571 | 0.584 / 0.447 | 7.165 / 6.155 | 5.33 / 6.93 s |
+
+Wide-LOW WATCH (> 0.70): PITCH LOW receiving is 0.538 (`bot`) and 0.671 (`hum`), so it is not triggered.
+
+**R1, the formation split (ON).** Each cell: pile-up / points < 4 s / receiving share (n).
+
+| Court, seat | LEVEL | HIGH | LOW |
+|---|---|---|---|
+| BOX `bot` | 0.023 / 0.450 / **0.585** (250/427) | 0.198 / 0.451 / **0.558** (241/432) | 0.050 / 0.493 / **0.647** (277/428) |
+| BOX `hum` | 0.721 / 0.528 / **0.564** (346/614) | 0.841 / 0.567 / **0.540** (333/617) | 0.751 / 0.487 / **0.570** (350/614) |
+| PITCH `bot` | 0.047 / 0.600 / 0.725 (29/40) | 0.619 / 0.293 / 0.585 (24/41) | 0.023 / 0.231 / 0.538 (21/39) |
+| PITCH `hum` | 0.392 / 0.397 / 0.644 (47/73) | 0.623 / 0.293 / 0.440 (33/75) | 0.299 / 0.356 / 0.671 (49/73) |
+
+**K3 formation split and the P6 formation-only retry rule: not triggered.**
+- P6 applies only when K3 misses, and K3 passes in both seat types.
+- For the record, BOX `bot` LOW (0.647) is the only BOX formation outside the band on its own. It sits +0.076 above the mean of
+  LEVEL and HIGH (0.572). That is under the 0.10 carrier margin, so it would not have been named the carrier anyway.
+- BOX `hum`: no formation is ≥ 0.10 from the others (spread 0.540-0.570).
+- P6's own text sends the misses outside K3 to §4.5 step 3. Those are K1 `hum`, K2 `bot`, G1 `bot`, S-SCRIPT PITCH `bot` LEVEL,
+  and E's BUG-4 sub-check. The designer rules.
+
+**P2 pre-registered follow-up (CPU kick reaction floor): not triggered.** The trigger is BOX `hum` K3 ≥ `bot` K3 + 0.05. Here
+0.558 < 0.647.
+
+**R10 (report only; all courts, both arms).** Each cell: share (count / KICKs or kickoffs).
+
+| Court, seat | R10a OFF | R10a ON | R10b OFF | R10b ON |
+|---|---|---|---|---|
+| BOX `bot` | 0.058 (61/1055) | 0.245 (325/1325) | 0.051 (54/1055) | 0.139 (184/1325) |
+| BOX `hum` | 0.046 (81/1743) | 0.171 (322/1880) | 0.097 (169/1743) | 0.011 (21/1880) |
+| PITCH `bot` | 0.029 (4/140) | 0.156 (20/128) | 0.114 (16/140) | 0.180 (23/128) |
+| PITCH `hum` | 0.010 (2/196) | 0.075 (17/228) | 0.066 (13/196) | 0.096 (22/228) |
+
+**"Made or given" HOLD flag (BOX ON R10b > 0.20 in either seat): not raised.** `bot` is 0.139 and `hum` 0.011.
+
+**Still open for part 2.** LONG HAUL's 32 jobs, on the re-spot build (record its BUILD hash next to 2828cc5). Its S-K2 / S-SCRIPT
+lines and E's 224 / 224 count can't be read until then. The scorer prints LONG HAUL lines as FAIL / nan today because that cell is
+empty, not because of data.
