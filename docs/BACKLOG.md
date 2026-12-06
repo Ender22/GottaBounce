@@ -4584,7 +4584,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   the hazard lane. Accept: 0 drops in a sweep AND decided <= B + 3 pts.
 - Status: **level half DONE (level-designer 2026-11-22), re-test PREPARED not run.** 13 arenas' swept centre spawner MOVED to a hazard-clear centre spot (spec §10 table; e.g. hammer (2030,760) -> (2030,250) over the hub, press -> (2030,480), pendulum_heights -> (1310,60)); offline: HEAD's in-sweep share on the lane 30 -> ~7 % with the filter OFF at no decided cost. Jobs tools/out/wk/WK-226c_data/run226c.sh + PREREG_226c.json (B vs C, seeds 101-110; bar (b) expected +2.1 pts, P(fail) 0.37 pre-data). Rendered pass DONE on all 13 (9101; sheets tools/out/wk/WK-226c/WK-226c_<arena>_sheet.png; hammer_and_swing raised to (2030,200) for pendulum clearance) -> **batch READY to queue** (needs the headless slot). pandemonium_prime + 6 off-centre swept arenas -> WK-226d. Director 2026-11-22: pendulum_heights stays in the filter, no `golden: false` flag, no void-gap points.
 
-### [ ] WK-226d [P3][S] Golden spawners still inside a hazard sweep: pandemonium_prime + six off-centre arenas
+### [x] WK-226d [P3][S] Golden spawners still inside a hazard sweep: pandemonium_prime + six off-centre arenas — f9dbb9f
 - Owner: level-designer · Source: WK-226c (spec docs/specs/wk226_golden_fairness_2026-11-21.md §10 'Not edited'); split by the director 2026-11-22.
 - Evidence: offline wk226b_in_sweep geometry (scratchpad WK-226c scan.py): swept spawners pandemonium_prime (1200,700: the centre one; clear
   spot (1200,-90) is 1,170 px over the floor, camera view unchecked), wrecking_towers (800,-240), moving_yard (5350,980), crosswind_pillars
@@ -4592,7 +4592,10 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Do: per arena, a hazard-clear replacement that keeps the drop fair (or a ruled 'leave it, the filter handles it'); rendered check of each
   (held-goat golden drop + the hazard at both ends, camera in-view). Accept: 0 swept spawners on brawl arenas by the offline scan, each edit
   looked at; any filter re-test rides WK-226c's result.
-- Status: open. Blocked on nothing; after WK-226c's batch.
+- Status: **DONE f9dbb9f (level-designer 2026-12-06).** All 7 moved (none ruled 'leave it': the filter is OFF at HEAD): pandemonium_prime
+  (1200,990) below the swing; wrecking_towers (800,-520), moving_yard (5350,230), crosswind_pillars (1430,-250), foundry_smelter (3610,230),
+  gravity_gauntlet (3700,-250) above the hub; scrap_crusher_drum (300,-90) above the press. Offline scan 0 swept in levels/; rendered on 9102
+  (new spot picked, in view, sweep false, 0 SCRIPT ERRORs); spec §10.d, sheets tools/out/wk/WK-226d/WK-226d_<arena>_sheet.png.
 
 ### [ ] WK-230b [P2][S] Sports CPUs strike a settled ball (fixes the approach orbit that never closes); WK-230 fetch kept as backstop
 - Owner: gameplay-programmer · Spec: docs/specs/wk230_dead_ball_fetch_2026-11-21.md §7 (5ee858a; bars frozen: P1/P2 keep WK-230's lines;
