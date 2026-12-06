@@ -2,6 +2,14 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-244c C5 RULED PASS (director). Quiet re-measure on c9ba508 (audit 'C5 re-measure (quiet machine)'): median GPU render
+  delta kit3+mark vs kit off +0.275/+0.291/+0.275/+0.251 ms (4 clean blocks, bar <= 0.3), kit3 - kit1 within +-0.07 (bar <= 0.1), mark ~0,
+  0 frames > 33 ms. Metric = median GPU render time, the operationalization of 'frame time' used by the kit-1 C5 pass and named by the
+  12-06 ruling ('same method'), both set before this data - not chosen after seeing it. The vsync wall-clock interval reading (+0.44/+0.55)
+  is NOT binding: +-0.5 ms block-to-block noise, impossible negative costs (mark 'saves' 0.41 ms); uncapped (vsync off) per-frame cost +0.19.
+  Margin is thin (0.009-0.049 ms); filed WK-264 (120 Hz frame-pacing watch; if a quiet soak shows kit-on missed-refresh rate above kit-off
+  by a pre-set bar, the pre-set fallback rim 3.5->2.5 / keyline 1.5->1.0 applies). Prospective: future frame-time bars name their metric
+  (GPU render median primary, uncapped frame interval secondary). All kit-3 gates now pass -> wk244c_on + wk244d_team_mark default ON.
 - **2026-12-06** WK-249 THE KICK DEFERRED (designer call, director accepts; spec '§v2 recheck designer call'). The v2 rendered recheck failed
   W4 (untouched kicker goals 0.140 vs 0.08 - the wall stands under the rising CPU shot) and W5 (2 BOX LOW touches at 0.608/0.617 s), and
   the wall never fires in hum seats. A re-aimed wall is a v3, a W5 fix would be post-hoc, hum K1' (0.73x OFF) predicts a non-K3 miss. No

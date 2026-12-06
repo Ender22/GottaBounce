@@ -4862,3 +4862,8 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 
 ### [ ] WK-263 [P3][S design] Powerup director picks spawners uniformly at random, so on wide 3-4P arenas a share of bubbles appear off-frame (CD12-01 rule); an on-screen-only (or in-view-weighted) pick would also let far islands hold a prize again
 - Owner: game-designer -> gameplay-programmer · Source: WK-253 f22621f (Moving Yard / Foundry far islands 6-36 % on screen in 3P/4P; a prize there would pull play over but would spawn off-frame ~1/4 of the time). Note golden drops already use an in-view rule (WK-226). Status: open.
+
+### [ ] WK-264 [P3][S] Kit 3 frame-pacing watch at 120 Hz: C5 passed on GPU render median with 0.009-0.049 ms to spare; under vsync the
+wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 frames sit ~8.0-8.2 ms, right at the 8.33 ms refresh
+- Owner: performance-analyst · Source: DECISIONS 2026-12-07 WK-244c C5 RULED. Next quiet soak: count missed-refresh frames (> 8.6 ms) kit on vs
+  kit off (in-situ toggle). Bar set now: kit-on missed share <= kit-off + 2 pp; a miss -> pre-set fallback (rim 3.5->2.5 px / keyline 1.5->1.0) + re-measure. Status: open.
