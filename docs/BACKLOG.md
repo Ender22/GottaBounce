@@ -4948,6 +4948,9 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 ### [ ] WK-274 [P3][M design] Redesign HAMMER YARD (and optionally THE SCRAPHEAP) to return to the sports list: R2 (swing-only lethal hammer, 590b4f9) fixed lethality (9.7 KO/min, dead 4.0 %) but missed rally bars B4/B5/B6 narrowly (median point 7.45 s, rival credit 27.3 %, 1 short point after a KO)
 - Owner: game-designer -> level-designer · Source: tools/out/wk/WK-112/R2_RESULTS.md, recording tools/out/rec/WK-112_R2_hammeryard. Not pulled without owner feedback or a CD flag that sports needs more courts. AD look call on the parked-state tint pending. Status: open.
 
+### [ ] WK-275 [P2][S art] BLACK HOLE BRAWL core art reads wrong: the swirl is drawn to 264 px vs the 120 px collider, so a goat resting/pogoing on the core (centre ~164 px) sits on the hot swirl and looks 'inside the black hole' (WK-256d ON makes this frequent)
+- Owner: art-director (option A: swirl ends ~164 + bright bouncy rim at the collider edge) or game-designer (option B: grow the collider to the art). Gate for WK-256d ON reaching players. Source: docs/audit/2026-12-07_wk256d_cd_feel.md, tools/out/wk256d/cd/vis_black_hole_brawl_1_0080.png. Status: open.
+
 ### [ ] WK-256c [P3][S design] Re-diagnose MAYHEM long waits with the WK-256b data: escape model + lateral air brake (1300 px/s^2, also in stun), the premise gap (single-arena BHB A 7.74 s vs circuit 12.9 s), GR5 3-alive p90 on both builds; spec a new lever only with fresh bars
 - Owner: game-designer · Source: DECISIONS 2026-12-07 'WK-256b RULED'; RESULTS.md + posthoc_output.txt in tools/out/wk/WK-256_data. Status: open.
 

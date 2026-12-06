@@ -2,6 +2,11 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-256d CD FEEL LOOK = SHIP-ON (4ba7f09, docs/audit/2026-12-07_wk256d_cd_feel.md): ON plays like 'a well is a floor in the
+  sky'; OFF's hang and straight-line slide past the pull read as wrong; fuelled steering identical; sideways KOs 9 -> 16, hangs 32/48 ->
+  0/48; flat arena unchanged. The radial-stick variant is rejected (it brings the hang back). Goes to the WK-256d-b batch as specced,
+  gated on: WK-270 rearm landing first (ON routes every dry goat through the overpaying bumper core), and before ON reaches players the
+  BHB core art fix WK-275 (swirl drawn to 2.2x the collider, so a resting goat reads as inside the black hole).
 - **2026-12-07** WK-112 CLOSED - HAMMER YARD leaves the sports court list (pre-committed rule, no third test). R2 (swing-only lethal
   hammer + cocked kickoff, H1 timing; 590b4f9, flags off) on seeds 11211-11212 pooled: B1 PASS (4.0/5.9 %), B3 PASS, KO rate 23.5 -> 9.7/min,
   but B4 FAIL (1 short point after a hammer KO), B5 FAIL (median 7.45 s vs 8), B6 FAIL (27.3 % rival-credited vs 30). Removal b4a1a63
