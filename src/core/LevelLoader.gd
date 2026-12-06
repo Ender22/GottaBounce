@@ -15,6 +15,7 @@ const LAYER_HAZARDS := 1 << 3    # 8
 
 static func load_level(path: String, parent: Node2D) -> Dictionary:
 	var result := { "spawns": [], "bounds": Rect2(), "powerup_spawners": [] }
+	result["wk263_spawners"] = []   # WK-263: this level's "wk263_only" spawners (always listed; loaded as spawners only under the switch)
 	# WK-214/215 (additive readouts): every static platform rect (start-deck lookup for shared spawns) and every
 	# round planetoid BODY's AABB (gravity_source body_r > 0) - a moon is a surface you bounce on, so it counts
 	# toward the camera bounds (owner camera rule 1) even though it is not in "platforms".
@@ -178,7 +179,11 @@ static func load_level(path: String, parent: Node2D) -> Dictionary:
 				pass
 			"powerup_spawner":
 				# spawn POINT only (v1 powerups): pacing/placement live in PowerupSpawnDirector
-				result["powerup_spawners"].append(Vector2(o["x"], o["y"]))
+				var wk263_far: bool = bool(o.get("wk263_only", false))   # WK-263: a far-island prize, legal only under the in-view rule
+				if wk263_far:   # WK-263
+					result["wk263_spawners"].append(Vector2(o["x"], o["y"]))   # WK-263
+				if not wk263_far or Tuning.wk263_inview_on or Tuning.wk263_far_in_off:   # WK-263 (untagged spawners: unchanged)
+					result["powerup_spawners"].append(Vector2(o["x"], o["y"]))
 			"gravity_source":
 				# P8 seam FILLED (owner 2026-07-18): a radial gravity well — constant-magnitude pull
 				# toward its center inside `radius`; optional round planetoid bounce body (`body_r` +

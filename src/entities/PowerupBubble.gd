@@ -24,6 +24,11 @@ var life := -1.0                  # WK-169: s until an uncollected golden bubble
 var on_collect: Callable          # WK-169: ShowdownDirector callback (player) after a golden collect
 var on_expire: Callable           # WK-169: ShowdownDirector callback () when it popped uncollected
 var _golden_cands: Array = []     # WK-169: players that touched it this physics frame (closest centre wins)
+# WK-263 (regular bubbles of PowerupSpawnDirector; spec docs/specs/wk263_powerup_inview_2026-12-06.md §3.2 + §8)
+var wk263_rec: Dictionary = {}    # WK-263: the director's telemetry record ({} = not a director bubble: no clock, no telemetry)
+var wk263_end: Callable           # WK-263: director callback (bubble, end, collector) when this bubble ends
+var wk263_off := false            # WK-263: not one pixel of the bubble on screen this physics frame
+var _wk263_clk := 0.0             # WK-263: continuous off-frame seconds with no living goat within wk263_offframe_keep_r
 
 func _ready() -> void:
 	add_to_group("pu_field")
@@ -82,6 +87,10 @@ func _process(delta: float) -> void:
 
 ## WK-169: an uncollected golden bubble pops after `life` s of game time (pause / hitstop aware).
 func _physics_process(delta: float) -> void:
+	if not golden and not _collected and not wk263_rec.is_empty():   # WK-263: off-frame telemetry (both arms) + the retirement clock (ON)
+		_wk263_tick(delta)   # WK-263
+		if _collected:   # WK-263: retired this frame
+			return   # WK-263
 	if not golden or _collected or life < 0.0:   # WK-169: normal bubbles never despawn
 		return
 	life -= delta   # WK-169
@@ -100,6 +109,7 @@ func _on_body_entered(body) -> void:
 				call_deferred("_resolve_golden")   # WK-169
 		return   # WK-169
 	if body is Player and not body.is_dead() and not body.frozen:
+		_wk263_finish("collected", body)   # WK-263
 		_collected = true
 		PowerupSystem.grant(body, id)
 		_burst()
@@ -133,6 +143,7 @@ func _resolve_golden() -> void:
 func pop() -> void:
 	if _collected:
 		return
+	_wk263_finish("sd_pop")   # WK-263 (a retirement already logged "retired_offframe")
 	_collected = true
 	_burst(golden)   # WK-169c: a golden bubble pops gold
 	queue_free()
@@ -141,9 +152,55 @@ func pop() -> void:
 func upgrade_pop() -> void:   # WK-169c
 	if _collected:   # WK-169c
 		return   # WK-169c
+	_wk263_finish("claim_pop")   # WK-263
 	_collected = true   # WK-169c
 	_burst(true)   # WK-169c
 	queue_free()   # WK-169c
+
+## WK-263 §3.2: off-frame = the centre outside the visible world rect grown by RADIUS (no pixel on screen). Game seconds (physics
+## delta). Switch ON: the clock runs while off-frame AND no living goat is within wk263_offframe_keep_r; it resets on any on-screen
+## frame or a near goat; at wk263_offframe_expire_s the bubble pops (burst only, off-screen; no SFX, no grant).
+func _wk263_tick(delta: float) -> void:   # WK-263
+	wk263_rec["life_s"] = float(wk263_rec.get("life_s", 0.0)) + delta   # WK-263
+	var cam := get_viewport().get_camera_2d()   # WK-263
+	if cam == null:   # WK-263 §4.1: no camera -> never off-frame, never retires
+		wk263_off = false   # WK-263
+		_wk263_clk = 0.0   # WK-263
+		return   # WK-263
+	var vr: Rect2 = PowerupSpawnDirector.view_rect_of(cam, get_viewport_rect().size)   # WK-263
+	wk263_off = vr.size.x > 0.0 and vr.size.y > 0.0 and not vr.grow(RADIUS).has_point(global_position)   # WK-263
+	if wk263_off:   # WK-263
+		wk263_rec["offframe_s"] = float(wk263_rec.get("offframe_s", 0.0)) + delta   # WK-263
+	if not Tuning.wk263_inview_on:   # WK-263: OFF = HEAD (never despawns)
+		return   # WK-263
+	if not wk263_off or _wk263_goat_near():   # WK-263
+		_wk263_clk = 0.0   # WK-263
+		return   # WK-263
+	_wk263_clk += delta   # WK-263
+	if _wk263_clk >= Tuning.wk263_offframe_expire_s - 0.0001:   # WK-263
+		wk263_rec["retire_clk"] = snappedf(_wk263_clk, 0.001)   # WK-263
+		_wk263_finish("retired_offframe")   # WK-263
+		pop()   # WK-263
+
+## WK-263: any living goat (in bounds or recovering off-screen) within wk263_offframe_keep_r of this bubble?
+func _wk263_goat_near() -> bool:   # WK-263
+	for p in get_tree().get_nodes_in_group("players"):   # WK-263
+		if is_instance_valid(p) and p is Player and not p.is_dead() and (p as Node2D).global_position.distance_to(global_position) <= Tuning.wk263_offframe_keep_r:   # WK-263
+			return true   # WK-263
+	return false   # WK-263
+
+## WK-263: report how this regular bubble ended to the director (first call wins).
+func _wk263_finish(end: String, who = null) -> void:   # WK-263
+	if wk263_rec.is_empty() or str(wk263_rec.get("end", "")) != "":   # WK-263
+		return   # WK-263
+	if wk263_end.is_valid():   # WK-263
+		wk263_end.call(self, end, who)   # WK-263
+	else:   # WK-263
+		wk263_rec["end"] = end   # WK-263
+
+func _exit_tree() -> void:   # WK-263: freed by the stage-end field sweep (or a scene change) while live
+	if not golden and not _collected:   # WK-263
+		_wk263_finish("round_end")   # WK-263
 
 func _burst(gold := false) -> void:   # WK-169c: gold = the golden collect / upgrade pop (hue 0, gold -> white, 1.5x)
 	var parent := get_parent()

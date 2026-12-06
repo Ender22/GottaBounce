@@ -524,6 +524,7 @@ func _load_stage(path: String, pre: Dictionary = {}) -> void:
 	# forever). Empty (sports courts / trials courses, by authoring) = no powerups this stage.
 	if _pu_director != null:
 		_pu_director.set_points(_pu_points)
+		_pu_director.wk263_new_points = data.get("wk263_spawners", [])   # WK-263: the switch-only far-island points (paired "today" set)
 	bounds = data.get("bounds", Rect2(-120, -120, 2160, 1380))
 	_stage_rect = data.get("play_rect", Rect2(bounds.get_center() - Vector2(900, 160), Vector2(1800, 320)))
 	# ALL-DESTRUCTIBLE arenas (no static platforms — e.g. collapse finales) yield an EMPTY play_rect, which
@@ -1423,6 +1424,8 @@ func _enter_stage_end(deferred := false) -> void:
 			_ghost_dir.finalize_stats(_cur_stats)   # WK-37 §8.2 ghost telemetry
 		if _showdown != null:
 			_showdown.finalize_stats(_cur_stats)   # WK-169 telemetry (after the ghost rows it reads)
+		if _pu_director != null:
+			_pu_director.wk263_finalize(_cur_stats)   # WK-263 telemetry (round_stats.wk263, both arms)
 		round_stats.append(_cur_stats)
 		_cur_stats = {}
 	if _showdown != null:
@@ -1619,6 +1622,8 @@ func _enter_match_end(widx: int) -> void:
 			_ghost_dir.finalize_stats(_cur_stats)   # WK-37 §8.2 ghost telemetry
 		if _showdown != null:
 			_showdown.finalize_stats(_cur_stats)   # WK-169 telemetry
+		if _pu_director != null:
+			_pu_director.wk263_finalize(_cur_stats)   # WK-263 telemetry
 		round_stats.append(_cur_stats)
 		_cur_stats = {}
 	if _showdown != null:

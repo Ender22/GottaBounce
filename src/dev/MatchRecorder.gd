@@ -114,6 +114,9 @@ func _hook(cs: Node) -> void:
 	if not EventBus.surface_bounced.is_connected(_on_surface_bounced):   # WK-164
 		EventBus.surface_bounced.connect(_on_surface_bounced)   # WK-164: CPU underside contacts
 	_collect_hazards(cs)
+	var pd = cs.get("_pu_director")   # WK-263: regular power-up beats as events (pu_tel / pu_live / pu_end / pu_hold, with the frame f)
+	if pd != null and is_instance_valid(pd) and pd.has_signal("wk263_event") and not pd.wk263_event.is_connected(_on_wk263_event):   # WK-263
+		pd.wk263_event.connect(_on_wk263_event)   # WK-263
 	# WK-210 QA fixture `course=<k>`: a Trials recording starts on course index k of the circuit (restarts the stage flow once).
 	var ck: int = int(cfg.get("course", -1))   # WK-210
 	if ck >= 0 and not _course_jumped and cs.get("_mode") != null and cs._mode.id() == &"trials":   # WK-210
@@ -802,8 +805,19 @@ func _on_wk232b_arm(player) -> void:   # WK-232b
 	if _wk232b_cue_t.has(i) and _game_t - float(_wk232b_cue_t[i]) <= 0.5:   # WK-232b
 		_ev("late_rescue", {"who": i, "after_s": snappedf(_game_t - float(_wk232b_cue_t[i]), 0.001)})   # WK-232b
 
+func _on_wk263_event(kind: String, d: Dictionary) -> void:   # WK-263
+	_ev(kind, d.duplicate())   # WK-263
+
 func _on_killed(victim, cause, attacker) -> void:
 	_ev("killed", {"victim": _idx(victim), "cause": str(cause), "attacker": _idx(attacker) if attacker != null else -1})
+
+func _wk263_qa_json() -> Dictionary:   # WK-263
+	if _scene == null or not is_instance_valid(_scene) or not ("_pu_director" in _scene):   # WK-263
+		return {}   # WK-263
+	var pd = _scene.get("_pu_director")   # WK-263
+	if pd == null or not is_instance_valid(pd) or not pd.has_method("wk263_qa"):   # WK-263
+		return {}   # WK-263
+	return JSON.parse_string(JSON.stringify(pd.wk263_qa()))   # WK-263
 
 ## WK-95: the PartyMatch round_stats QA feed (finished stages + the in-flight one), JSON-safe.
 func _round_stats_json() -> Array:
@@ -815,6 +829,9 @@ func _round_stats_json() -> Array:
 		var c: Dictionary = cur.duplicate(true)
 		c["length_s"] = float(_scene.get("round_clock"))
 		c["in_flight"] = true
+		var pd = _scene.get("_pu_director") if "_pu_director" in _scene else null   # WK-263: the in-flight stage's record
+		if pd != null and is_instance_valid(pd) and pd.has_method("wk263_stage"):   # WK-263
+			c["wk263"] = pd.wk263_stage()   # WK-263
 		out.append(c)
 	return JSON.parse_string(JSON.stringify(out))
 
@@ -835,6 +852,7 @@ func _finish() -> void:
 		"combat_frame": _combat_frame, "frames": _frames, "aim_windows": _aim_windows, "events": _events,
 		"hazards": hz,
 		"round_stats": _round_stats_json(),
+		"wk263": _wk263_qa_json(),   # WK-263: the director's match roll-up (holds, picks, seen / unseen, on-screen seconds)
 		"ball_track": _ball_track,   # WK-159 (empty unless ball_shot=)
 		"audio": {"sfx_set": Tuning.sfx_set, "sfx_fired": int(AudioManager.get("sfx_fired")),   # WK-246: voice-pool health
 			"sfx_dropped": int(AudioManager.get("sfx_dropped")), "prio_dropped": int(AudioManager.get("prio_dropped")),   # WK-246

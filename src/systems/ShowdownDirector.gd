@@ -1034,10 +1034,7 @@ func _view_rect() -> Rect2:
 	var cam = runner.get("_camera")
 	if cam == null or not is_instance_valid(cam):
 		return Rect2()
-	var vp: Vector2 = get_viewport_rect().size
-	var z: float = maxf((cam as Camera2D).zoom.x, 0.01)
-	var half: Vector2 = vp / (2.0 * z)
-	return Rect2((cam as Camera2D).get_screen_center_position() - half, half * 2.0)
+	return PowerupSpawnDirector.view_rect_of(cam as Camera2D, get_viewport_rect().size)   # WK-263: the one shared view-rect helper (same math)
 
 func _cam_zoom() -> float:
 	var cam = runner.get("_camera")

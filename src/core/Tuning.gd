@@ -1436,6 +1436,11 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 		wk226b_on = w226b == "1" or w226b == "sweep"  # WK-226b
 		wk226b_far_cap = w226b == "1"  # WK-226b
 		wk226b_banner_dodge = w226b != "0"  # WK-226b
+	var w263: String = OS.get_environment("GB_WK263").strip_edges().to_lower()  # WK-263: QA A/B ("1" = in-view rule + far spawners, "0" = HEAD, "0far" = HEAD rule + far spawners)
+	if w263 == "1" or w263 == "0" or w263 == "0far":  # WK-263
+		wk263_inview_on = w263 == "1"  # WK-263
+		wk263_far_in_off = w263 == "0far"  # WK-263
+		print("WK-263: GB_WK263=%s -> inview_on=%s far_in_off=%s" % [w263, wk263_inview_on, wk263_far_in_off])  # WK-263: arm proof in run logs
 	var w201: String = OS.get_environment("GB_WK201").strip_edges()  # WK-201: QA arm override for sports_gate_open_mode ("1" B2, "0" timed)
 	if w201 != "":  # WK-201
 		sports_gate_open_mode = 1 if w201 == "1" else 0  # WK-201
@@ -2506,6 +2511,27 @@ var wk226b_banner_step: float = 24.0          # SCREEN px search step for the do
 var wk226b_banner_max_dy: float = 300.0       # SCREEN px: the furthest the banner sits lower when no sideways spot is clear  # WK-226b
 var wk226b_banner_dim_a: float = 0.35         # banner alpha when neither a sideways nor a lower spot is clear  # WK-226b
 var wk226b_banner_rate: float = 16.0          # 1/s exponential glide toward the dodge spot (the first frame snaps)  # WK-226b
+# --- WK-263 regular power-ups spawn only in view (spec docs/specs/wk263_powerup_inview_2026-12-06.md §3; lane G). Read by  # WK-263
+# PowerupSpawnDirector (pick / hold / telemetry), PowerupBubble (off-frame retirement), LevelLoader (switch-only far-island spawners).  # WK-263
+# ON: a regular beat picks uniformly among the spawners passing E1-E5 (not golden-claimed / no live regular bubble within  # WK-263
+# occupied_px / inside the live camera rect inset view_inset SCREEN px / not under a 1080p HUD corner card zone / not the last  # WK-263
+# point unless held >= relax_after_s and it is the only E1-E4 survivor); none -> hold, re-check every hold_retry_s, NEVER an  # WK-263
+# off-frame fallback. A live regular bubble fully off-frame for offframe_expire_s with no living goat within offframe_keep_r pops  # WK-263
+# (burst only). Golden drops unchanged. Level spawners tagged "wk263_only" load only with the switch on. false = HEAD byte for byte  # WK-263
+# (the §8 telemetry still logs in both arms). QA arm without an edit: env GB_WK263 = 1 / 0 (0far = rule OFF + the far spawners).  # WK-263
+var wk263_inview_on: bool = false             # WK-263 switch. OFF until the pre-registered A/B (spec §9; tools/out/wk/WK-263_data/) passes  # WK-263
+var wk263_far_in_off: bool = false            # WK-263 QA: load the "wk263_only" far-island spawners with the rule OFF (env GB_WK263=0far: spec §9.2's literal OFF arm)  # WK-263
+var wk263_view_inset_px: float = 120.0        # SCREEN px (/ zoom = world) the in-frame test insets the live view (= showdown_drop_view_inset: one frame rule for every prize)  # WK-263
+var wk263_card_zone_w_px: float = 340.0       # 1080p SCREEN px: HUD corner card zone width (WK-226e's "under a card" zones)  # WK-263
+var wk263_card_zone_h_px: float = 200.0       # 1080p SCREEN px: HUD corner card zone height  # WK-263
+var wk263_hold_retry_s: float = 0.5           # s between re-checks of a held beat (= PowerupSpawnDirector.CAP_RETRY)  # WK-263
+var wk263_relax_after_s: float = 3.0          # s a beat must be held before the last point may be picked again (only E1-E4 survivor)  # WK-263
+var wk263_occupied_px: float = 72.0           # WORLD px: a live regular bubble this close occupies the point (one bubble diameter)  # WK-263
+var wk263_offframe_expire_s: float = 4.0      # s continuously fully off-frame (no goat near) before a live regular bubble retires  # WK-263
+var wk263_offframe_keep_r: float = 700.0      # WORLD px: a living goat this close resets the retirement clock (mid-approach guard)  # WK-263
+var wk263_seen_inset_px: float = 40.0         # SCREEN px telemetry inset for a "seen" telegraph second (spec §8 seen_tel_s)  # WK-263
+var wk263_dec_reach_px: float = 800.0         # WORLD px telemetry: "decided" = d2 > max(d1, reach) + margin (WK-226 §3.1 race model, 1.0 s at 800 px/s)  # WK-263
+var wk263_dec_margin_px: float = 300.0        # WORLD px telemetry: the decided margin (0.375 s at 800 px/s)  # WK-263
 # --- WK-183 sports per-player fuel arc (WK-99 SP-14, the sports half). Read by src/ui/SportsFuelArc.gd (built per goat by  # WK-183
 # src/ui/SportsHUD.gd setup). A team-coloured arc hugs the LOWER half of each goat (screen-px widths, zoom-compensated), fills  # WK-183
 # left -> right through 6 o'clock, carries the WK-99 super-ready notch (same threshold + lit / unlit look + pop), pulses when low,  # WK-183
