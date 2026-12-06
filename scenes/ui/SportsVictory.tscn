@@ -159,6 +159,12 @@ offset_bottom = 500.0
 pivot_offset = Vector2(240, 41)
 mouse_filter = 2
 
+[node name="Keyline" type="Panel" parent="Root/Team/Slot0/NameL"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"VictoryPillKeyline"
+
 [node name="Ribbon" type="PanelContainer" parent="Root/Team/Slot0/NameL"]
 layout_mode = 2
 mouse_filter = 2

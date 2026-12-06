@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=84 format=3]
+[gd_resource type="Theme" load_steps=85 format=3]
 
 [ext_resource type="FontFile" uid="uid://chv67g8s80h1u" path="res://assets/fonts/lilitaone/LilitaOne-Regular.ttf" id="1_font_display"]
 [ext_resource type="FontFile" uid="uid://ddt1gwlfsoby1" path="res://assets/fonts/fredoka/Fredoka-Variable.ttf" id="2_font_body"]
@@ -1261,6 +1261,22 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
+[sub_resource type="StyleBoxFlat" id="wk244e_pill_keyline"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.231373, 0.141176, 0.105882, 1)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_right = 28
+corner_radius_bottom_left = 28
+expand_margin_left = 2.0
+expand_margin_top = 2.0
+expand_margin_right = 2.0
+expand_margin_bottom = 2.0
+
 [resource]
 default_font = ExtResource("1_font_display")
 default_font_size = 28
@@ -1588,3 +1604,5 @@ CpuChipRed/base_type = &"PanelContainer"
 CpuChipRed/styles/panel = SubResource("wk244_cpu_red")
 CpuChipBlue/base_type = &"PanelContainer"
 CpuChipBlue/styles/panel = SubResource("wk244_cpu_blue")
+VictoryPillKeyline/base_type = &"Panel"
+VictoryPillKeyline/styles/panel = SubResource("wk244e_pill_keyline")

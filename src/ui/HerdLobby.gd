@@ -2063,7 +2063,9 @@ func _refresh_glyphs() -> void:
 		(get_node(str(pair[0])) as Control).visible = on
 		(get_node(str(pair[1])) as Control).visible = on
 	_refresh_back_chip()
-	var kb_arrows: String = "arrows4" if _k244() else "arrows"   # WK-244c ux U5: GOAT / TEAM rows change with up / down: show all four
+	# WK-244c ux U5: GOAT / TEAM rows change with up / down: show all four. WK-244e: Brawl / Trials GOAT / FLAIR rows do too (only the
+	# WK-27 sports lobby, switch OFF, has no second row: up / down just pings there, so it keeps the left / right cap)
+	var kb_arrows: String = "arrows4" if (_mode != "sports" or _k244()) else "arrows"
 	(get_node("Footer/HintRow/GFlair/Glyph") as Object).call("setup", kb_arrows if kb else "stick")   # WK-29: no stick on a keyboard
 	# WK-157 (CD4-07a, CC-1.6 / CC-1.7): with a pad AND the keyboard seated, the footer was pad-only (A / B / Y / stick),
 	# so the keyboard player had no footer prompt at all while ArenaSelect already said "A / ENTER". A mixed couch now

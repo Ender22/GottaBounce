@@ -410,6 +410,7 @@ func _build_slots(winners: Array, mvp: int, tcol: Color) -> void:
 			_wk244c_team_border(ribbon, int(w.get("team", -1)), Tuning.wk244_victory_pill_frame_px, Tuning.wk244_victory_pill_frame_home_px)
 		st.text = str(w.get("sub", ""))                            # + the small sub-tag
 		st.visible = st.text != ""
+		_wk244e_pill_keyline(root.get_node("NameL/Keyline") as Panel, ribbon, Tuning.wk244c_on and int(w.get("team", -1)) in [0, 1])  # WK-244e
 		var mv: Control = root.get_node("Mvp")
 		mv.visible = int(w.get("idx", -1)) == mvp
 		_slots.append({"root": root, "bust": bust, "shadow": shadow, "name_l": name_l, "mvp": mv,
@@ -472,6 +473,27 @@ func _wk244c_team_border(pill: PanelContainer, team: int, px: float, home_px: fl
 	else:
 		sb.border_width_right = int(home_px)
 	pill.add_theme_stylebox_override("panel", sb)
+
+## WK-244e (ux U4b): the podium pill's outer keyline, the seat token's sandwich (chocolate 2 / team 5, home 10 / goat fill): NameL's
+## Keyline panel (theme VictoryPillKeyline: no fill, a chocolate ring drawn in its expand margin) sits behind the Ribbon at the
+## Ribbon's own size (CenterContainer centres both), so the team border never touches same-team rays. OFF / no team -> hidden.
+func _wk244e_pill_keyline(keyline: Panel, ribbon: PanelContainer, on: bool) -> void:  # WK-244e
+	if keyline == null:  # WK-244e
+		return  # WK-244e
+	keyline.visible = on  # WK-244e
+	if not on:  # WK-244e
+		return  # WK-244e
+	var sb := keyline.get_theme_stylebox("panel") as StyleBoxFlat  # WK-244e
+	if sb != null and not keyline.has_theme_stylebox_override("panel"):  # WK-244e: width from Tuning; ring radius = pill radius + width
+		var k: int = int(Tuning.wk244_victory_pill_keyline_px)  # WK-244e
+		var rsb := ribbon.get_theme_stylebox("panel") as StyleBoxFlat  # WK-244e
+		sb = sb.duplicate() as StyleBoxFlat  # WK-244e
+		sb.set_border_width_all(k)  # WK-244e
+		sb.set_expand_margin_all(float(k))  # WK-244e
+		if rsb != null:  # WK-244e
+			sb.set_corner_radius_all(rsb.corner_radius_top_left + k)  # WK-244e
+		keyline.add_theme_stylebox_override("panel", sb)  # WK-244e
+	keyline.custom_minimum_size = ribbon.get_combined_minimum_size()  # WK-244e: the Ribbon's rect exactly (no layout change)
 
 func _build_row(r: Dictionary, columns: Array, leaders: Array, win: int, tcol: Color, lcol: Color, is_mvp: bool) -> Control:
 	var row: PanelContainer = _row_tpl.duplicate()

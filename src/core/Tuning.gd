@@ -2768,6 +2768,7 @@ var wk244_suitup_phase_s: Vector2 = Vector2(0.05, 0.11)   # ux U1: s at the peak
 var wk244_team_swap_frac: float = 0.13        # ux U2: every team carrier swaps on ONE beat, at this x wk244_team_knob_t (the knob crossing the track centre under TRANS_BACK out)  # WK-244c
 var wk244_victory_pill_frame_px: float = 5.0        # ux U4: sports end card podium name pill, team-colour border  # WK-244c
 var wk244_victory_pill_frame_home_px: float = 10.0  # ux U4: ... on the team's home side (RED left, BLUE right)  # WK-244c
+var wk244_victory_pill_keyline_px: float = 2.0      # WK-244e (ux U4b): chocolate keyline OUTSIDE that team border (the seat token's sandwich: chocolate 2 / team 5, home 10 / goat fill) so it holds on same-team rays  # WK-244c
 var wk244_victory_mvp_border_px: float = 4.0        # ux U4: the MVP stats row keeps its team fill + this gold border  # WK-244c
 var wk244_team_chip_s: float = 1.2            # "BLUE IS FULL" / "MOVED TO BLUE" flash chip  # WK-244c
 # WK-244c round 3 TEAM JETPACK (art brief docs/briefs/wk244c_team_jetpack_2026-11-22.md, treatment M1c): the baked jetpack is repainted  # WK-244c
