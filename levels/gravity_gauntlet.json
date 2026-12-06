@@ -109,9 +109,9 @@
     },
     {
       "type": "powerup_spawner",
-      "x": 3700,
-      "y": -250,
-      "_note": "WK-226d: hazard-clear golden spot, moved from (3700,280) inside the hammer swing: 250 px straight above the hub, still the hammer column's prize (design hook: the dangerous island holds the power-up) but outside the whole swing (+ golden radius + 60 pad) by 59 px at every phase"
+      "x": 2900,
+      "y": 650,
+      "_note": "WK-226e: moved from (3700,-250) (WK-226d, above the hammer hub; 21.7 % on screen in a bot round, the right rim island is mostly off-frame). Now the exact mirror of the (1500,650) spawner about the moon (x2200): 700 px out from the moon on the approach to the hammer island, inside the well (radius 1500, local gravity points at the moon, so it hangs over the moon, not the void); on screen 97 %; clear of the hammer sweep by 250 px. (was: WK-226d: hazard-clear golden spot, moved from (3700,280) inside the hammer swing: 250 px straight above the hub, still the hammer column's prize (design hook: the dangerous island holds the power-up) but outside the whole swing (+ golden radius + 60 pad) by 59 px at every phase)"
     },
     {
       "type": "powerup_spawner",

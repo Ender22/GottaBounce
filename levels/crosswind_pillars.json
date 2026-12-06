@@ -25,7 +25,7 @@
     { "type": "player_spawn", "x": 2620, "y": 960 },
     { "type": "player_spawn", "x": 2780, "y": 960 },
     { "type": "player_spawn", "x": 3720, "y": 560 },
-    { "type": "powerup_spawner", "x": 1430, "y": -250, "_note": "WK-226d: hazard-clear golden spot, moved from (1430,400) inside the hammer swing (the swing covers the whole high pillar): 250 px straight above the hub, outside the whole swing (+ golden radius + 60 pad) by 59 px at every phase" },
+    { "type": "powerup_spawner", "x": 2420, "y": 450, "_note": "WK-226e: moved from (1430,-250) (WK-226d, above the S2 hammer hub; 33 % on screen, at the frame's top edge). The sweep covers S2 up to ~y-170, so no S2 spot is both clear and visible; this is the nearest over-platform clear spot to the arena centre (x1970): over S3's inner edge, 590 px above S3 (spring apex 480 -> boost; 640 px across from S2), 450 px beyond the blade's right apex; on screen 100 % and under a corner HUD card < 1 % (y 300 was 5 %); clear of the sweep by 337 px" },
     { "type": "powerup_spawner", "x": 240,  "y": 880 },
     { "type": "powerup_spawner", "x": 3720, "y": 480 }
   ]

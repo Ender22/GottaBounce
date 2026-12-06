@@ -122,9 +122,9 @@
     },
     {
       "type": "powerup_spawner",
-      "x": 3610,
-      "y": 230,
-      "_note": "WK-226d: hazard-clear right-island golden spot, moved from (3300,900) inside the hammer swing (the swing covers the whole right island): 250 px straight above the hub, outside the whole swing (+ golden radius + 60 pad) by 59 px at every phase; mirrors the left spawner's x about the crusher (450 / 3610)"
+      "x": 2030,
+      "y": 400,
+      "_note": "WK-226e: moved from (3610,230) (WK-226d, above the right-island hammer hub): with the 4P spawns on the left island the live frame sits pinned at the left blast line (right edge ~x2735) and that spot was on screen 0.8 % of a bot round (the whole hammer island is off-frame then). Now on the crusher's centre line (the mirror axis), 680 px over the centre island (trampoline apex 270 -> a boost climb over the crusher), 360 px above the low centre spawner; on screen 100 %; clear of every sweep by 442 px. (was: WK-226d: hazard-clear right-island golden spot, moved from (3300,900) inside the hammer swing (the swing covers the whole right island): 250 px straight above the hub, outside the whole swing (+ golden radius + 60 pad) by 59 px at every phase; mirrors the left spawner's x about the crusher (450 / 3610))"
     }
   ],
   "backdrop_painting": "ember_foundry"

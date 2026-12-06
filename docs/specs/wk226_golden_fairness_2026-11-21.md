@@ -464,3 +464,69 @@ Next to bar b (prereg caveats; report only, no bar):
 - Where the cost comes from: C's `fallback` kind doubled (B 51 -> C 100 drops, 76 of C's 100 decided) while `spawner` fell (104 -> 88);
   on first_hammer and pendulum_heights the filter often rejects the fair spot and falls back to a lopsided one. single_stomp (0 B drops
   in a sweep after the move) is unaffected, as predicted.
+
+## 10.e WK-226e: the WK-226d spots the live camera never showed (level designer, 2026-12-06)
+
+BACKLOG WK-226e (CD12-01, a029697). Data only: 6 level JSONs, one `powerup_spawner` MOVED per arena (not added), `_note` rewritten.
+**The diagnosis was wrong for two of the three.** CD12 measured each spot against `camera_bounds` (platform AABB + 200), but the live
+frame is far bigger than that: zoom is capped at `cam_close_fraction` 0.75 of the bounds and then clamped inside the kill `bounds`.
+On Moving Yard the live frame top sat at y -738 the whole round, so (5350,230) was never too HIGH. It was too far RIGHT: the
+4P spawn plan puts every goat on the near yard / centre, the frame stays pinned at the left blast line (right edge x ~4,090) and the
+whole hammer yard is off-frame. Foundry: The Smelter is the same (right edge ~2,735; the hammer island never on screen). So no height
+over those islands works; the spot has to come to the middle band that is in frame wherever the fight is. Crosswind was the
+real "too high" case (frame top median y -229, spot at -250, sat at the screen's top edge when seen).
+
+**Method.** Probe `tools/out/wk/WK-226e/camprobe.gd` (loaded by source, port 9104, 1920x1080): every physics tick in COMBAT /
+SUDDEN_DEATH it records the LIVE visible world rect (canvas transform inverse) + goats + bubbles. RecordBoot brawl, 4 x L3 CPUs,
+lives 3, seed 7, ~100 s of combat per run (2-5 stages). "On screen" = the point inside the rect inset 40 world px (bubble body
+visible). "Under a HUD card" = on screen but inside a corner card zone (screen x < 340 or > 1580 and y < 200 or > 870). Candidates
+came from a grid search (`grid.py`): clear of every padded sweep by >= 60 px (`an226b.offline_sweep`, pad 103.2 + 60), over a
+platform, ranked by baseline on-screen share and then by distance to the old spot, then picked by hand for fairness. AFTER = a
+fresh run with the moved spot (same seed; bots differ because the level differs).
+
+| Arena | old spot | new spot | offline margin | on screen BEFORE (old spot, baseline run) | on screen AFTER (new spot) / under a card | old point in the after run |
+|---|---|---|---|---|---|---|
+| moving_yard | (5350,230) | (2900,480): centre line (mirror axis), 600 px over the centre island | +1,696 | **0.9 %** (11,844 ticks) | **100.0 %** / 0.0 % (10,569) | 0.4 % |
+| foundry_smelter | (3610,230) | (2030,400): crusher centre line, 680 px over the centre island | +442 | **0.8 %** (10,764) | **100.0 %** / 0.0 % (11,264) | 0.0 % |
+| crosswind_pillars | (1430,-250) | (2420,450): over S3's inner edge, 590 px up, 450 px past the blade's right apex | +337 | **33.0 %** (11,021) | **100.0 %** / 0.0 % (11,326; stages 100 / 100 / 100) | 44.0 % |
+| gravity_gauntlet | (3700,-250) | (2900,650): mirror of the (1500,650) spawner about the moon, inside the well | +250 | **21.7 %** (12,073) | **99.5 %** / 0.8 % (11,167) | 35.8 % |
+| wrecking_towers | (800,-520) | (800,720): shaft centre line, under the pendulum's lowest pass (ball bottom y 530) | +82 | **36.5 %** (11,234) | **94.0 %** / 0.0 % (11,263; stages 100 / 86 / 100) | 45.3 % |
+| scrap_crusher_drum | (300,-90) | (660,400): over the right floor's lip at the hole, 360 px right of the press axis | +182 | **24.5 %** (11,445) | **97.2 %** / 0.0 % (11,564; stages 99 / 92) | 16.9 % |
+| pandemonium_prime | (1200,990) | unchanged | +59 | 100 % (all three spawners, 9,917) | (no change) | - |
+
+**Offline:** `tools/out/wk/WK-226d/scan.py all`: 0 swept spawners in levels/. **In engine** (`ShowdownDirector.wk226b_in_sweep` on
+every `_pu_points` entry, each after run): false for all 18 spawners of the six arenas. Sheets (BEFORE live still + 3 AFTER stills
+taken while a bubble / telegraph was live on the new spot), all LOOKED at: `tools/out/wk/WK-226e/WK-226e_<arena>_sheet.png`.
+What they show: Moving Yard, the new bubble hangs over the centre island above the low one, and a goat is boost-climbing to it.
+Foundry, it floats high over the crusher in the slam frames, under no card. Crosswind, it sits just past the hammer's right apex.
+Gravity, its telegraph shows opposite the live (1500,650) bubble, a symmetric pair about the moon, clear of the red arc. Wrecking,
+it hangs mid-shaft under the ball. Drum, it sits beside the closed press in the slam frame, never drawn over. First Crosswind pick
+(2420,300): on screen 100 % but under the top-right card 5.4 % of ticks (one sheet still had it hidden behind GRIT's card).
+Lowered to y 450 (0.2-0.5 % under a card on the same rects).
+
+**Each spot: reach (Tuning: trampoline apex 270, spring 480) and fairness.**
+- Moving Yard / Foundry: on the arena's mirror axis, so they are fair to both sides by construction. 600 / 680 px over a trampoline
+  centre island, so getting there takes a boost climb. They stack 420 / 360 px above the existing low centre spawner (two separate
+  bubbles, both readable). Cost: the hammer island no longer holds a prize. In a 4P round nobody spawns there and the frame never
+  shows it, so it was not luring anyone.
+- Crosswind: the sweep covers S2 up to y ~-170, and the only S2 points clear of it (edges, y <= -170) were on screen 48-54 %, at
+  the top edge. The gap points over the void (e.g. (2175,0), 87 %) break the director's 'no void-gap point' ruling. That leaves
+  S3's inner edge, the legal spot nearest the arena centre (x 1970): 450 px right of centre, where the old spot was 540 px left of
+  it. Reach: 110 px above S3's spring apex and 640 px across from S2, so a boost either way. Trade-off: on the 4P start, the S3 pair
+  now has a nearer prize than the S1 pair. The S1 pair keeps its home spawner (240,880).
+- Gravity Gauntlet: inside the moon's radius-1500 well, local gravity points at the moon. So (2900,650) hangs over the moon, not
+  over the void, and it exactly mirrors the authored (1500,650) spawner. It sits on the approach to the hammer island (the level's
+  hook, 'contest the dangerous island', now reads as 'the prize on the way to it'). The `design_intent` still says the rim island
+  holds the power-up; the `_note` says otherwise.
+- Wrecking Towers: on the shaft's centre line (T2 / T3 symmetric about it), 680 px over T1 (boost). Grabbing it means timing the
+  non-lethal swing (+82 px margin). The summit is a climb reward the frame shows only when somebody is up there (36-49 % of ticks).
+- Scrap Crusher Drum: the press fills the centre column from y -3 to 1043 (padded), with the kill hole under it, so no centre-line
+  point is both clear and in frame (above the press is 17-25 %). The nearest clear point over a floor is either lip of the hole,
+  340-360 px off the axis. Picked the right lip: the 4P plan seats three goats on the left and one on the right. Reachable by a
+  spring bounce off the right ledge.
+
+**Not changed, flagged:** Crosswind's authored S4 spawner (3720,480) is on screen only 21-41 % in the same runs (far-right pillar,
+same off-frame mechanism; not a WK-226d spot). Suggest a follow-up item. Moving Yard's and Foundry's hammer islands are off-frame
+for whole 4-CPU rounds because the 4P spawn plan seats everyone left / centre. That's a level / spawn-plan question, not a spawner one.
+No fairness bar re-run here (as §10.d: rides WK-226c's ruling). Four of the six new spots sit on a mirror axis, which the
+fairest-spawner rule prefers.

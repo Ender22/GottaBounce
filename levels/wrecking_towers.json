@@ -26,7 +26,7 @@
     { "type": "player_spawn", "x": 1220, "y": 280 },
     { "type": "player_spawn", "x": 500, "y": -240 },
     { "type": "player_spawn", "x": 1100, "y": -240 },
-    { "type": "powerup_spawner", "x": 800, "y": -520, "_note": "WK-226d: hazard-clear centre golden spot, moved from (800,-240) on the pendulum's chain: 260 px straight above the pivot, outside the whole swing (+ golden radius + 60 pad) by 62 px at every phase, on the tower's centre line over the top trampoline" },
+    { "type": "powerup_spawner", "x": 800, "y": 720, "_note": "WK-226e: moved from (800,-520) (WK-226d, above the pendulum pivot; 36.5 % on screen in a bot round: the frame follows the climb and rarely shows the summit). Now on the shaft centre line straight BELOW the pendulum's lowest pass (ball bottom y530), mid-shaft between T2 and T3: 680 px over T1 (trampoline apex 270 -> boost), time the grab with the swing; on screen 99.9 %; clear of the swing by 82 px" },
     { "type": "powerup_spawner", "x": 380, "y": 740 },
     { "type": "powerup_spawner", "x": 800, "y": 1300 }
   ],
