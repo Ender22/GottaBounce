@@ -2,6 +2,12 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-114 UNLOCK RULE RULED (director): HAMMER YARD + MINEFIELD open after 3 finished sports matches (any result, Rocketball
+  or Dropshot; existing sports_matches counter) OR the old Brawl circuit clear, whichever first (f0373a0; sports_courts.json alternatives
+  joined by '|'). 3 = one above THE BOWL's tier-2 gate (2), so tiers open in order; THE CRUSHER's 2-wins gate may open first for a winning
+  player - accepted (wins gate rewards skill). Threshold stays in sports_courts.json, not Tuning.gd: court gates are level data alongside
+  BOWL/CRUSHER/SCRAPHEAP's (one place to change). All sports unlocks now get the 'COURT UNLOCKED!' banner; courts opened on an existing
+  save by this change open silently. Owner's save keeps all 11 courts.
 - **2026-12-07** WK-112 NARROWED (designer, director accepts; docs/specs/wk112_sports_hazards_call_2026-12-07.md). Premise 'sports
   hazards should stun, not kill' is false: a sports KO is a 1.0 s demolition-style respawn with the KO boom; stun keeps a limp goat in the
   rally and removes the smash-into-a-mine payoff (CD13 MINEFIELD: 12/26 mine KOs rival-credited; court SHIP, median point 14.9 s). SP-10's

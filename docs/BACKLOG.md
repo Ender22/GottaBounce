@@ -591,7 +591,7 @@ still come from the well); (12) the CD11 pause nit only if row 6 didn't close it
 - Accept: Dropshot frame at +2 s shows every floor tile unobstructed; stage-1 Rocketball screenshot shows the sports smash line.
 - Status: done 5a74fa8. UX4 re-check (2026-11-15): docked top, but during live play the goal chip + two legend rows still span y 135-340 inside the court (`tools/out/ux/UX4_65`) -> follow-up WK-141.
 
-### [ ] WK-114 [P2][S] Sports courts unlock from sports play, not Brawl circuits (SP-12a)
+### [x] WK-114 [P2][S] Sports courts unlock from sports play, not Brawl circuits (SP-12a) — f0373a0
 - Area: sports | levels · Owner: level-designer (JSON only) · Source: WK-98 SP-12
 - Evidence: `levels/sports_courts.json` gates HAMMER YARD behind `circuit:scrapworks` and MINEFIELD behind `circuit:mayhem_mile`;
   `Settings.is_court_unlocked` returned false for both on the WK-98 save. A sports-first group can never reach them.
