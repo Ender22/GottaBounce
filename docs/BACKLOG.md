@@ -4837,3 +4837,9 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Do: director call. Either treat a ~1 pp miss with no single cause as inside tolerance (DECISIONS line), or look at GRASSY
   EXPANSE / HIGH PASTURE tails. Could merge with WK-256 into one "waits" item.
 - Accept: a DECISIONS line, or MEADOW MILE inside the gate on a re-run.
+
+### [ ] WK-258 [P3][S] SFX variant picker: no immediate repeats (one live run played ko_boom_01 three KOs in a row)
+- Owner: gameplay-programmer (AudioManager) · Source: owner KO-sound change 8606191. Do: shuffle-bag or no-repeat-last pick for every multi-file key (ko_boom, hurt_thwap, bleats, impacts); verify with the sfx log over a brawl. Status: open.
+
+### [ ] WK-259 [P3][S] Owner listen: the 'first blood' announcer voice (awYeah.mp3) plays on the same frame as the first KO; 'two left' (combo_preBreak) also at KO time
+- Owner: sound-designer after the owner's listen (Needs a human #2) · Source: 8606191 report. The owner asked for 'just an explosion' on a death; these voice/stinger layers ride the KO. Remove or move off the KO frame only on the owner's word. Status: open (owner).
