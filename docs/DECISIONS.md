@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-06** WK-249 v2 'THE WALL' RULED (designer, director accepts; spec '§A/B part 1 designer ruling'): part 1 stays FAILED. On kick
+  stages the scoring team's CPU chaser takes the shot lane at GO (wk249_bot_wall 1, 300 px, lift 80, max 1.0 s); humans/spots/kick taker
+  unchanged. K1 is restated as K1' (clatter share: other team within 0.30 s AND 120 px of the first touch) - designed after seeing part 1,
+  so it counts only on fresh seeds and must agree with a blind QA call on >= 9/10 kicks (W6); K2/K3/G1-G6 unchanged (G1/K2-upper NOT
+  loosened), new G7 no camping, E needs 224/224 and 0 first_touch 0.00 rows (E fix: _kickoff_touch ignores a non-live ball). LONG HAUL
+  joins the v2 batch. Fresh seeds BOX 2701-2740 / secondary 2701-2708. Any non-K3 miss = DEFER (reopens only on a CD/owner sameness flag
+  AND a CPU sports-defence rework).
 - **2026-12-06** WK-249 A/B PART 1 RULED: NOT SHIPPED AS BUILT (director; spec 'A/B results part 1', c50b4fc; 192/192 runs, 0 errors; bars
   frozen in §pre-A/B freeze 8cd984a). PASS: K3 receiving share both seat types (bot 0.597, hum 0.558 - an edge, not a gift), G2-G5, G6,
   S-K2, R10 hold not raised. MISS: K1 hum pile-ups 0.411 -> 0.771 (line 0.246); K2 bot points < 4 s 0.286 -> 0.465 (upper 0.386); G1 bot

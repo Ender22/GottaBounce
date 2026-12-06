@@ -1179,3 +1179,273 @@ Wide-LOW WATCH (> 0.70): PITCH LOW receiving is 0.538 (`bot`) and 0.671 (`hum`),
 **Still open for part 2.** LONG HAUL's 32 jobs, on the re-spot build (record its BUILD hash next to 2828cc5). Its S-K2 / S-SCRIPT
 lines and E's 224 / 224 count can't be read until then. The scorer prints LONG HAUL lines as FAIL / nan today because that cell is
 empty, not because of data.
+
+
+---
+
+## §A/B part 1 designer ruling (2026-12-06)
+
+Game-designer, under §4.5 step 3 and P6 (DECISIONS 2026-12-06 "WK-249 A/B PART 1 RULED: NOT SHIPPED AS BUILT"). Part 1 stays
+**FAILED as recorded**. Nothing below re-scores it, and no part-1 line is read as a pass. Every bar for the next round is set here,
+before any v2 data exists.
+
+**Ruling: (a) v2, final round.** THE KICK stays as built for human strikers. v2 adds one CPU lever, **THE WALL**: the scoring team's
+CPU chaser flies into the striker's shot lane at GO, which is what human defenders already do. It also corrects one measure (K1
+counts the designed block as a pile-up), fixes the E counter, and runs a fresh pre-registered A/B on new seeds with LONG HAUL
+included. Any non-K3 miss in v2 means **DEFER**. There is no v3.
+
+### R1. Reading the misses (fantasy first)
+
+**Rows read for the diagnosis** (spot reads of one seed per arm, used to find the cause; not a re-score):
+`ab/runs/on.hum.box.2495.json`, `off.hum.box.2495.json`, `on.bot.box.2495.json`. Each touch row in the recorder's stage list is
+`[stage, ball_t, idx, |v_in|, |v_out|, team, power, ball_pos]`.
+
+**K1 `hum` (0.411 → 0.771): mostly the designed block, not the coin flip. It's a measurement error, and the error is mine.**
+- **ON `hum`, stages 2-40 (39 KICKs):**
+  - In 30 KICKs the striker made the first touch. The other team's first touch came 0.04-0.21 s later, **123-391 px downfield**, on
+    a ball arriving at **1326-2398 px/s** (`v_in`). That is a defender meeting a struck shot in the lane.
+  - **2** were real clatters at the ball (stages 38 and 40: 86 and 89 px, Δ 0.04 s).
+  - 6 had no other-team touch within 0.30 s. 1 couldn't be read.
+  - Old K1 counts 32 of 38 as pile-ups, which matches the batch's 0.771.
+- **OFF `hum`, stages 2-30:** 11 pile-ups by the old rule.
+  - **6 are real clatters:** both teams touched at 0-100 px apart, Δ ≤ 0.125 s, several on the same frame.
+  - 5 are blocks of a struck ball.
+- **The code says why.** `HumanSim3._plan_sports` sends every HumanSim to a point 140 px behind the ball on its own goal side. For the
+  scoring team that point sits on the striker's straight line to their mouth. So HumanSim defenders do exactly what §2 promised:
+  "its front goat flies head-on into the striker's shot lane".
+- **My error.** K1 was written for "two goats meet the same ball at the same moment" (§1). P3 even noted "K1 counts [a block] anyway".
+  But I predicted `hum` ≤ 0.25 from OFF *arrival* times and forgot that the struck ball travels *toward* the defender.
+- **What this means for players.** The human half of the fantasy works: the striker gets the first touch, and the defence has a job
+  and does it. Other evidence agrees:
+  - `hum` K3 0.558, an edge and not a gift;
+  - K2 0.501 → 0.527, so instant goals are alive and not flooded;
+  - G1 ×1.07;
+  - R10b 0.097 → **0.011**: the defence touched before almost every kicker goal, so goals were made, not given.
+- **None of this turns the K1 miss into a pass.** It makes "is the human kick a block or a clatter?" a hypothesis to test on fresh
+  data with a valid measure (K1′ below).
+
+**K2 `bot` upper, G1 `bot` upper and S-SCRIPT PITCH LEVEL `bot`: a real fantasy miss. The CPU defence has no job.**
+- **ON `bot`, stages 2-31 (30 KICKs):**
+  - In **16 of 30** the kicking team touched the ball twice (strike, then its own follow-up at ~x 1385-1410 or 610-640), or scored
+    off one touch, before any defender touched it.
+  - Where the CPU defence did touch first, it came **0.34-0.51 s after the strike**, in its own half. HumanSim defenders take
+    0.04-0.21 s.
+- **Why, from the code.**
+  - At GO the scoring team's CPUs split into a keeper, who drops into the mouth for `BOT_KICKOFF_KEEP_S` 3 s, and a chaser, who chases
+    the ball's position.
+  - Neither one takes the lane. So the CPU kick taker (goal-checked lines ±18° at L3) gets a clean strike plus a follow-up.
+  - R10b is 0.139 against `hum`'s 0.011. R10a is 0.245, which is where §pre-A/B P2 predicted (0.18-0.28). The gift sits in the first
+    1.6 s.
+- **Who feels it.** Any couch with CPUs on the defending side (solo, 1-2 humans plus CPUs) sees CPU kicks that are near-gifts, and
+  CPU defenders who never contest a kick.
+- **Are the bars too conservative? No.** The extra goals are exactly what K2-upper and G1-upper were set to catch: goals the defence
+  never got to play against. That's "given", not "made".
+- **The owner ruling** forbids gating or delaying scoring. It doesn't make given goals the target.
+- **S-SCRIPT PITCH LEVEL `bot` (16/43 = 0.372)** is the same miss on the wide court: CPU kicker goals with no defender touch.
+
+**The misses don't point the same way, so no rule constant fixes them.**
+- `bot` wants more defence in the lane. `hum` already has it.
+- Every kickoff-rule lever (spot scale, toss, formation, defender hold) moves both seat types the same way. It would trade the `bot`
+  misses for `hum` ones, or the reverse.
+- The cause is the one thing that differs between the seat types: **CPU defenders don't take the lane and humans do.** So the fix
+  lives there, and it costs the human kick nothing.
+
+**The HIGH formation.** HIGH carries the most old-K1 contact (`hum` 0.841, `bot` 0.198) because its strike comes earliest and lowest
+into the defenders' lane. Those are blocks. No formation change. R1 reports K1′ by formation.
+
+**E.** The old counter `_ko_first_touch_t` latches the reload-frame ghost touch: 46 KICK rows in ON and 37 in OFF. It's a stats bug,
+fixed below.
+
+### R2. The guardrail restatement question: declined
+
+I considered restating G1-upper (≤ OFF + 20 % `bot`) and K2-upper (≤ OFF + 10 pts) under the owner's instant-goal ruling, and I
+decline both.
+- R1 shows the excess `bot` goals come from a defence that never touches the ball. That's the harm those lines guard (§4.4: "a goal
+  flood from a gift kick"). Moving the lines would wave through the given goals the KICK was meant to replace with made ones.
+- The owner's ruling is already protected by K2-lower (≥ 0.60 × OFF) and by the G1 lower line. A blocking defence doesn't kill
+  instant goals: `hum` has a lane-taking defence, and its < 4 s share *rose* (0.501 → 0.527).
+
+**Both lines stay exactly as frozen in P3.**
+
+### R3. v2: THE WALL (CPU set-piece defence)
+
+**Player fantasy.** "They have the kick, so somebody get in the lane!" When a CPU defends a kick, it does what a couch player does:
+it flies at GO into the line between the ball and its own mouth. A human striker facing CPUs now has to *make* the goal: bank it off
+the trampoline or the ceiling, thread a super, or out-angle the wall. A CPU striker facing CPUs gets blocked about as often as
+against humans. Nothing changes for any human on either side.
+
+**Mechanic (exact; KICK stages only, Rocketball only, `wk249_kick_rule == 1` and `wk249_bot_wall == 1`).**
+1. **Who walls.**
+   - The scoring team's CPU that takes the **chaser** role at GO. The `BOT_KICKOFF_KEEP_S` keeper is unchanged.
+   - If the scoring team has no CPU chaser (its chaser is a human, or its only CPU is the keeper), nobody walls that stage.
+   - 1v1, a lone CPU defender: it walls, since today it chases.
+   - Never a human. Never on SHOWDOWN, OFF or legacy stages.
+2. **Wall point.**
+   - Lane origin: O = ball spot + (0, −`wk249_bot_wall_lift_px`), the ball's typical height when struck (the pop apex is 56-109 px
+     above the spot).
+   - M = the scoring team's own mouth centre (mouth x, mid of net top and bottom).
+   - **P_wall = O + `wk249_bot_wall_px` × unit(M − O).**
+   - The validator runs as for strikers: `wk249_clear_px` of air to every platform, stepping `wk249_step_px` toward the CPU's
+     authored slot.
+   - A court may author `kickoff.kick_slots.wall` (team-0 orientation, mirrored), and an authored point wins.
+   - No clear point → no wall that stage, the QA warning `WK-249: no clear wall point <court>`, and G6 counts it.
+3. **The order.**
+   - From GO, the wall CPU flies to P_wall with its normal movement and pathing. It's pre-polled through the countdown like every CPU,
+     and no new reaction constant is added.
+   - The order ends on the **first touch of the ball by anyone**, or `wk249_bot_wall_max_s` after GO, whichever comes first. Then the
+     normal brain takes over, so the CPU usually chases the struck ball coming down its lane and blocks it.
+   - Arriving early means at most ~0.6 s of flying hold at P_wall. That isn't camping: it lasts ≤ 1.0 s, happens once per kick, and
+     it's in the air.
+4. **Resolved points (offline, from §1 geometry; the smoke prints the in-game values).**
+   - THE BOX: O = (1000, 300), M ≈ (1710, 600) for team 1, so P_wall ≈ **(1276, 417)**. Team 0 mirrors to (724, 417).
+   - That is 103 px above the block top (y 520), so 59 px of air at r 44. It's 296 px from the ball.
+   - It sits on the line from a popped ball to mouth centre, which a striker's straight shot crosses. Its effective radius (ball 60 +
+     goat 44) covers the whole straight-shot cone there: about 105 px wide at 300 px, against a 208 px body plus ball.
+   - Wide courts: the formula plus the validator. Any validator move over 40 px goes to the level-designer for an authored
+     `kick_slots.wall`, as §4.6.
+
+**Constants** (Tuning `wk249_*` block; all inert at `wk249_kick_rule` 0, so the OFF arm stays behaviour-identical):
+
+| Constant | Value | Rationale |
+|---|---|---|
+| `wk249_bot_wall` | `1` | v2 switch. 0 = part-1 behaviour. Env `GB_WK249_WALL` (QA only), unset in both A/B arms |
+| `wk249_bot_wall_px` | `300.0` | HumanSim blocks landed 123-391 px downfield. At 300 the body covers the straight-shot cone, and contact happens ≥ 180 px from the first touch, outside K1′'s clatter radius. The striker keeps 300 px to bend it around (bank, angle, super) |
+| `wk249_bot_wall_lift_px` | `80.0` | The ball is struck 56-109 px above the spot, so the lane starts there. On BOX this lifts P_wall clear of the block |
+| `wk249_bot_wall_max_s` | `1.0` | The order can't outlive the kick. CPU strikers touch by 0.60 s (CD gate) and humans by ~0.9 s |
+| `wk249_clatter_px` | `120.0` | QA only (the game doesn't read it). Ball r 60 + goat r 44 + 16: a defender touching within 120 px of the first touch was at the ball when it was touched. A 2000 px/s strike covers 120 px in 0.06 s |
+
+**Fantasy-fit check.**
+
+| Check | THE WALL |
+|---|---|
+| BOUNCE | The wall turns the straight lane into bank shots off the trampoline floor and the BOX bumper ceiling: more bounce in the first touch, not less |
+| FLY | The wall is a committed flight into a lane. The striker has to fly an angle, not a straight line |
+| SUPER | A super through the wall is the made goal (R4 first-touch power share is reported) |
+| RECOVER | Not affected |
+| Constant motion | ≤ 1.0 s, once per kick, released on the first touch. G7 checks this mechanically |
+| Readable chaos | A goat between ball and net reads at once as "defender". It adds no HUD element and moves no human |
+| One more round | "Their bot blocked my kick, so I banked it next time" is the story the KICK was meant to create |
+
+**Not changed.** Every human-facing piece:
+- spots, formations, toss and hang, the CD gate, the coloured digits;
+- the CPU kick taker (aim mult 1.0, reaction as frozen);
+- the keeper, ball physics, geometry, Dropshot;
+- the LONG HAUL §RC10 re-spot (carried).
+
+The P2 CPU kick-reaction floor stays an untriggered follow-up. One bot lever per batch.
+
+### R4. The E fix and the telemetry (gameplay-programmer; both arms)
+
+1. **The E fix.**
+   - `SportsMode._kickoff_touch` returns early unless `_ball.live`, the guard `_wk249_touch` has had since BUG-4. So
+     `_ko_first_touch_t` (`ks.first_touch_t`) can't latch on the reload-frame ghost touch.
+   - If `_kickoff_touch` feeds any *behaviour* (not just counters), flag it before building; the OFF arm must stay
+     behaviour-identical.
+   - **Accept** (seed-7 smoke, all 8 courts, both arms):
+     - 0 rows with `ks.first_touch_t` 0.00;
+     - `ks.first_touch_t` equals the recorder's first stage touch `ball_t` within 1/120 s on 100 % of stage ≥ 2 rows.
+2. **`kickoff_stats()` gains these keys** (both arms; no RNG and no physics query at rule 0):
+   - `first_touch_pos`, `other_first_pos` (ball centre at each touch), `clatter` (the K1′ rule);
+   - `wall_idx`, `wall_pos` (P_wall), `wall_steps`, `wall_fallback`, `wall_end_t`, `wall_end_reason` (`touch` / `timeout`), and
+     `wall_dist_at_first_touch` (the wall CPU's distance to P_wall at the first touch).
+3. **Scorer (`wk249_stats.py` v2).**
+   - K1′ is computed **from the recorder's stage touch list**, which the old counter can't contaminate, and cross-checked against
+     the in-game `clatter`. Any disagreement > 1 % of rows fails E.
+   - No bar reads `ks.first_touch_t`.
+
+### R5. v2 bars (frozen now, before any v2 data; these supersede P3's table where they differ)
+
+**K1 is restated as K1′, the clatter share.**
+- **Definition.** Among stage ≥ 2 kickoffs with a first touch: the other team's first touch comes ≤ 0.30 s after the first touch,
+  **and** the ball centre has moved < `wk249_clatter_px` (120 px) between the two touches.
+- **Same line as before:** ON ≤ 0.60 × OFF, per seat type, on THE BOX.
+- **Why the restatement is allowed.**
+  - It's prospective, on fresh seeds.
+  - It measures the §1 complaint ("same ball, same moment, one clatter") that K1 was written for.
+  - It stops penalising F3's block, which the spec asks for.
+- **Disclosure.**
+  - K1′ was designed after seeing part 1. The `hum` arm is expected to pass it because part 1 already looked like blocks.
+  - So the `hum` K1′ result counts as **confirmation of a hypothesis on independent data**: new seeds, and a measure validated by a
+    blind human call (W6). Part 1 is not rescued.
+  - Old K1 is still printed (R11) next to K1′.
+
+| # | Bar (THE BOX per seat unless stated) | Line | n | Null chance-fail | At prediction |
+|---|---|---|---|---|---|
+| K1′ | Clatter share | ON ≤ 0.60 × OFF | 40 / arm / seat | Confirmed pre-data (step 2). Expected < 0.001 at OFF p0 ≥ 0.15, n ≈ 1000-1700 kickoffs | Predicted ON/OFF: `bot` ≤ 0.35 ×, `hum` 0.15-0.45 ×, so P(fail) < 0.01 |
+| K2 | Instant goals alive | ON ≥ 0.60 × OFF **and** ON ≤ OFF + 10 pts (**unchanged**, R2) | 40 | as P3 (`bot` ≈ 0.001, `hum` ≈ 0.000) | `bot` predicted ON − OFF +0.04..+0.09, so P(fail upper) ≈ 0.01 / 0.05 / 0.21 / 0.34 at +0.04 / +0.06 / +0.08 / +0.09 (diff SD 0.025). **The tight line, stated up front** |
+| K3 | Edge, not gift | ON ≥ OFF − 0.05 and ≤ 0.62 (unchanged) | 40 | as P3 | `bot` 0.597 → predicted 0.52-0.57; `hum` 0.54-0.57; P(fail) < 0.01 |
+| G1 | Goals/min | as §4.4 (**unchanged**, R2) | 40 | as P3 | `bot` ×1.26 → predicted ×1.05-1.15, so P(fail upper) ≈ 0.001 / 0.02 / 0.16 at ×1.05 / ×1.10 / ×1.15 (SD ln 0.043) |
+| G2-G5 | Rally, CPU own goals, stuck, underside | as P3 (unchanged) | 40 | as P3 | G4/G5: wall points have ≥ 20 px of air, predicted within ±3 % |
+| G6 | Placement (all 3 courts) | as §4.4, **plus** 0 wall fallbacks / "no clear wall point" warnings on BOX, CENTER PITCH, LONG HAUL | all runs | none (deterministic) | n/a |
+| **G7** (new) | Wall is not camping | 100 % of wall orders end ≤ `wk249_bot_wall_max_s`; 0 wall orders active more than 1 frame after the first touch; 0 wall orders on SHOWDOWN / OFF / human seats | all runs | none (deterministic) | n/a |
+| E | Integrity | **224 / 224** on ONE build (LONG HAUL included); 0 SCRIPT ERROR; arm echo; 0 KICKs on stage 1; receiving == conceding 100 %; **0 rows (both arms) with `ks.first_touch_t` 0.00**; `clatter` agrees with the scorer's K1′ on ≥ 99 % of rows | all | none | n/a |
+| S-K2 | CENTER PITCH, LONG HAUL, per court and seat | as P3 | 8 | as P3 | n/a |
+| S-SCRIPT | CENTER PITCH, LONG HAUL, per court, formation and seat | as P3 (≤ 0.35) | 8 | as P3 (≈ 0.002 at a true 0.20) | PITCH LEVEL `bot` 0.372 → predicted 0.10-0.22 |
+
+**Report only:**
+- **R1:** K1′, K2 and K3 by formation.
+- **R10a / R10b:** predicted `bot` ≤ 0.18 / ≤ 0.07.
+- **R11:** old K1. **R12:** block share (other team ≤ 0.30 s and ≥ 120 px).
+- **R13:** wall arrival (`wall_dist_at_first_touch` ≤ 150 px) and wall-block share (the wall CPU makes the other team's first touch).
+- **R4:** first-touch power share. **R9:** WK-250.
+  - Part 1 projected the `hum` live share at 3.76 / (3.76 + 2.65) = 0.587, under WK-250b trigger (a)'s 0.60. That's report only, and
+    acted on only at ship.
+
+**Chance-fail for the set.**
+- Every line above except K1′ and G7 is unchanged from P3, where n = 40 was frozen.
+- G6 / G7 / E are deterministic. Combined G1-G5 is as P3 (`bot` ≈ 0.006).
+- Pre-data step 2 below re-confirms all of it on a better OFF sample.
+
+### R6. Pre-data steps, seeds and order
+
+1. **Build** (one commit): the wall (InputBot / SportsMode, bot lane), the E fix, the R4 telemetry, then the parse gate.
+2. **Pre-data confirmation on the part-1 OFF arm** (OFF only; valid because v2 is behaviour-identical at rule 0):
+   - Run the P3 `wk249_nfreeze.py` recipe on the **40 part-1 OFF runs per seat** (better than the 4-run pilot), with K1′ added.
+   - Report OFF K1′ p0 per seat.
+   - **Stop to the director** if:
+     - p0 < 0.15 in a seat type (K1′ would not be measuring the felt problem), or
+     - any single line's null figure is > 0.05, or
+     - G1-G5 "any" is > 0.15.
+   - No ON data is read.
+3. **Smoke:** seed 7, all 8 courts, both arms. Print every P_wall and `wall_steps`, and check the E-fix accept (R4.1). Any court
+   whose wall point moved > 40 px goes to the level-designer before step 4.
+4. **Rendered recheck** (`GB_WK249=1`, build from step 1, seeds **2751-2754**). Every line is binding: any miss means no A/B, back
+   to the designer.
+
+| # | Check | Line |
+|---|---|---|
+| W1 | Wall placement | All 8 courts, both teams: P_wall resolves, ≤ 2 validator steps, 0 fallbacks |
+| W2 | Wall arrives and releases | BOX 60 `bot` KICKs: wall CPU within 150 px of P_wall at the first touch on ≥ 50 %; G7 holds on 100 % |
+| W3 | No new motion pathology | 0 stuck episodes and 0 underside contacts by a wall CPU during its order. The QA watches 10 KICKs at 1x and confirms the wall "steps into the lane" and doesn't hover against a surface (stills of 3) |
+| W4 | Gift screen (stops only on a clear miss) | BOX `bot` kicker goals ≤ 1.6 s ≤ 0.20 of KICKs (part 1: 0.245); kicker goals with no defender touch ≤ 0.08 (0.139); points < 4 s ≤ 0.44; PITCH LEVEL `bot` untouched kicker goals ≤ 2 of its ~8. False-stop chance at prediction ≈ 0.09 / 0.05 / 0.10 / 0.05 |
+| W5 | CD gate still holds | RC1 / RC2 as frozen (the wall doesn't move strikers; checked anyway) |
+| W6 | K1′ means what a human sees | The qa-playtester watches 10 consecutive BOX `hum` KICKs rendered at 1x and, blind to the classifier, calls each "clatter at the ball" / "block of a struck ball" / "no early contact". The classifier must agree on **≥ 9 / 10**. Fewer means stop to the designer: the measure is wrong and no A/B runs |
+
+5. **The v2 A/B: 224 jobs on ONE build.**
+   - THE BOX 40 per arm per seat type: seeds **2701-2740**.
+   - CENTER PITCH and LONG HAUL 8 per arm per seat type: seeds **2701-2708**.
+   - Rig, arms and interleaving as P4. OFF = `GB_WK249=0`, ON = `GB_WK249=1`, with `GB_WK249_WALL` and `GB_WK249_BOT` unset.
+   - The builder greps every `jobs*.txt` under `tools/out/wk/` for collisions.
+   - Reserved, so not used: 2541-2580 (P6), 2551-2558, 2601-2605.
+6. **Score** with `wk249_stats.py` v2 (R5), then the decision rule below.
+
+**LONG HAUL part 2: dropped as a separate run.** It would measure the part-1 build, which isn't the candidate (the director's hold).
+LONG HAUL's 32 jobs run *inside* the v2 batch on the v2 build, with the §RC10 re-spot carried, so E is 224 / 224 on one build hash.
+Part 1's CENTER PITCH result stays as recorded.
+
+### R7. Decision rule for v2 (replaces §4.5 for this round)
+
+1. **Ship** (`wk249_kick_rule` default 1, `wk249_bot_wall` 1) only if all of these pass:
+   - K1′, K2, K3, G1-G7 and E on THE BOX in both seat types;
+   - S-K2 and S-SCRIPT on both secondary courts;
+   - W1-W6;
+   - then the rendered F-gate (F1-F6), with F3 re-watched against the wall (`bot` and `hum`), plus the CD felt pass F8 and the
+     WK-248 kick word F7.
+2. **A K3-only miss:** P6 as frozen, used once. Seeds BOX **2761-2800**, secondary **2761-2768**.
+3. **Any other miss means DEFER.** No v3, no re-read, no post-hoc line.
+   - `wk249_kick_rule` stays 0. The KICK, kick taker and wall code stay dormant (inert at rule 0).
+   - BACKLOG `[~]`.
+   - **What reopens it:** a CD or owner flag that Rocketball kickoffs feel samey or like a coin flip **and** a landed CPU
+     sports-defence rework (lane B) that makes CPU defenders take shot lanes in open play. Then a new spec on fresh seeds.
+   - If K1′ itself misses with W6 valid, the human kick really is a clatter. The reopen spec must then move the striker or the tee,
+     not the bots.
