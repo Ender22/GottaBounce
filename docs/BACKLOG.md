@@ -4843,6 +4843,3 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 
 ### [ ] WK-259 [P3][S] Owner listen: the 'first blood' announcer voice (awYeah.mp3) plays on the same frame as the first KO; 'two left' (combo_preBreak) also at KO time
 - Owner: sound-designer after the owner's listen (Needs a human #2) · Source: 8606191 report. The owner asked for 'just an explosion' on a death; these voice/stinger layers ride the KO. Remove or move off the KO frame only on the owner's word. Status: open (owner).
-
-### [ ] WK-244d [P2][S build + M QA] Shape-coded team mark inside the name-tag cap (non-colour team channel; WK-244c round-3 grey FAIL)
-- Owner: art-director + ui-ux-designer (glyph pair) -> gameplay-programmer -> blind testers · Source: option review 77ece4e + DECISIONS 2026-12-06. Pre-blind: tag size identical to HEAD, mark >= 4.5:1 vs its keyline on 4 courts, AD + ux sign-off, cap side unchanged, no mark in Brawl/Trials. Blind: arms 0 vs M on fresh seeds, 7 folders / 14 testers, neutral grey question 'Which goats are on the same team?'; bars + decision table frozen in DECISIONS. Status: open.
