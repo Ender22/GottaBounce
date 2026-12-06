@@ -63,6 +63,22 @@ var head_w: float = 96.0                 # visual blade width across the arm
 const BALL_WHACK_CD := 0.4             # seconds between ball whacks (one clean strike per sweep)
 var _ball_cd: float = 0.0
 
+# --- WK-112 R2 (spec docs/specs/wk112_sports_hazards_call_2026-12-07.md '§ Ladder exhausted ruling' 2). Two per-hammer JSON
+# flags, both default OFF, so every hammer without them (every Brawl hammer) runs the code above byte for byte:
+#   swing_lethal   : the head kills only while its speed >= Tuning.r2_hammer_lethal_speed. Slower (the whole apex dwell) it is
+#                    a solid BUMPER (a round AnimatableBody2D on the surfaces layer, meta bumper + round: the normal bumper
+#                    bounce + bumper refuel rules), never whacks the ball, and reads as a neutral prop; while lethal it wears
+#                    the hazard-red tint, a red under-glow, motion streaks and a red swept arc (Tuning r2_hammer_* look).
+#   cocked_kickoff : through STAGE_INTRO / COUNTDOWN the clock is held at the START of an apex dwell (u = swing fraction +
+#                    phase: phase 0 = the +apex, WK-273's +0.5 = the -apex) and starts running at GO (combat_started).  # WK-112 R2
+var swing_lethal: bool = false           # WK-112 R2
+var cocked_kickoff: bool = false         # WK-112 R2
+var _clock_live: bool = true             # WK-112 R2: false = cocked and waiting for GO
+var _bump_body: AnimatableBody2D = null  # WK-112 R2: the parked-head bumper (swing_lethal only)
+var _bump_shape: CollisionShape2D = null # WK-112 R2
+var _swing_hot: bool = false             # WK-112 R2: this tick's lethal-while-swinging state (drives kill, whack, solid, look)
+var _trail: Array = []                   # WK-112 R2: recent [head angle (rad), hammer clock] for the motion streaks, newest first
+
 var _t: float = 0.0
 var _head_pos: Vector2 = Vector2.ZERO
 var _prev_head_pos: Vector2 = Vector2.ZERO
@@ -87,6 +103,11 @@ func setup_from_json(o: Dictionary) -> void:
 	arm_len = float(o.get("arm_len", 590.0))
 	arc_rad = deg_to_rad(float(o.get("arc_deg", 150.0)))
 	base_rad = deg_to_rad(float(o.get("base_deg", 0.0)))
+	swing_lethal = bool(o.get("swing_lethal", false))       # WK-112 R2
+	cocked_kickoff = bool(o.get("cocked_kickoff", false))   # WK-112 R2
+	if cocked_kickoff:   # WK-112 R2: hold at the start of the apex dwell until GO
+		_t = maxf(0.0, (1.0 - 2.0 * dwell_frac) * 0.5) * period_s   # WK-112 R2
+		_clock_live = false   # WK-112 R2
 
 func _ready() -> void:
 	# node at world origin: local == global, so _draw / shape positions are all in world coords.
@@ -102,7 +123,7 @@ func _ready() -> void:
 	circ.radius = radius
 	_shape.shape = circ
 	add_child(_shape)
-	_head_pos = _compute_head(0.0)
+	_head_pos = _compute_head(_t)   # WK-112 R2: _t is 0 here unless cocked_kickoff (was _compute_head(0.0))
 	_prev_head_pos = _head_pos
 	_shape.position = _head_pos
 	z_index = 40   # over platforms/void, under HUD
@@ -115,6 +136,8 @@ func _ready() -> void:
 	_mallet.scale = Vector2(MALLET_SCALE, MALLET_SCALE)
 	add_child(_mallet)
 	_update_mallet()
+	if swing_lethal:   # WK-112 R2: the parked-head bumper body
+		_r2_build_bumper()   # WK-112 R2
 	# lethal gate: enable on the starting gun, disable when the stage's combat closes.
 	if not EventBus.combat_started.is_connected(_on_combat_started):
 		EventBus.combat_started.connect(_on_combat_started)
@@ -135,6 +158,27 @@ func set_phase(p: float) -> void:   # WK-273
 
 func _on_combat_started() -> void:
 	_lethal = true
+	_clock_live = true   # WK-112 R2: a cocked hammer starts its clock at GO (always true otherwise)
+
+## WK-112 R2: a round solid bumper riding the head (surfaces layer, meta bumper + round), enabled only while parked.
+func _r2_build_bumper() -> void:   # WK-112 R2
+	_bump_body = AnimatableBody2D.new()   # WK-112 R2
+	_bump_body.sync_to_physics = false   # WK-112 R2: moved explicitly each physics tick with the head
+	_bump_body.collision_layer = Tuning.r2_hammer_bumper_layer   # WK-112 R2
+	_bump_body.collision_mask = 0   # WK-112 R2
+	_bump_body.set_meta("bumper", true)   # WK-112 R2: the existing bumper bounce + refuel path (Player / bots)
+	_bump_body.set_meta("round", true)   # WK-112 R2: true radial normal off a round head (GravitySource convention)
+	_bump_shape = CollisionShape2D.new()   # WK-112 R2
+	var c := CircleShape2D.new()   # WK-112 R2
+	c.radius = radius   # WK-112 R2: same radius as the lethal head
+	_bump_shape.shape = c   # WK-112 R2
+	_bump_body.add_child(_bump_shape)   # WK-112 R2
+	_bump_body.position = _head_pos   # WK-112 R2
+	add_child(_bump_body)   # WK-112 R2
+
+## WK-112 R2: the lethal-while-swinging state for this tick: live combat AND head speed >= the threshold.
+func is_swing_hot() -> bool:   # WK-112 R2
+	return _swing_hot   # WK-112 R2
 
 func _on_combat_ended() -> void:
 	_lethal = false
@@ -179,13 +223,16 @@ func _compute_head(t: float) -> Vector2:
 	return pivot + arm_len * Vector2(sin(angle), cos(angle))
 
 func _physics_process(delta: float) -> void:
-	_t += delta
+	if _clock_live:   # WK-112 R2: always true unless cocked_kickoff is waiting for GO
+		_t += delta
 	_prev_head_pos = _head_pos
 	_head_pos = _compute_head(_t)
 	if delta > 0.0:
 		_head_speed = (_head_pos - _prev_head_pos).length() / delta
 	_shape.position = _head_pos
 	_update_mallet()
+	if swing_lethal:   # WK-112 R2
+		_r2_tick()   # WK-112 R2
 	if _ball_cd > 0.0:
 		_ball_cd = maxf(0.0, _ball_cd - delta)
 	queue_redraw()
@@ -200,6 +247,8 @@ func _physics_process(delta: float) -> void:
 func _kill_overlapping() -> void:
 	if not _lethal:
 		return   # pre-combat / post-stage: the blade still sweeps + telegraphs, but never kills.
+	if swing_lethal and not _swing_hot:
+		return   # WK-112 R2: a parked / slow head is a bumper, not a killer
 	for body in get_overlapping_bodies():
 		if Hazard.overlap_can_kill(body):   # WK-112 BUG-1: skips dead + just-respawned (stale overlap) bodies
 			body.kill(&"ring_out", null)
@@ -213,6 +262,8 @@ func _kill_overlapping() -> void:
 func _whack_ball() -> void:
 	if _ball_cd > 0.0:
 		return
+	if swing_lethal and _head_speed < Tuning.r2_hammer_lethal_speed:
+		return   # WK-112 R2: a parked head is a neutral bumper (the ball bounces off its solid), never a whack
 	var reach := radius + Ball.BALL_RADIUS
 	for b in get_tree().get_nodes_in_group("sports_ball"):
 		if not is_instance_valid(b) or not b.has_method("receive_hazard_impulse"):
@@ -240,6 +291,24 @@ func _update_mallet() -> void:
 	along = along.normalized()
 	_mallet.position = _head_pos
 	_mallet.rotation = along.angle() + PI * 0.5
+	if swing_lethal:   # WK-112 R2: hazard tint only while lethal; a parked head reads as a neutral steel prop
+		_mallet.modulate = Tuning.r2_hammer_lethal_tint if _swing_hot else Tuning.r2_hammer_parked_tint   # WK-112 R2
+
+## WK-112 R2: per-tick state. Lethal = live combat AND head speed >= threshold. The bumper solid is on exactly when not
+## lethal (deferred: physics state can't flip mid-step). Keeps the motion-streak angle history while lethal.
+func _r2_tick() -> void:   # WK-112 R2
+	_swing_hot = _lethal and _head_speed >= Tuning.r2_hammer_lethal_speed   # WK-112 R2
+	if _bump_body != null:   # WK-112 R2
+		_bump_body.position = _head_pos   # WK-112 R2
+		_bump_shape.set_deferred("disabled", _swing_hot)   # WK-112 R2
+	var ang: float = (_head_pos - pivot).angle()   # WK-112 R2
+	if _swing_hot:   # WK-112 R2
+		_trail.push_front([ang, _t])   # WK-112 R2
+		while _trail.size() > 2 and _t - float(_trail[_trail.size() - 1][1]) > Tuning.r2_hammer_trail_s:   # WK-112 R2: clock-based, so a hit-stop can't shrink it
+			_trail.pop_back()   # WK-112 R2
+	else:   # WK-112 R2
+		_trail.clear()   # WK-112 R2
+	_update_mallet()   # WK-112 R2: re-tint with this tick's state
 
 # ------------------------------------------------------------------ telegraphy (INV-12: display only)
 # The striped HEAD + handle are now the hammer.png sprite (child, drawn in _update_mallet). _draw keeps
@@ -250,6 +319,8 @@ func _draw() -> void:
 	var steel := Color(0.16, 0.17, 0.20)
 	var steel_hi := Color(0.34, 0.36, 0.42)
 	var danger := Color(0.86, 0.16, 0.16, 0.20)   # matte hazard-red swept-arc guide (void-rim palette)
+	if swing_lethal and not _swing_hot:   # WK-112 R2: hazard red only while lethal; parked = a faint neutral guide
+		danger = Tuning.r2_hammer_arc_parked_color   # WK-112 R2
 	# 1) the swept danger-arc (faint, wide) — reads WHERE the blade travels before it arrives.
 	var pts := PackedVector2Array()
 	var n := 32
@@ -257,6 +328,8 @@ func _draw() -> void:
 		var th := base_rad + lerpf(-arc_rad * 0.5, arc_rad * 0.5, float(i) / float(n))
 		pts.append(pivot + arm_len * Vector2(sin(th), cos(th)))
 	draw_polyline(pts, danger, 34.0)
+	if swing_lethal and _swing_hot:   # WK-112 R2: red under-glow + motion streaks behind the head while lethal
+		_r2_draw_hot()   # WK-112 R2
 	# 2) the slim mounting arm from the hub to where the mallet sprite's handle begins.
 	var along := (_head_pos - pivot)
 	if along.length() < 1.0:
@@ -268,3 +341,24 @@ func _draw() -> void:
 	# 3) the hub mount (a chunky bracket at the pivot).
 	draw_circle(pivot, 30.0, steel)
 	draw_circle(pivot, 20.0, steel_hi)
+
+## WK-112 R2: the lethal look (display only). A red under-glow at the head plus fading streak bands along the arc behind it
+## (the head angles of the last r2_hammer_trail_s of hammer clock), drawn under the mallet sprite.
+func _r2_draw_hot() -> void:   # WK-112 R2
+	var g: Color = Tuning.r2_hammer_glow_color   # WK-112 R2
+	draw_circle(_head_pos, radius * Tuning.r2_hammer_glow_r_mult, g)   # WK-112 R2
+	draw_circle(_head_pos, radius * Tuning.r2_hammer_glow_r_mult * 0.72, Color(g.r, g.g, g.b, g.a * 0.8))   # WK-112 R2
+	var n: int = _trail.size()   # WK-112 R2
+	if n < 2:   # WK-112 R2
+		return   # WK-112 R2
+	var sc: Color = Tuning.r2_hammer_trail_color   # WK-112 R2
+	for i in range(1, n):   # WK-112 R2
+		var k: float = 1.0 - float(i) / float(n)   # WK-112 R2: 1 at the head -> 0 at the tail
+		var a0: float = float(_trail[i - 1][0])   # WK-112 R2
+		var a1: float = float(_trail[i][0])   # WK-112 R2
+		for off in [-0.55, 0.0, 0.55]:   # WK-112 R2: three streak lines across the head width
+			var r: float = arm_len + float(off) * radius   # WK-112 R2
+			var p0: Vector2 = pivot + r * Vector2(cos(a0), sin(a0))   # WK-112 R2
+			var p1: Vector2 = pivot + r * Vector2(cos(a1), sin(a1))   # WK-112 R2
+			var w: float = (18.0 if off == 0.0 else 9.0) * (0.4 + 0.6 * k)   # WK-112 R2
+			draw_line(p0, p1, Color(sc.r, sc.g, sc.b, sc.a * k), w)   # WK-112 R2

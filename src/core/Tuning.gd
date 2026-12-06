@@ -2963,3 +2963,17 @@ var wk265_sports_tag_cream: bool = true       # (c) a HUMAN sports tag's tab is 
 # runs it (SportsMode only). false = the pre-WK-273 pose on every kickoff (A/B).  # WK-273
 var wk273_hammer_mirror: bool = true          # WK-273 switch (ruling: ON)  # WK-273
 var wk273_axis_tol_px: float = 1.0            # WORLD px: |pivot.x - court centre x| at or under this counts as "on the centre axis"  # WK-273
+
+# --- WK-112 R2 hammer (spec docs/specs/wk112_sports_hazards_call_2026-12-07.md '§ Ladder exhausted ruling' 2). Read only by a  # WK-112 R2
+# SpinningHammer whose level JSON sets "swing_lethal" (every other hammer, every Brawl hammer, never reads these). Lethal only  # WK-112 R2
+# while the head moves at >= r2_hammer_lethal_speed (at period 7.2 the head crosses it ~0.19 s / ~14 px into a swing); slower,  # WK-112 R2
+# incl. the whole apex dwell, it is a round bumper on the surfaces layer. Look: hazard tint + red glow + streaks only while lethal.  # WK-112 R2
+var r2_hammer_lethal_speed: float = 200.0     # px/s: head speed at or above which the R2 head kills (ruling)  # WK-112 R2
+var r2_hammer_bumper_layer: int = 1 << 2      # physics layer of the parked-head bumper (= LevelLoader.LAYER_SURFACES: goats + ball collide)  # WK-112 R2
+var r2_hammer_parked_tint: Color = Color(0.70, 0.74, 0.82)   # mallet modulate while parked: cool neutral steel (hazard band muted)  # WK-112 R2
+var r2_hammer_lethal_tint: Color = Color(1.0, 0.48, 0.42)    # mallet modulate while lethal: hazard red  # WK-112 R2
+var r2_hammer_glow_color: Color = Color(0.95, 0.16, 0.10, 0.34)  # red under-glow disc at the head while lethal  # WK-112 R2
+var r2_hammer_glow_r_mult: float = 1.45       # glow disc radius = head radius x this  # WK-112 R2
+var r2_hammer_trail_color: Color = Color(1.0, 0.86, 0.80, 0.85)  # motion streaks behind the head while lethal (alpha fades to the tail)  # WK-112 R2
+var r2_hammer_trail_s: float = 0.25          # s of hammer clock the motion streaks span (~300 px at peak speed, so they clear the ~170 px mallet head; clock-based so hit-stop slow-mo keeps them)  # WK-112 R2
+var r2_hammer_arc_parked_color: Color = Color(1.0, 1.0, 1.0, 0.08)  # swept-arc guide while parked (neutral; hazard red returns while lethal)  # WK-112 R2
