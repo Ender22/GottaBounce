@@ -2953,3 +2953,13 @@ var wk265_legend_tag_yield: bool = true       # (b) a legend chip under a player
 var wk265_legend_tag_alpha: float = 0.0       # (b) chip alpha under a tag (two text layers fight, so the chip goes fully out of the way); the lower alpha wins  # WK-265
 var wk265_tag_label_alpha_floor: float = 0.85 # (c') the cream tag's P# alpha floor via team_mark.gdshader (alpha_lift = floor / pip_idle_alpha): the must-read glyphs hold 0.85 while the plate recedes to 0.70. Same default as wk244d_mark_alpha_floor, separate knob. Addendum fallback: 1.0  # WK-265
 var wk265_sports_tag_cream: bool = true       # (c) a HUMAN sports tag's tab is cream with a chocolate P# (theme PlayerPipTeam / PlayerPipTeamLabel); false = the WK-119 goat-colour tab  # WK-265
+
+# --- WK-273 sports hammer GO-pose mirror (spec docs/specs/wk112_sports_hazards_call_2026-12-07.md '§ Ladder exhausted ruling' 1;  # WK-273
+# DECISIONS 2026-12-07 'WK-112 LADDER-EXHAUSTED RULING'). The court level is rebuilt every kickoff and the hammer clock reads the same  # WK-273
+# value at every GO, so before WK-273 every kickoff opened with the head on the BLUE side. On a SPORTS court, a lone hammer whose  # WK-273
+# pivot sits on the court's centre axis (base_deg 0) gets phase p0 + 0.5 * (k mod 2), k = 0-based kickoff index (stage_index - 1,  # WK-273
+# so kickoff 0 keeps today's pose and a REMATCH restarts at 0). _osc(u + 0.5) = -_osc(u) exactly (equal dwells), so the shift mirrors  # WK-273
+# the head about the centre axis in position AND velocity. Two hammers / an off-axis hammer: left untouched + a warning. Brawl never  # WK-273
+# runs it (SportsMode only). false = the pre-WK-273 pose on every kickoff (A/B).  # WK-273
+var wk273_hammer_mirror: bool = true          # WK-273 switch (ruling: ON)  # WK-273
+var wk273_axis_tol_px: float = 1.0            # WORLD px: |pivot.x - court centre x| at or under this counts as "on the centre axis"  # WK-273

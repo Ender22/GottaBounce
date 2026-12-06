@@ -824,6 +824,7 @@ func next_level_path(_runner) -> String:
 ## THE ONE NEW HOOK (spec §4.1). Called at the tail of _begin_stage after players are placed: free any
 ## prior ball, (re)spawn the Ball at arena centre, and snap teams to their mirrored ends.
 func on_stage_ready(runner) -> void:
+	_wk273_mirror_hammer(runner)   # WK-273: alternate the hammer's GO pose by kickoff (before anything reads the head)
 	_wk249_begin_stage(runner)   # WK-249 QA: this stage's kickoff row (before the placement fills it)
 	_place_teams(runner)
 	_spawn_ball(runner)
@@ -856,6 +857,37 @@ func on_stage_ready(runner) -> void:
 	wk230b_whiffs = 0   # WK-230b
 	wk230b_log = []   # WK-230b
 	_wk230b_late = {}   # WK-230b
+
+## WK-273 (spec docs/specs/wk112_sports_hazards_call_2026-12-07.md '§ Ladder exhausted ruling' 1): the court is rebuilt every
+## kickoff and the hammer clock reads the same value at every GO, so the head always opened on one side. Kickoff k (0-based =
+## stage_index - 1; a REMATCH restarts at 0) runs phase p0 + 0.5 * (k mod 2). _osc(u + 0.5) = -_osc(u) exactly, so with the
+## pivot on the court's centre axis and base_deg 0 that is an exact mirror about the axis in position and velocity. Only a
+## LONE on-axis hammer is mirrored; two hammers or an off-axis one are left untouched with a warning (a mirror needs a partner).
+func _wk273_mirror_hammer(runner) -> void:   # WK-273
+	if not Tuning.wk273_hammer_mirror:   # WK-273
+		return   # WK-273
+	var root: Variant = runner.get("_level_root")   # WK-273
+	if not (root is Node):   # WK-273
+		return   # WK-273
+	var hammers: Array = []   # WK-273
+	for c in (root as Node).get_children():   # WK-273: the old court is only queued for deletion this tick
+		if c is SpinningHammer and not (c as Node).is_queued_for_deletion():   # WK-273
+			hammers.append(c)   # WK-273
+	if hammers.is_empty():   # WK-273
+		return   # WK-273
+	var b: Rect2 = runner.bounds   # WK-273
+	var cx: float = b.get_center().x   # WK-273
+	if hammers.size() != 1:   # WK-273
+		push_warning("WK-273: %d hammers on %s - GO-pose mirror not applied (lone centre-axis hammer only)" % [hammers.size(), _arena_path])   # WK-273
+		return   # WK-273
+	var h: SpinningHammer = hammers[0]   # WK-273
+	if absf(h.pivot.x - cx) > Tuning.wk273_axis_tol_px or absf(h.base_rad) > 0.0001:   # WK-273
+		push_warning("WK-273: hammer pivot x %.1f / base %.1f deg is off the centre axis x %.1f on %s - GO-pose mirror not applied" \
+				% [h.pivot.x, rad_to_deg(h.base_rad), cx, _arena_path])   # WK-273
+		return   # WK-273
+	var k: int = maxi(0, int(runner.stage_index) - 1)   # WK-273
+	if k % 2 == 1:   # WK-273
+		h.set_phase(h.phase + 0.5)   # WK-273
 
 ## GO! (dropshot only): unfreeze the ball held above the net and serve it toward the LAST SCORER's half,
 ## so the team that just scored must make the first touch (owner 2026-07-19 pressure inversion). Before

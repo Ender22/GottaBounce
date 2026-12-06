@@ -121,6 +121,18 @@ func _ready() -> void:
 	if not EventBus.combat_ended.is_connected(_on_combat_ended):
 		EventBus.combat_ended.connect(_on_combat_ended)
 
+## WK-273: SportsMode sets this kickoff's phase (0..1 offset) on the freshly built hammer, before its first physics
+## tick. Re-derives the head pose from the clock so the head / shape / sprite / last-frame delta never carry the old
+## phase (no one-frame jump, no phantom swing speed). Brawl never calls it.
+func set_phase(p: float) -> void:   # WK-273
+	phase = p   # WK-273
+	_head_pos = _compute_head(_t)   # WK-273
+	_prev_head_pos = _head_pos   # WK-273
+	if _shape != null:   # WK-273
+		_shape.position = _head_pos   # WK-273
+	_update_mallet()   # WK-273
+	queue_redraw()   # WK-273
+
 func _on_combat_started() -> void:
 	_lethal = true
 
