@@ -536,3 +536,65 @@ built as written, does guarantee:
   `WK-249: stage N KICK <mode> (drawn <id>[ fallback ...]) team T striker I at (x, y) steps K`, for the §4.6 smoke.
 
 **Validated so far.** The parse gate only. The smoke, the OFF pilot, the batch and the rendered F1-F8 gate have not been run.
+
+---
+
+## §pilot results (headless batch runner, 2026-12-06; OFF pilot only, §4.6 step 2; no ON data exists)
+
+**Outcome: STOP, to the director.** The pile-up share passes its check (p0 ≥ 0.30 in both seat types), but one bootstrap null figure
+is over 0.05: **G4 `bot` stuck, 0.052-0.054** (three bootstrap seeds, 20,000 iterations each). Under §4.6 that alone sends the pilot to
+the director before any batch. The smoke (§4.6 step 1) was not run here and the A/B was not started.
+
+**Rig.** Build = `git archive` of HEAD **6a7f721** (491 src / scenes / levels / project.godot blobs hash-verified, MCP autoload
+stripped, custom user dir, imported files copied, editor parse pass on the copy clean). WK-218b harness unchanged (`WK218Boot` /
+`WK218Rec` / `HumanSim3`). THE BOX, `seats` `bot` and `hum`, seeds 2481-2484, 240 s, `--fixed-fps 120`, `tune_sports_goal_target=999`,
+levels 3,3,3,3, every `GB_*` unset except `GB_WK249=0`. Data: `tools/out/wk/WK-249_data/pilot/`. Script and output:
+`harness/wk249_pilot.py`, `pilot_stats.txt`.
+
+**Integrity.** 8 / 8 runs complete, 0 SCRIPT ERROR, the echo `WK-249: GB_WK249=0 -> kick_rule=0` in every log, `kick_mode` "off" on
+every stage, `sports_kickoff_rule` 0, and the recorded `pileup` flag matched the recomputed rule on every kickoff.
+
+**How it was read (the pilot script's choices; `wk249_stats.py` does not exist yet).** Stage 1 dropped everywhere. A kickoff is a
+stage ≥ 2 with a first touch. K1 reads `kickoff_stats()` at that stage's goal ("before the goal"). The run's last stage, cut at 240 s,
+uses the stage-close read. Goals/min uses the stage ≥ 2 combat time. Stuck and underside count the stage ≥ 2 `round_stats` (all-stage
+values differ by < 2 %).
+
+**OFF baselines (THE BOX, stage ≥ 2, 4 runs per seat type).**
+
+| Metric | `bot` | `hum` | pooled |
+|---|---|---|---|
+| **K1 pile-up share** (other team within 0.30 s) | **0.363** (49 / 135; runs 0.40 / 0.42 / 0.33 / 0.31) | **0.443** (74 / 167; runs 0.38 / 0.36 / 0.50 / 0.51) | **0.407** (123 / 302) |
+| Other team never touched before the goal | 18 / 135 | 22 / 167 | 40 / 302 |
+| First touch, median (IQR) | 0.82 s (0.64-1.23) | 1.09 s (1.02-1.18) | 1.07 s |
+| Other team's first touch after the first, median | 0.48 s | 0.30 s | 0.38 s |
+| K2 points with `ball_t` < 4 s | 36.4 % (48 / 132) | 50.0 % (82 / 164) | 43.9 % |
+| K3 OFF: conceding team wins the next point | 0.432 (57 / 132) | 0.488 (80 / 164) | 0.463 |
+| G1 goals/min | 8.461 | 10.594 | |
+| G2 rally median | 5.25 s | 4.00 s | |
+| G3 CPU own goals | 18.18 % (24) | 1.83 % (3; all own goals 34) | |
+| G4 / G5 CPU stuck / underside per CPU-min | 15.34 / 17.97 | 17.70 / 20.16 | |
+| R4 first-touch power share | 0.7 % | 4.8 % | |
+| R5 kickoff own goals (< 4 s) | 7 | 20 | |
+
+**Run-level bootstrap at the batch n** (16 runs per arm per seat type; OFF and a no-effect ON each drawn with replacement from the 4
+pilot runs of that seat type; seed 2491, 20,000 iterations).
+
+| Line | `bot` | `hum` |
+|---|---|---|
+| K1 null P(pass) (ON ≤ 0.60 × OFF) | 0.000 | 0.000 |
+| K2 false fail (lower / upper) | 0.017 (0.000 / 0.016) | 0.000 |
+| K3 null P(outside [0.42, 0.62]), fair 0.50 (the OFF share recentred) | 0.000 | 0.000 |
+| G1 goals/min | 0.003 | 0.000 |
+| G2 rally median | 0.002 | 0.000 |
+| G3 CPU own goals | 0.000 | 0.000 |
+| **G4 stuck ≤ 1.05 × OFF** | **0.054** (0.052 / 0.054 on two other seeds) | n/a |
+| G5 underside ≤ 1.08 × OFF | 0.000 | n/a |
+| G1-G5 any | 0.057 (combined line ≤ 0.15: met) | 0.000 |
+
+**For the director (facts, no proposals).**
+- G4 is the only line over 0.05, and only just. Four runs per seat type under-sample the run-to-run spread, as WK-218b's pilot note
+  said. The four `bot` runs spread stuck enough for a no-effect arm to sit above 1.05 × OFF about 1 time in 19.
+- K3, not a stop item but relevant: the `bot` OFF conceding-team-wins rate is **0.432**, just above K3's 0.42 floor. Read literally
+  (no recentring), a no-effect ON arm with this rate falls outside [0.42, 0.62] **0.33** of the time. §4.4 states K3's null as fair
+  0.50, so the recentred 0.000 is the figure as written. The raw rate says the `bot` baseline is not 0.50.
+- The pile-up check passes in both seat types (0.363 `bot`, 0.443 `hum`). The CD's "most kickoffs" reads as about 4 in 10 here.
