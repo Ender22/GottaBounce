@@ -2,6 +2,14 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-06** WK-205c DEFERRED after pilot 2 (director, on 6624b2a / spec §9.3; 9/9 runs, 0 errors). Line 1 FAILS again (CPU follow 52.5 vs
+  HumanSim 71.9, gap 19.4 vs <= 10; pilot 1 22.5); line 2 PASSES on every court. S1 works on its own bucket (own-half-target misses 51 ->
+  33 %, on the plan path 34 -> 8 %). §9's question to the director - is HumanSim3, which never refuels or recovers in its sports plan, a fair
+  B2 reference for a CPU bound by the §8.1 fuel rules? - is a fair question, but answering it by restating B2 now, after two misses, would
+  be moving the goalposts. Ruling: B2 stays FAILED for this line; wk205_chaser_crosses stays OFF (S1 dormant); WK-205c is DEFERRED. It
+  reopens only with a new reference built and validated BEFORE any data (a HumanSim that obeys the same fuel/recovery rules, or B2 scored on
+  fuelled frames only), frozen in DECISIONS, then a fresh pilot on new seeds. Report-only carried: T2 re-plan lag 38.6 frames vs 9.6 spec.
+  Lane B moves on: WK-230b class N (re-baseline on the post-WK-249 build first) -> WK-238 -> WK-237.
 - **2026-12-06** WK-244c P4 RULED (director, on 20dfc3b / p4_p4fix.json; packs located by each goat's own mask as the brief says): squash
   PASSES in all five modes (+8.5..+18.2); idle FAILS in all five (-22.4..-29.6). No post-hoc pass: P4 as frozen is FAILED on b_raw6. The worst
   idle cases are (a) hit-flash frames (the flash whitens the whole goat, pack included, ~0.1 s; 23/888 goat-frames) and (b) tiny occluded

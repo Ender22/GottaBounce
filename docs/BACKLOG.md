@@ -4742,7 +4742,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   v5_hammer_red_*, v5_beach_blue_* + rec WK-247_rb_box_v5 (goal f80): checks 2-6 pass, check 1 fails (core reads khaki and is dimmer
   than the ring: a multiply toward #FFE9A0 on the grey-shaded core art; probe v5alt_whitecore_box_blue_* = untinted core). CLOSED by the director 112a3c2: core untinted white (probe frames: brightest shape, white); SHIPPED.
 
-### [ ] WK-205c [P3][S] Dropshot invade v2: CPU chaser follows through on the enemy half (B2) + supporter fly-home route without underside bounces (G1)
+### [~] WK-205c [P3][S] Dropshot invade v2: CPU chaser follows through on the enemy half (B2) + supporter fly-home route without underside bounces (G1) — attempted: pilot 2 6624b2a: B2 gap 19.4 vs <= 10 (second miss); S1 fixes its own bucket; DEFERRED until a fuel-fair B2 reference is frozen pre-data (DECISIONS 2026-12-06)
 - Owner: game-designer (spec) -> gameplay-programmer -> headless A/B · Source: WK-205b NOT SHIPPED (8b03a1a, DECISIONS 2026-11-22).
 - Do: designer diagnoses why the rank-0 CPU stops following on the enemy half (44-56 % vs HumanSim ~73 %) and why the mixed state (chaser
   free, supporters braking / flying home over the net) raises underside bounces x1.6 (the K5-off reference arm does not); spec a fix; B2 and
