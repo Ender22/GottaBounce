@@ -260,11 +260,7 @@ func _kill_in_radius() -> void:
 	if not _lethal:
 		return   # belt-and-suspenders: never kill outside live combat (arming is already gated).
 	for body in get_overlapping_bodies():
-		if not is_instance_valid(body):
-			continue
-		if body.has_method("is_dead") and body.is_dead():
-			continue
-		if body.has_method("kill"):
+		if Hazard.overlap_can_kill(body):   # WK-112 BUG-1: skips dead + just-respawned (stale overlap) bodies
 			body.kill(&"ring_out", null)
 
 func _punt_balls(mag: float) -> void:

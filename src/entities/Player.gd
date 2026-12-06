@@ -34,6 +34,7 @@ var _dead := false
 var _flash_timer := 0.0
 var _squash_timer := 0.0
 var _spawn_protect := 0.0      # brief post-respawn invulnerability (anti spawn-smash)
+var _respawn_phys_frame := -1000   # WK-112 BUG-1: Engine physics frame of my last respawn() (see overlap_is_stale)
 var _deform_cd := 0.0          # throttles the cosmetic surface squash (not the bounce itself)
 const SPAWN_PROTECT_TIME := 1.3
 
@@ -771,6 +772,19 @@ func relight_bill_state() -> Vector2:  # WK-99
 
 func is_dead() -> bool:
 	return _dead
+
+## WK-112 BUG-1 (hazard re-KO on respawn). A dead goat's body stays in the physics space at its death spot, and an
+## Area2D's overlap list is only rebuilt by the physics step. respawn() sets global_position, but for this KINEMATIC body
+## the server applies the new transform only in the NEXT physics step, and the area drops the old pair one step after
+## that. Measured (WK-112 FrameProbe, respawn from the PartyMatch timer at physics frame F): F+1 server transform still
+## at the death spot + still listed; F+2 still listed (the hammer KO'd here, 700+ px away); F+3 gone. So a hazard that
+## POLLS get_overlapping_bodies() (SpinningHammer, Bomb, FallingDebris, Crusher, Hazard's combat-start rescan) skips me
+## while this is true (Hazard.overlap_can_kill). Not invulnerability: a goat that really respawns INTO a hazard only
+## enters its list ~F+3 anyway (measured: respawned onto the hammer head -> KO'd at F+3), so it dies normally, at most
+## one physics frame later than without this gate.
+const OVERLAP_STALE_FRAMES := 2   # physics frames after respawn() an overlap list may still hold my pre-teleport pair
+func overlap_is_stale() -> bool:
+	return Engine.get_physics_frames() <= _respawn_phys_frame + OVERLAP_STALE_FRAMES
 
 var frozen := false       # suspended: intro pop-in, countdown, sudden-death revive, KO freeze
 
@@ -2235,6 +2249,7 @@ func respawn(pos: Vector2) -> void:
 	if _hit_area:
 		_hit_area.monitoring = true
 	global_position = pos
+	_respawn_phys_frame = Engine.get_physics_frames()   # WK-112 BUG-1: hazard overlap lists are stale until re-stepped
 	velocity = Vector2.ZERO
 	fuel = Tuning.fuel_max
 	_streak_pts.clear()               # §2: a fresh life starts with no jetstream ribbon

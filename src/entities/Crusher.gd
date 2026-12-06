@@ -288,11 +288,7 @@ func _kill_overlapping() -> void:
 		return   # faces still apart: nobody can be squeezed — ALL contact is harmless right now.
 	var perp := along.orthogonal()
 	for body in get_overlapping_bodies():
-		if not is_instance_valid(body):
-			continue
-		if body.has_method("is_dead") and body.is_dead():
-			continue
-		if not body.has_method("kill"):
+		if not Hazard.overlap_can_kill(body):   # WK-112 BUG-1: skips dead + just-respawned (stale overlap) bodies
 			continue
 		# squeeze test: body centre BETWEEN the faces (small tolerance) and inside the lane width.
 		var rel: Vector2 = (body as Node2D).global_position - center

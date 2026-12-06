@@ -182,11 +182,7 @@ func _kill_overlapping(area: Area2D) -> void:
 	if not _lethal:
 		return   # pre-combat / post-stage: chunks still fall + telegraph, but never kill.
 	for body in area.get_overlapping_bodies():
-		if not is_instance_valid(body):
-			continue
-		if body.has_method("is_dead") and body.is_dead():
-			continue
-		if body.has_method("kill"):
+		if Hazard.overlap_can_kill(body):   # WK-112 BUG-1: skips dead + just-respawned (stale overlap) bodies
 			body.kill(&"ring_out", null)
 
 ## A chunk reached its land line: a one-shot dust puff (pure VFX, no collider), then free the chunk.
