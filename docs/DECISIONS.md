@@ -2,6 +2,15 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-256 RULED (a) + WK-257 RULED (c) + WK-190 batch-scale tolerance (designer, director accepts; spec
+  docs/specs/wk256_circuit_waits_2026-12-06.md §8). WK-256: MAYHEM's long waits are the gravity wells cancelling the finishing hit (18/21
+  > 15 s waits; BLACK HOLE BRAWL tail median 18.6 s). Escape rule for Brawl wells v_esc <= 1600 (Lv0 floor smash 1650): BLACK HOLE BRAWL
+  g 1100 -> 850, GRAVITY GAUNTLET 1000 -> 900, MOON PIT unchanged (control). Ships only if WK-256b (Build A vs Build G; grav rig 540
+  stages + MAYHEM circuit 280; bars §5.5 frozen into PREREG before data) passes; showdown timing unchanged. WK-257: MEADOW MILE > 15 s
+  6.2 % vs 5 % is a tolerance miss; closes if WK-256b rig C (fresh seeds, >= 300 waits) has > 15 s <= 6.5 %, max <= 30, p90 <= 13.5,
+  else reopens with the GRASSY EXPANSE side-blast lever. WK-190 gate at batch scale (HumanSim, n >= 200 waits): a > 15 s miss of
+  <= 1.5 pp with no arena family >= 40 % of the long waits is a tolerance miss (item only if a fresh-seed re-run misses again); a
+  concentrated miss is an item at once; the 15 s line stays. Note: sports kit 3 went default ON (5bada6f) - brawl-only rigs unaffected.
 - **2026-12-07** WK-244c C5 RULED PASS (director). Quiet re-measure on c9ba508 (audit 'C5 re-measure (quiet machine)'): median GPU render
   delta kit3+mark vs kit off +0.275/+0.291/+0.275/+0.251 ms (4 clean blocks, bar <= 0.3), kit3 - kit1 within +-0.07 (bar <= 0.1), mark ~0,
   0 frames > 33 ms. Metric = median GPU render time, the operationalization of 'frame time' used by the kit-1 C5 pass and named by the
