@@ -370,3 +370,20 @@ measure whether the rim is SEEN against its own neighbours. Ruling: DECISIONS 20
    `wk244_all_goats` and `wk244_team_kit = 1` **together**, and only after §8 B passes, so a sports match never runs all-10 without a team
    carrier.
 3. §8 A-D capture + measurement, the CD felt pass (D), and the fallback by the trigger table.
+
+### 8.B results, round 3 (kit 3 team jetpack, 2026-12-06)
+Set blind3v2 (5d9ab18; fresh capture b_raw8 on seeds 80000-80015; final masks c51bb4d + dmg tint 6aad7f0; P1 SHIP 2d02328, P4' PASS dcfe131).
+221 frames x 5 folders, 883 probes (424 nonsep); 10 no-context testers (2 per folder), keys unseen; answers
+tools/out/wk/WK-244c/blind3v2_answers_2026-12-06.txt; scorer scoring/score3v2.py (grey = grouping by pack_group); score blind3v2_score.txt.
+
+| Folder | all | Z | nonsep | bar (DECISIONS 43223a7) | result |
+|---|---|---|---|---|---|
+| normal | 100.0 % | 100.0 % | 100.0 % | >= 95 all + Z | PASS |
+| grey (same jetpack?) | 83.0 % | 83.8 % | 78.8 % | >= 95 all + nonsep | **FAIL** |
+| deutan | 99.1 % | 98.6 % | 99.1 % | >= 95 all | PASS (round 2: 93.3) |
+| protan | 98.6 % | 99.5 % | 98.1 % | >= 95 all | PASS (round 2: 89.1) |
+| tritan | 100.0 % | 100.0 % | 100.0 % | >= 95 all | PASS |
+
+Grey by court: BEACH 98.2, THE BOX 85.7, LONG HAUL 76.4, MINEFIELD 71.3 %. Grey confidence: guessed 469 / unsure 334 / sure 80 of 883
+(normal: sure 639 / unsure 228 / guessed 16). Read: hue carries the team for every dichromacy now, but the stripe-vs-solid pattern does
+not read in luminance at couch scale on the darker / busier courts. Per the round-2 ruling, a miss -> option review, no fourth tint pass.

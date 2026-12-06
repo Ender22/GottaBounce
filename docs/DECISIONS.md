@@ -2,6 +2,12 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-06** WK-244c ROUND 3 RULED: FAIL on the grey bar -> OPTION REVIEW (director; spec wk244 §8.B round 3; bars 43223a7 frozen
+  before data). normal 100 / Z 100, deutan 99.1, protan 98.6, tritan 100 - all PASS (dichromat reads fixed: 93.3 / 89.1 in round 2) - but
+  grey 'same jetpack' grouping 83.0 % / nonsep 78.8 % vs >= 95 FAILS (testers guessed on 53 % of grey probes; LONG HAUL 76, MINEFIELD 71).
+  No post-hoc pass and no fourth tint pass (pre-committed). Switch wk244c_on stays OFF. Option review now (accessibility-specialist +
+  art-director + game-designer): the pre-named options (shape-coded team badge over the head; TEAM_SKINS kept for a colour-blind setting)
+  plus any other, weighed with this data; the review returns ONE recommendation with its own pre-data bars.
 - **2026-12-06** WK-205c DEFERRED after pilot 2 (director, on 6624b2a / spec §9.3; 9/9 runs, 0 errors). Line 1 FAILS again (CPU follow 52.5 vs
   HumanSim 71.9, gap 19.4 vs <= 10; pilot 1 22.5); line 2 PASSES on every court. S1 works on its own bucket (own-half-target misses 51 ->
   33 %, on the plan path 34 -> 8 %). §9's question to the director - is HumanSim3, which never refuels or recovers in its sports plan, a fair
