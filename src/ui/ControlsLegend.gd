@@ -55,6 +55,7 @@ var _gen := 0                       # WK-141: present() generation (a REMATCH re
 var _goal_retired := false          # WK-147: a HUD panel carries the instruction, so the gold goal chip stepped aside
 var _popped := false                # WK-156: the staggered pop-in has finished (it owns each chip's alpha until then)
 var _goat_dim: Dictionary = {}      # WK-156: chip instance id -> 0..1 "a goat is under this chip" dim
+var _wk248_prev: Dictionary = {}    # WK-248 Fix 2: goat / ball instance id -> its canvas centre last frame (the lead velocity)
 var _wk248_bottom := false          # WK-248 §3.6: this sports stage-1 legend docked at the BOTTOM (its top rows met the Kickoff Zone)
 
 func _ready() -> void:
@@ -250,6 +251,11 @@ func _process(delta: float) -> void:
 ## Multiplies on top of the row / layer alphas (fade-out, WK-141 touch dim), never fights them.
 func _dim_under_goats(delta: float) -> void:
 	var keep: Array = _goat_rects()
+	var wk248_win: bool = _wk248_kickoff_window()   # WK-248 Fix 2: predictive inside the kickoff window
+	if wk248_win:   # WK-248
+		keep.append_array(_wk248_lead_rects(delta))   # WK-248: + every goat / ball rect wk248_legend_lead_s ahead
+	else:   # WK-248
+		_wk248_prev.clear()   # WK-248
 	var chips: Array = []
 	for c in _chip_nodes:
 		chips.append(c["panel"])
@@ -276,7 +282,8 @@ func _dim_under_goats(delta: float) -> void:
 			if r.intersects(cr as Rect2):   # WK-243
 				hit_credit = true   # WK-243
 				break   # WK-243
-		d = move_toward(d, 1.0 if (hit or hit_credit) else 0.0, step_fast if hit_credit else step)   # WK-243: a chip in flight gets the fast dim
+		var fast_in: bool = hit_credit or (wk248_win and hit and d < 1.0)   # WK-248 Fix 2: in the kickoff window a goat / ball dims in fast
+		d = move_toward(d, 1.0 if (hit or hit_credit) else 0.0, step_fast if fast_in else step)   # WK-243: a chip in flight gets the fast dim
 		_goat_dim[id] = d
 		chip.modulate.a = lerpf(1.0, Tuning.legend_goat_overlap_alpha, d)
 
@@ -515,4 +522,46 @@ func wk248_chip_rects() -> Array:   # WK-248
 		var row := p.get_parent() as Control   # WK-248
 		var a: float = _root.modulate.a * row.modulate.a * p.modulate.a   # WK-248
 		out.append(["Legend/" + str(row.name) + "/" + str(p.name), p.get_global_transform() * Rect2(Vector2.ZERO, p.size), a])   # WK-248
+	return out   # WK-248
+
+## WK-248 Fix 2 (UX grade 98405a4): the kickoff window = COUNTDOWN start -> first touch + wk248_qa_post_touch_s (Brawl: GO + it), read
+## from the HUD's Call Spot (KickoffCall.window_open). Outside it the WK-156 dim is exactly as before.
+func _wk248_kickoff_window() -> bool:   # WK-248
+	if not Tuning.wk248_on:   # WK-248
+		return false   # WK-248
+	var m: Node = get_parent()   # WK-248
+	var hud: Variant = m.get("_hud") if m != null else null   # WK-248
+	if not (hud is Object) or not is_instance_valid(hud):   # WK-248
+		return false   # WK-248
+	var c: Variant = (hud as Object).get("_call")   # WK-248
+	return c is Object and is_instance_valid(c) and (c as Object).has_method("window_open") and bool(c.window_open())   # WK-248
+
+## WK-248 Fix 2: each living goat's (body x 1.15) and each ball's (r x 1.15) rect projected wk248_legend_lead_s ahead with last frame's
+## canvas velocity (none on its first frame). Merged with the WK-156 "now" rects by the caller, so the chip dims before contact.
+func _wk248_lead_rects(delta: float) -> Array:   # WK-248
+	var out: Array = []   # WK-248
+	var nodes: Array = []   # WK-248
+	var m: Node = get_parent()   # WK-248
+	var players: Variant = m.get("players") if m != null else null   # WK-248
+	if players is Array:   # WK-248
+		for p in (players as Array):   # WK-248
+			if p is Node2D and is_instance_valid(p) and (p as Node2D).is_visible_in_tree() and not (p.has_method("is_dead") and bool(p.call("is_dead"))):   # WK-248
+				var rv: Variant = p.get("_radius")   # WK-248
+				nodes.append([p, (float(rv) if rv != null else 44.0) * 1.15])   # WK-248
+	for b in get_tree().get_nodes_in_group("sports_ball"):   # WK-248
+		if b is Node2D and is_instance_valid(b) and (b as Node2D).is_visible_in_tree():   # WK-248
+			var bv: Variant = b.get("radius")   # WK-248
+			nodes.append([b, (float(bv) if bv != null else 60.0) * 1.15])   # WK-248
+	var seen: Dictionary = {}   # WK-248
+	for nv in nodes:   # WK-248
+		var n: Node2D = nv[0]   # WK-248
+		var xf: Transform2D = n.get_global_transform_with_canvas()   # WK-248
+		var id: int = n.get_instance_id()   # WK-248
+		seen[id] = xf.origin   # WK-248
+		if not _wk248_prev.has(id) or delta <= 0.0:   # WK-248
+			continue   # WK-248
+		var at: Vector2 = xf.origin + (xf.origin - (_wk248_prev[id] as Vector2)) / delta * Tuning.wk248_legend_lead_s   # WK-248
+		var rr: float = float(nv[1]) * xf.get_scale().x   # WK-248
+		out.append(Rect2(at - Vector2(rr, rr), Vector2(rr, rr) * 2.0))   # WK-248
+	_wk248_prev = seen   # WK-248
 	return out   # WK-248

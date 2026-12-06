@@ -2199,9 +2199,10 @@ var wk110_goal_choices: Array[int] = [3, 5, 6, 7, 10]   # RULES GOALS / POINTS v
 # SportsHUD.gd, MatchHUD.gd, TrialsHUD.gd, ControlsLegend.gd. QA arm: env GB_WK248 ("1" ON, "0" OFF, unset = as authored).  # WK-248
 var wk248_on: bool = true                      # false = pre-WK-248 placement (centre call, top-band plate, top-docked legend)  # WK-248
 var wk248_kz_horizon_s: float = 0.75           # s of predicted ball / lane sweep (= call life 0.60 + 0.15)  # WK-248
-var wk248_kz_pad_px: float = 48.0              # px clearance around every KZ shape (1080p). Spec said 24; build measured: with 24 (< the guard's 48) the live guard tripped on the BALL at GO + 0.008 s on every 1v1 kickoff on CENTER PITCH / LONG HAUL / THE BOWL (the call never showed). 48 = wk248_guard_margin_px  # WK-248
+var wk248_kz_pad_px: float = 48.0              # px clearance around every KZ shape (1080p). Spec said 24; build measured: with 24 the old reserved-rect guard tripped on the BALL at GO + 0.008 s on every 1v1 kickoff on CENTER PITCH / LONG HAUL / THE BOWL. 48 accepted by the UX grade 98405a4  # WK-248
 var wk248_lane_sag_s: float = 0.25             # s of free-fall sag swept under each charge lane (0 = the spec's straight lane; see KickoffZone.build)  # WK-248
 var wk248_lane_sag_steps: int = 2              # parallel lane copies between 0 and the full sag  # WK-248
+var wk248_dive_drop_world: float = 150.0       # 1v1 only: world px below the ball the lone CPU's dive cone reaches (0 = no cone)  # WK-248
 var wk248_goat_draw_mult: float = 1.7          # body radius -> drawn goat (horns, jetpack, fuel arc); = WK-226b grow  # WK-248
 var wk248_brawl_grow_world: float = 300.0      # world px a Brawl / Trials goat may fly in the horizon (x zoom, min 120 px)  # WK-248
 var wk248_brawl_grow_min_px: float = 120.0     # WK-248
@@ -2217,7 +2218,8 @@ var wk248_call_hold_s: float = 0.20            # still hold after the squash (po
 var wk248_call_out_s: float = 0.18             # WK-248
 var wk248_call_out_scale: float = 0.75         # the exit shrinks (never grows into the lanes)  # WK-248
 var wk248_call_out_drift_px: float = 30.0      # exit drift, away from the KZ  # WK-248
-var wk248_guard_margin_px: float = 48.0        # WK-248
+var wk248_guard_margin_px: float = 16.0        # px around a live circle (ball r, goat body r x 1.15) vs the DRAWN call glyph rect (UX grade 98405a4 Fix 1; was 48 vs the reserved rect)  # WK-248
+var wk248_guard_lead_s: float = 0.08           # s each live circle is projected ahead with last frame's velocity (= the 0.06 fast fade + a frame)  # WK-248
 var wk248_guard_out_s: float = 0.06            # WK-248
 var wk248_rail_stamp_px: int = 64              # fallback call on the score chip  # WK-248
 var wk248_wing_tuck_px: float = 18.0           # wing tucked behind the chip  # WK-248
@@ -2228,6 +2230,9 @@ var wk248_wing_max_s: float = 3.0              # s after GO the wing leaves if n
 var wk248_wing_title_px: int = 40              # WK-248
 var wk248_wing_team_px: int = 30               # WK-248
 var wk248_wing_sub_px: int = 28                # WK-248
+var wk248_wing_gold_outline_px: int = 14       # GOLDEN GOAL / NEXT GOAL WINS gold titles: BannerTop's weight (UX grade Fix 3)  # WK-248
+var wk248_wing_mp_outline_px: int = 10         # MATCH POINT title (tight two-line stack)  # WK-248
+var wk248_legend_lead_s: float = 0.15          # s the stage-1 legend's goat / ball dim looks ahead inside the kickoff window (UX grade Fix 2)  # WK-248
 var wk248_legend_auto_dock: bool = true        # sports stage-1 legend docks bottom when its top rows meet the KZ  # WK-248
 var wk248_qa_alpha: float = 0.2                # effective alpha above which a HUD rect counts as covering (QA readout)  # WK-248
 var wk248_call_px: int = 132                   # the call / digit font size at scale 1.0 (= BannerCenter; outline wk248_call_outline_px)  # WK-248

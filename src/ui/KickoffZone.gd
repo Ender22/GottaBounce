@@ -50,6 +50,12 @@ static func build(runner, horizon_s: float, vp: Viewport) -> Dictionary:
 			# gravity sag: a charging goat drops below its straight lane before its boost lifts it (measured on CENTER PITCH /
 			# LONG HAUL / THE BOWL: the lower-slot goat sits 30-60 px under its lane at GO + 0.2 s). The lane is swept down to
 			# the free-fall drop at wk248_lane_sag_s, in wk248_lane_sag_steps parallel copies (0 s = the straight lane only).
+			# 1v1 dive cone (UX grade 98405a4 Fix 1 fallback): the lone CPU dives down-diagonally under the ball 0.2-0.4 s after GO, so a 1v1
+			# lane also fans from the goat to points wk248_dive_drop_world below the ball (2 rays: half and full drop, along gravity).
+			if players.size() == 2 and Tuning.wk248_dive_drop_world > 0.0:
+				var gd: Vector2 = GravityField.get_gravity_at((p as Node2D).global_position).normalized()
+				for f in [0.5, 1.0]:
+					capsules.append([gs, bs + gd * Tuning.wk248_dive_drop_world * zoom * float(f), lr])
 			var ts: float = Tuning.wk248_lane_sag_s
 			if ts > 0.0:
 				var g: Vector2 = GravityField.get_gravity_at((p as Node2D).global_position) * zoom

@@ -32,6 +32,9 @@ var _cd_t := 0.0               # game s since the kickoff was prepared (COUNTDOW
 var _window := false           # the QA overlap window is open
 var _size1 := Vector2.ZERO     # the call word's label size at scale 1.0
 var _pop_phase := false        # QA: the call's pop phase (its overshoot is logged)
+var _rail_hide: Control = null   # the HUD's chip CONTENT the rail stamp covers (hidden while the stamp is up; Fix 4)
+var _fast_out := false         # the guard's fast exit is running (no second trip)
+var _guard_prev: Dictionary = {}   # live circle key -> its canvas centre last frame (the guard's velocity)
 var _beat := false             # QA: the first countdown beat (the "3") has been shown; the kickoff rule's window starts here
 
 @onready var _label: Label = $CallLabel
@@ -80,6 +83,7 @@ func _prepare() -> void:
 	_need = false
 	hide_now()
 	var lay: Dictionary = _hud.call("wk248_layout")
+	_rail_hide = lay.get("rail_hide", null) as Control
 	kz = KZ.build(_runner, Tuning.wk248_kz_horizon_s, get_viewport())
 	var word: String = str(_hud.call("wk248_call_word"))
 	_size1 = _measure(word, 1.0)
@@ -93,6 +97,7 @@ func _prepare() -> void:
 	_cd_t = 0.0
 	_call_on = false
 	_exiting = false
+	_fast_out = false
 	_window = true
 	_beat = false
 	var bb: Rect2 = kz.get("bounds", Rect2())
@@ -139,6 +144,8 @@ func _apply_text(text: String, color: Color) -> Control:
 		_plate.pivot_offset = rr.size * 0.5
 		_plate.visible = true
 		_target = _plate
+		if _rail_hide != null and is_instance_valid(_rail_hide):
+			_rail_hide.modulate.a = 0.0   # no chip glyph ghosts through the stamp plate
 	else:
 		_plate.visible = false
 		_style_label(text, float(spot["scale"]))
@@ -159,6 +166,7 @@ func show_digit(text: String) -> void:
 	_kill_tw()
 	_call_on = false
 	_exiting = false
+	_fast_out = false
 	var t: Control = _apply_text(text, Color.WHITE)
 	_beat = true
 	t.scale = Vector2.ONE * DIGIT_POP_FROM
@@ -173,8 +181,10 @@ func show_call(text: String, color: Color) -> void:
 	_kill_tw()
 	var t: Control = _apply_text(text, color)
 	_beat = true
+	_guard_prev = {}
 	_call_on = true
 	_exiting = false
+	_fast_out = false
 	_go = true
 	_go_t = 0.0
 	if not entry.is_empty():
@@ -209,10 +219,11 @@ func _begin_exit() -> void:
 	_tw.chain().tween_callback(_finish_call)
 
 ## Live guard (§3.4): the fast exit (alpha -> 0 in wk248_guard_out_s, no drift). Counted in guard_trips.
-func _guard_trip(what: String) -> void:
+func _guard_trip(what: String, gap_px: float = -1.0) -> void:
 	if _target == null:
 		return
 	_exiting = true
+	_fast_out = true
 	_kill_tw()
 	_tw = create_tween()
 	_tw.tween_property(_target, "modulate:a", 0.0, Tuning.wk248_guard_out_s)
@@ -221,28 +232,37 @@ func _guard_trip(what: String) -> void:
 		entry["guard_trips"] = int(entry["guard_trips"]) + 1
 		entry["guard_what"] = what
 		entry["guard_t"] = snappedf(_go_t, 0.001)
-	print("WK-248: guard trip (%s) at GO+%.2f" % [what, _go_t])
+		entry["guard_min_dist_px"] = snappedf(gap_px, 0.1)   # circle edge -> drawn glyph rect gap at the trip (now, not projected)
+	print("WK-248: guard trip (%s) at GO+%.2f gap %.1f px" % [what, _go_t, gap_px])
 
 func _finish_call() -> void:
 	if not entry.is_empty() and _call_on:
 		entry["call_vis_s"] = snappedf(_go_t, 0.001)
 	_call_on = false
 	_exiting = false
+	_fast_out = false
 	_pop_phase = false
 	if _target != null:
 		_target.visible = false
 		_target.modulate.a = 1.0
 		_target.scale = Vector2.ONE
+	_show_rail_content()
+
+func _show_rail_content() -> void:
+	if _rail_hide != null and is_instance_valid(_rail_hide):
+		_rail_hide.modulate.a = 1.0
 
 func hide_now() -> void:
 	_kill_tw()
 	_call_on = false
 	_exiting = false
+	_fast_out = false
 	_pop_phase = false
 	_label.visible = false
 	_plate.visible = false
 	_label.scale = Vector2.ONE
 	_plate.scale = Vector2.ONE
+	_show_rail_content()
 
 func _kill_tw() -> void:
 	if _tw != null and _tw.is_valid():
@@ -276,19 +296,36 @@ func _process(delta: float) -> void:
 			entry["scale_max"] = [maxf(float(mx[0]), sc.x), maxf(float(mx[1]), sc.y)]
 			if _pop_phase:
 				entry["pop_peak"] = maxf(float(entry["pop_peak"]), maxf(sc.x, sc.y))
-		if not _exiting and str(spot.get("kind", "")) != "rail":
+		if not _fast_out and str(spot.get("kind", "")) != "rail":   # §3.4: from GO until the exit has finished (a normal exit can be cut short)
 			_guard()
 	if _window and _beat:   # the kickoff rule runs from the first countdown beat (the GOAL! banner leaves on that same "3")
 		_qa_sample()
 
+## Live guard, time-to-contact (UX grade 98405a4 Fix 1): against the call's DRAWN glyph rect (call_rect(): the pop / squash scale
+## included), each live circle is swept from its centre p to p + v x wk248_guard_lead_s (v = last frame's canvas velocity; none on a
+## circle's first frame) with radius r + wk248_guard_margin_px. A hit = the word could no longer finish its fast fade before contact.
 func _guard() -> void:
-	var rr: Rect2 = KZ.reserved_rect(spot["centre"], _size1, float(spot["scale"]), bool(spot["below"]))
+	var cr: Array = call_rect()
+	if cr.is_empty():
+		return
+	var rr: Rect2 = cr[1]
 	var m: float = Tuning.wk248_guard_margin_px
+	var dt: float = get_process_delta_time()
+	var seen: Dictionary = {}
 	for c in _live_circles():
 		var v: Array = c
-		if KZ.circle_hits_rect(v[0], float(v[1]) + m, rr):
-			_guard_trip(str(v[2]))
+		var p: Vector2 = v[0]
+		var key: String = str(v[2])
+		seen[key] = p
+		var lead: Vector2 = p
+		if _guard_prev.has(key) and dt > 0.0:
+			lead = p + (p - (_guard_prev[key] as Vector2)) / dt * Tuning.wk248_guard_lead_s
+		var gap: float = KZ.segment_rect_dist(p, lead, rr) - float(v[1])
+		if gap < m:
+			_guard_prev = seen
+			_guard_trip(key, KZ.segment_rect_dist(p, p, rr) - float(v[1]))
 			return
+	_guard_prev = seen
 
 ## The live ball circle (r x 1.0) and goat circles (body r x 1.15), canvas px: [[centre, r, what]].
 func _live_circles() -> Array:

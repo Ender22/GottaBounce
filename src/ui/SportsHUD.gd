@@ -572,11 +572,13 @@ func _wk248_show_wings(b: Dictionary) -> void:   # WK-248
 		if golden:   # WK-248: left = the title, right = the sub ("NEXT GOAL WINS"), both gold 40 px
 			title2.text = str(b.get("title", "")) if w == _wing_l else str(b.get("sub", ""))   # WK-248
 			title2.add_theme_color_override("font_color", Tuning.wk110_golden_color)   # WK-248
+			title2.add_theme_constant_override("outline_size", Tuning.wk248_wing_gold_outline_px)   # WK-248 Fix 3: the gold titles carry BannerTop's weight
 			pill.visible = false   # WK-248
 			sub.visible = false   # WK-248
 		else:   # WK-248: "MATCH POINT" + the team pill, the sub-line under it
 			title2.text = str(b.get("title", ""))   # WK-248
 			title2.remove_theme_color_override("font_color")   # WK-248: BannerTop white + chocolate outline
+			title2.add_theme_constant_override("outline_size", Tuning.wk248_wing_mp_outline_px)   # WK-248: the tight two-line stack keeps 10
 			pill.visible = str(b.get("team_name", "")) != ""   # WK-248
 			if pill.visible:   # WK-248
 				ToyKit.id_pill(pill, w.get_node("Tuck/WingBox/TitleRow/Pill/Team"), str(b["team_name"]), b.get("color", Color.WHITE))   # WK-248
@@ -714,7 +716,8 @@ func wk248_layout() -> Dictionary:   # WK-248
 	var ball: Node2D = get_tree().get_first_node_in_group("sports_ball") as Node2D   # WK-248
 	if ball != null and is_instance_valid(ball):   # WK-248
 		x = ball.get_global_transform_with_canvas().origin.x   # WK-248
-	return {"legal": Rect2(inset.x, top, vs.x - 2.0 * inset.x, vs.y - inset.y - top), "blocks": blocks, "rail": chip, "x": x}   # WK-248
+	return {"legal": Rect2(inset.x, top, vs.x - 2.0 * inset.x, vs.y - inset.y - top), "blocks": blocks, "rail": chip, "x": x,   # WK-248
+		"rail_hide": $Root/ScoreChip/ChipBox}   # WK-248 Fix 4: the stamp hides the chip's content, never the chip node's own state
 
 func wk248_call_word() -> String:   # WK-248
 	return kickoff_word()   # WK-248
