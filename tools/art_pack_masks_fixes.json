@@ -1,0 +1,36 @@
+{
+ "_doc": "WK-244c pack-mask hand fixes for tools/art_pack_masks.py, texture px of assets/characters/bouncer_<key>.png. empty: ship an empty mask. cut: [width, [x,y], [x,y], ...] polylines drawn into the line art before segmentation. add_cell / drop_cell: [x,y] points. drop_poly: polygons whose cells are never pack. add_cap: polygons whose non-flame px are pack. seed_poly / add_poly / sub_poly: polygons [[x,y], ...]. _why: the reason.",
+ "yellow_squash": {
+  "empty": true,
+  "_why": "PUFF squash: the pack is fully under the flattened wool, no hardware visible (AD row 11)"
+ },
+ "purple_squash": {
+  "empty": true,
+  "_why": "VEX squash: no pack hardware visible, horns + body only (AD row 14)"
+ },
+ "purple_charge": {
+  "seed_poly": [[[355, 240], [745, 240], [745, 432], [355, 432]]],
+  "_why": "VEX charge: the zone rule misses most of the pack; seed from the tank box, cells do the rest (AD row 15)"
+ },
+ "aqua_squash": {
+  "drop_poly": [[[460, 150], [620, 150], [620, 325], [460, 325]]],
+  "_why": "CHIVO squash: the white X stitches on the face mask are chrome-coloured cells next to the lower tank; never pack"
+ },
+ "orange_charge": {
+  "add_cap": [[[378, 94], [356, 99], [343, 118], [335, 155], [339, 186], [351, 206], [372, 214], [372, 190], [361, 160], [362, 121], [380, 101]]],
+  "_why": "BILLY charge: the lower tank's rear orange cap sits left of the thick contour, lit by the flame with no dark line between cap and flame (AD row 6c)"
+ },
+ "indigo_charge": {
+  "add_cap": [[[403, 145], [384, 153], [369, 175], [362, 200], [362, 222], [368, 248], [384, 268], [412, 279], [412, 250], [396, 215], [401, 172]]],
+  "_why": "MOPE charge: the lower tank's rear orange cap with the rivet sits left of the thick contour, lit by the flame (AD row 30c)"
+ },
+ "blue_charge": {
+  "add_cap": [[[420, 180], [400, 186], [386, 205], [379, 232], [383, 258], [395, 277], [410, 286], [409, 262], [402, 235], [404, 205], [418, 191]]],
+  "_why": "BUTCH charge: the lower tank's rear cap (brown-orange dome left of the rear ring, lit by the flame) per AD row 18c; the upper 'cap' at y 122-156 is flame over the outline in this art, left alone; add_cell: the upper tank's head-end amber cap top (pf 0.59, just under the 0.60 rule) per AD row 18b",
+  "add_cell": [[740, 78]]
+ },
+ "pink_squash": {
+  "add_cell": [[265, 235], [400, 112]],
+  "_why": "POGO squash: the lower tank's head-end nozzle dome (darker gold, median sat 0.76) and the upper tank's head-end orange cap top (amber, sat 0.75) fail the vivid rule; both are pack (v1 painted the dome; AD row 2 PASS)"
+ }
+}
