@@ -4743,7 +4743,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   G1 stay as frozen in WK-205b (raise follow, don't restate); fresh seeds. Status: open, on deck (headless slot after WK-226c / WK-230b).
 - 2026-11-22 BUILT ed3fb3e (spec docs/specs/wk205c_dropshot_invade_v2_2026-11-22.md; R1/R2/T1/T2/T3 + miss probe, all behind wk205_chaser_crosses = false, constants wk205c_*; OFF = old brain, no RNG / decision writes). Parse gate clean; rendered A1 (BEACH) pass, A2 (BEACH) pass, A3 (DOME) NOT run (game reaped for low memory); WK-93 recordings tools/out/rec/WK-205c_beach_on + WK-205c_dome_on (GB_WK205=1, 40 s): fly-home over the net top, no K5-signature undersides, chaser crosses; the T1 post is held only in short spells (supporter spends ~45 % of 'front' frames in recover / refuel). PILOT P1 READY, NOT RUN (headless busy): tools/out/wk/WK-205c_data/PILOT_README.txt, build object 4b29eb1, harness/pilot_jobs.txt (9 runs), harness/pilot_stats.py. A/B stays LOCKED behind the pilot gate.
 
-### [ ] WK-248 [P1][S] CD11-01: HUD covers the kickoff, now the moment that decides the point (MATCH POINT plate over the ball toss ~1 s; KICK OFF! banner over the middle third; Brawl BOUNCE! over a spawn)
+### [x] WK-248 [P1][S] CD11-01: HUD covers the kickoff, now the moment that decides the point (MATCH POINT plate over the ball toss ~1 s; KICK OFF! banner over the middle third; Brawl BOUNCE! over a spawn) — 3ad578f
 - Owner: ui-ux-designer -> gameplay-programmer · Source: WK-CD11 (2ebaac3, docs/audit/2026-11-22_cd11_playthrough.md; CD11_rb1_ko10_sheet.png).
 - Do: move / shrink / time the kickoff banners and plates so no HUD element covers the ball toss or the goats' charge lanes from GO to the first touch. Status: open (owner pause 2026-11-22).
 
@@ -4758,3 +4758,6 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Owner: gameplay-programmer (camera) -> level-designer · Source: WK-248 build A6 (c444de5) + UX grade 98405a4. The ball grazed a MATCH POINT wing once
   in 100 kickoffs on this court (tracked exception in WK-248 A1). Camera = repeated owner pain: prove the fix with motion evidence (30 fps bursts of
   a full rally), not stills. Status: open.
+
+### [ ] WK-248d [P3][S] Kickoff call fast exit (guard trip) fades in place and reads as a cut: shrink to 0.75 + fade together over the same 0.06 s as the normal exit
+- Owner: gameplay-programmer -> ui-ux-designer · Source: WK-248 UX re-grade a7d554d. Also: A2 QA readout per HUD element (atoll rows can't separate call vs legend). One 30 fps trip burst to grade. Status: open.
