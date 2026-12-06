@@ -4854,7 +4854,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 - Accept: on the WK-206 harness, those arenas fall below 2 and 5 % of human starts; credited top KOs still occur later.
 - Done 5724d2f (level-designer, evidence tools/out/wk/WK-255/): measured held-A climb ~2,925 px from any spawn -> 10 lids raised to 3,030 px over every seat (Gantry Climb, Wrecking Towers, High Pasture, Twin Towers, Two Hills, Grassy Expanse, Foundry Crack Floor / Hammer and Pour / Inferno). RULED fine: kill-engine lids where clearing the climb costs ~40-57 % of their credited top KOs (Spark Yard, Pendulum Heights, Catwalk, Daisy Ring, Press and Crack; Minefield same shape) - the held climb exits only after ~2.8-3.3 s of straight off-screen thrust (WK-222's >= 2 s rule holds); Droplets' held climb never exits (its 6 = 3 super exits x 2 arms on the same seeds). Gravity arenas pass WK-222 (Moon Pit 2.79 s, Gravity Gauntlet 2.87 s, Black Hole Brawl 3.06 s). SUPER EXITS (all 76 WK-206 exits had the goat's own super 0.16-1.49 s before; 36 are two human seats exiting together = the HumanSim chase-140-px-above ladder) RULED the game: a committed super into open sky. FOLLOW-UPS: (a) game-designer: Tuning.bounds_top_margin 2650 predates WK-95 + boost_gravity_scale 0.8 - a held climb from the top deck exits on ~40 derived/2650-gap arenas; (b) Foundry Meltdown / Meltdown Box / Pandemonium Prime (no static platforms) frame the camera on bounds, so a lid move would re-zoom them - needs play_rect from destructible blocks first; (c) WK-253 owns foundry_smelter (seat 3 air row 2,790 gap) and crosswind_pillars (seat 1 2,650 gap in its uncommitted edit); (d) QA: HumanSim5g chase-above makes two sims climb each other into the top.
 
-### [ ] WK-256 [P3][S] (WK-206 (b), CD8-08) MAYHEM human waits outside WK-190's gate: the three gravity arenas run 18 s duels
+### [~] WK-256 [P3][S] NOT SHIPPED 2026-12-07 (WK-256b: P1/P4/GR5 fail; escape model misses the air brake) -> WK-256c designer re-diagnosis (DECISIONS) - (WK-206 (b), CD8-08) MAYHEM human waits outside WK-190's gate: the three gravity arenas run 18 s duels
 - Area: brawl (pacing / level) · Owner: game-designer -> level-designer · Source: WK-206 (b), (e)
 - Evidence: MAYHEM HEAD+A0 n 235: median 4.9 s, p90 13.1 s, > 15 s 8.9 %, max 36.3 s (gate 6 / 13 / 5 % / 30). 18 of its 21
   waits over 15 s come from BLACK HOLE BRAWL (8/11; two-alive tail median 18.6 s), GRAVITY GAUNTLET (6/15) and MOON PIT
@@ -4866,7 +4866,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
   BLACK HOLE BRAWL g 1100 -> 850, GRAVITY GAUNTLET 1000 -> 900, MOON PIT control. **WK-256b batch RUNNING** (headless #1, bars §5.5 in
   PREREG); ships only on a pass. Next-10 #5.
 
-### [ ] WK-257 [P3][S] (WK-206 (b), CD8-08) MEADOW MILE human waits: > 15 s share 6.2 % (gate 5 %)
+### [ ] WK-257 [P3][S] REOPENED 2026-12-07 (falsifier failed on fresh seeds: p90 14.4, 9.4 % > 15 s; pre-set GRASSY EXPANSE lever off-target) -> designer re-diagnosis - (WK-206 (b), CD8-08) MEADOW MILE human waits: > 15 s share 6.2 % (gate 5 %)
 - Area: brawl (pacing) · Owner: game-designer · Source: WK-206 (b)
 - Evidence: MEADOW MILE HEAD+A0 n 325: median 4.4, p90 13.0, > 15 s 6.2 %, max 26.9 (OFF 7.3 %). Spread across arenas: GRASSY
   EXPANSE 5/15, HIGH PASTURE 3/16, rest 1-2. HIGH WIRE is also over (6.1 %, max 31.1) but was outside this act line's scope.
@@ -4932,6 +4932,12 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 
 ### [ ] WK-269 [P3][S audio] NEW sfx set: a power shot (ball_power + ball body) pushed the SFX bus to +0.9 dBFS; re-check the NEW-set ball_power offsets (+4..+6 dB)
 - Owner: sound-designer · Source: WK-266b 0a1a623 report. Status: open.
+
+### [ ] WK-270 [P3][S design] Gravity-well cores are refuel perches: a 0-fuel goat resting on a trampoline OR bumper core refuels to 100 in ~2-6 s (BLACK HOLE BRAWL, shipped GRAVITY GAUNTLET, MOON PIT)
+- Owner: game-designer (is this a Pillar 2 defect or intended orbit play? refund_rearm_min_px doesn't stop it) · Source: WK-256b T-POGO, tools/out/wk/WK-256_data/checks/summary.txt. Status: open.
+
+### [ ] WK-256c [P3][S design] Re-diagnose MAYHEM long waits with the WK-256b data: escape model + lateral air brake (1300 px/s^2, also in stun), the premise gap (single-arena BHB A 7.74 s vs circuit 12.9 s), GR5 3-alive p90 on both builds; spec a new lever only with fresh bars
+- Owner: game-designer · Source: DECISIONS 2026-12-07 'WK-256b RULED'; RESULTS.md + posthoc_output.txt in tools/out/wk/WK-256_data. Status: open.
 
 ### [x] WK-CD12 [P1][M] Creative-director cold playthrough #12 (recurring) — a029697
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #17 · Area: all

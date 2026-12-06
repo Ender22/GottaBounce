@@ -2,6 +2,17 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-256b RULED: WK-256 NOT SHIPPED; WK-257 REOPENED (director; tools/out/wk/WK-256_data/RESULTS.md, 66/66 jobs, 0
+  exclusions, PREREG frozen pre-data). The table matches R5 (N1 fail by 0.54 pp) and R-NOISE (N2: BLACK HOLE BRAWL A tail median 7.74 s vs
+  >= 12) at once; the overlap doesn't need resolving because no row reachable ships: P1 FAIL (BHB G 9.54 s vs <= 8), P4 FAIL (MAYHEM G p90
+  13.16, > 15 s 7.2 %, two waits > 30), GR5 FAIL. Level JSONs stay as shipped. Findings that change the design premise: (1) the escape
+  model omits the lateral air brake (1300 px/s^2, also while stunned) - Build G escapes 1/8 headings, so the 1600 rule only holds for
+  straight-up launches; (2) the 18.6 s gravity-duel premise did not replicate on the single-arena rig (A 7.74 s) while MAYHEM's A arm is
+  still outside the gate (p90 15.4, 10.5 % > 15 s). Back to the game-designer (WK-256c: re-diagnose with the D rows; no new build without
+  a fresh spec). WK-257 falsifier FAILED on fresh seeds (MEADOW p90 14.4 vs 13.5, 9.4 % > 15 s vs 6.5, max 35.6 vs 30) -> reopened, but
+  the pre-set GRASSY EXPANSE lever is off-target (GRASSY EXPANSE has 0 of the long waits; spread, worst arena 17 %) -> designer re-diagnoses
+  before any lever. T-POGO fired: trampoline AND bumper gravity cores refuel a 0-fuel goat to 100 within ~2-6 s (shipped GRAVITY GAUNTLET
+  and MOON PIT too) - a Pillar 2 refuel-perch question filed as WK-270.
 - **2026-12-07** WK-112 QA RESULT RULED (director): THE SCRAPHEAP fails 5/6 bars (dead 13.9/20.6 %, 33 KO/min, median point 6.1 s,
   rival-credit 20 %, a <= 3 s point after a KO), HAMMER YARD 4/6 (dead 12.8/17.1 %, 31 KO/min, median 5.4 s, rival-credit 14 %); one
   match each, CD13 rig, scorer hashed pre-data and reproducing MINEFIELD. Both stay in the fix ladder (level JSON only). Ladder scope ruling:
