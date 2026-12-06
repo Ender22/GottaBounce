@@ -2,6 +2,15 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-112 LADDER-EXHAUSTED RULING (designer, director accepts; spec '§ Ladder exhausted ruling'). Order: (1) THE SCRAPHEAP
+  leaves the sports court list now (JSON only, level file kept; failed B4 - hazard KOs deciding short points - in all 7 measured states);
+  (2) WK-273 fairness: the hammer's phase shifts by half a period on alternate kickoffs (exact mirror in position + velocity; brawl
+  byte-identical), acceptance M1-M4 (M4 = 2 rendered matches, fresh seeds from 11209, each team 35-65 % of hazard KOs, no team > 75 % of
+  KOs before GO+0.8 s) - also the new HAMMER YARD baseline; (3) R2, HAMMER YARD's one new hammer test: kills only while swinging (head
+  >= 200 px/s), bumper while parked, visible lethal/safe state, holds through the countdown, H1 timing; R2 fails any bar -> HAMMER YARD
+  leaves the court list too (no third test); (4) SCRAPHEAP re-entry test only if R2 ships. Bar housekeeping (prospective, no verdict
+  rescued): B2 reported not scored (it is B1's mean restated), B4 restated stricter to its purpose (0 short points after a hazard KO or a
+  hazard hit on the ball); each test state = 2 fresh-seed matches pooled. Lethality bar 14 KO/min unchanged.
 - **2026-12-07** WK-112 LADDER EXHAUSTED on both courts (level-designer; tools/out/wk/WK-112/LADDER.md; fresh seeds 11201-11208, scorer
   md5 unchanged). THE SCRAPHEAP: 6 cumulative rungs, best 4/6 bars failed; the hammer alone is ~21.5 KO/min vs the 14/min whole-court
   bar. HAMMER YARD: H1 (period 4.5 -> 7.2) failed B1/B2/B4, H2 failed B1/B2/B3. Both courts stay AS SHIPPED (edits reverted) and go
