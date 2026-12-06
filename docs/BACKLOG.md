@@ -4939,6 +4939,9 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 ### [ ] WK-271 [P3][S] (CD11 pause nit, reproduced 3/3) An unseated keyboard pressing Esc opens 'PAUSED · P1' with pad 0's goat; then only the keyboard can drive the menu (PartyMatch.gd:1795-1801 keyboard->P1 fallback + PauseMenu.gd:115-120 opener-only input)
 - Owner: gameplay-programmer · Ruling (director): an unseated keyboard gets the neutral yellow 'PAUSED' header, exactly like an unseated pad (Q_06 contrast); seated keyboard behaviour unchanged. Source: tools/out/wk/WK-209_recheck/RESULTS.md. Status: open.
 
+### [x] WK-272 [P2][S] Hazard re-KO on the respawn frame: a goat killed by the hammer at the top of its swing died again the instant it respawned, 400-2150 px away (9/71 KOs on SCRAPHEAP/HAMMER YARD; brawl FIRST HAMMER too) — bd6750c
+- Cause: the dead body stays at its death spot; the hazard's overlap list keeps it 2 physics frames after respawn(). Fix: Player.overlap_is_stale() + shared Hazard.overlap_can_kill() in SpinningHammer/Bomb/FallingDebris/Crusher/Hazard; no spawn invulnerability added; credit via KillPipeline unchanged. Repro 3/3 -> 0/3 on 3 arenas. Source: WK-112 QA.
+
 ### [ ] WK-256c [P3][S design] Re-diagnose MAYHEM long waits with the WK-256b data: escape model + lateral air brake (1300 px/s^2, also in stun), the premise gap (single-arena BHB A 7.74 s vs circuit 12.9 s), GR5 3-alive p90 on both builds; spec a new lever only with fresh bars
 - Owner: game-designer · Source: DECISIONS 2026-12-07 'WK-256b RULED'; RESULTS.md + posthoc_output.txt in tools/out/wk/WK-256_data. Status: open.
 
