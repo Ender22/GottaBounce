@@ -176,6 +176,11 @@ and pad players see pad buttons. Rules 2-5 of that brief still stand.
 - **CC-8.3** Player identity is legible at a glance. Each human has ONE identity colour (= their goat's colour),
   used on the HUD card, name tag, score bars, edge chevrons and banners. Humans keep a small persistent "P#" pip
   above their goat during play (fading to ~70 % alpha, never gone). Bots are tagged **CPU**, never "P3".
+  In sports the frame is the team, the fill is the goat: panel plate, seat token, CPU chip, bust rim, and the in-play tag's
+  rim / cap / tail. Each has a thicker home side (RED left, BLUE right). In sports a human's in-play tag is a cream tab with a
+  chocolate P# (P# alpha floor 0.85) inside the team rim; the goat colour stays on the body, the lobby panel, the pause header
+  and the end card. Rule of thumb: where the subject is the goat, goat fill inside a team frame; where the element is a small
+  glance marker riding a goat that already shows its colour, neutral fill. (WK-244 ux annex + WK-265 ruling, 2026-12-07)
 - **CC-8.4** No placeholder or debug text anywhere: no "P1" on unused HUD cards, no version stamps outside the title
   and Options, no dev servers in a player build.
 - **CC-8.5** One fighter, one name (WK-88, audit CD1-04). Every fighter has exactly one **NAME** and may carry one

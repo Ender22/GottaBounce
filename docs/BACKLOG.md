@@ -4868,7 +4868,7 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 - Owner: performance-analyst · Source: DECISIONS 2026-12-07 WK-244c C5 RULED. Next quiet soak: count missed-refresh frames (> 8.6 ms) kit on vs
   kit off (in-situ toggle). Bar set now: kit-on missed share <= kit-off + 2 pp; a miss -> pre-set fallback (rim 3.5->2.5 px / keyline 1.5->1.0) + re-measure. Status: open.
 
-### [ ] WK-265 [P3][S] Kit 3 live nits from the switch-on check (5bada6f): the pause card portrait shows the stock orange pack, not the team pack; at kickoff a pip (MOPE) overlaps the fading controls-hint bar; + CD13-04: in sports the P1/P2 pill is the goat colour inside the team-coloured tag (blue 'P1' in a RED tag)
+### [x] WK-265 [P3][S] Kit 3 live nits from the switch-on check (5bada6f): the pause card portrait shows the stock orange pack, not the team pack; at kickoff a pip (MOPE) overlaps the fading controls-hint bar; + CD13-04: in sports the P1/P2 pill is the goat colour inside the team-coloured tag (blue 'P1' in a RED tag) — ad733b8
 - Owner: ui-ux-designer (call: is the team pack wanted on the pause card?) -> gameplay-programmer · Source: tools/out/wk/WK-244c/switch_on/08_match_kickoff.png, 12_pause.png. Status: open.
 
 ### [x] WK-266 [P2][S] (CD13-01) Mine warning beep re-fires almost every frame: driven by the mine's clock since spawn, not time in the warning - MINEFIELD 13,090 beeps / 159 blasts (~8x design, peak 332/s, 87 % of all sfx events); the speeding-up warning becomes a buzz. Same code on brawl mine arenas — e7850f7
