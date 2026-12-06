@@ -4919,13 +4919,19 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 ### [x] WK-266 [P2][S] (CD13-01) Mine warning beep re-fires almost every frame: driven by the mine's clock since spawn, not time in the warning - MINEFIELD 13,090 beeps / 159 blasts (~8x design, peak 332/s, 87 % of all sfx events); the speeding-up warning becomes a buzz. Same code on brawl mine arenas — e7850f7
 - Owner: gameplay-programmer (src/entities/Bomb.gd) · Source: docs/audit/2026-12-07_cd13_playthrough.md CD13-01, tools/out/cd13/data. Status: open.
 
-### [ ] WK-266b [P2][S audio] Mine 'countdown' beep (0.22-0.32 s long) overlaps itself at the 14 Hz end of the ramp, so one mine fills the 3-voice cap (sfx_capped ~395 / 117 s on MINEFIELD); still 45 % of sfx events on mine courts at the designed cadence
+### [x] WK-266b [P2][S audio] Mine 'countdown' beep (0.22-0.32 s long) overlaps itself at the 14 Hz end of the ramp, so one mine fills the 3-voice cap (sfx_capped ~395 / 117 s on MINEFIELD); still 45 % of sfx events on mine courts at the designed cadence — 0a1a623
 - Owner: sound-designer (shorter beep / own key + cap; listen first) · Source: WK-266 e7850f7 report. Status: open.
 - Re-rank #17: **raised P3 -> P2** as the rest of CD13-01 (P2) and CD14's gate line 2 (`sfx_capped` near zero). Next-10 #1, rendered now.
   Accept: <= 12 `countdown` per telegraph on MINEFIELD + one Mayhem Mile mine arena, `sfx_capped` near zero, onsets still ramp
   4 -> 14 Hz with no self-overlap; then owner listen list #4.
 
 ## Re-rank #17 filings (WK-CD12 `docs/audit/2026-12-06_cd12_playthrough.md`, WK-CD13 `docs/audit/2026-12-07_cd13_playthrough.md`)
+
+### [ ] WK-268 [P3][S] Mines keep beeping/exploding after combat ends: 25 beeps during brawl SCOREBOARD, 13 in sports STAGE_END, one blast on SCOREBOARD (pre-existing)
+- Owner: gameplay-programmer (Bomb.gd: gate warnings/blasts on match-running state) · Source: WK-266b 0a1a623 report. Status: open.
+
+### [ ] WK-269 [P3][S audio] NEW sfx set: a power shot (ball_power + ball body) pushed the SFX bus to +0.9 dBFS; re-check the NEW-set ball_power offsets (+4..+6 dB)
+- Owner: sound-designer · Source: WK-266b 0a1a623 report. Status: open.
 
 ### [x] WK-CD12 [P1][M] Creative-director cold playthrough #12 (recurring) — a029697
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #17 · Area: all

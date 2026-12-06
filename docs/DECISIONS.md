@@ -2,6 +2,10 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-266b CLOSED (director): 'mine beeps no longer dominate the mix' is judged on audible time, not event count. After
+  0a1a623 the beep's share of sfx playing time is 8.8 % (was 24.8 %), self-overlap 0, capped 11 (from 603, all multi-mine coincidences).
+  Event share stays ~41 % because it follows the designed 4->14 Hz cadence, which is not changed (the accelerating count IS the warning).
+  Revisit only on owner listen feedback.
 - **2026-12-07** WK-114 UNLOCK RULE RULED (director): HAMMER YARD + MINEFIELD open after 3 finished sports matches (any result, Rocketball
   or Dropshot; existing sports_matches counter) OR the old Brawl circuit clear, whichever first (f0373a0; sports_courts.json alternatives
   joined by '|'). 3 = one above THE BOWL's tier-2 gate (2), so tiers open in order; THE CRUSHER's 2-wins gate may open first for a winning
