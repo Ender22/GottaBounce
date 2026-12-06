@@ -1,0 +1,466 @@
+# WK-249 / WK-250: Rocketball kickoff variety ("THE KICK") and match pace (design spec, 2026-12-06)
+
+Owner: game-designer. Items: WK-249 (P2, CD11-02) and WK-250 (P3, CD11-03, folded in, see §5). Source: WK-CD11
+(`docs/audit/2026-11-22_cd11_playthrough.md`). Baseline: WK-218b OFF arm (`docs/specs/wk218b_box_geometry_2026-11-21.md` §7).
+
+**The rule this spec works under.** OWNER RULING 2026-11-22 (DECISIONS, "ROCKETBALL KICKOFF GATES REMOVED"): an instant goal
+right after GO is fun, and blocking the net was a mistake. Nothing in this spec blocks, delays, gates or times scoring. The ball is
+live and every goal counts from GO in every arm. The aim is to make instant kickoffs **great and varied**, not rarer. A bar that
+guards against *suppressing* instant goals (K2) is a ship bar here, not a footnote.
+
+**Scope.** Rocketball (sport "soccer", all 8 courts) only. Dropshot is unchanged: CD11 measured 0 of 10 BEACH points inside 4 s
+(median 8.7 s, 77 % live). Its serve already goes to the last scorer's half, so the conceding side already gets the edge there. The
+rule chosen below brings Rocketball into line with that.
+
+---
+
+## 1. The problem in player terms
+
+What a couch group feels after ten kickoffs on THE BOX:
+
+- **Kickoff 1:** 3-2-1, everyone holds toward the middle, two goats meet the ball, and it's in the net 1.6 s after GO. BOOM. Big
+  laugh. Someone hits his own net off the kickoff, and that's funnier still.
+- **Kickoff 4:** the same thing happens again. The same two goats leave from the same two mirrored spots, reach the same ball at
+  the same height at the same moment (first touch 1.07-1.33 s, 11 of 11), and there's one clatter. Whoever's nose was a frame
+  ahead sends the ball down a clear 710 px lane at ~2000 px/s, and it's in the net 0.4-0.6 s later.
+- **Kickoff 10:** the couch has stopped reacting to kickoff goals. Nobody *did* anything. The team that lost the point doesn't
+  feel outplayed, and the team that won doesn't feel clever. Ask "why did that go in?" and the honest answer is "it was a dice
+  roll". There's no read, no job for the second goat, no save to make, and no difference between kickoff 3 and kickoff 9.
+- **Then it's over:** a first-to-6 takes ~84 s, a third of it the BOOM / GOAL! / 3-2-1 loop (CD11-03). The match ends before
+  anyone has learned the court, and the reset ceremony is the thing they've seen most.
+
+**What a kickoff should feel like.** Every kickoff is a different short set piece that you can *read during the countdown*. One
+team clearly has the kick and the other clearly has a job (block, set, counter). An instant goal is something a player *made*: a
+read, an angle, a kickoff super. It's still loud, still frequent, still funny. Own-goal comedy in the scramble stays.
+
+**Why it's a coin flip today (derived from the code and court data; the builder's smoke prints the ball's y at first touch to
+confirm):**
+- THE BOX ball spot is (1000, 380), and the 2v2 slots are (449, 283 / 477), mirrored, D = 559 px.
+- The legacy toss (700-900 px/s up, full gravity 1600) rises 153-253 px. Every toss reaches or hits the ceiling bumper (underside
+  y 170, ball radius 60).
+- The ball then falls through the goal-mouth band (y 470-730) just as both teams arrive at ~1.1-1.3 s.
+- A level strike at boost speed gives (500 + 0.9 × 800) / 0.6 ≈ 2030 px/s, aimed straight at a mouth 710 px away, which is
+  ~0.35 s. Neither team has time to react.
+- Symmetry is the problem: same spot, same slots, same height, same timing.
+- WK-218b showed the court geometry barely moves it (kickoff goals bot 33 → 27 %, hum 52 → 46-52 %). The answer is in the kickoff
+  rule.
+
+---
+
+## 2. Candidate rules
+
+### Rule A: THE KICK (recommended, build first)
+
+**Player fantasy.** "They scored, it's our kick." The team that just conceded starts its **striker forward**, much closer to the
+ball, from one of three set-piece formations (LEVEL / HIGH / LOW), shown during the pop-in and countdown. The scoring team starts
+on its normal slots, which puts it goal-side, and it has a real job: block, read the angle, counter into the half the striker just
+left. The opening kickoff and a "next goal wins" decider stay the classic mirrored race (the SHOWDOWN), so the old jackpot becomes
+an event instead of the routine.
+
+**Mechanic (exact).**
+1. **SHOWDOWN kickoffs**, which use the legacy kickoff byte-for-byte (authored slots, legacy toss):
+   - stage 1 of every match (`runner.stage_index == 1`), if `wk249_showdown_opening`;
+   - the decider, when both teams are at `_goal_cap - 1` (5-5 at the default 6; 2-2 with RULES 3), if `wk249_showdown_decider`.
+2. **Every other kickoff is a KICK.**
+   - The receiving team is the conceding team: `1 - _last_scoring_team`. For an own goal that is the team whose net was crossed,
+     which is consistent.
+   - Every goat is first placed on the authored slots exactly as today (`_place_kickoff_formation`).
+   - Then the receiving team's **striker** moves to the drawn formation spot.
+3. **Formation draw.** One shuffle bag per match over {LEVEL, HIGH, LOW}, drawn from the match RNG.
+   - When the bag is empty it refills, and the first draw of a refill may not repeat the last formation.
+   - So any 3 consecutive KICKs show all 3 looks, and no look appears twice in a row.
+   - One bag serves both teams. Variety is about what the *couch* sees.
+4. **Formation spot.**
+   - Default: ball + `wk249_formations[i]` × D, in team-0 orientation (x negative = toward its own goal), with x mirrored about
+     the ball for team 1. D = the court's authored 2v2 slot distance to the ball (1v1: the 1v1 slot distance).
+   - Override: a court may author `kickoff.kick_slots.{level,high,low}` (team-0 positions, mirrored for team 1), and the override
+     wins.
+   - **Validator** (deterministic, runs at placement):
+     - the striker's circle keeps `wk249_clear_px` of air to every platform;
+     - the striker's centre is at least `wk249_min_ball_gap_px` from the ball centre;
+     - if a spot fails, it steps `wk249_step_px` at a time along the line to the striker's authored slot until it passes;
+     - if no step passes, the stage uses the LEVEL spot, and if that fails too, the authored slot (a logged QA warning; G6
+       counts these).
+5. **Who strikes.**
+   - 1v1: the lone goat.
+   - 2v2: the team's seats alternate by the team's receive count (`(within_idx + receives) % 2`), so every goat, human or CPU,
+     gets every other kick.
+   - The receiving **second** goat takes the authored slot *farther* from the striker's spot. HIGH puts it on the low slot, LOW
+     on the high slot, LEVEL follows the parity rotation as today. Uneven teams: a 1-goat team's goat is its striker. A team with
+     no authored slot set (3v3 overfill) falls back to legacy placement and the stage is logged as a SHOWDOWN.
+6. **Ball on a KICK.**
+   - The authored spot, unchanged (centred, so neither goal gets a short shot).
+   - At GO, a **small pop**: up `randf_range(wk249_toss_min, wk249_toss_max)`, with gravity × `wk249_hang_gravity` until the first
+     touch or `wk249_hang_s` (the existing `Ball.go_live` hang).
+   - Result: a "teed-up" ball near the spot (apex 56-109 px above it at 0.45-0.63 s). The striker meets it at mid-height instead of
+     the ceiling, and it never falls into the mouth band before contact.
+   - It is live from GO. Nothing is gated.
+7. **Telegraph.**
+   - The formation itself is the telegraph: the striker pops in forward during STAGE_INTRO (0.4 s) and stays put through the 1.05 s
+     countdown, so the read takes ~1.45 s before GO.
+   - Ship (not needed for the A/B): the kickoff word names the kicking team in its colour ("RED KICK!"), placed per WK-248 so it
+     never covers the ball. Exact copy and placement are the ui-ux-designer's call. Low floor: a first-timer learns "conceded =
+     our kick" from one kickoff, because it's the real-football convention.
+
+**Why it plays well.** Numbers derived for 2v2 at boost ~800 px/s:
+
+| Court (D) | Striker LEVEL / HIGH / LOW distance to ball | Scoring team's front goat | Arrival gap |
+|---|---|---|---|
+| THE BOX (559) | 280 / 264 / 341 px (BOX overrides below) | 559 px | ≈ 0.27-0.37 s |
+| CENTER PITCH, LONG HAUL, 2800-class courts (700) | 350 / 361 / 361 px | 700 px | ≈ 0.42-0.45 s |
+
+- **The first touch is uncontested and deliberate.** The striker has time to pick an angle or aim a **kickoff super** (the
+  decisive verb, now a choice and not a scramble).
+- **The defence has a real counter, made positionally.** The scoring team is already goal-side. Its front goat flies head-on into
+  the striker's shot lane, and a CPU supporter keeps goal for 3 s (`BOT_KICKOFF_KEEP_S`, unchanged). A straight 2000 px/s shot now
+  has to get past two defenders. A clever angle, a bank off the trampoline floor or ceiling, or a super that threads the lane still
+  scores in under 2 s: **instant goals stay, but someone earned them.**
+- **The receiving team takes a risk.** Its striker is committed forward. If the shot is blocked, the counter goes into a half with
+  only the second goat home, or nobody if a human second also charged. "Did you stay back?!" is a new couch argument, and a good
+  one (Pillar 3). Block deflections near the scoring team's own mouth keep the own-goal comedy.
+- **Variety is built in.** The kicking side changes with the score. LEVEL / HIGH / LOW change the strike angle: HIGH dives down
+  and banks off the trampoline, LOW strikes up and banks off the ceiling. SHOWDOWN bookends the match. Over 10 kickoffs a couch
+  sees about 4-5 distinct set pieces, every one readable before GO.
+- **Rubber band.** Like soccer, and like Dropshot's own serve, the conceding team gets the edge. That pulls scores together and
+  makes 5-5 deciders (SHOWDOWN) more likely. A party game wants that. K3 checks it's an *edge, not a gift*.
+
+**Fantasy-fit check (GAME_ESSENCE).**
+
+| Check | THE KICK |
+|---|---|
+| BOUNCE | Unchanged. HIGH / LOW put bank shots off the trampoline floor and the bumper ceiling into the first touch |
+| FLY | Every goat launches at GO. The striker flies a committed run. The defence flies a head-on intercept. The second goat makes a flight decision (stay or commit) |
+| SUPER | A striker with a 264-361 px run-up can aim a kickoff super. Measured as the first-touch power share (report R4) |
+| RECOVER | Not affected |
+| Constant motion / no camping | Nobody is held anywhere. The scoring team "sets" by flying goal-side, and nobody parks. No keeper buff exists (see Rule D) |
+| Readable chaos (Pillar 5) | The set piece is visible ~1.45 s before GO. The ball never drops into the mouth band before contact |
+| One more round | Each kickoff is a small story ("we had the kick and got countered!"), and scores close up into deciders |
+
+**Constants** (new Tuning block, see §6; all apply to Rocketball only):
+
+| Constant | Value | Rationale |
+|---|---|---|
+| `wk249_kick_rule` | `0` | Switch. 0 = legacy kickoff exactly. 1 = THE KICK. Env `GB_WK249=1` / `0` |
+| `wk249_showdown_opening` | `true` | Stage 1 = the classic race (the match "tip-off") |
+| `wk249_showdown_decider` | `true` | Both at cap-1 = the classic race ("next goal wins" is a pure contest) |
+| `wk249_formations` | `[Vector2(-0.50, 0.00), Vector2(-0.42, -0.30), Vector2(-0.42, 0.30)]` | LEVEL / HIGH / LOW striker offset from the ball in units of D, team-0 orientation. ~0.5 D puts the striker ~0.35-0.45 s ahead of the opponents, past the 0.30 s pile-up window (K1), while the ball stays centred |
+| `wk249_formation_ids` | `["level", "high", "low"]` | QA / telemetry names (and override keys) |
+| `wk249_min_ball_gap_px` | `200.0` | Ball r 60 + goat r ~40 + 100 px of run-up: never a GO-frame touch, always a visible run |
+| `wk249_clear_px` | `20.0` | Air to every platform, so no squash pop, no underside press at GO (the BOX ceiling is the known pathology, WK-218b) |
+| `wk249_step_px` | `20.0` | Validator step toward the authored slot |
+| `wk249_toss_min` / `wk249_toss_max` | `250.0` / `350.0` px/s | With hang 0.35, the apex is 56-109 px above the spot at 0.45-0.63 s, so the striker meets a teed-up ball under the BOX ceiling (ball top ≥ y 211 vs underside 170) |
+| `wk249_hang_gravity` | `0.35` | Slow "ref toss": the untouched ball stays mid-court for ~1 s, then falls normally |
+| `wk249_hang_s` | `1.5` | The hang ends by 1.5 s even untouched (no dead ball; the WK-230 rules apply after) |
+
+**THE BOX overrides** (proposed by the designer, for the level-designer to sign off before the build; team-0 positions):
+- **LEVEL (720, 380):** 140 px over the block (700-820, 520-640). 280 px from the ball.
+- **HIGH (770, 250):** goat top at y ~210, 40 px under the ceiling underside 170. 264 px from the ball.
+- **LOW (670, 465):** 22.6 px clear of the block's top-left corner. 341 px from the ball.
+
+The defaults put BOX HIGH under the ceiling and BOX LOW inside the block, which is why BOX needs overrides. The other courts take
+the defaults unless the validator moves a spot by more than 40 px. Any such court gets authored overrides (the smoke prints every
+resolved spot).
+
+**Code changes** (§6 has the hooks): Tuning block plus env read; SportsMode placement / go-live / telemetry; optional court-JSON
+`kick_slots`; SportsHUD kick word (ship only). **No bot change.** The A/B measures the rule, not new bots. CPUs already chase
+whatever is nearest (the striker is rank 0) and the supporters keep goal for 3 s.
+
+**Risks.**
+1. **The edge becomes a gift.** The conceding team scores off its kick so often that matches ping-pong (1-1, 2-2 ... by rule, not
+   play). K3 upper line (≤ 0.62). Pre-registered remedy: scale the formations × 1.24.
+2. **The edge backfires.** The counter into the striker's empty half is so strong that the scoring team keeps scoring and matches
+   snowball. K3 lower line (≥ 0.42). Remedy: scale × 0.80.
+3. **Underside / stuck at GO** on BOX HIGH (ceiling) or LOW (block). Validator, G4 / G5 / G6, and the F4 GO-frame stills.
+4. **First-timers miss who has the kick.** The formation alone may not say it. The kick word is a ship requirement (F7), and the
+   CD names the kicking team from countdown stills (F1).
+5. **1v1 gift.** With no second defender, a 1v1 receiver may convert too often. Report-only 1v1 runs plus a rendered 1v1 check.
+   If 1v1 receiving-win > 0.65, the remedy is a 1v1-only formation scale (a follow-up, not this ship).
+6. **Bots don't exploit the kick** (no CPU kickoff super). That's fine for this item, since the hum seat and humans carry the
+   fantasy. If the CD felt pass finds CPU kicks dull, a CPU "kick super" is a later bot item.
+
+### Rule B: OFFSET DROP (not chosen)
+
+**Fantasy.** "The ball drops on your side." The ghost ball sits off-centre toward the conceding team, at a seeded depth and height,
+shown through the countdown. Slots stay authored.
+
+**Constants** (`wk249b_*`): `drop_frac_min 0.25`, `drop_frac_max 0.40` (of the centre-to-mouth span: BOX 710 → 178-284 px
+off-centre), `drop_dy_up 120`, `drop_dy_down 60` (clamped so the ball top stays ≥ 30 px under the ceiling), toss 250-350, hang
+0.35 / 1.5 s.
+
+**Code.** `_spawn_ball` spot plus a ball-vs-platform validator. `on_combat_start` toss.
+
+**Fantasy fit.** Good on variety and telegraph (continuous, readable spots).
+
+**Why not first.**
+- **The structure is backwards.** Putting the ball in the receiving team's half puts it 430-530 px from the receiver's *own*
+  mouth, but 890-990 px from the far mouth. The scoring team arriving head-on gets the *short* shot. The "advantage" is a
+  liability, so it likely snowballs.
+- **It collides with geometry.** On BOX, the 178-284 px offsets land the ball directly over the block (x 700-820). The drop bounces
+  off a block top every time, which adds underside traffic on the surface WK-218b fought.
+- Rule A gets the same telegraph and variety with the ball kept centred.
+
+### Rule C: HIGH BALL (raise the meeting point; not chosen)
+
+**Fantasy.** "Win it from above." The ball hangs above the mouth band, so a level strike hits the upper post ends. To score off
+the kickoff you need a downward angle, which means climbing first.
+
+**Constants** (`wk249c_*`): `ball_dy -80` (BOX y 380 → 300; wide courts 800 → 560, i.e. ≥ 80 px above the mouth-band top),
+`toss 0`, `hang_gravity 0.15`, `hang_s 1.6`. Ball y at 1.1 s ≈ 300 + 0.5 × 240 × 1.21 = 445 on BOX, still above the mouth top
+470.
+
+**Code.** The kickoff ball y plus the go-live parameters.
+
+**Fantasy fit.** Strong on FLY (climb to win). Weak on everything this item is about:
+- **It stays mirrored.** It is the same race every time, just harder, so the sameness complaint is untouched.
+- **It suppresses instant goals.** It makes the level strike useless. That is the gate by another name, against the spirit of the
+  owner ruling.
+- **It makes the BOX ceiling worse.** It moves the scramble toward the ceiling, where WK-218b measured the BOX's worst underside
+  terms (ceiling 4.84 / CPU-min).
+
+Rejected.
+
+### Rule D (considered and refused): a standalone keeper counter
+
+A stronger touch, a slower ball, or a "save" bonus for a goat inside its own mouth band would reward **parking in the net**. That is
+camping, and it violates Pillar 2. It would also touch ball and touch impulses (WK-109 / WK-109b were already ruled down on ball
+speed). In Rule A the keeper's counter is *positional and temporary*: the scoring team starts goal-side, and that's all.
+
+**Pick: Rule A.** It's the only candidate that fixes all three CD11-02 complaints at once:
+- **Sameness:** formations and kicking side vary, and SHOWDOWN becomes an event.
+- **No read:** the set piece is telegraphed ~1.45 s before GO, and the first touch is uncontested.
+- **No counter:** the defence starts goal-side.
+
+It does this without moving the ball toward either goal, without touching geometry, ball physics or bots, and without making
+instant goals rarer by construction. It also matches the convention players already know from football, and from our own Dropshot
+serve.
+
+---
+
+## 3. Edge cases (THE KICK)
+
+| Case | Behaviour |
+|---|---|
+| Stage 1 / rematch | SHOWDOWN (configure resets the bag, receive counts and last scorer) |
+| Both teams at cap - 1 | SHOWDOWN (any RULES cap ≥ 2; cap 1 has no decider kickoff) |
+| Own goal | The conceding team (net crossed) receives. Same as a normal goal |
+| Match-winning goal | No kickoff follows. Nothing to do |
+| 1v1 | Striker = the lone goat. D = the 1v1 slot distance (BOX 560) |
+| 2v1 / 1v2 | A 1-goat team's goat strikes when it receives. A 2-goat team's second takes the far authored slot |
+| No authored slot set (3v3 overfill) or no `kickoff` block | Legacy placement, logged as SHOWDOWN (`kick_mode "legacy"`) |
+| Validator finds no spot | LEVEL, then the authored slot. QA warning `WK-249: no clear kick spot <court> <formation>` (G6 counts it) |
+| Human striker idles | The ball hangs ~1.5 s, then falls normally. The scoring team arrives ~0.4 s after the striker would have. No dead ball, no gate |
+| Hazard courts (HAMMER YARD, MINEFIELD, CRUSHER, SCRAPHEAP) | Same rule. A hazard punt ends the hang as today (`receive_hazard_impulse`) |
+| PressureNets (WK-116), WK-230 / 230b dead-ball | Unchanged. The hang counts as "kickoff hang", as today |
+| Respawn mid-rally | Unchanged (`respawn_position`) |
+| Camera | Unchanged. It already frames all goats, and the off-centre striker is inside the court |
+
+---
+
+## 4. Success criteria (pre-registered before any data)
+
+### 4.1 Rig, arms, n
+- **Rig.** The WK-218b harness (`tools/out/wk/WK-218b_data/harness`, the WK-164b / WK-205b recorder lineage): headless, `--fixed-fps
+  120`, 240 s, `tune_sports_goal_target=999`, 2 lanes. Every `GB_` env unset except the arm's `GB_WK249`. Arms interleaved per
+  seed. Build = committed HEAD at launch via `git archive`, hash-verified.
+- **Arms.** OFF (`GB_WK249=0`) and ON (`GB_WK249=1`), byte-identical code.
+- **Courts and n.**
+  - **THE BOX** (primary; the CD11 court): 16 runs per arm per seat type (`bot` = 4 CPUs, `hum` = HumanSim seats + CPU). Same n as
+    WK-218b §6.6, where 16 was the smallest n meeting the guardrail false-alarm rule.
+  - **LONG HAUL** (the CD's second court) and **CENTER PITCH** (the default court, 2800-class geometry): 8 runs per arm per seat
+    type.
+  - Jobs: BOX 64 + 2 × 32 = **128**. Optional: BOX `hum` 1v1, 4 per arm (report only), if the rig seats 1v1.
+- **Seeds.** BOX 2491-2506, secondary courts 2491-2498, OFF pilot 2481-2484, smoke seed 7. The builder greps every `jobs*.txt`
+  under `tools/out/wk/` for collisions before launch.
+- **Excluded from every bar:** stage 1 of each run (the opener is a SHOWDOWN in ON, so it is dropped in both arms for symmetry).
+  With cap 999 the decider never occurs.
+
+### 4.2 New counters (QA telemetry, recorded in BOTH arms; never read by decisions)
+Per stage, in `kickoff_stats()` and the recorder:
+- `kick_mode`: `"off"` | `"showdown"` | `"level"` | `"high"` | `"low"` | `"legacy"`
+- `receiving_team`: −1 on off / showdown / legacy. The OFF arm also logs `conceding_team` = `1 - _last_scoring_team`, for K3's OFF
+  report.
+- `striker_idx`, `striker_pos`, `ball_spot`, `validator_steps`
+- `first_touch_t` (exists), `first_touch_team` (new), `first_touch_power` (the `Ball.touched` `is_power` flag)
+- `other_first_t`: the ball clock of the first touch by the team that did *not* make the first touch. −1 if none before the stage
+  ended.
+
+Per goal: `ball_t` (exists), scoring team, `own_goal` (exists).
+
+### 4.3 Baselines (citable now; every bar reads THIS batch's own OFF arm, per the WK-218b ruling)
+
+| Metric (BOX) | Value | Source |
+|---|---|---|
+| Points within 4 s of GO | `bot` 33.3 % (151/454), `hum` 52.3 % (729 points) | WK-218b §7 OFF, n 16, rule 0 |
+| Goals/min | `bot` 7.094, `hum` 11.390 | same |
+| Rally median | `bot` 5.90 s, `hum` 3.73 s | same |
+| CPU own goals | `bot` 16.08 %, `hum` 2.61 % | same |
+| Underside / stuck, `bot` / CPU-min | 18.54 / 15.99 | same |
+| First touch | 1.07-1.33 s, 11/11 kickoffs | CD11 HumanSim match |
+| Kickoff own goals | 4 of 6 own goals in the scramble | CD11 |
+| Match / ceremony | 84 s first-to-6, 35 % freeze + intro + countdown, 2.65 s per point | CD11-03 |
+| Pile-up share (K1) | **not yet measured.** The CD's read is "most kickoffs". The OFF pilot measures it before the batch (§4.6) | |
+
+### 4.4 Bars
+
+**Chance-fail method (stated once).**
+- Normal approximation on proportions. Per-arm SE = sqrt(p(1-p)/n) × **1.3** (design effect for run clustering; WK-218b's
+  bootstrap spreads imply 1.2-1.5).
+- The two arms are independent. Ratio bars use the delta method on log-ratio.
+- Point counts per arm are taken at the OFF rates above (ON assumed within ±20 %).
+- "Null" for an effect bar = no change (the bar's P(pass) is a false ship). For a keep-within bar or guardrail = no harm (P(fail)
+  is a false alarm).
+- For the guardrails reused from WK-218b, the numbers are its run-level bootstrap figures at n 16 (gated pool / rule-0 pilot).
+- The builder re-runs a run-level bootstrap on the OFF pilot (§4.6) before launch. Any line whose bootstrap null figure exceeds
+  0.05 goes to the director **before** data.
+
+**SHIP bars (THE BOX, each seat type separately; all must pass).**
+
+| # | Bar | Line | Prediction | Null chance-fail | Power / P(fail) at prediction |
+|---|---|---|---|---|---|
+| **K1** | **Pile-up share** (the coin flip): kickoffs (stage ≥ 2, with a first touch) where `other_first_t − first_touch_t ≤ 0.30 s`. Kickoffs where the other team never touches before the goal count as *not* pile-ups (clean first-touch goals) | ON ≤ **0.60 ×** OFF | 0.30-0.45 × (LEVEL / HIGH gap ≥ 0.33 s on BOX; LOW 0.27 s is the tight one) | null P(pass) ≤ 0.001 if OFF p0 ≥ 0.30 (bot n ≈ 438: log-ratio SD 0.072 at p0 0.6, 0.134 at p0 0.3; ln 0.6 = −0.51 sits ≥ 3.8 SD out) | P(fail) < 0.01 at 0.35 ×; ≈ 0.05 at 0.50 × (bot, p0 0.6) |
+| **K2** | **Instant goals alive** (owner ruling guard): share of points with `ball_t` < 4.0 s | ON ≥ **0.60 ×** OFF **and** ON ≤ OFF **+ 10 pts** (from WK-218b OFF: `bot` [20.0, 43.3] %, `hum` [31.4, 62.3] %) | `bot` 25-34 %, `hum` 40-52 % | false fail ≈ 0.008 `bot` (lower < 0.001, upper 0.007), ≈ 0.002 `hum` (upper 0.0016; diff SD 0.041 / 0.034) | At prediction: P(fail) < 0.01 |
+| **K3** | **Edge, not gift:** on KICK stages, the share of points won by the receiving team | ON in **[0.42, 0.62]** (absolute). OFF reports the conceding-team-wins-next-point rate (expected ≈ 0.50) | 0.52-0.58 | Null = fair 0.50: P(outside) ≈ 0.006 `bot` (n ≈ 420, SD 0.032), ≈ 0.001 `hum` (n ≈ 700, SD 0.025) | P(fail) 0.015 / 0.002 at 0.55; 0.10 / 0.05 at 0.58 (the bar's own coin-flip zone, stated up front) |
+
+**GUARDRAILS (THE BOX; lines are WK-218b §6.6's restated set or looser; each null false alarm ≤ 0.05; combined ≤ 0.15).**
+
+| # | Guardrail | Line | Null false alarm (gated / pilot, n 16) | Harm it catches |
+|---|---|---|---|---|
+| G1 | Goals/min `bot` / `hum` | ≥ OFF − 25 %; ≤ OFF + 20 % `bot` / + 15 % `hum` | ≤ 0.006 / 0.000 (the −15 % line's figure bounds the looser −25 %) | Dead kickoffs (−25 %+) or a goal flood from a gift kick |
+| G2 | Rally median `bot` / `hum` | ≥ OFF − 2.0 s / ≥ OFF − 0.9 s (WK-218b's upper +3 s edge is dropped: longer points are WK-250's wish, not a harm) | 0.002 / 0.000; 0.002 / 0.009 | Kickoffs even more slot-machine than today |
+| G3 | CPU own goals `bot` (share) / `hum` (plain share) | ≤ OFF + 8 pts / ≤ OFF + 2.6 pts | 0.003 / 0.002; 0.002 / 0.000 | Striker or blockers driving it into their own net beyond the comedy level |
+| G4 | Stuck `bot` (motion_health) | ≤ 1.05 × OFF | 0.006 / 0.040 | Goats wedged at the new spots |
+| G5 | Underside `bot` (motion_health) | ≤ 1.08 × OFF | ≈ 0.000 (WK-218b I1: P(fail at the 0.85 line, true 0.84×) = 0.262 implies SD(ratio) ≈ 0.016, and 1.08 is 5 SD out) | BOX HIGH pressing the ceiling, LOW under the block |
+| G6 | Placement (deterministic) | 0 validator fallbacks to the authored slot; 0 strikers within `wk249_clear_px` of a platform or `wk249_min_ball_gap_px` of the ball at GO; 0 pop-in squash | none (deterministic) | Bad spots |
+| E | Integrity | 128 / 128 complete, 0 SCRIPT ERROR, arm echo line (`WK-249: GB_WK249=...`) in every log, ON receiving team == conceding team on 100 % of KICK stages, 0 KICKs on stage 1 | none | Rig / rule bugs |
+
+Combined G1-G5 null false alarm ≤ 0.019 (gated) / 0.051 (pilot), by summing WK-218b's per-line figures at the same or looser lines.
+That is ≤ 0.15.
+
+**Secondary courts (LONG HAUL, CENTER PITCH; 8 per arm per seat).**
+- Binding: **K2-lower at ≥ 0.40 × OFF**, G6 and E.
+  - Null false fail ≈ 0.01-0.03 per court and seat, assuming ~100-200 points per arm and an OFF kickoff share ~25 % (WK-104: 22-26 %
+    on wide courts).
+  - It becomes report-only on any court whose OFF share is < 15 % (too few events to test).
+- Everything else is report-only (n 8 fails WK-109b's false-alarm rule for the full set).
+
+**REPORT ONLY (all courts):**
+- **R1.** K1 / K2 / K3 split by formation.
+- **R2.** First-touch time distribution (median, IQR) and first-touch x spread. THE KICK moves the first touch *earlier* (the
+  striker's head start), so the CD's "spread" suggestion is not the target here. The pile-up is.
+- **R3.** "Conceding team touched it before the goal" rate.
+- **R4.** First-touch power share (kickoff supers), expected ON ≥ OFF in `hum`.
+- **R5.** Kickoff own goals (stage ≥ 2, `ball_t` < 4 s, own goal).
+- **R6.** Stuck starts in the first 1.0 s of COMBAT, and kickoff-hold stuck apart (the WK-218b rig note).
+- **R7.** Points within 2 s.
+- **R8.** 1v1 receiving-win share.
+- **R9.** WK-250 numbers (§5).
+
+### 4.5 Decision rule
+1. **Ship** (`wk249_kick_rule` default 1) only if all of these hold:
+   - K1, K2 and K3 pass on THE BOX in both seat types;
+   - G1-G6 and E pass;
+   - secondary K2-lower passes on both courts;
+   - the rendered gate (§4.7) F1-F5 passes;
+   - then the CD felt pass (F8) passes and WK-248's banner work is in (F7).
+2. **One pre-registered continuation:**
+   - Misses **only** K3-upper (gift): multiply every `wk249_formations` entry and BOX override offset by **1.24** (smaller head
+     start), then a fresh A/B on seeds 2511-2526.
+   - Misses **only** K3-lower (backfire): multiply by **0.80**.
+   - Same bars, no other change.
+3. Any other miss means **no ship, no re-read, no post-hoc line**. Back to the designer.
+
+### 4.6 Pre-data steps (before the batch)
+1. **Smoke** (seed 7, 60 s, every Rocketball court × both arms, not counted):
+   - the resolved striker spot per formation per court, `validator_steps`, and the ball y at first touch;
+   - the echo line;
+   - receiving == conceding;
+   - stage 1 = SHOWDOWN.
+   - Any court whose default spot moved > 40 px is listed for the level-designer (authored `kick_slots` before the batch).
+2. **OFF pilot** (4 runs per seat, BOX, seeds 2481-2484, never pooled).
+   - It gives the K1 OFF pile-up share p0 and the run-level bootstrap null figures for K1-K3 and G1-G5.
+   - **Stop and report** to the director if p0 < 0.30 (K1 would not be measuring the felt problem), or if any null figure > 0.05.
+   - No ON outcome metric is printed before the batch (mechanism-only smoke).
+
+### 4.7 Rendered "feels right" gate (qa-playtester on a rendered build, `GB_WK249=1`, 1280x720, real GPU)
+
+| # | What the tester must see | Evidence |
+|---|---|---|
+| F1 | **Telegraph reads.** 6 consecutive KICKs on BOX 2v2. At the countdown "1" beat the striker is visibly the goat nearest the ball (≥ 200 world px nearer than any opponent). Shown the stills cold, with no HUD text, the CD names the kicking team 6/6 | Contact sheet of six "1"-beat stills |
+| F2 | **Variety.** Those 6 show all three formations and no formation twice in a row | Same sheet plus `kick_mode` log |
+| F3 | **Contest, not pile-up.** In ≥ 3 of 10 KICKs at 1x, the defending team visibly blocks, saves or intercepts the striker's first strike before it reaches a mouth | 10-kickoff recording plus touch log |
+| F4 | **Clean spawns.** GO-frame still of each formation on BOX, LONG HAUL, CENTER PITCH: no goat overlapping or pressed into a surface (BOX HIGH under the ceiling, LOW by the block), the ball clear of every goat | 9 stills |
+| F5 | **SHOWDOWN bookends.** The stage-1 still shows the legacy mirrored formation. A RULES-3 match at 2-2 shows the SHOWDOWN | 2 stills |
+| F6 | **Instant goals still land.** Over two full first-to-6 BOX matches (HumanSim plus the hand pilot), at least one goal under 2 s of GO. A goal off a striker's kickoff super is noted. Zero is reported, but is not a fail alone (K2 is the bar) | Match logs plus goal stills |
+| F7 | **(Ship only, with WK-248)** The kick word names the kicking team in its colour and never covers the ball or the striker's lane in the first 1.5 s | Countdown-to-first-touch sheet at 0-0, mid-score, match point |
+| F8 | **CD felt pass** on a WK-93 recording. Two questions: "after 10 kickoffs, does each feel like a different little play?" and "does the kicking team feel like it has the ball, and the other team like it has a job?" | CD verdict |
+
+---
+
+## 5. WK-250: match pace (folded into WK-249; sized fallback pre-registered)
+
+**Today's budget (CD11-03 StateClock, BOX m2).**
+- COMBAT 53.8 s, STAGE_END 12.8 s, COUNTDOWN 11.6 s, INTRO 4.4 s.
+- Per point: `sports_goal_freeze` 1.2 + `sports_intro_pop_window` 0.4 + countdown 3 × `countdown_beat` 0.35 = **2.65 s**,
+  against a 3.8 s median point. That makes ~64 % live.
+
+**Ruling: fold in. No constant changes now.** Reasons:
+1. **Under THE KICK the countdown is the read window.** The pop-in and the 1.05 s countdown are where the couch sees the set piece
+   and decides ("stay back!"). Trimming them would cut the telegraph that F1 depends on. The countdown beat is also owner-ruled
+   "LEAVE — iconic", and WK-98 protects the ≤ 2.8 s restart.
+2. **The freeze carries WK-247's goal burst** (~1 s, "the best new thing in the build", CD11). Cutting the freeze for quick goals
+   (the CD's option) would cheapen exactly the instant goals the owner said are fun.
+3. **The lever is the point length, and WK-249 moves it.** If the BOX `hum` rally median goes from 3.73 s to the predicted
+   4.5-5.5 s, the live share rises to ~63-67 % and a first-to-6 runs ~85-95 s with no ceremony change.
+4. **Match length is already a player choice.** RULES GOALS offers 3 / 5 / 6 / 7 / 10 (`wk110_goal_choices`).
+
+**Pre-registered WK-250 read on the ON arm (BOX `hum`; report only, decides a follow-up, not WK-249's ship):**
+- Projected live share = median point / (median point + 2.65).
+- Projected first-to-6 ≈ 11 × (median point + 2.65) s.
+
+Trigger for **WK-250b** (filed only if WK-249 ships and these hold):
+
+| Trigger | Proposal (sized) |
+|---|---|
+| (a) Projected live share < 0.60 | Rocketball-only restart trim: `sports_goal_freeze` 1.2 → **1.0** (the AD first confirms the WK-247 burst completes in 1.0 s) and `sports_intro_pop_window` 0.4 → **0.3**. Restart 2.65 → **2.35 s** (−11 %). Dropshot keeps 1.2 / 0.4 (BEACH is 77 % live), so the builder splits the read by sport |
+| (b) Projected first-to-6 < 90 s | Default cap on Tier-1 SMALL courts (bounds width ≤ 2000 px, i.e. THE BOX) → **7**, via a court-JSON `goal_target_default: 7` honoured only while RULES GOALS sits at its default. `Tuning.sports_goal_target` stays 6 for every other court |
+
+The CD11-04 burst-fatigue watch (a smaller "pop" for sub-2 s goals) stays with WK-247. It is not part of this item.
+
+---
+
+## 6. Build notes for the gameplay-programmer
+
+**Switch.** `Tuning.wk249_kick_rule: int = 0` (default OFF = the legacy kickoff, byte-identical). In `Tuning._ready()`, next to the
+GB_WK109 read: `GB_WK249` "1" → 1, "0" → 0, unset → the value in the file. `SportsMode.configure` prints
+`WK-249: GB_WK249=<env> -> kick_rule=<n>`, which is the arm proof in run logs (the WK-116 pattern).
+
+**Tuning.gd.** A new block `# --- WK-249 THE KICK (docs/specs/wk249_kickoff_variety_2026-12-06.md). Rocketball only. ---` with every
+constant in the §2 table. Every line is tagged `# WK-249`. Nothing existing changes (`sports_kickoff_toss_*`, `sports_kickoff_hang_*`
+stay for SHOWDOWN / OFF).
+
+**SportsMode.gd hooks** (soccer only; with `wk249_kick_rule == 0` every new path is skipped):
+
+| Hook | Change |
+|---|---|
+| H1 `configure()` | Reset `_wk249_bag`, `_wk249_last`, `_wk249_receives = [0, 0]`, `_wk249_stage = {}`. Echo line |
+| H2 `_read_kickoff()` | Also parse the optional `kick_slots: {level|high|low: {x, y}}` (team-0 positions) into `_kickoff["kick_slots"]` |
+| H3 `_place_teams()` → `_place_kickoff_formation()` | After the authored placement: `_wk249_is_kick(runner)` (not stage 1, not the decider, rule on, soccer, slots resolved). Then pick the receiving team (`1 - _last_scoring_team`), the striker (`(within_idx + receives) % team_size`), and the formation (bag). Resolve the spot (override → default × D, mirrored → validator), place the striker, move the second to the far authored slot, `receives[team] += 1`, fill `_wk249_stage`. `_last_scoring_team` is already set by `stage_end_banner` before `on_stage_ready` |
+| H4 `on_combat_start()` | Soccer branch: if `_wk249_stage.mode` is a KICK, call `go_live(Vector2(0, -randf_range(wk249_toss_min, wk249_toss_max)), wk249_hang_gravity, wk249_hang_s)`; else legacy. No gate call changes (`sports_kickoff_rule` stays 0) |
+| H5 `_kickoff_touch(team, idx)` / `_on_ball_touched` | Record `first_touch_team`, `first_touch_power`, `other_first_t` in **both arms** (telemetry only) |
+| H6 `kickoff_stats()` | Add `kick_mode`, `receiving_team`, `conceding_team`, `striker_idx`, `striker_pos`, `ball_spot`, `validator_steps`, `first_touch_team`, `first_touch_power`, `other_first_t` |
+| H7 `kick_info()` (new, read by SportsHUD at countdown start, like the WK-110 tension call) | Returns `{mode, receiving_team}`. SportsHUD shows the kick word only when the rule is on. Ship work, coordinated with WK-248. Not needed for the A/B |
+
+**Validator** (H3): a circle (goat radius from the player) vs every `MASK_SURFACES` shape. Use a physics shape query
+(`intersect_shape` with a circle of r + `wk249_clear_px`) and step `wk249_step_px` toward the authored slot. Log steps. Fall back
+LEVEL → authored slot with the `WK-249:` warning.
+
+**Courts.**
+- `levels/sports/the_box.json` `kickoff.kick_slots` = the §2 BOX values, after the level-designer signs off. That is a data edit
+  only, and inert while the rule is 0.
+- Other courts: defaults, unless the smoke lists them (> 40 px validator move).
+
+**Do not touch.** Bots (InputBot, `bot_objective`, `BOT_KICKOFF_KEEP_S`), Ball physics constants, gate code, court geometry,
+Dropshot, `sports_goal_freeze`, `countdown_beat`, `sports_goal_target`.
+
+**Parse gate** after the edit (`--headless --editor --quit`, grep the four error strings). Then smoke, OFF pilot, the director's
+nod on §4.6, the batch, and the stats script (`harness/wk249_stats.py`, scoring exactly §4.4).
