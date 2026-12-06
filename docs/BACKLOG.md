@@ -4761,3 +4761,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 
 ### [x] WK-248d [P3][S] Kickoff call fast exit (guard trip) fades in place and reads as a cut: shrink to 0.75 + fade together over the same 0.06 s as the normal exit — c7ad055
 - Owner: gameplay-programmer -> ui-ux-designer · Source: WK-248 UX re-grade a7d554d. Also: A2 QA readout per HUD element (atoll rows can't separate call vs legend). One 30 fps trip burst to grade. Status: open.
+
+### [ ] WK-249b [P3][S design] THE KICK readability: a striker-only countdown cue (team ring / pulse + idle 'rev'), drop the decoy orange halo on non-kickers, tint the ball band in the kicking team's colour on '1', clearer LOW spot
+- Owner: game-designer -> ui-ux-designer -> gameplay-programmer · Source: CD F1 34da1d0 (blind read 8/8 but 'I knew the question'; LOW reads as ordinary positioning; a
+  halo behind kickers AND non-kickers looks like a marker and means nothing). LOW change must be checked against the K3 gift bar. No camera changes. After the WK-249 A/B. Status: open.
