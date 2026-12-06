@@ -2,6 +2,18 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-06** WK-249 PILOT RULINGS (director, pre-A/B, on 15a1930; no ON data exists). OFF pile-up share 0.363 bot / 0.443 hum (>= 0.30,
+  K1 is measurable). Two lines are restated BEFORE any A/B data under the WK-109b rule (each guardrail false alarm <= 0.05, set <= 0.15):
+  (1) G4 bot stuck: chance-fail 0.052-0.054 at n 16 -> raise n until <= 0.05 on the run-level bootstrap (the line itself unchanged); (2) K3
+  lower edge: as written vs a fair 0.50 it is fine, but against the measured OFF bot 0.432 a no-effect ON arm misses the 0.42 floor 33 % of
+  the time, so K3 becomes 'ON receiving share >= OFF - 0.05 and <= 0.62' per seat type, measured in the same batch, with its chance-fail
+  computed and <= 0.05 at the chosen n (raise n if not). Both computed and frozen in the spec before the A/B runs. The A/B also waits for the
+  CPU kick-taker fix (F-gate BUG-1) and the CD's gate (no ball untouched > 0.6 s after GO).
+- **2026-12-06** WK-230b v2 BUILD SCREEN: NO-GO, no A/B (frozen rule, on adc8541 / spec §7.12). Floor stretches > 6 s per kickoff 0.0435 vs
+  line 0.5 x pilot = 0.0430 (ratio 0.505; one stretch over). No post-hoc pass. Back to the builder: 17/20 screen stretches are class N
+  (the pre-committed 300 px settle extent already in the build); the builder diagnoses class N on the screen data and proposes one change,
+  then a fresh screen on new seeds. Third gate miss for WK-230b (F1 twice, screen once): if the next screen misses, the item goes to
+  scope-check (CUT/DEFER) instead of another round. Lane B (InputBot): after the WK-249 CPU kick-taker commits.
 - **2026-12-06** WK-226c RULED: the hazard-sweep FILTER is NOT SHIPPED (wk226b_on stays false); the moved spawners STAY (director, on
   807a763 / spec wk226 §10.x; PREREG_226c.json frozen before data; 60/60 runs, 0 errors, B 355 / C 378 drops). Bar a passes (C 0 drops in a
   sweep) and every guardrail passes, but bar b FAILS: decided share C 26.5 % vs B 16.9 % (+9.55 pts vs <= +3.0; run-level +10.6, 95 % ~ +4..+17,
