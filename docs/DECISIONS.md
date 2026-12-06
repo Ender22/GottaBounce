@@ -2,6 +2,16 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-06** WK-244c P4 RULED (director, on 20dfc3b / p4_p4fix.json; packs located by each goat's own mask as the brief says): squash
+  PASSES in all five modes (+8.5..+18.2); idle FAILS in all five (-22.4..-29.6). No post-hoc pass: P4 as frozen is FAILED on b_raw6. The worst
+  idle cases are (a) hit-flash frames (the flash whitens the whole goat, pack included, ~0.1 s; 23/888 goat-frames) and (b) tiny occluded
+  slivers (a 16 px IMP edge, BUTCH behind a MINEFIELD bomb, 28 px); without (a) idle is still -5.2..-9.9 from (b). Neither is a kit-design
+  fault: no team paint survives a white flash, and a sliver no player can see is not a team cue. P4 is 'a floor, not the gate' (brief §5.1).
+  PROSPECTIVE restatement, set BEFORE a fresh capture on new seeds (b_raw7): P4' = the same score and floor (> 0 for idle and squash, all
+  five modes) over goats NOT in hit flash and packs with >= 40 visible credited px at 960x540 (smaller packs reported, not scored); charge
+  reported. P4' pass -> recapture blind set 3 on the final masks + the dmg tint fix (6aad7f0) and run it against the round-3 bars (43223a7).
+  P4' fail -> option review (shape-coded team badge, or TEAM_SKINS kept for colour-blind settings), no fourth tint pass. Hit flash keeps
+  whitening the whole goat (hit feedback outranks a 0.1 s team read).
 - **2026-12-06** WK-32a RULING: **THE GOAT PICK IS COSMETIC, BY DESIGN** (game-designer,
   `docs/specs/wk32a_goat_pick_2026-12-06.md`). All ten goats, every mode, humans and CPUs play the Standard
   profile. The pick is identity (colour, face, bleat, scream, flair, seat memory), never a stat. Why: our couch
