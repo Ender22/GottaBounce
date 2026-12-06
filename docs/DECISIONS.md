@@ -2,6 +2,15 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-06** WK-244c OPTION REVIEW RULED (director, on 77ece4e, docs/audit/2026-12-06_wk244c_option_review.md). The round-3 grey
+  FAIL stays recorded as a FAIL (not re-scored, not re-labelled a pass). Chosen route: WK-244d, a shape-coded team mark INSIDE the existing
+  name-tag cap (tag size unchanged, mark >= 4.5:1 on its own keyline), with bars set now, before data: arm M grey 'same team?' >= 95 % all,
+  >= 95 % nonsep, every court >= 90 %; normal tags-on >= 98 % (Z 100 %); deutan / protan / tritan >= 95 %; arm 0 (today's cap) run alongside;
+  decision table as in the review (arm 0 already passes -> no mark; M passes + no clutter -> ON; M passes + clutter -> Options toggle
+  TEAM MARKS default OFF; M misses grey -> no fifth pass, gap accepted and documented). Rejected: TEAM_SKINS colour-blind setting (grey gains
+  nothing, red-green worse, players lose their goat - the owner's ask), a floating head badge, rim pattern, stronger dark-court stripes.
+  Kit 3 itself does NOT wait on 244d: with the switch OFF the team skins carry no luminance code and read worse for dichromats, so OFF
+  protects nobody. wk244c_on may go ON after kit 3's other owed gates (spec §8 C + §8 D, ux grade, AD shipped-look grade, bust/tray pack pass).
 - **2026-12-06** WK-244c ROUND 3 RULED: FAIL on the grey bar -> OPTION REVIEW (director; spec wk244 §8.B round 3; bars 43223a7 frozen
   before data). normal 100 / Z 100, deutan 99.1, protan 98.6, tritan 100 - all PASS (dichromat reads fixed: 93.3 / 89.1 in round 2) - but
   grey 'same jetpack' grouping 83.0 % / nonsep 78.8 % vs >= 95 FAILS (testers guessed on 53 % of grey probes; LONG HAUL 76, MINEFIELD 71).
