@@ -11,6 +11,7 @@ OUT = 'D:/Projects/GottaBounce/tools/out/wk/WK-244d'
 CREAM = np.array([255, 241, 220], float)
 CHOC = np.array([59, 36, 27], float)
 SS = 16
+GLYPH_S = 24.0 / 23.0   # orchestrator ruling 2026-12-06: 28 px mark (tools/art_team_marks.py)
 
 
 def lin(c):
@@ -34,9 +35,10 @@ def masks(glyph, cx, cy, k, x0, y0, w, h):
     im = Image.new('L', (w * SS, h * SS), 0)
     d = ImageDraw.Draw(im)
     kk = k * SS
+    ks = kk * GLYPH_S   # the AD's core geometry is scaled by GLYPH_S (core 23 -> 24 px); the keyline stays 2.0 px
 
     def P(x, y):
-        return ((cx - x0) * SS + x * kk, (cy - y0) * SS + y * kk)
+        return ((cx - x0) * SS + x * ks, (cy - y0) * SS + y * ks)
 
     if glyph == 'diamond':
         d.polygon([P(0, -11.5), P(8.5, 0), P(0, 11.5), P(-8.5, 0)], fill=255)
@@ -86,8 +88,8 @@ def measure_pair(base):
         obs = diff[y0:y0 + h, x0:x0 + w] > 10
         best = None
         cx0, cy0 = gx + gw / 2.0, gy + gh / 2.0
-        for dx in (-1.0, -0.5, 0.0, 0.5, 1.0):
-            for dy in (-1.0, -0.5, 0.0, 0.5, 1.0):
+        for dx in (-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0):
+            for dy in (-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0):
                 c, o = masks(mk['glyph'], cx0 + dx, cy0 + dy, k, x0, y0, w, h)
                 pred = o > 0.5
                 iou = (pred & obs).sum() / max((pred | obs).sum(), 1)
@@ -100,7 +102,7 @@ def measure_pair(base):
         row['rim_h'] = rimh / k
         row['inset'] = round(((cx - rimx) if ro['team'] == 0 else (rimx + rimw - cx)) / k, 2)
         row['vcentre'] = round((cy - (rimy + rimh / 2.0)) / k, 2)
-        row['glyph_h_px'] = round(27 * k, 2)
+        row['glyph_h_px'] = round(28 * k, 2)
         on = on_im[y0:y0 + h, x0:x0 + w]
         off = off_im[y0:y0 + h, x0:x0 + w]
         cm = c >= 0.999

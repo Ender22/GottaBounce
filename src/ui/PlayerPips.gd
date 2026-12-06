@@ -535,7 +535,7 @@ func tag_qa() -> Array:
 	return _tag_qa
 
 ## WK-244d QA (brief §4.5): one entry per pip {i, team, glyph ("diamond" / "club" / ""), visible (drawn this frame), rect (the TeamMark
-## node's drawn screen rect, padding included), glyph_rect (the glyph's own outer box: 21 x 27 / 23 x 27 at scale 1), rim (the drawn
+## node's drawn screen rect, padding included), glyph_rect (the glyph's own outer box: 21.7 x 28 / 23.8 x 28 at scale 1), rim (the drawn
 ## TeamRim rect), pip_a (the tag's alpha), alpha (the mark's rendered alpha = min(1, pip_a x lift)), cap_side, scale}. [] outside sports.
 func wk244d_marks() -> Array:
 	var out: Array = []
@@ -550,11 +550,11 @@ func wk244d_marks() -> Array:
 		var mk: TextureRect = pip.team_mark()
 		var r: Rect2 = mk.get_global_rect()
 		var k: float = r.size.y / maxf(mk.size.y, 0.01)   # drawn px per pip-local px (pip scale x canvas)
-		var pad := Vector2(1.0, 0.5) * k   # the PNG's transparent padding (tools/art_team_marks.py: 4 / 2 texels at 4x)
+		var gsz: Vector2 = (pip.team_mark_glyph_px() as Vector2) * k   # the glyph's outer box, centred in the rect (tools/art_team_marks.py)
 		var rim: Control = pip.get_node("TeamRim")
 		var pa: float = clampf(float(pip.modulate.a), 0.0, 1.0)
 		out.append({"i": i, "team": int(pip.team()), "glyph": str(pip.team_mark_glyph()), "visible": mk.is_visible_in_tree(),
-			"rect": r, "glyph_rect": r.grow_individual(-pad.x, -pad.y, -pad.x, -pad.y), "rim": rim.get_global_rect(),
+			"rect": r, "glyph_rect": Rect2(r.get_center() - gsz * 0.5, gsz), "rim": rim.get_global_rect(),
 			"pip_a": snappedf(pa, 0.001), "alpha": snappedf(minf(1.0, pa * lift), 0.001) if mk.visible else 0.0,
 			"cap_side": int(pip.cap_side()), "scale": snappedf(k, 0.001)})
 	return out

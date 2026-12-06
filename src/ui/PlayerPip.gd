@@ -31,6 +31,7 @@ const CPU_BG := Color(0.231373, 0.141176, 0.105882, 0.94)
 const MARK_TEX: Array[Texture2D] = [preload("res://assets/ui/icons/team_mark_red.png"), preload("res://assets/ui/icons/team_mark_blue.png")]   # WK-244d: 0 RED diamond, 1 BLUE club
 const MARK_GLYPH: Array[String] = ["diamond", "club"]   # WK-244d: QA names, same order
 const MARK_TEX_SCALE := 0.25   # WK-244d: the glyph PNGs are drawn at 4x (tools/art_team_marks.py)
+const MARK_GLYPH_PX: Array[Vector2] = [Vector2(21.739, 28.0), Vector2(23.826, 28.0)]   # WK-244d QA: each glyph's outer box (keyline incl.) at 1080, centred in its rect
 
 @onready var _tab: PanelContainer = $Tab
 @onready var _label: Label = $Tab/Box/Label
@@ -92,7 +93,7 @@ func set_team(team: int, team_color: Color) -> void:
 		_rim.add_theme_stylebox_override("panel", sb)
 		var tex: Texture2D = MARK_TEX[team % MARK_TEX.size()]   # WK-244d
 		_mark.texture = tex   # WK-244d
-		_mark.size = tex.get_size() * MARK_TEX_SCALE   # WK-244d: 23 x 28 (RED) / 25 x 28 (BLUE): the glyph's outer box + its padding
+		_mark.size = tex.get_size() * MARK_TEX_SCALE   # WK-244d: 23 x 30 (RED) / 25 x 30 (BLUE): the 28 px glyph + its padding (whole-px landing)
 		var mat: ShaderMaterial = _mark.material as ShaderMaterial   # WK-244d
 		if mat != null:   # WK-244d
 			mat.set_shader_parameter("alpha_lift", Tuning.wk244d_mark_alpha_floor / maxf(Tuning.pip_idle_alpha, 0.01))   # WK-244d
@@ -106,6 +107,10 @@ func refresh_team_mark() -> void:
 ## WK-244d QA: the mark node (PlayerPips.wk244d_marks reads its drawn rect, visibility and glyph).
 func team_mark() -> TextureRect:
 	return _mark
+
+## WK-244d QA: the glyph's outer box (keyline included) at 1080 px, unscaled; ZERO with no team dress.
+func team_mark_glyph_px() -> Vector2:
+	return MARK_GLYPH_PX[_team % MARK_GLYPH_PX.size()] if _team >= 0 else Vector2.ZERO
 
 ## WK-244d QA: "diamond" / "club", or "" with no team dress.
 func team_mark_glyph() -> String:
