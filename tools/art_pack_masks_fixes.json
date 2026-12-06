@@ -1,5 +1,5 @@
 {
- "_doc": "WK-244c pack-mask hand fixes for tools/art_pack_masks.py, texture px of assets/characters/bouncer_<key>.png. empty: ship an empty mask. cut: [width, [x,y], [x,y], ...] polylines drawn into the line art before segmentation. add_cell / drop_cell: [x,y] points. drop_poly: polygons whose cells are never pack. add_cap: polygons whose non-flame px are pack. seed_poly / add_poly / sub_poly: polygons [[x,y], ...]. _why: the reason.",
+ "_doc": "WK-244c pack-mask hand fixes for tools/art_pack_masks.py, texture px of assets/characters/bouncer_<key>.png. empty: ship an empty mask. cut: [width, [x,y], [x,y], ...] polylines drawn into the line art before segmentation. add_cell / drop_cell: [x,y] points. drop_poly: polygons whose cells are never pack. add_cap: polygons whose non-flame px are pack (cap_keep_orange: true also keeps their strict pack-orange px).seed_poly / add_poly / sub_poly: polygons [[x,y], ...]. _why: the reason.",
  "yellow_squash": {
   "empty": true,
   "_why": "PUFF squash: the pack is fully under the flattened wool, no hardware visible (AD row 11)"
@@ -10,23 +10,27 @@
  },
  "purple_charge": {
   "seed_poly": [[[355, 240], [745, 240], [745, 432], [355, 432]]],
-  "_why": "VEX charge: the zone rule misses most of the pack; seed from the tank box, cells do the rest (AD row 15)"
+  "add_cap": [[[388, 374], [404, 374], [402, 380], [390, 387], [383, 397], [379, 408], [378, 420], [380, 430], [384, 440], [392, 449], [400, 454], [404, 458], [404, 460], [384, 460], [380, 458], [377, 455], [373, 452], [369, 449], [363, 443], [359, 432], [357, 420], [359, 405], [364, 393], [372, 383], [380, 377]]],
+  "add_cell": [[368, 415], [360, 418]],
+  "_why": "VEX charge: the zone rule misses most of the pack; seed from the tank box, cells do the rest (AD row 15). add_cell: the cap's lit middle (257 px, pf 1.0, median v 0.58 so the 'dull' rule calls it non-pack) is the cap itself per the AD ruling. add_cap:the lower tank's rear end cap, the brown band left of the lower rear ring (x 357-404, y 374-460), from the flame-side edge to the ring's black stroke, ending where it narrows into the junction stem above / below; flame px stay out (AD re-grade v2 ruling (a) / F1: same object as BUTCH's cap)"
  },
  "aqua_squash": {
   "drop_poly": [[[460, 150], [620, 150], [620, 325], [460, 325]]],
   "_why": "CHIVO squash: the white X stitches on the face mask are chrome-coloured cells next to the lower tank; never pack"
  },
  "orange_charge": {
-  "add_cap": [[[378, 94], [356, 99], [343, 118], [335, 155], [339, 186], [351, 206], [372, 214], [372, 190], [361, 160], [362, 121], [380, 101]]],
-  "_why": "BILLY charge: the lower tank's rear orange cap sits left of the thick contour, lit by the flame with no dark line between cap and flame (AD row 6c)"
+  "add_cap": [[[378, 94], [356, 99], [343, 118], [335, 155], [339, 186], [351, 206], [365, 214], [380, 220], [396, 222], [404, 222], [404, 216], [407, 210], [405, 203], [400, 204], [397, 208], [392, 207], [387, 205], [383, 203], [379, 201], [376, 199], [372, 195], [366, 185], [361, 160], [362, 121], [380, 101]]],
+  "sub_poly": [[[700, 74], [712, 74], [712, 81], [700, 81]]],
+  "_why": "BILLY charge: the lower tank's rear orange cap sits left of the thick contour, lit by the flame with no dark line between cap and flame (AD row 6c); its bottom end follows the ring's stroke down to the junction's dark stroke at x ~404-407 instead of a vertical cut at x 372 (AD re-grade v2 F3). sub_poly: 5 px of paint on the cream wedge tip at x 702-708, y 73-80 (AD re-grade v2, polish)"
  },
  "indigo_charge": {
-  "add_cap": [[[403, 145], [384, 153], [369, 175], [362, 200], [362, 222], [368, 248], [384, 268], [412, 279], [412, 250], [396, 215], [401, 172]]],
-  "_why": "MOPE charge: the lower tank's rear orange cap with the rivet sits left of the thick contour, lit by the flame (AD row 30c)"
+  "add_cap": [[[414, 157], [419, 157], [421, 160], [420, 164], [415, 168], [410, 172], [406, 176], [402, 180], [399, 184], [396, 188], [394, 192], [392, 196], [391, 200], [389, 210], [388, 220], [388, 230], [390, 240], [395, 250], [400, 256], [404, 260], [409, 264], [413, 266], [418, 268], [423, 271], [417, 276], [412, 277], [403, 274], [396, 271], [390, 268], [385, 265], [378, 258], [371, 250], [366, 240], [363, 225], [364, 205], [368, 195], [374, 186], [380, 178], [388, 170], [398, 164], [407, 160]]],
+  "cap_keep_orange": true,
+  "_why": "MOPE charge: the lower tank's rear orange cap with the rivet sits left of the thick contour, lit by the flame (AD row 30c). v3 (AD re-grade v2 F2): the right edge follows the rear ring's stroke up to the pinch into the junction stem at (417, 157) and down to (417, 276), no vertical cuts; the flame-side edge is generous so the orange rim flecks at x 367-375, y 209-227 come in: cap_keep_orange keeps their strict pack orange (hue <= 46), which the add_cap flame test (hue > 42) and its 1 px opening would drop; the white / yellow flame stays out"
  },
  "blue_charge": {
-  "add_cap": [[[420, 180], [400, 186], [386, 205], [379, 232], [383, 258], [395, 277], [410, 286], [409, 262], [402, 235], [404, 205], [418, 191]]],
-  "_why": "BUTCH charge: the lower tank's rear cap (brown-orange dome left of the rear ring, lit by the flame) per AD row 18c; the upper 'cap' at y 122-156 is flame over the outline in this art, left alone; add_cell: the upper tank's head-end amber cap top (pf 0.59, just under the 0.60 rule) per AD row 18b",
+  "add_cap": [[[420, 180], [400, 186], [386, 205], [379, 232], [383, 258], [395, 277], [403, 285], [408, 290], [412, 290], [414, 284], [416, 277], [414, 272], [410, 266], [406, 258], [402, 235], [404, 205], [418, 191]]],
+  "_why": "BUTCH charge: the lower tank's rear cap (brown-orange dome left of the rear ring, lit by the flame) per AD row 18c; v3 bottom end (AD re-grade v2 F3): follows the ring lip's stroke down to the pinch into the junction at (410, 290), no vertical cut at x 410;the upper 'cap' at y 122-156 is flame over the outline in this art, left alone; add_cell: the upper tank's head-end amber cap top (pf 0.59, just under the 0.60 rule) per AD row 18b",
   "add_cell": [[740, 78]]
  },
  "pink_squash": {

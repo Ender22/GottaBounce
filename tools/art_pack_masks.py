@@ -29,7 +29,8 @@ CELL closed by the chocolate line art. So the mask is built from whole cells, ne
      to line px) + enclosed holes; the shader skips line px (max rgb < LINE_V) anyway.
   5. HAND FIXES (tools/art_pack_masks_fixes.json, texture px): "empty" ships an empty mask; "cut" polylines are drawn into the line art
      before segmentation (seals a gap where a pack cell runs into the body); "add_cell" / "drop_cell" points force a cell in / out;
-     "drop_poly" polygons drop every cell mostly inside them; "add_cap" polygons add the non-flame px inside them (a flame-lit rear cap that sits outside the main contour); "add_poly" /
+     "drop_poly" polygons drop every cell mostly inside them; "add_cap" polygons add the non-flame px inside them (a flame-lit rear cap that sits outside the main contour; "cap_keep_orange": true
+     also keeps the strict pack-orange rim flecks inside them); "add_poly" /
      "sub_poly" paint polygons last. Every fix is listed with the reason.
 
 SELF-CHECK (AD acceptance: no orange or chrome left inside the pack's chocolate outline, dark line art excepted; no paint on flame,
@@ -182,6 +183,10 @@ class Art:
         for pl in fix.get('add_cap', []):
             pm = poly_mask(H, W, pl)
             cap = ndi.binary_opening(pm & ~flame & solid, iterations=1)
+            if fix.get('cap_keep_orange'):
+                # opt-in per entry: the cap's flame-lit rim flecks (strict pack orange, hue <= 46) stay in even where the flame test
+                # (hue > 42) or the 1 px opening would drop them (MOPE charge, AD re-grade v2 F2)
+                cap |= pm & self.orange_strict
             self.caps |= ndi.binary_fill_holes(cap | (pm & self.inside & solid)) & pm
         self.inside |= self.caps
         self.cin = ndi.sum(self.inside, lab, idx) / np.maximum(self.cnt, 1)
