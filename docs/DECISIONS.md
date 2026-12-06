@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-112 QA RESULT RULED (director): THE SCRAPHEAP fails 5/6 bars (dead 13.9/20.6 %, 33 KO/min, median point 6.1 s,
+  rival-credit 20 %, a <= 3 s point after a KO), HAMMER YARD 4/6 (dead 12.8/17.1 %, 31 KO/min, median 5.4 s, rival-credit 14 %); one
+  match each, CD13 rig, scorer hashed pre-data and reproducing MINEFIELD. Both stay in the fix ladder (level JSON only). Ladder scope ruling:
+  the spec's hammer rungs (period_s / dwell_frac) also apply to THE SCRAPHEAP, after its bomb rungs 1-2 (the hammer alone is 20.9 KO/min
+  there; same object, same failure - a ladder extension, not a bar change). Bars unchanged. Each rung is re-measured on a FRESH HumanSim
+  seed with the same scorer; a court that clears every bar closes; a court that exhausts its ladder goes back to the designer.
+  Separate P2 bug (hazard re-KO on the respawn frame, 9/71 KOs) is being fixed first; it doesn't change any verdict.
 - **2026-12-07** WK-266b CLOSED (director): 'mine beeps no longer dominate the mix' is judged on audible time, not event count. After
   0a1a623 the beep's share of sfx playing time is 8.8 % (was 24.8 %), self-overlap 0, capped 11 (from 603, all multi-mine coincidences).
   Event share stays ~41 % because it follows the designed 4->14 Hz cadence, which is not changed (the accelerating count IS the warning).
