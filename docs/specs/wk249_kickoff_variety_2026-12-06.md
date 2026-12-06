@@ -1513,3 +1513,82 @@ touch, or until ball clock ≥ `wk249_bot_wall_max_s`. No ceiling re-clamp, sinc
 
 - **No stop.** p0 ≥ 0.15 in both seat types, every line's null figure is ≤ 0.05, and G1-G5 "any" is ≤ 0.15.
 - About 60 % of part 1's OFF pile-ups are clatters and the rest are blocks.
+
+## §v2 smoke + rendered recheck (gameplay-programmer, 2026-12-06; R6 steps 3-4, build c88bca4)
+
+**Result: two binding misses, W4 and W5, so per R6 step 4 the A/B does NOT launch and this goes back to the designer.**
+- The A/B is prepared but not run: `tools/out/wk/WK-249_data/ab_v2/` (README, `jobs_ab_v2.txt` with 224 jobs including LONG HAUL's
+  32, scorer v2).
+- W6 still needs the qa-playtester's blind call.
+
+**Rig.**
+- Rendered, 1280x720, repo working tree. My files equal c88bca4. Another lane's WK-263 edits were uncommitted at the time, but their
+  switch is OFF, so they're HEAD behaviour.
+- The WK-218b rig was injected through gbplay eval: `WK218Rec`, plus `HumanSim3` for `hum`, both loaded from
+  `tools/out/wk/WK-249_data/harness`. All other `GB_*` unset.
+- Driver and data: `tools/out/wk/WK-249/v2/` (`rrun.py`, `smoke/`, `wruns/`, `wcheck.py`, `wcheck_out.txt`, `lanegeo.py`).
+- The display had entered Modern Standby (13-18 fps). The first dev run was discarded; every run below had the screen on (about
+  110 fps).
+
+**R6 step 3, the smoke (seed 7, all 8 courts, both arms, `--fixed-fps 120`): PASS.**
+- Completion: 16 / 16 runs, 0 SCRIPT ERROR, the arm echo in every log.
+- ON: 35 KICKs and 35 walls, all with `steps 0`. 0 wall fallbacks, 0 `no clear wall point`, 0 striker fallbacks.
+- The both-team eval resolved all 48 wall points (every 2v2 / 1v1 slot, at r 48.4) with steps 0. No court moved > 40 px, so nothing
+  goes to the level-designer.
+- P_wall per court:
+
+| Court | Team 0 | Team 1 |
+|---|---|---|
+| THE BOX | (723.7, 416.8) | (1276.3, 416.8) |
+| CENTER PITCH, BOWL, HAMMER YARD, CRUSHER, SCRAPHEAP | (1100.8, 741.6) | (1699.2, 741.6) |
+| LONG HAUL | (1302.8, 810.8) | (1897.2, 810.8) |
+| MINEFIELD | (1107.9, 608.4) | (1692.1, 608.4) |
+
+- **E-fix accept: PASS.** 0 of 105 rows (both arms) have `ks.first_touch_t` 0.00. `ks.first_touch_t` equals the recorder's first
+  stage-touch `ball_t` on 88 / 88 stage ≥ 2 rows.
+- A ghost touch did happen: ON BOX stage 4, the recorder logged a reload-frame touch at ball clock 0.00. `ks` read 0.60, the real
+  first touch.
+
+**R6 step 4, the rendered recheck (`GB_WK249=1`).** Runs:
+- BOX `bot` 2751 (real time) and 2752: 86 KICKs;
+- CENTER PITCH `bot` 2754: 22 KICKs (one stage cut by the time limit at GO is excluded);
+- LONG HAUL `bot` 2754: 24 KICKs;
+- BOX `hum` 2753 and 2753b: 103 KICKs, report and W6 only.
+
+| # | Result | Numbers |
+|---|---|---|
+| W1 | PASS | 8 / 8 courts, both teams: P_wall resolves, steps 0 everywhere (48 eval points + 168 in-game resolutions), 0 fallbacks |
+| W2 | PASS | Wall CPU within 150 px of P_wall at the first touch: 80 / 86 = 0.93 (median 116 px). G7 0 problems over 132 walls: all ended by touch, last live frame = touch frame − 1 on 132 / 132, 0 on non-KICK / human seats |
+| W3 | PASS (mechanical); QA watch pending | 0 underside contacts and 0 stuck starts in 7 317 wall-order frames. Watch pack: `tools/out/wk/WK-249/v2/w3_pack/` (10 consecutive BOX `bot` KICKs as 1x GIFs + strips, 3 stills, NOTES.md naming each wall CPU) |
+| W4 | **FAIL** | BOX `bot` kicker goals ≤ 1.6 s 14 / 86 = 0.163 (≤ 0.20, pass). **Kicker goals with no defender touch 12 / 86 = 0.140 (≤ 0.08; part 1 was 0.139).** **Points < 4 s 40 / 84 = 0.476 (≤ 0.44; part 1 0.465).** PITCH LEVEL untouched kicker goals 0 / 8 (pass) |
+| W5 | **FAIL** | RC1 132 / 132. **RC2 BOX 84 / 86 ≤ 0.60 s**: two BOX LOW at 0.608 and 0.617 s, the two tallest pops (90-101 px). PITCH 22 / 22, HAUL 24 / 24, 0 untouched > 1.0 s. The wall doesn't move the striker; this is the LOW tail P1 already called a frame-level coin flip, but the BOX line is 100 % |
+| W6 | pending | The blind pack is ready (below). The classifier agrees with the in-game `clatter` on 132 / 132 `bot` KICK rows |
+
+**Why W4 misses (facts for the designer; `lanegeo.py`).**
+- **Where the strikes go.** The wall arrives (W2), but the CPU kick taker's strikes leave at a median **+10°** elevation (BOX).
+  Extended in a straight line, the strike passes **100-320 px above** P_wall on 74 / 86 BOX kicks. It meets the body (< 104 px) on only
+  12 / 86.
+- **Untouched kicker goals.** 11 of the 12 went over the wall.
+- **Why the geometry misses.** R3.2's lane runs from O (80 px above the spot) to the mouth centre, falling about 23° on BOX. The kick
+  taker's goal-checked lines rise: gravity arcs, lobs and ceiling banks. R3.4's "a striker's straight shot crosses [the O-to-mouth
+  line]" doesn't hold for the lines it actually picks.
+- **The wide courts.** There P_wall is "meets" on 13 / 46 kicks, with HIGH strikes passing under it. Their W lines pass.
+- **Untouched.** No constant was changed (R7: no post-hoc line).
+
+**Also found (report).**
+- **`hum`: the wall never fires.** 0 walls in 103 KICKs; `wall_none` is "human_chaser" on every one.
+  - BOX 2v2 slots are equidistant from the ball, so `_ball_chase_rank`'s seat-index tiebreak decides, and the BLUE kb human (seat 1)
+    always outranks the BLUE CPU (seat 3).
+  - So in v2's ON `hum` arm, a human always takes the chaser role on the walling side, and the KICK plays exactly as part 1 (plus the
+    E fix).
+  - In real couch play the same is true on every court with equidistant 2v2 slots: a CPU never walls while a human teammate sits in a
+    lower seat.
+- **`hum` K1′ (rendered, 103 KICKs, report only).** Clatter 19, block 54, none 30, giving a clatter share of 0.18. Part 1's OFF p0 is
+  0.245, so the ratio is ~0.75× against the 0.60× line. R5 predicted 0.15-0.45×.
+- **R13.** The wall CPU made the other team's first touch on 63 / 132 walls.
+
+**The W6 blind pack, for the qa-playtester.**
+- `tools/out/wk/WK-249/v2/w6_blind/`: 10 consecutive BOX `hum` KICKs (seed 2753, run 2753b, stages 2-11) as 1x game-time GIFs plus
+  0.1 s strips, and INSTRUCTIONS.md.
+- The key is separate: `tools/out/wk/WK-249/v2/w6_key/KEY.md`.
+- Pass = ≥ 9 / 10 agreement. The QA must not open the key before recording the calls.
