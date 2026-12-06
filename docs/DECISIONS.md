@@ -2,6 +2,20 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-06** WK-32a RULING: **THE GOAT PICK IS COSMETIC, BY DESIGN** (game-designer,
+  `docs/specs/wk32a_goat_pick_2026-12-06.md`). All ten goats, every mode, humans and CPUs play the Standard
+  profile. The pick is identity (colour, face, bleat, scream, flair, seat memory), never a stat. Why: our couch
+  references with one shared moveset (TowerFall, Duck Game) are cosmetic. The ±8-12 % deltas are too small to
+  feel and big enough to blame (PUFF was the strictly-worst pick in the July QA; POGO's 1.10 knockback taken
+  now stacks with `dmg_launch_mult`). Wiring would invalidate the Standard-measured bot and feel baselines
+  (WK-205c / 230b / 249 / 20a), multiply every future feel tune by 10, and sit 4 px/s under INV-1 at the boost
+  cap. And the owner's latest roster word (2026-11-21) asks for "same general body proportions ... for
+  balanced gameplay". Supersedes 2026-07-05 "PHASE 2 COMPLETE: roster plays differently" (never live in play:
+  D-10, WK-241i) and the 2026-07-03 gameplay-lever entry's roster half. CharacterProfile(s) stay DORMANT, not
+  deleted, so the ruling is reversible. Revival only as an opt-in RULES toggle (default OFF) with all ten
+  designed and legible traits, via a new spec. Follow-up **WK-32b** (S): ZIGGY and PUFF blurbs rewritten (the
+  other 8 kept), comments marking the `"bouncer"` write as deliberate, accept = rendered lobby stills + an
+  identity-profile eval on every seat.
 - **2026-12-06** WK-249 PILOT RULINGS (director, pre-A/B, on 15a1930; no ON data exists). OFF pile-up share 0.363 bot / 0.443 hum (>= 0.30,
   K1 is measurable). Two lines are restated BEFORE any A/B data under the WK-109b rule (each guardrail false alarm <= 0.05, set <= 0.15):
   (1) G4 bot stuck: chance-fail 0.052-0.054 at n 16 -> raise n until <= 0.05 on the run-level bootstrap (the line itself unchanged); (2) K3

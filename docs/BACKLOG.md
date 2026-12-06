@@ -4771,3 +4771,7 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 ### [ ] WK-249b [P3][S design] THE KICK readability: a striker-only countdown cue (team ring / pulse + idle 'rev'), drop the decoy orange halo on non-kickers, tint the ball band in the kicking team's colour on '1', clearer LOW spot
 - Owner: game-designer -> ui-ux-designer -> gameplay-programmer · Source: CD F1 34da1d0 (blind read 8/8 but 'I knew the question'; LOW reads as ordinary positioning; a
   halo behind kickers AND non-kickers looks like a marker and means nothing). LOW change must be checked against the K3 gift bar. No camera changes. After the WK-249 A/B. Status: open.
+
+### [ ] WK-32b [P2][S] Goat pick is cosmetic (WK-32a): rewrite the ZIGGY + PUFF lobby blurbs, comment the deliberate "bouncer" write, prove every seat plays Standard
+- Owner: gameplay-programmer (+ ui-ux-designer copy sign-off) · Source: WK-32a spec docs/specs/wk32a_goat_pick_2026-12-06.md §4-§5 + DECISIONS 2026-12-06.
+- Accept: A1 rendered lobby stills (ZIGGY, PUFF, BILLY in Brawl; ZIGGY + PUFF in the sports lobby with WK-244c on), A2 identity-profile eval on every seat (1.0 on all six levers, 44 px radius), A3 text check, A4 no stat pips. Status: open.
