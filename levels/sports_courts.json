@@ -9,13 +9,12 @@
     { "id": "hammer_yard",   "path": "res://levels/sports/hammer_yard.json",   "display_name": "HAMMER YARD",   "sport": "soccer",   "tier": 3, "hazard": "spinning_hammer", "unlock": "sports_matches:3|circuit:scrapworks", "blurb": "A spinning hammer sweeps midfield. Time your strike." },
     { "id": "minefield",     "path": "res://levels/sports/minefield.json",     "display_name": "MINEFIELD",     "sport": "soccer",   "tier": 3, "hazard": "bomb",            "unlock": "sports_matches:3|circuit:mayhem_mile", "blurb": "Landmines punt the ball, and anyone standing near." },
     { "id": "the_crusher",   "path": "res://levels/sports/the_crusher.json",   "display_name": "THE CRUSHER",   "sport": "soccer",   "tier": 4, "hazard": "crusher",         "unlock": "sports_wins:2", "blurb": "A crusher snaps shut across the middle." },
-    { "id": "the_scrapheap", "path": "res://levels/sports/the_scrapheap.json", "display_name": "THE SCRAPHEAP", "sport": "soccer",   "tier": 5, "hazard": "spinning_hammer+bomb", "unlock": "sports_wins:3", "blurb": "A spinning hammer AND landmines. Pure chaos." },
     { "id": "dropshot_beach","path": "res://levels/sports/dropshot_beach.json","display_name": "SUNSET BEACH",  "sport": "dropshot", "tier": 1, "hazard": "",                "unlock": "always", "blurb": "The classic net court. Hop the net, smash their floor." },
     { "id": "dropshot_reef", "path": "res://levels/sports/dropshot_reef.json", "display_name": "CORAL COVE",    "sport": "dropshot", "tier": 1, "hazard": "",                "unlock": "always", "blurb": "A wider court. More sand to cover." },
     { "id": "dropshot_dome", "path": "res://levels/sports/dropshot_dome.json", "display_name": "THE DOME",      "sport": "dropshot", "tier": 2, "hazard": "",                "unlock": "always", "blurb": "Tight and fast, and the net moves. Watch the gap." }
   ],
   "rotate_sets": {
     "calm_ladder": ["center_pitch", "the_box", "long_haul", "the_bowl"],
-    "chaos_night": ["hammer_yard", "minefield", "the_crusher", "the_scrapheap"]
+    "chaos_night": ["hammer_yard", "minefield", "the_crusher"]
   }
 }
