@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-06** WK-244c kit 3 C GATES RULED (director, on 63e6b75): C2, C3, C4, B6 PASS. C1 PASS: Rocketball inside the noise band on
+  all 4 metrics; Dropshot flip-back / tag-over-goat / tag-over-ball fall OUTSIDE the band only on the better side (31.5 vs ~41 %, 51 vs
+  82/63, 411 vs 468/521) - section C is titled 'No regressions' pre-data, so a better value is not a regression (recorded as an
+  interpretation, not a restated bar). C5 NOT ASSESSED, not passed: the measurement ran under heavy host load (other agents' games and
+  batches; kit-off baseline 1.6-1.8 ms vs 1.26 ms in the kit-1 run) and read +0.34..+0.40 ms vs the 0.3 ms bar, almost all the kit-1
+  rim (+0.32; kit-3 pack -0.03..+0.04). Ruling: re-measure C5 with NO other Godot process running (same method, same court); if it still
+  exceeds 0.3 ms, the pre-set fallback applies (rim 3.5 -> 2.5 px / keyline 1.5 -> 1.0, re-measure). Kit 3's switch waits on C5 + C6.
 - **2026-12-06** WK-230b §7.14 RULED (game-designer, director accepts): §7.1's live-play rule is amended for ONE class only, the 'dying
   roller' (untouched >= 3.0 s, resting on a surface, horizontal speed <= 550 px/s and not rising; release 650 px/s) - the claim may take it,
   with no forced re-decide, normal turn rate, no perch, one claim through the hand-over. Scope-check: DO, one FINAL capped round, order
