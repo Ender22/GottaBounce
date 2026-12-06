@@ -469,7 +469,8 @@ func _wk248_auto_dock() -> void:   # WK-248
 			break   # WK-248
 	if hit:   # WK-248
 		_dock_bottom_sports()   # WK-248
-	print("WK-248: stage-1 legend docked %s" % ("BOTTOM" if hit else "top"))   # WK-248
+	if Tuning.wk248_qa_print:   # WK-262 (Soak #4 N1): QA-armed runs only
+		print("WK-248: stage-1 legend docked %s" % ("BOTTOM" if hit else "top"))   # WK-248
 
 ## WK-248: every chip's layout rect (strip, strip 2, the gold rule chip), whatever the layer's alpha.
 func _wk248_layout_rects() -> Array:   # WK-248

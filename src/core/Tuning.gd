@@ -1437,6 +1437,7 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	var w248: String = OS.get_environment("GB_WK248").strip_edges()  # WK-248: QA A/B ("0" = pre-WK-248 kickoff HUD, "1" = the Call Spot + chip wings)
 	if w248 == "1" or w248 == "0":  # WK-248
 		wk248_on = w248 == "1"  # WK-248
+		wk248_qa_print = true  # WK-262 (Soak #4 N1): the per-stage WK-248 info lines print only on a GB_WK248 QA-armed run
 
 ## WK-169: apply a GB_WK169 arm string (comma list; see the WK-169 block). "" = leave every switch as authored.  # WK-169
 func _wk169_env(v: String) -> void:  # WK-169
@@ -2233,6 +2234,7 @@ var wk110_goal_choices: Array[int] = [3, 5, 6, 7, 10]   # RULES GOALS / POINTS v
 # --- WK-248 clear the kickoff (CD11-01, docs/specs/wk248_kickoff_hud_2026-12-06.md). Read by src/ui/KickoffZone.gd, KickoffCall.gd,  # WK-248
 # SportsHUD.gd, MatchHUD.gd, TrialsHUD.gd, ControlsLegend.gd. QA arm: env GB_WK248 ("1" ON, "0" OFF, unset = as authored).  # WK-248
 var wk248_on: bool = true                      # false = pre-WK-248 placement (centre call, top-band plate, top-docked legend)  # WK-248
+var wk248_qa_print: bool = false               # WK-262: print the WK-248 call-spot / legend-dock / guard-trip info lines (set by a GB_WK248 arm; data stays in KickoffCall.wk248_log)
 var wk248_kz_horizon_s: float = 0.75           # s of predicted ball / lane sweep (= call life 0.60 + 0.15)  # WK-248
 var wk248_kz_pad_px: float = 48.0              # px clearance around every KZ shape (1080p). Spec said 24; build measured: with 24 the old reserved-rect guard tripped on the BALL at GO + 0.008 s on every 1v1 kickoff on CENTER PITCH / LONG HAUL / THE BOWL. 48 accepted by the UX grade 98405a4  # WK-248
 var wk248_lane_sag_s: float = 0.25             # s of free-fall sag swept under each charge lane (0 = the spec's straight lane; see KickoffZone.build)  # WK-248

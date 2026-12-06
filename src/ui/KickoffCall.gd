@@ -112,8 +112,9 @@ func _prepare() -> void:
 	wk248_log.append(entry)
 	while wk248_log.size() > LOG_MAX:
 		wk248_log.pop_front()
-	print("WK-248: stage %d %s call spot %s (%.0f, %.0f) s %.2f kz y %.0f-%.0f" % [int(entry["stage"]), entry["court"],
-		entry["kind"], (spot["centre"] as Vector2).x, (spot["centre"] as Vector2).y, float(spot["scale"]), bb.position.y, bb.end.y])
+	if Tuning.wk248_qa_print:   # WK-262 (Soak #4 N1): QA-armed runs only; the record above is always kept
+		print("WK-248: stage %d %s call spot %s (%.0f, %.0f) s %.2f kz y %.0f-%.0f" % [int(entry["stage"]), entry["court"],
+			entry["kind"], (spot["centre"] as Vector2).x, (spot["centre"] as Vector2).y, float(spot["scale"]), bb.position.y, bb.end.y])
 
 static func _r4(r: Rect2) -> Array:
 	return [snappedf(r.position.x, 0.1), snappedf(r.position.y, 0.1), snappedf(r.end.x, 0.1), snappedf(r.end.y, 0.1)]
@@ -237,7 +238,8 @@ func _guard_trip(what: String, gap_px: float = -1.0) -> void:
 		entry["guard_what"] = what
 		entry["guard_t"] = snappedf(_go_t, 0.001)
 		entry["guard_min_dist_px"] = snappedf(gap_px, 0.1)   # circle edge -> drawn glyph rect gap at the trip (now, not projected)
-	print("WK-248: guard trip (%s) at GO+%.2f gap %.1f px" % [what, _go_t, gap_px])
+	if Tuning.wk248_qa_print:   # WK-262 (Soak #4 N1): QA-armed runs only; entry keeps guard_trips / guard_* either way
+		print("WK-248: guard trip (%s) at GO+%.2f gap %.1f px" % [what, _go_t, gap_px])
 
 func _finish_call() -> void:
 	if not entry.is_empty() and _call_on:

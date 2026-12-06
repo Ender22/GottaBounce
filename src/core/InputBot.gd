@@ -335,7 +335,7 @@ func poll() -> InputIntent:
 	# motion-health reads the PREVIOUS frame's committed intent (it.aim/it.boost persist across polls)
 	# against the resulting motion this frame — covers every path (hunt/recover/aim) uniformly.
 	_update_motion_health(dt, it.boost, it.aim)
-	if me.fuel < _eff_refuel_floor():
+	if me.fuel < _eff_refuel_floor() and _wk262_live():   # WK-262: live play only
 		_mh_below_floor_s += dt
 	_clean_dodge_flags()
 	# §5.5: finisher mode is a per-poll runtime flag — recomputed from the live alive-count every
@@ -2308,10 +2308,20 @@ func _ascent_detour(aim: Vector2) -> Vector2:
 	# steer PURELY LATERAL toward the edge (NO up component) so gravity keeps us UNDER the lip and we
 	# don't creep back into the underside while traversing. Once past the edge the ceiling probe reads
 	# clear, the detour disengages, and the next-frame goal aim climbs. Boost stays on (set by caller).
-	_mh_detours += 1
+	if _wk262_live():   # WK-262: telemetry counts live play only (the detour itself is unchanged)
+		_mh_detours += 1
 	return Vector2(chosen.side, 0.0)
 
 # ---------------------------------------------------------------- motion-health telemetry (QA feed)
+
+## WK-262: true while the match is in live play - the same window the per-stage round_stats.motion_health spans (reset at
+## PartyMatch._bounce_go = COMBAT, snapshotted on STAGE_END / MATCH_END entry) and MatchRecorder's stuck-vs-stuck_locked
+## test (WK-236). A host without a `state` (dev Playtest harness) counts as always live, exactly as before.
+func _wk262_live() -> bool:   # WK-262
+	if arena == null or not is_instance_valid(arena) or not ("state" in arena):   # WK-262
+		return true   # WK-262
+	var st: String = str(arena.get("state"))   # WK-262
+	return st == "COMBAT" or st == "SUDDEN_DEATH"   # WK-262
 
 ## Per-frame motion-health update (process gate). Measures the previous frame's committed intent vs
 ## the resulting motion: (a) STUCK = intending to move toward a goal but ~0 net displacement over ~1s;
@@ -2339,26 +2349,33 @@ func _update_motion_health(dt: float, boost: bool, aim: Vector2) -> void:
 				moving += 1.0
 		var move_frac: float = moving / float(_mh_samples.size())
 		stuck_now = move_frac > 0.6 and disp < MH_STUCK_DISP
+	# WK-262: the FLAGS (_mh_in_stuck / _mh_blocked_now) still track every frame - MatchRecorder logs their off-play rising
+	# edges as stuck_locked (WK-236) - but the counters only accumulate in live play (_wk262_live), so a live reader on
+	# the end screen / countdown no longer sees a frozen-but-steering goat as stuck. Per-stage numbers are unchanged:
+	# they are reset at GO and snapshotted on STAGE_END / MATCH_END entry, a span that is all COMBAT / SUDDEN_DEATH.
+	var live := _wk262_live()   # WK-262
 	if stuck_now:
 		if not _mh_in_stuck:
 			_mh_in_stuck = true
-			_mh_stuck_episodes += 1
-			_wk161_record("stuck", _wk161_last_p, _wk161_last_n, _wk161_last_face, disp_now)   # WK-161
 			_wk161b_in_pinned = 0   # WK-161b: classify this episode once, at its start
-			if _wk161_in_well(pos):   # WK-161b: well-aware split (the stuck count itself is unchanged)
-				var spd_sum := 0.0   # WK-161b
-				for smp in _mh_samples:   # WK-161b
-					spd_sum += float(smp.get("spd", 0.0))   # WK-161b
-				var spd_mean: float = spd_sum / float(_mh_samples.size())   # WK-161b
-				if spd_mean < Tuning.wk161b_pinned_speed:   # WK-161b
-					_wk161b_in_pinned = 1   # WK-161b
-					_wk161b_pinned_eps += 1   # WK-161b
-				else:   # WK-161b
-					_wk161b_in_pinned = 2   # WK-161b
-					_wk161b_pingpong_eps += 1   # WK-161b
-		_mh_stuck_secs += dt
-		if _wk161b_in_pinned == 1:   # WK-161b
-			_wk161b_pinned_s += dt   # WK-161b
+			if live:   # WK-262
+				_mh_stuck_episodes += 1
+				_wk161_record("stuck", _wk161_last_p, _wk161_last_n, _wk161_last_face, disp_now)   # WK-161
+				if _wk161_in_well(pos):   # WK-161b: well-aware split (the stuck count itself is unchanged)
+					var spd_sum := 0.0   # WK-161b
+					for smp in _mh_samples:   # WK-161b
+						spd_sum += float(smp.get("spd", 0.0))   # WK-161b
+					var spd_mean: float = spd_sum / float(_mh_samples.size())   # WK-161b
+					if spd_mean < Tuning.wk161b_pinned_speed:   # WK-161b
+						_wk161b_in_pinned = 1   # WK-161b
+						_wk161b_pinned_eps += 1   # WK-161b
+					else:   # WK-161b
+						_wk161b_in_pinned = 2   # WK-161b
+						_wk161b_pingpong_eps += 1   # WK-161b
+		if live:   # WK-262
+			_mh_stuck_secs += dt
+			if _wk161b_in_pinned == 1:   # WK-161b
+				_wk161b_pinned_s += dt   # WK-161b
 	else:
 		_mh_in_stuck = false
 		_wk161b_in_pinned = 0   # WK-161b
@@ -2382,8 +2399,10 @@ func _update_motion_health(dt: float, boost: bool, aim: Vector2) -> void:
 			elif _mh_asc_t >= MH_ASCENT_STALL:
 				if not _mh_blocked_now:
 					_mh_blocked_now = true
-					_mh_blocked_ascent_episodes += 1
-				_mh_blocked_ascent_secs += dt
+					if live:   # WK-262
+						_mh_blocked_ascent_episodes += 1
+				if live:   # WK-262
+					_mh_blocked_ascent_secs += dt
 	else:
 		_mh_asc_active = false
 		_mh_blocked_now = false
@@ -2799,10 +2818,11 @@ func _on_surface_bounced(_surface, player, normal: Vector2, _contact) -> void:
 	# gravity-frame "underside": the normal points ALONG the local pull (flat: normal.y > 0.5, identical)
 	var down := _gdown()
 	if normal.dot(down) > 0.5:
-		_mh_underside += 1
-		# self-propelled = I was thrusting UPWARD into it (the dumb-AI head-bang), NOT knocked into it
-		if _cached_boost and _cached_aim.dot(down) < -0.10:
-			_mh_underside_boosted += 1
+		if _wk262_live():   # WK-262: telemetry counts live play only (the bang-escape below is behaviour - untouched)
+			_mh_underside += 1
+			# self-propelled = I was thrusting UPWARD into it (the dumb-AI head-bang), NOT knocked into it
+			if _cached_boost and _cached_aim.dot(down) < -0.10:
+				_mh_underside_boosted += 1
 		if wk95_brain_enabled and me.is_boosting() and not _radial(down):
 			var pos: Vector2 = me.global_position
 			var lo: float = _bounds().position.x + 40.0
