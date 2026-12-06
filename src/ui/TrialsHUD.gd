@@ -436,6 +436,15 @@ func _place_xf() -> Transform2D:
 	var half: Vector2 = get_viewport().get_visible_rect().size * 0.5
 	return Transform2D(0.0, Vector2(z, z), 0.0, half - tp * z)
 
+## WK-252: where player i respawns now (its latched Trials checkpoint, else the start-gate seat).
+func _wk252_spawn(i: int) -> Vector2:
+	var md = _runner.get("_mode")
+	if md != null and md.has_method("respawn_position"):
+		var rp: Variant = md.respawn_position(_runner, i)
+		if rp is Vector2:
+			return rp
+	return _runner._spawn_at(i)
+
 ## WK-202 (CD7-02): screen footprint of each participant's spawn - the goat, its P# tag and the start deck under it.
 ## World rect around PartyMatch._spawn_at(i) (the point the runner spawns / respawns player i at), sized by the
 ## Tuning.trials_panel_spawn_* block, plus a screen-px band above for the tag and a clearance on every side; and the
@@ -457,9 +466,9 @@ func _spawn_screen_rects(only_hot: bool = false) -> Array:
 			# WK-234b: a protected goat that has already flown off its spawn (every goat, the first 1.3 s of a stage) leaves
 			# nothing there to keep clear; without this a bottom dock blinked dim as the camera climbed off the start deck.
 			var near: float = Tuning.trials_panel_hot_spawn_near
-			if near > 0.0 and not p.is_dead() and (p.global_position as Vector2).distance_to(_runner._spawn_at(i)) > near:
+			if near > 0.0 and not p.is_dead() and (p.global_position as Vector2).distance_to(_wk252_spawn(i)) > near:
 				continue
-		var sp: Vector2 = _runner._spawn_at(i)
+		var sp: Vector2 = _wk252_spawn(i) if only_hot else _runner._spawn_at(i)   # WK-252: a respawn lands on its checkpoint
 		var a: Vector2 = xf * (sp + Vector2(-hw, -Tuning.trials_panel_spawn_up))
 		var b: Vector2 = xf * (sp + Vector2(hw, Tuning.trials_panel_spawn_down))
 		var r := Rect2(a, b - a).abs().grow_individual(cl, cl + Tuning.trials_panel_spawn_tag_px, cl, cl)

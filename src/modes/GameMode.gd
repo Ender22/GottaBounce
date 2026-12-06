@@ -151,7 +151,8 @@ func camera_focus_points(_runner) -> Array:
 	return []
 
 ## WK-205b additive QA seam: called once per COMBAT physics tick (PartyMatch._tick_combat), before any stage-end
-## decision. Telemetry only (SPORTS Dropshot side probe); never changes play. Default: nothing.
+## decision. SPORTS: telemetry only (Dropshot side probe). TRIALS (WK-252): latches per-goat checkpoints, which only move
+## where a fallen goat respawns. Default: nothing.
 func combat_tick(_runner) -> void:
 	pass
 

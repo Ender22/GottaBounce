@@ -4,7 +4,7 @@
   "theme": "grass",
   "mode": "trials",
   "kill_shape": "void_is_floor",
-  "design_intent": "TRIALS course 4 of 5 (v3_content_plan PART B). MOVEMENT LESSON: HAZARD-TIMING TRAVERSAL. Reuses wrecking_yard's MovingHazard pendulum (the shipped 'moving_hazard' object -- a KINEMATIC SHOVE-hazard, never a killer; the void kills). Three void gaps, one swinging wrecking ball over each, anti-phased so you cross each gap on its CLEAR BEAT (the ~0.8s apex dwell) or get flung into the void. Flight-required flight + rhythm/timing on top.\n\nDERIVED vs CURRENT Tuning.gd: trampoline apex 270px, max spring drift ~527px, normal_boost_max 760px/s crosses a 680px gap in ~0.9-1.0s. Pendulum params copied from the VALIDATED wrecking_yard (arm_len 700, arc_deg 150, period_s 3.4, radius 100, dwell_frac 0.24) over identical 680px gaps, so the ball geometry is proven: bottom-of-swing ball center at pivot.y+700=1000, ball bottom 1100 (below the 1080 island-top crossing altitude, dead over the void); apexes park the ball UP HIGH (~y481) and to the SIDES over island interiors (the clear beat). Contact SHOVES <=700px/s along the swing dir with NO hitstun (Player.receive_shove) -- recoverable with fuel, never an instakill.\n\nLAYOUT: four wide trampoline islands (A/B/C/D) over ONE full-width void, separated by 680px gaps; a pendulum over each of the three gaps, phases 0.0 / 0.5 / 0.0 (anti-phase two-rhythm). Start on A, goal gate over D.\n\nMOVEMENT-TOOL-PER-GAP ANALYSIS (flight-required proof, GAME_ESSENCE Rule A):\n- GAP A<->B / B<->C / C<->D (each island-edge-to-edge 680px over void): every gap > 527 (max spring drift) and >> 395 (trampoline drift). A zero-boost bounce falls short into the void. NORMAL BOOST REQUIRED each gap. Verb: FLY. (Rule A.)\n- THE LESSON (timing): each ball's danger-arc overhangs its crossing lane; launch just AFTER the ball passes gap-center (as it rises to an apex) and cross during its ~0.8s clear-beat dwell; launch as it is about to sweep down and it whips through your crossing altitude and flings you out over the void. Anti-phase means when one gap is dangerous the neighbour is clear -- there is always a crossable gap, the map is never locked. Verb: FLY + TIME.\n- RECOVER after a shove: <=700px/s, no hitstun, full control; ~670px of recovery sky under the islands -> a fuelled shoved player boosts back. Verb: FLY. (Rule D.)\n- The balls are shovers, not stepping stones: they never create a bounce path across a gap, they only add speed toward the void. Every crossing requires the jetpack; horizontal distance + timing are load-bearing.\n\nKILL: full-width display void; a fall (or a ball-flung miss) rings out -> respawn at start_gate + 2.0s. Explicit bounds keep the outer island edges ~560px inside the side blast lines and leave ~670px recovery sky under the islands; top bound clears a straight-up super arc.\n\nMEDAL TIMES [HISTORICAL - v10 removed medals/par; binary completion] (ROUGH, drive-checked): three timed crossings (~1.0s cross + up to ~1s waiting for a clear beat per gap) => ~9-13s skilled. gold 12.0 / silver 18.0 / bronze 28.0 (looser bronze -- mistimed crossings cost respawns).",
+  "design_intent": "TRIALS course 4 of 5 (v3_content_plan PART B). MOVEMENT LESSON: HAZARD-TIMING TRAVERSAL. Reuses wrecking_yard's MovingHazard pendulum (the shipped 'moving_hazard' object -- a KINEMATIC SHOVE-hazard, never a killer; the void kills). Three void gaps, one swinging wrecking ball over each, anti-phased so you cross each gap on its CLEAR BEAT (the ~0.8s apex dwell) or get flung into the void. Flight-required flight + rhythm/timing on top.\n\nDERIVED vs CURRENT Tuning.gd: trampoline apex 270px, max spring drift ~527px, normal_boost_max 760px/s crosses a 680px gap in ~0.9-1.0s. Pendulum params copied from the VALIDATED wrecking_yard (arm_len 700, arc_deg 150, period_s 3.4, radius 100, dwell_frac 0.24) over identical 680px gaps, so the ball geometry is proven: bottom-of-swing ball center at pivot.y+700=1000, ball bottom 1100 (below the 1080 island-top crossing altitude, dead over the void); apexes park the ball UP HIGH (~y481) and to the SIDES over island interiors (the clear beat). Contact SHOVES <=700px/s along the swing dir with NO hitstun (Player.receive_shove) -- recoverable with fuel, never an instakill.\n\nLAYOUT: four wide trampoline islands (A/B/C/D) over ONE full-width void, separated by 680px gaps; a pendulum over each of the three gaps, phases 0.0 / 0.5 / 0.0 (anti-phase two-rhythm). Start on A, goal gate over D.\n\nMOVEMENT-TOOL-PER-GAP ANALYSIS (flight-required proof, GAME_ESSENCE Rule A):\n- GAP A<->B / B<->C / C<->D (each island-edge-to-edge 680px over void): every gap > 527 (max spring drift) and >> 395 (trampoline drift). A zero-boost bounce falls short into the void. NORMAL BOOST REQUIRED each gap. Verb: FLY. (Rule A.)\n- THE LESSON (timing): each ball's danger-arc overhangs its crossing lane; launch just AFTER the ball passes gap-center (as it rises to an apex) and cross during its ~0.8s clear-beat dwell; launch as it is about to sweep down and it whips through your crossing altitude and flings you out over the void. Anti-phase means when one gap is dangerous the neighbour is clear -- there is always a crossable gap, the map is never locked. Verb: FLY + TIME.\n- RECOVER after a shove: <=700px/s, no hitstun, full control; ~670px of recovery sky under the islands -> a fuelled shoved player boosts back. Verb: FLY. (Rule D.)\n- The balls are shovers, not stepping stones: they never create a bounce path across a gap, they only add speed toward the void. Every crossing requires the jetpack; horizontal distance + timing are load-bearing.\n\nKILL: full-width display void; a fall (or a ball-flung miss) rings out -> respawn at start_gate (WK-252: at the furthest checkpoint reached) after respawn_delay. Explicit bounds keep the outer island edges ~560px inside the side blast lines and leave ~670px recovery sky under the islands; top bound clears a straight-up super arc.\n\nMEDAL TIMES [HISTORICAL - v10 removed medals/par; binary completion] (ROUGH, drive-checked): three timed crossings (~1.0s cross + up to ~1s waiting for a clear beat per gap) => ~9-13s skilled. gold 12.0 / silver 18.0 / bronze 28.0 (looser bronze -- mistimed crossings cost respawns).\n\nWK-252 (CD12-05): CHECKPOINT PER PAD + A REAL WAIT SPOT. (1) Each island past the start (B, C, the goal pad D) is a 'checkpoint' object: a goat whose centre enters the band over that island (zone y 700-1100) latches it, and a fall respawns it there (furthest pad reached, per goat) instead of back on A -- a mistimed crossing costs ONE gap, not the course, and a finished co-op partner no longer waits minutes. D's respawn (4840) sits right of the ring, outside ball 3's sweep, so a goat hit on the goal pad just hops in. (2) Waiting on B/C was itself a hit: with pivots at y300 the balls swept the whole trampoline bounce envelope over B and C (sim: no x on B/C clears a fast ball by the 144 px contact distance; a goat parked bouncing at B centre +-60 took 8-19 smashes / 4-6 deaths a minute, mostly when the twin balls meet over it). Fix, two numbers: B and C are MARSHMALLOW (apex 120, under the arcs) and all three pivots rise 30 px to y270 (ball bottom 970 / bottom edge 1070 -- still below the 1080 deck line, so the crossing lane stays blocked; apex ~y451). Contact-free wait band at each centre: B 1690-1970, C 3070-3350 (280 px; 220 px with a 24 px margin); a goat parked there for 60 s took 0 hits. The soft pink pad reads as the rest stop; fuel income per second is unchanged (refund scales with sqrt(apex), the bounce is quicker). Gaps, arms, arcs, periods and phases unchanged.\nMOVEMENT-TOOL-PER-GAP (WK-252 re-check): every gap is still 680 px edge to edge; a zero-boost bounce drifts ~263 px from a marshmallow pad (340 px/s x 0.77 s airtime) and ~395 px from a trampoline, so EVERY crossing still needs the jetpack (FLY + TIME). The checkpoints change the cost of a miss, never the verb.",
   "hint": "WAIT FOR THE BALL TO SWING AWAY —\nTHEN CHASE IT ACROSS",
   "backdrop": "open_sky",
   "clouds": false,
@@ -29,14 +29,14 @@
       "y": 1080,
       "w": 700,
       "h": 128,
-      "tier": "trampoline"
+      "tier": "marshmallow"
     },
     {
       "x": 2860,
       "y": 1080,
       "w": 700,
       "h": 128,
-      "tier": "trampoline"
+      "tier": "marshmallow"
     },
     {
       "x": 4240,
@@ -60,7 +60,7 @@
       "kind": "pendulum",
       "pivot": {
         "x": 1140,
-        "y": 300
+        "y": 270
       },
       "arm_len": 700,
       "arc_deg": 150,
@@ -74,7 +74,7 @@
       "kind": "pendulum",
       "pivot": {
         "x": 2520,
-        "y": 300
+        "y": 270
       },
       "arm_len": 700,
       "arc_deg": 150,
@@ -88,7 +88,7 @@
       "kind": "pendulum",
       "pivot": {
         "x": 3900,
-        "y": 300
+        "y": 270
       },
       "arm_len": 700,
       "arc_deg": 150,
@@ -101,6 +101,39 @@
       "type": "start_gate",
       "x": 160,
       "y": 980
+    },
+    {
+      "type": "checkpoint",
+      "x": 1830,
+      "y": 980,
+      "zone": {
+        "x": 1480,
+        "y": 700,
+        "w": 700,
+        "h": 400
+      }
+    },
+    {
+      "type": "checkpoint",
+      "x": 3210,
+      "y": 980,
+      "zone": {
+        "x": 2860,
+        "y": 700,
+        "w": 700,
+        "h": 400
+      }
+    },
+    {
+      "type": "checkpoint",
+      "x": 4840,
+      "y": 980,
+      "zone": {
+        "x": 4240,
+        "y": 700,
+        "w": 700,
+        "h": 400
+      }
     },
     {
       "type": "goal_gate",

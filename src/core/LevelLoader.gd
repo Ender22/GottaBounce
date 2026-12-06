@@ -173,6 +173,9 @@ static func load_level(path: String, parent: Node2D) -> Dictionary:
 				# (re)spawned here by TrialsMode.on_stage_ready (the SPORTS ball-spawn pattern) so it can be
 				# auto-reset on a missed shot; LevelLoader just skips the marker cleanly.
 				pass
+			"checkpoint":
+				# WK-252 (TRIALS): a respawn point + latch zone, read by TrialsMode._read_checkpoints. Data only here.
+				pass
 			"powerup_spawner":
 				# spawn POINT only (v1 powerups): pacing/placement live in PowerupSpawnDirector
 				result["powerup_spawners"].append(Vector2(o["x"], o["y"]))

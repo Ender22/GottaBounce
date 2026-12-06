@@ -62,6 +62,13 @@ var _last_poll_clock := 0.0          # round_clock at the previous is_stage_over
 # COLLECT_ALL / PRECISION_LAND: totals captured at stage start (guard a 0-member vacuous clear).
 var _pickups_total := 0
 var _targets_total := 0
+# WK-252 CHECKPOINTS (data-driven, optional): a course may author "checkpoint" objects {x, y = the respawn point,
+# zone {x, y, w, h} = the top-left world rect that latches it}. A living goat whose centre enters a zone latches that
+# checkpoint for itself (furthest in authored order wins, sticky for the course); a fall then respawns it there instead of
+# at the start gate. No checkpoints authored => every course respawns at the start gate exactly as before.
+const CHECKPOINT_SEAT_PX := 40.0     # goats sharing one checkpoint respawn this far apart (layout, not feel)
+var _checkpoints: Array = []         # [{zone: Rect2, spawn: Vector2}], authored order   # WK-252
+var _cp_reached: Dictionary = {}     # player idx -> furthest checkpoint index latched this course   # WK-252
 
 # --- identity / presentation ---
 func id() -> StringName:
@@ -125,6 +132,8 @@ func next_level_path(_runner) -> String:
 	_last_poll_clock = 0.0
 	_pickups_total = 0
 	_targets_total = 0
+	_checkpoints = _read_checkpoints(_cur_path)   # WK-252
+	_cp_reached = {}   # WK-252: a fresh course starts every goat back at the start gate
 	return _cur_path
 
 ## The stage-over test, DISPATCHED on the course's objective type (v10 §1.2). Binary completion: the
@@ -155,6 +164,35 @@ func on_kill(runner, _killer_idx: int, victim_idx: int, _cause) -> void:
 	if _objective_type() == OBJ_SURVIVE:
 		if victim_idx >= 0 and victim_idx < _survive_base.size() and not bool(_survived[victim_idx]):
 			_survive_base[victim_idx] = float(runner.round_clock)
+
+## WK-252: latch each living goat's furthest checkpoint zone (per COMBAT tick). Courses without checkpoints: a no-op.
+func combat_tick(runner) -> void:
+	if _checkpoints.is_empty():
+		return
+	for i in range(runner.players.size()):
+		var p = runner.players[i]
+		if not is_instance_valid(p) or p.is_dead():
+			continue
+		var pos: Vector2 = p.global_position
+		var best: int = int(_cp_reached.get(i, -1))
+		for j in range(best + 1, _checkpoints.size()):
+			if (_checkpoints[j]["zone"] as Rect2).has_point(pos):
+				best = j
+		if best >= 0:
+			_cp_reached[i] = best
+
+## WK-252: a goat that latched a checkpoint respawns on it (seats sharing it spread CHECKPOINT_SEAT_PX apart); otherwise
+## null -> the runner's start-gate spawn, byte-for-byte as before.
+func respawn_position(runner, idx: int) -> Variant:
+	var j: int = int(_cp_reached.get(idx, -1))
+	if j < 0 or j >= _checkpoints.size():
+		return null
+	var n: int = maxi(runner.players.size(), 1)
+	return (_checkpoints[j]["spawn"] as Vector2) + Vector2((float(idx) - float(n - 1) * 0.5) * CHECKPOINT_SEAT_PX, 0.0)
+
+## WK-252 read surface (QA / HUD): the furthest checkpoint index player idx has latched this course, -1 = none.
+func checkpoint_reached(idx: int) -> int:
+	return int(_cp_reached.get(idx, -1))
 
 ## Newly overridden seam (already exists on GameMode; SPORTS uses it). Per-type stage-start setup:
 ## PHYSICS_PUZZLE spawns the Ball; DESTROY_ALL/COLLECT_ALL/PRECISION_LAND capture group totals; SURVIVE
@@ -481,6 +519,26 @@ func _read_ball_spawn(path: String) -> Vector2:
 		if typeof(o) == TYPE_DICTIONARY and str((o as Dictionary).get("type", "")) == "ball":
 			return Vector2(float(o.get("x", 0.0)), float(o.get("y", 0.0)))
 	return Vector2.ZERO
+
+## WK-252: the course's "checkpoint" objects in authored order -> [{zone: Rect2, spawn: Vector2}] ([] on any failure or
+## when none are authored). x, y = the respawn point; zone {x, y, w, h} = top-left world rect (default: 400 px square on it).
+func _read_checkpoints(path: String) -> Array:
+	var out: Array = []
+	if not FileAccess.file_exists(path):
+		return out
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return out
+	for o in (parsed as Dictionary).get("objects", []):
+		if typeof(o) != TYPE_DICTIONARY or str((o as Dictionary).get("type", "")) != "checkpoint":
+			continue
+		var sp := Vector2(float(o.get("x", 0.0)), float(o.get("y", 0.0)))
+		var z: Variant = o.get("zone", {})
+		var zone := Rect2(sp - Vector2(200.0, 200.0), Vector2(400.0, 400.0))
+		if typeof(z) == TYPE_DICTIONARY and (z as Dictionary).has("w"):
+			zone = Rect2(float(z.get("x", 0.0)), float(z.get("y", 0.0)), float(z.get("w", 0.0)), float(z.get("h", 0.0)))
+		out.append({"zone": zone, "spawn": sp})
+	return out
 
 ## Load an ordered course list from levels/course_sets.json by set id. Keeps only course paths whose
 ## file exists. Falls back to PROOF_SET on any failure so the mode is ALWAYS runnable.
