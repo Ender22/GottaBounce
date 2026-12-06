@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-06** WK-249 A/B PART 1 RULED: NOT SHIPPED AS BUILT (director; spec 'A/B results part 1', c50b4fc; 192/192 runs, 0 errors; bars
+  frozen in §pre-A/B freeze 8cd984a). PASS: K3 receiving share both seat types (bot 0.597, hum 0.558 - an edge, not a gift), G2-G5, G6,
+  S-K2, R10 hold not raised. MISS: K1 hum pile-ups 0.411 -> 0.771 (line 0.246); K2 bot points < 4 s 0.286 -> 0.465 (upper 0.386); G1 bot
+  goals/min x1.26 (upper 7.921); S-SCRIPT CENTER PITCH LEVEL bot 0.372 vs 0.35; E sub-check: 46/3569 KICK rows read first_touch_t 0.00
+  from the OLD SportsMode first-touch counter (the BUG-4 reload touch; the WK-249 fields are clean; report-only re-read moves K1 <= 0.007).
+  No post-hoc pass. Switch stays OFF. Per P6 the non-K3 misses route to §4.5 step 3 -> game-designer. LONG HAUL part 2 is ON HOLD until
+  that ruling (no point measuring a build that is not the candidate). The old-counter BUG-4 leak is a stats bug to fix with the next build.
 - **2026-12-06** WK-244d BLIND RESULT RULED (director; set tools/out/wk/WK-244d/blind, seeds 90000-90015, 223 frames/arm, 892 probes,
   14 no-context testers; score tools/out/wk/WK-244d/blind_score.txt; bars frozen in 'WK-244c OPTION REVIEW RULED'). Arm M (mark on): grey
   'same team?' 97.5 % all / 95.7 nonsep / courts 97.3-100 (every court >= 90) PASS; deutan 99.3 / protan 99.6 / tritan 99.3 PASS; normal
