@@ -3467,7 +3467,7 @@ landed mid-session, so those watches carry to WK-CD8. Evidence paths are under `
   rally median 8-20 s.
 - Status: open. Next-10 #9 (205a).
 
-### [ ] WK-206 [P3][S] (CD7-06 + WK-189c G2) Brawl self-KO creep after WR and 189c: log what precedes each self-KO
+### [x] WK-206 [P3][S] (CD7-06 + WK-189c G2) Brawl self-KO creep after WR and 189c: log what precedes each self-KO — fbf534a
 - Area: brawl (economy / bots) · Owner: qa-playtester -> game-designer · Source: WK-CD7 CD7-06; DECISIONS 2026-11-20 WK-191 watch (G2 self-KO
   +5.6 pts from 189c)
 - Evidence: CD7 human self-KO share 22 % (11/49; m1 27 %, m2 16 %) vs CD6 17 %, CD5 16 %; 2 opening self-KOs (1.3 s, 2.6 s) (§ Re-judge,
@@ -4787,3 +4787,53 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 
 ### [ ] WK-253 [P3][S] Moving Yard + Foundry Smelter hammer islands are off-frame for whole 4-player rounds (all 4 spawns left/centre pin the camera); Crosswind's far-right spawner (3720,480) on screen 21-41 %
 - Owner: level-designer (+ game-designer for the spawn plan) · Source: WK-226e b7b4c20 (spec §10.e). The islands no longer hold a prize, so they may be dead content in 4P. Do: measure per-arena on-screen share of every platform/spawner in 2P/3P/4P bot rounds; then a spawn-plan or layout fix (e.g. a seat on the island side) or ruled 'fine'. Gravity Gauntlet's design_intent text still says the hammer island holds the power-up (update copy if the island stays prize-less). Status: open.
+
+### [ ] WK-254 [P1][S] (WK-206 off-script) P3 dies at GO on PRESS GATE / HAZARD YARD / CART CHAOS (and TWIN SWING sweeps the launch)
+- Area: brawl (level data) · Owner: level-designer -> qa · Source: WK-206 batch (`tools/out/wk/WK-206_data/an/early206_output.txt`,
+  `rec/keep/WK-206_pressgate_f062_GO_crushed.png`, `WK206_pressgate_data.json`)
+- Evidence:
+  - Seat 2 dies at round_clock 0.00 on PRESS GATE (15/15 human stages, 6/6 bot) and HAZARD YARD (12/12, 6/6). Its spawn (2030, 980)
+    sits in the crusher lane (centre (2030, 1030), phase 0.0); the heads are shut when the crusher turns lethal on combat_started
+    (`killed` and `combat_start` on the same frame in the recording, "BOUNCE!" over a closed press with OOPS!).
+  - CART CHAOS: seat 2 dies at 0.04 s (14/15) under the falling_debris column x 2700 (spawn x 2600).
+  - TWIN SWING: 18 human self-KOs under 4 s in 27 starts (16 of them in-bounds hazard kills at about 0.46 s) as goats launch into the hammer sweeps.
+- Impact: in 3-4P couch play P3 is out of every PRESS GATE / HAZARD YARD stage before touching the stick, and the HUD calls it
+  their OOPS!. Pillar: readable chaos. These are 49 of the batch's 282 human self-KOs under 4 s.
+- Do: level data only. Move spawn 3 out of the crusher lane on press_gate.json and hazard_yard.json (or offset the crusher
+  `phase` so the heads are open at GO + 1 s), shift the CART CHAOS seat-2 spawn off the debris column, and give TWIN SWING's
+  hammers a phase that leaves the spawn decks' airspace clear for the first ~1 s. Re-run sky206/early206 to check no other
+  arena puts a seat in a hazard at GO.
+- Accept: 0 deaths at round_clock < 1.0 s on these 4 arenas over ≥ 10 stage starts each (hum + bot rig, the WK-206 harness),
+  plus one 1080p rendered GO still per arena showing every goat clear.
+
+### [ ] WK-255 [P3][S] (WK-206 (c), CD9-02) Opening top ring-outs: FOUNDRY: DROPLETS dry climb + 15 arenas where an early upward super exits the top
+- Area: brawl (level) · Owner: level-designer (lane Lv) · Source: WK-206 (c) (`an/an206_output.txt` §c, `an/extra206_output.txt`)
+- Evidence: 76 uncredited human top ring-outs in the first 4 s of 3,780 starts. 16 arenas meet the pre-registered rule (≥ 2 and
+  ≥ 5 % of starts): DROPLETS 6/39, MOON PIT 5/36, PENDULUM HEIGHTS 5/45, POUR LINE 4/36, PRESS GATE 4/45, BUMPER GAUNTLET,
+  HAMMER ARENA, MEADOW CAROUSEL, SINGLE SWING 3 each, FIRST POUR, SINGLE HAMMER, GRAVITY GAUNTLET, MINEFIELD, PANDEMONIUM,
+  SPARK YARD, TWIN SWING 2 each. 58/76 had the goat's own super ≤ 1 s before; 18 are the CD9-02 dry climb (DROPLETS all 6).
+- Do (no code, no visible lid):
+  - (1) Raise `bounds.top` past a full-tank climb (gap > ~2,700 px from every open seat-0-3 spawn) on FOUNDRY: DROPLETS and the
+    static-band arenas that also fire (PENDULUM HEIGHTS, MINEFIELD, SPARK YARD), with MOON PIT / GRAVITY GAUNTLET reviewed as
+    WK-222 did for gravity arenas.
+  - (2) Game-designer note, not a level fix: the super-launched opening exits are mostly HumanSim aiming a super at a rival
+    above. Decide whether that is the game (Smash convention) before moving more lids.
+- Accept: on the WK-206 harness, those arenas fall below 2 and 5 % of human starts; credited top KOs still occur later.
+
+### [ ] WK-256 [P3][S] (WK-206 (b), CD8-08) MAYHEM human waits outside WK-190's gate: the three gravity arenas run 18 s duels
+- Area: brawl (pacing / level) · Owner: game-designer -> level-designer · Source: WK-206 (b), (e)
+- Evidence: MAYHEM HEAD+A0 n 235: median 4.9 s, p90 13.1 s, > 15 s 8.9 %, max 36.3 s (gate 6 / 13 / 5 % / 30). 18 of its 21
+  waits over 15 s come from BLACK HOLE BRAWL (8/11; two-alive tail median 18.6 s), GRAVITY GAUNTLET (6/15) and MOON PIT
+  (4/16). OFF is also outside (9.0 %, max 50.8 s), so WR is not the cause.
+- Do: look at why two-alive duels on the gravity arenas don't close (orbit stalls, the golden drop's reach inside wells), or
+  start showdown pressure earlier on gravity kill shapes. No timer ending a stage (WK-190 constraint).
+- Accept: MAYHEM inside WK-190's gate on a WK-206-rig batch (≥ 200 waits); the gravity arenas' tail median ≤ 8 s.
+
+### [ ] WK-257 [P3][S] (WK-206 (b), CD8-08) MEADOW MILE human waits: > 15 s share 6.2 % (gate 5 %)
+- Area: brawl (pacing) · Owner: game-designer · Source: WK-206 (b)
+- Evidence: MEADOW MILE HEAD+A0 n 325: median 4.4, p90 13.0, > 15 s 6.2 %, max 26.9 (OFF 7.3 %). Spread across arenas: GRASSY
+  EXPANSE 5/15, HIGH PASTURE 3/16, rest 1-2. HIGH WIRE is also over (6.1 %, max 31.1) but was outside this act line's scope.
+  SCRAPWORKS 4.8 % and FOUNDRY 4.1 % are inside.
+- Do: director call. Either treat a ~1 pp miss with no single cause as inside tolerance (DECISIONS line), or look at GRASSY
+  EXPANSE / HIGH PASTURE tails. Could merge with WK-256 into one "waits" item.
+- Accept: a DECISIONS line, or MEADOW MILE inside the gate on a re-run.
