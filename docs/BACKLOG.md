@@ -4775,3 +4775,12 @@ DECISIONS 2026-11-21 "CD10 RULINGS" (e733392). CD10-03 / 04 / 05 / 06 / 07 are f
 ### [ ] WK-32b [P2][S] Goat pick is cosmetic (WK-32a): rewrite the ZIGGY + PUFF lobby blurbs, comment the deliberate "bouncer" write, prove every seat plays Standard
 - Owner: gameplay-programmer (+ ui-ux-designer copy sign-off) · Source: WK-32a spec docs/specs/wk32a_goat_pick_2026-12-06.md §4-§5 + DECISIONS 2026-12-06.
 - Accept: A1 rendered lobby stills (ZIGGY, PUFF, BILLY in Brawl; ZIGGY + PUFF in the sports lobby with WK-244c on), A2 identity-profile eval on every seat (1.0 on all six levers, 44 px radius), A3 text check, A4 no stat pips. Status: open.
+
+### [ ] WK-226e [P2][S] CD12-01: three WK-226d spawners sit 610-650 px above the camera frame (moving_yard, crosswind_pillars, foundry_smelter) - power-ups spawn unseen
+- Owner: level-designer · Source: WK-CD12 a029697 (Moving Yard spot on screen 0/1,186 live ticks; crosswind 0/1,121 recorded frames; ordinary power-ups pick a spawner at random, never expire, max 2 on field). Do: bring the three spots down inside the live camera frame while staying outside every hazard sweep (WK-226d margins); prove both offline (sweep check) and in live play (on-screen share of the spot over a real round). Status: open.
+
+### [ ] WK-183b [P3][S] CD12-03: the refuel ding is the most-played sports sound (~5/s THE BOX, ~4/s LONG HAUL), mostly tiny top-ups of a near-full tank
+- Owner: sound-designer · Source: WK-CD12. Do: gate / rate-limit the ding to meaningful refuels (e.g. from below a fuel threshold, or a per-player cooldown), measure plays/s before/after on both courts, keep the empty->full cue. Owner ear is the real check (Needs a human #2). Status: open.
+
+### [ ] WK-252 [P3][M] CD12-05: Trials FS8 sends every hit back to pad 1 (2/8 deaths while waiting on a pad, as the hint says to); FS9's last hop beat the pilot again (as CD10)
+- Owner: level-designer (+ game-designer) · Source: WK-CD12. Do: a checkpoint per pad on FS8 (or ruled otherwise with reasons); look at FS9's last hop with recordings. Status: open.
