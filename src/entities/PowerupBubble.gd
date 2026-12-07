@@ -160,6 +160,7 @@ func upgrade_pop() -> void:   # WK-169c
 ## WK-263 §3.2: off-frame = the centre outside the visible world rect grown by RADIUS (no pixel on screen). Game seconds (physics
 ## delta). Switch ON: the clock runs while off-frame AND no living goat is within wk263_offframe_keep_r; it resets on any on-screen
 ## frame or a near goat; at wk263_offframe_expire_s the bubble pops (burst only, off-screen; no SFX, no grant).
+## v2 telemetry (both arms, read-only): dead_s = seconds fully off-frame with no living goat within keep_r (the clock's running time).
 func _wk263_tick(delta: float) -> void:   # WK-263
 	wk263_rec["life_s"] = float(wk263_rec.get("life_s", 0.0)) + delta   # WK-263
 	var cam := get_viewport().get_camera_2d()   # WK-263
