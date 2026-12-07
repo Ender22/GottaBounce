@@ -4948,7 +4948,7 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 ### [ ] WK-274 [P3][M design] Redesign HAMMER YARD (and optionally THE SCRAPHEAP) to return to the sports list: R2 (swing-only lethal hammer, 590b4f9) fixed lethality (9.7 KO/min, dead 4.0 %) but missed rally bars B4/B5/B6 narrowly (median point 7.45 s, rival credit 27.3 %, 1 short point after a KO)
 - Owner: game-designer -> level-designer · Source: tools/out/wk/WK-112/R2_RESULTS.md, recording tools/out/rec/WK-112_R2_hammeryard. Not pulled without owner feedback or a CD flag that sports needs more courts. AD look call on the parked-state tint pending. Status: open.
 
-### [ ] WK-275 [P2][S art] BLACK HOLE BRAWL core art reads wrong: the swirl is drawn to 264 px vs the 120 px collider, so a goat resting/pogoing on the core (centre ~164 px) sits on the hot swirl and looks 'inside the black hole' (WK-256d ON makes this frequent)
+### [x] WK-275 [P2][S art] BLACK HOLE BRAWL core art reads wrong: the swirl is drawn to 264 px vs the 120 px collider, so a goat resting/pogoing on the core (centre ~164 px) sits on the hot swirl and looks 'inside the black hole' (WK-256d ON makes this frequent) — 5383822
 - Owner: art-director (option A: swirl ends ~164 + bright bouncy rim at the collider edge) or game-designer (option B: grow the collider to the art). Gate for WK-256d ON reaching players. Source: docs/audit/2026-12-07_wk256d_cd_feel.md, tools/out/wk256d/cd/vis_black_hole_brawl_1_0080.png. Status: open.
 
 ### [ ] WK-275b [P3][S art] SINGULARITY's bumper core has no rim sprite yet (core_rim_bumper.png, grey per the WK-275 brief §4.3); keeps today's draw until then
@@ -4983,3 +4983,4 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 - Source: WEEKEND_LOOP step 6 · Owner: creative-director, then producer re-rank #18 · Area: all
 - When / how / watch: the "Next cold playthrough: WK-CD14" block under the Next 10 (re-rank #17). Same rig as CD12 / CD13.
 - Status: open (Next-10 #10).
+- Watch added 2026-12-07 (WK-275 AD re-grade): on BLACK HOLE BRAWL, does a first-time player burn fuel fleeing the core in the first 30 s? If yes, the fix is a first-contact bounce cue, not the swirl colour. Also in scope if landed: WK-273 mirrored hammer kickoffs, sports now 6 courts (SCRAPHEAP + HAMMER YARD removed), WK-209/271 join + pause fixes, WK-272 no re-KO on respawn.

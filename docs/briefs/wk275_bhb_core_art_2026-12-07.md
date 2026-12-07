@@ -277,3 +277,53 @@ the swirl.
 **Gate:** the WK-275 defect ("goat inside the black hole") is resolved in 965a809. Fixes 1-3 are small and should land with the
 E1 re-run before WK-256d ON reaches a player build. QA captures for the regrade: D1-style close strip (Fix 1), B1 at top/side/bottom
 (Fix 2), A1 vs B1 same zoom (Fix 3), ≥ 5 s resting-pogo recording, and the E1 answers verbatim.
+
+---
+
+## § Re-grade (2026-12-07)
+
+Graded build: 5383822. Evidence `tools/out/wk/WK-275/accept2/` and `blind2/` (answers verbatim in `blind2/answers.txt`).
+I looked at `C1zoom_core_3x.png` and at D1_spin 1/3/5 cropped at 2×. I also looked at B1_contact top/side/bottom cropped around
+the core, `pogo_rec_sheet_f000-059.png`, and both blind-read images exactly as the readers saw them.
+
+### Verdict: **SHIP.**
+
+**Fix 1, inner lip shadow: PASS. Ruling on the 2 px minimum: accepted.**
+- **What the 3 px bar was for:** a proxy for "gold never runs into the yellow band at any spin angle".
+- **Measured:** the median went from 2 px to 6-7 px. Rays under 3 px went from 109-112 of 180 to 0-2 of 180 (≤ 1.1%) across 11 frames
+  covering the full spin. Even those rays still keep 2 px of dark, the rim's own chocolate line.
+- **By eye:** the 3× still and my 2× spin crops show a continuous dark bevel all the way round in every frame, with no gaps.
+- **Look:** it reads as the trampoline bed dipping under the frame. It is a soft gradient, never a hard disc, and it adds depth.
+- No further change.
+
+**Fix 2, flash orientation: PASS.** The oval lies tangent to the rim at the top, side and bottom contacts. The top contact matches
+an island flash. No stray ovals in the pogo sheet.
+
+**Fix 3, pulse: PASS.** The rim measures 126 → 117 → 122 px at zoom 0.5, so the pulse is visible. In the 60-frame sheet
+the pulse lands only on contact frames, with no flicker during resting pogo. Keep the 100 ms throttle.
+
+**Gameplay:** identical (1480 samples, diff 0), as required for a presentation-only change.
+
+### Swirl dim to 0.8: **No.** The E1 result stands as ACCEPTED under the pre-set rule.
+
+Read the still answers closely:
+- **R1:** "the character can stand on the round object's blue rim, but the vortex inside … would suck in or kill". That is the
+  correct model. The rim is the surface, and the inside looks deadly but cannot be reached. The collider seals it.
+- **R2:** hedges between "pulled in" and "a bumper it bounces off".
+- **R3:** "sucked in".
+
+The fear comes from the **idea** of a black hole, not from how bright the swirl is. A swirl at 0.8 brightness is still a black
+hole, so dimming would not change the semantic read. It would only make the arena's centrepiece duller. That is the washed-out
+direction this studio has paid to leave.
+
+The strip is how players actually meet the core, and it is 3/3 and emphatic: "like a round trampoline", "doesn't swallow it",
+"rather than being swallowed". A wary first look at a black hole that then bounces you is on-fantasy ("avoid the hungry core" is
+the arena's premise). WK-256d also makes the first contact come early, because a dry goat is pulled onto the core regardless of
+what the player believes. One bounce teaches it.
+
+**One watch item for the next CD cold playthrough (not a gate):** check that a first-time player does not burn fuel fleeing
+the core in the first 30 s of their first BLACK HOLE BRAWL round. If they do, the fix is a bounce cue (e.g. a first-round
+"BOUNCE!" pop on the first core contact), not the swirl tone.
+
+**Gate:** WK-275 is closed from the art side. The core no longer blocks WK-256d ON from reaching players. Still open, not a
+gate: WK-275b, the bumper rim for SINGULARITY (§4.3), [P3].
