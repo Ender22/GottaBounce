@@ -505,3 +505,266 @@ R6 / R7 as the evidence. Not a blocker for §9.5.
 
 QA tooling changes only, no build change: `mkjobs263.py` adds the 24 narrow-frame jobs, and `an263.py` computes F2 per arena, relaxed
 <= 5 %, G5 and R7.
+
+---
+
+## § v2 (2026-12-07)
+
+- Author: game-designer. Inputs: `tools/out/wk/WK-263_data/RESULTS.md`, `analysis/an263_diag.txt`, DECISIONS 2026-12-07 "WK-263 NOT
+  SHIPPED"; code read: `PowerupSpawnDirector._wk263_pick`, `ShowdownDirector._wk226_fair` / `wk189_synth_point` / `_wk189_open`.
+- **How v1 data is used here:** only to find causes, and as chance-fail / prediction **inputs**.
+  - No v2 bar is computed on, or tuned against, v1 outcomes.
+  - The three new gated quantities (F2b, F3', P2b) were **never measured in v1**, and P2b cannot be computed from v1 telemetry at all.
+  - Every v2 bar is **prospective**: frozen in `tools/out/wk/WK-263_data/PREREG_263v2.json` before any v2 run, on fresh seeds.
+- **Supersedes for the v2 batch:**
+  - §3.1 E5 and §3.3 `relax_after_s` / `offframe_expire_s`;
+  - §6's foundry_smelter row;
+  - §9 and D2-D8.
+  - The rest of §1-§8 stands.
+- **Rebuild: YES.** One build carries the rule change, one constant, two telemetry fields and one level edit (V9).
+
+### V1. What v1 showed (diagnosis, not a bar)
+
+- **The purpose works:**
+  - P1a 0 / 1,465 picks off-frame; P1b 0.984 seen (OFF 0.626);
+  - F1 -11.3 pts; G5 1.94x seen supply on narrow frames; S1 1.09x;
+  - stacked 0 (OFF 108).
+- **The fails trace to four mechanisms:**
+  - **(a) E5's hold/relax.** 136 of the 143 beats held >= 3 s were `relaxed` picks, on islands_void / pinball_pit at 3P, a camera
+    framing that step 0 (4P only) never saw.
+  - **(b) The 4 s retirement countdown.** It accounts for 3.33 of P2's 7.23 pts.
+  - **(c) In-frame prizes sit nearer the goats** (F3, R2).
+  - **(d) A golden synthetic point on foundry_smelter** (G4).
+- **My errors:**
+  - I did not re-examine E5 when the candidate set shrank to "what's in frame".
+  - My F3 prediction (+0..+2) assumed where a prize sits in the frame is unrelated to where the goats are. The camera frames the goats,
+    so it isn't.
+  - R5's "< 6 s" prediction was wrong.
+  - The step-0 survey covered 4P only.
+
+### V2. F3: is a prize landing nearer the fight bad? (ruling)
+
+1. **Not in itself.** The fantasy is "a sparkle appears on my screen, so I fly for it", and the screen is centred on the goats. So any
+   prize a player can see sits nearer the fight than a prize nobody can see.
+   - A prize inside the fight is the SUPER-SMASH beat: goats collide over it.
+   - The nearest goat still needed a boost for 42 % of seen ON prizes (R2), and every other goat has to fly to it.
+   - A visible prize next to someone is the prize the others smash them for.
+2. **Two real harms sit behind "near", and v1's F3 measured neither.**
+   - **Camping (Pillar 2) needs anticipation:** knowing where the next prize will appear and waiting there.
+     - CPUs never seek regular bubbles, so they never anticipate. In a bot batch, "collector within 250 px at t_tel" counts incidental
+       proximity.
+     - v1 also compared it against an OFF pool where 37 % of bubbles were unseen and far from every goat: prizes nobody raced for at
+       all.
+     - The diagnostic agrees. F3 rose most on foundry_cascade 3P (+15.6 pts), where `relaxed` was 0 %. So the rise does not come from
+       repeated or predictable spots.
+   - **The gift (FLY / SUPER-SMASH):** a prize lands in one goat's lap and nobody else can reach it before it goes live. That harm is
+     real. v1 gated it only through the whole-race decided share (F1), never on the lap case itself.
+3. **The lever is neither decision-table option.**
+   - **Per-spot cooldown: rejected.** It is E5 widened.
+     - On a frame showing two spots it forces the pick, which makes the next spot fully predictable.
+     - It adds holds (S2).
+     - It cannot move F3, whose biggest rise came where repeats were 0.
+   - **Wider eligible set: rejected for v2.** The only widening that keeps the item is a smaller view inset, which admits spots nearer the
+     frame edge (farther from goats). It spends P1b headroom (crosswind_pillars 0.965 in v1, with KO re-frames) for a thin band of spots.
+     Parked.
+   - **v2 lever: drop E5 (V3).** The pick becomes uniform over every visible, empty spot, which is the least predictable pick any frame
+     allows. That attacks anticipation directly.
+4. **Bars.**
+   - v1's F3 (collector proximity) becomes **R8**, reported with a prediction.
+   - It is replaced by two gates aimed at the two harms: **F2b** (how guessable the next visible spot is) and **F3'** (gifts). Both are
+     defined in V8.
+
+### V3. The hold/relax fix: drop E5 (rule change, needs the rebuild)
+
+- **Rule v2.** Pick uniformly over the E1-E4 survivors, **including the last point**. E5, `wk263_relax_after_s` and the `relaxed` kind
+  are deleted.
+- **Why this is safe.**
+  - E5 came from today's rule, where it was the only guard against stacking. E2 now does that job (ON stacked 0 in v1).
+  - E5's remaining job was variety, and on in-view sets it backfires:
+    - with **two spots in frame** it produces strict alternation: a player who knows the last spot knows the next one with certainty;
+    - with **one spot in frame** it holds for 3 s and then uses the same spot anyway.
+  - Uniform over visible, empty spots: two in frame is a coin flip, three is one in three.
+- **Holds now happen only when there is nowhere visible to spawn:** no in-view, card-clear, unclaimed, empty spot. Either nothing is in
+  frame, or the only visible spot already holds a live bubble. The second case is a visible standing dare (v1 §4), and holding is
+  correct there (§3: never fall back).
+- **3P narrow cameras:** with one spot in frame, the beat spawns there at once if it is empty, instead of holding 3 s. If a bubble already
+  sits there, the beat waits until that bubble is taken or the frame changes.
+- **Accepted cost:** same-spot repeats are now allowed (predicted 30-45 % of picks, R10). On a one-spot frame a repeat is certain, but that
+  was already true after v1's 3 s relax, and in OFF's seen experience (D1). Their Pillar-2 cost is gated by F2a (a favourite spot to
+  park at) and F2b (a guessable next spot). Arenas whose camera shows one spot are a level item (D6), not a rule problem.
+
+### V4. P2 and the retirement countdown
+
+1. **Yes, the countdown must count.** During the countdown the bubble is fully off-frame, no goat is within 700 px, and it holds a cap
+   slot. That is exactly §1's "dead cap slot". Leaving it out would make a longer countdown look free.
+2. **What v1's P2 counted that is not dead.** It also counted off-frame seconds while a living goat was within `keep_r` (700 px). §3.2
+   itself says such a bubble may be about to be taken or brought back on screen, and must not be deleted. Calling those seconds "dead"
+   contradicts the spec's own retirement rule. v2 splits P2:
+   - **P2a (unseen, relative):** all off-frame live seconds, countdown included. **ON <= 0.5 x OFF.** Unchanged.
+   - **P2b (dead, absolute):** dead seconds = fully off-frame **and** no living goat within `keep_r`. This is the retirement clock's
+     running time over every stretch, the whole countdown included. **<= 5 % of live seconds.** It is the same 5 % line, now on the
+     quantity §1 names.
+   - **v1's absolute clause (all off-frame <= 5 %) is retired.** This is a loosening of what is gated, so I'm saying it plainly.
+     - The reason: the only way to remove the guard-protected seconds is to delete prizes from under approaching goats, which §3.2
+       forbids.
+     - The total still has two checks: it is gated relatively by P2a and reported absolutely in R10.
+     - The new R9 gates nothing but tracks the readability side: grabs that happen off-screen.
+3. **Constant: `wk263_offframe_expire_s` 4.0 -> 2.0 s.**
+   - The commonest way a seen bubble leaves the frame and comes back is a KO re-frame: the camera tightens on the survivors, the KO'd goat
+     respawns after `respawn_delay` 1.0 s, and the frame re-expands within about another second. 2.0 s covers that.
+   - v1's rationale (a goat crossing a 3,200 px frame in 4 s) doesn't hold. A player can't fly toward a bubble they can't see, and a goat
+     that does get near is protected by the 700 px guard.
+   - The change halves the dead time each retirement spends.
+   - §9.4 rendered check 3 becomes "pops 2.0 s (+/- 1 frame) after it left the frame".
+
+### V5. G4 and foundry_smelter
+
+1. **Remove foundry_smelter's WK-263 spawner (3215,900), per the decision table.** It goes in the v2 build's level commit. The smelter
+   island gets no regular prize until the golden item in point 3 is resolved.
+2. **The cause is not WK-263's rule.**
+   - All 5 sweep drops (both arms) are `synth_gap` golden points (x 1977-2087, y 888-940) placed between two finalists on opposite sides
+     of the smelter hammer.
+   - In the shipped WK-226 path, `_wk226_fair` calls `wk189_synth_point(..., b_on)` with `b_on` = `wk226b_on` = **false**, because
+     WK-226b's whole-sweep check never shipped.
+   - `_wk189_open` only rejects a hazard within `showdown_drop_fair_hazard_r` of the hammer's **current** pose, not its whole sweep. So a
+     synthetic golden point can sit where the hammer is about to be.
+   - That is a pre-existing golden-drop risk on any hammer or pendulum arena where the two finalists end up on opposite sides of the
+     hazard.
+3. **Director: file it as its own item**, measured at HEAD on hazard arenas. The candidate fix is a whole-sweep check on the synthetic
+   search only (WK-226b (2)'s `wk226b_in_sweep`, without WK-226b (1)). Don't bundle it into WK-263 v2: each would confound the other.
+4. **G4 stays for v2:** moving_yard, the remaining far spawner. Golden drops inside a sweep = 0 in both arms (v1: 0/65 OFF, 0/49 ON).
+
+### V6. v2 Step 0: survey 3P and 4P
+
+- **Build:** the v2 build (V9), switch OFF, `GB_WK263=0`.
+- **Rig:** every brawl arena (the circuits.json list, as in v1) x {3P `levels=3,3,3`, 4P `3,3,3,3`}, seed **151**, `seconds=120`, lives 3,
+  headless `--fixed-fps 30`, max 2 Godot processes. ~188 runs, ~1 h 45 min.
+- **Smoke:**
+  - the v1 view-rect check (the_cliff, headless vs rendered);
+  - plus one ON run per N on one arena: 0 errors, P1a 0, no `relaxed` kind, `dead_s` and `coll_off` present.
+- **Output per arena x N:**
+  - beats and `e_today_off`;
+  - **(i)** the share of beats with >= 2 spawners in view and clear of the cards;
+  - **(ii)** v2 would-hold: the share of beats whose E1-E4 set is empty (from the `sp[]` flags: in view, not under a card, not occupied,
+    not claimed);
+  - **(iii)** the predicted v2 top-spot share. For each spawner i, average [i in set] / |set| over the beats with a non-empty E1-E4 set;
+    take the largest; pool 3P and 4P, weighting by beats;
+  - per-pick SDs of the F1, F2b and F3' paired differences; picks per run; ICC.
+- **P0 re-check:** pooled `e_today_off` >= 2 % (both N pooled). In v1 it was 30.6 % at 4P.
+- **Chance-fail inputs:** if any input is off by more than 50 %, QA re-derives the chance-fail column only, as in v1. Bars, lanes and seeds
+  do not move.
+
+### V7. Lanes, seeds, n rule
+
+- **Main-lane rule** (frozen before the A/B). Brawl arenas with >= 3 spawners, excluding moving_yard and foundry_smelter, qualify if, in
+  v2 step 0:
+  - **(i)** >= 2 card-clear spawners are in view on **>= 60 %** of beats, in 3P **and** in 4P separately;
+  - **(ii)** v2 would-hold is **<= 5 %** of beats, in 3P **and** 4P separately. That is S2's own line: an arena's geometry alone can't
+    put S2 at risk, even if every hold lasted >= 3 s;
+  - **(iii)** the predicted v2 top-spot share is **<= 0.55**, 3P and 4P pooled. WK-109b requires this: at 0.55, F2a's per-arena false
+    alarm is 0.009, so the 5-arena family stays <= 0.045 (V8).
+    - It keeps out arenas whose camera favours one spot. Those go to the level list (D6), and F2a still tests whether the live dynamics
+      create a favourite spot the geometry didn't predict.
+  - Rank the qualifiers by `e_today_off` (3P+4P beats pooled) and take the top 4. Ties go to the wider camera bounds. **Reserve:** the next
+    2.
+  - (i)-(iii) are OFF-frame geometry only; none uses a v1 A/B outcome.
+- **Main lane runs:** 4 arenas x {3P, 4P} x seeds 161-165 = 40 runs per arm, `seconds=300`, lives 3.
+- **Far lane:** moving_yard x {2P, 3P, 4P} x 161-165 = 15 runs per arm, OFF arm `0far`.
+- **Narrow lane:** the 4 arenas (>= 3 spawners, excluding the two above) with the highest pooled `e_today_off` that **fail (i) in either
+  N**. 3P and 4P x seeds 161-163, both arms, 24 runs per arm. Gated by G5 only; R7 is reported.
+- **Totals:** 80 + 30 + 48 = **158 runs**, ~2.7 h on 2 streams.
+- **Seeds:** step 0 **151**; A/B **161-165**; remedy **166-167** (main lane, both arms, once); narrow lane **161-163**.
+  - I grepped them on 2026-12-07 against `tools/out/wk/*/PREREG*` and `run*.sh`: unused.
+  - The programmer re-greps. On a hit, shift the whole set by +10.
+- **n rule:** >= 900 ON main-lane picks. Expected ~1,450, since v1 reached 1,465 even with E5's holds.
+
+### V8. Bars (v2; shipping requires all of them; main lane unless stated)
+
+- **Planning inputs** (v1 measurements, used only as inputs):
+  - ON main-lane picks ~1,450; the chance-fail column uses **1,200**;
+  - collected ~975 per arm; the column uses 900;
+  - design effect **2.5**;
+  - F1 per-pick SD 0.284 (v1 ON);
+  - S1 SE 0.032;
+  - G3 run CVs 0.18 / 0.46 (v1 OFF);
+  - P2b cluster SE **assumed** ~0.6 pt (v1 P2: SE 1.0 pt at 7.2 %, scaled to ~3 %);
+  - F2b and F3' per-pick SDs **assumed** 0.30. That is conservative; v2 step 0 measures them.
+- **WK-109b discipline:** each gated no-harm check has a false alarm <= 0.05 at no-change / predicted, the set combined <= 0.15, and power
+  >= 0.8 at a stated harm. The no-harm checks are S1, S2, F2a, F2b, F2c, F3', G2, G3, G4 and G5.
+
+| ID | Bar | Predicted ON | Chance-fail | Power at stated harm |
+|---|---|---|---|---|
+| **P1a** | ON telegraphs failing E3 or E4 = **0** | 0 | ~0 | - |
+| **P1b** | ON seen (>= 0.5 s) share **>= 0.95** | 0.98 (v1 0.984) | at 0.98: ~0; at 0.96: 0.15. Primary | - |
+| **P2a** | all off-frame live seconds: ON **<= 0.5 x OFF** | ratio 0.10-0.20 | ~0 | ON = 0.75 x OFF: ~1.0 |
+| **P2b** (new quantity) | dead seconds (off-frame, no living goat within `keep_r`; the countdown included) **<= 5 %** of live seconds | 2-3.5 % | at 3.5 %: 0.006; at 4 %: 0.05. Primary | at 8 %: ~1.0 |
+| **S1** | live bubbles per COMBAT-min: ON **>= 0.90 x OFF** | 1.05-1.15 | at 1.00: 0.001; at 0.95: 0.06 | at 0.80: 0.999 |
+| **S2** | hold seconds **<= 5 %** of COMBAT **and** beats held >= 3 s **<= 5 %** | <= 1 % / <= 1.5 % (holds only when nothing visible is clear and empty) | ~0 / ~0 | 10 % of beats: ~1.0 |
+| **F1** | unchanged: <= +3.0 pts pooled; <= +5.0 each N; far lane (moving_yard) <= +5.0 | -8 to -13 pts | pooled (SD 0.284, n 1,200, SE 1.30 pt): at 0, 0.010; at +1, 0.062; at +2, 0.22. Per N (SE 1.83 pt): at +2, 0.051 each, 0.10 either. Far (SD 0.21, n ~520, SE 1.46): at +2, 0.02. Primary bar, so outside the no-harm set; at the predicted -8 or below, every F1 chance-fail is ~0 | - |
+| **F2a** | per arena (N pooled), main 4 + moving_yard: most-picked share **<= 0.65** | <= 0.55 (lane (iii)) | <= 0.009 per arena; family <= 0.045 | at 0.75: 0.996 per arena |
+| **F2b** (new) | paired guessability: mean over ON picks of (1/\|v2 set\| - 1/\|today's seen set\|) **<= +0.05** | -0.10 to -0.30 | ~0.0001 (SE 1.4 pts) | +0.10: ~1.0 |
+| **F2c** | ON stacked = **0** | 0 | ~0 | - |
+| **F3'** (new) | paired gift share: mean over ON picks of (e_rule_gift - e_seen_gift) **<= +3.0 pts** | 0 +/- 1 pt | 0.014 (SE 1.37 pt) | +6 pts: 0.986 |
+| **G1** | 0 SCRIPT ERROR | 0 | ~0 | - |
+| **G2** | self-KO share ON <= OFF + 0.05 | ~0 | ~0.003 | - |
+| **G3** | per CPU-min ON <= 1.2 x OFF + 0.05 | ~1.0x | ~0.017 (v1 CVs) | - |
+| **G4** | moving_yard golden drops in a sweep = **0**, both arms | 0 | ~0 | - |
+| **G5** | narrow lane (3P+4P) seen bubbles per COMBAT-min ON **>= 1.00 x OFF** | >= 1.8 | ~0 | at 0.80: ~1.0 |
+
+- **Combined no-harm false alarm:** ~0.08, within the 0.15 limit, and each check is <= 0.05.
+- **F2b definitions** (offline from the logged `sp[]` flags; no new telemetry):
+  - **v2 set** = the E1-E4 survivors.
+  - **Today's seen set** = today's candidate set (all points minus last minus claimed, WK-263 points excluded), intersected with E3 and
+    not E4.
+  - **Exclusions:** beats where either set is empty.
+  - **Why it measures the anticipation harm:** 1/|set| is the chance that a player who sees the frame and knows the rule names the next
+    visible spot correctly.
+  - **Why the comparator is today's seen set:** a player can only camp a spot they can see. Today's rule removes the last spot, so on a
+    two-spot frame today's player already knows the answer.
+- **F3' definitions** (offline from `goats[]` and `sp[]`):
+  - **Gift:** for a spot s and the living goats at telegraph start, gift(s) = 1 if d1 <= 250 px **and** d2 > max(d1, 800) + 300 (=
+    1,100 px). One goat is on it, and nobody else can reach it by the time it goes live plus the §8 race margin.
+  - **250 px** is 0.31 s at 800 px/s, within one bounce: the nearest goat needs no boost (the FLY verb is skipped).
+  - **Sets:** e_rule_gift averages over the v2 set, and e_seen_gift over today's seen set.
+  - **Why the comparator is today's seen set:** a prize nobody can see is no gift either. Comparing against all of today's set mixes in
+    prizes nobody raced for (V2.2).
+  - **Exclusions:** beats with fewer than 2 living goats, or with an empty set.
+- **Reported, not gated (each with a prediction):**
+  - **R2:** seen-prize median d1, ON 10-25 % below OFF; share needing a boost (d1 > 527 px) >= 0.35.
+  - **R3:** moving_yard island pick share per N.
+  - **R4:** retired 4-8 % of bubbles; collected share up.
+  - **R5:** holds per run <= 2; longest < 6 s; noview 0.
+  - **R7:** narrow lane, as in D4 minus the `relaxed` clause.
+  - **R8 (v1's F3):** ON above OFF by +5 to +10 pts. This is the intended effect: seen prizes sit nearer the fight.
+  - **R9 (new, Pillar 5):** the share of collected bubbles taken while fully off-frame (`coll_off`): ON <= 0.5 x OFF.
+  - **R10:** same-spot repeat share per arena x N, predicted 30-45 %; total off-frame share of live seconds, predicted 4-6 %.
+
+### V9. Build (rebuild needed; gameplay-programmer + level-designer)
+
+1. **`_wk263_pick` (switch ON):** delete E5's erase and the relax path; the pick is uniform over the E1-E4 survivors, last point
+   included. The OFF arm stays byte for byte. The `e_rule_*` telemetry set drops its last-point erase in both arms.
+2. **Tuning:** set `wk263_offframe_expire_s` to 2.0 (`# WK-263 v2`), and delete `wk263_relax_after_s` and the `relaxed` counter.
+3. **Telemetry, per bubble, both arms:**
+   - `dead_s`: summed time fully off-frame with no living goat within `keep_r`. The OFF arm runs the same clock without retiring.
+   - `coll_off`: true if the bubble was collected while fully off-frame.
+4. **Level:** remove foundry_smelter's WK-263 spawner (3215,900) and its `_note`. moving_yard's (4960,900) stays.
+5. **Gates:** parse gate, then the V6 smoke.
+6. **QA:** v2 step 0 -> `PREREG_263v2.json` (lane, reserve, the V8 table, a statement that it is prospective) -> the A/B -> `an263v2.py`
+   -> §9.4 rendered checks:
+   - check 1 on the v2 lane's top arena;
+   - check 2 on moving_yard only;
+   - check 3 at 2.0 s.
+
+### V10. Decision table, v2 (director)
+
+| Result | Action |
+|---|---|
+| Every V8 bar passes, plus the rendered checks | `wk263_inview_on = true`; moving_yard's spawner stays; DECISIONS; BACKLOG [x]; D6 level list filed; CD playthrough reads R3 |
+| F1 fails | Not shipped, spawners removed. Next candidate: a gap-aware pick among in-view spots, pre-registered separately |
+| F2a fails on an arena | Not shipped. That arena's spawner layout goes to the level-designer first (a spot the camera favours is an authoring problem), then a re-test |
+| F2b or F3' fails | Not shipped. Designer: a distance-aware weighting among in-view spots (never a fallback), pre-registered separately |
+| Only P1b / P2a / P2b / S1 / S2 fail | Re-tune row: new pre-registration, no loosening of bars on the same data |
+| Only G4 fails (moving_yard) | Ship the rule; remove that spawner; file a level item |
+| G5 fails | Not shipped; back to the designer |
+
+**Fail handling:** as §9.5.

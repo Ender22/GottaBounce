@@ -2,6 +2,14 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-263 v2 RULED (designer, director accepts; spec '§ v2' V1-V10; all prospective, before any v2 data). F3 was mis-aimed
+  (any seen prize is nearer the fight; CPUs don't chase bubbles) -> report R8; replaced by F2b (next-visible-spot predictability vs today,
+  paired) + F3' (gift share: nearest goat <= 250 px with no rival able to reach first, vs today's visible spots). E5 'never the last
+  point' + the 3 s relax dropped (it forced strict alternation and caused 136/143 long holds); uniform pick over visible empty spots.
+  P2 split: P2a total off-frame <= 0.5x OFF (kept) + P2b dead time (off-frame, no goat within 700 px, countdown included) <= 5 % - the
+  old absolute 5 % on total off-frame is retired, stated as a loosening; offframe_expire_s 4.0 -> 2.0. foundry_smelter's WK-263 spawner
+  removed; the golden-drop hammer-sweep cause predates WK-263 (WK-226b whole-sweep check never shipped) -> its own item WK-276. v2 Step 0
+  at 3P AND 4P (seed 151), lane rule per V-section, A/B seeds 161-167, guardrails each <= 0.05, set ~0.08. Rebuild needed.
 - **2026-12-07** WK-263 NOT SHIPPED (A/B vs frozen PREREG_263.json; tools/out/wk/WK-263_data/RESULTS.md; 164/164 runs, 0 exclusions,
   n 1,465 ON main picks). The purpose bars pass: P1a 0/1,465 off-frame picks, P1b 98.4 % seen (OFF 62.6 %), F1, G5 (seen supply 1.94x
   OFF on narrow-frame arenas), S1, F2 share, G1-G3. Fails: P2 (7.2 % live time off-frame vs <= 5 %; ~3.3 pts of it is the 4 s retirement

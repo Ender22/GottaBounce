@@ -4954,6 +4954,9 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 ### [ ] WK-275b [P3][S art] SINGULARITY's bumper core has no rim sprite yet (core_rim_bumper.png, grey per the WK-275 brief §4.3); keeps today's draw until then
 - Owner: art operator -> gameplay-programmer (lookup already exists) · Source: WK-275 AD grade. Status: open.
 
+### [ ] WK-276 [P3][S] Golden drops can land inside a hazard sweep: synthetic gap points between finalists on either side of a hammer pass the shipped WK-226 check (current hammer position only); WK-226b's whole-sweep check never shipped (wk226b_on false). 5/5 bad drops in WK-263's batch were on foundry_smelter
+- Owner: gameplay-programmer (measure at HEAD first: rate of golden drops inside any hazard's sweep across brawl arenas) · Source: WK-263 v2 spec V-section, tools/out/wk/WK-263_data/analysis/an263_diag.txt. Status: open.
+
 ### [ ] WK-256c [P3][S design] Re-diagnose MAYHEM long waits with the WK-256b data: escape model + lateral air brake (1300 px/s^2, also in stun), the premise gap (single-arena BHB A 7.74 s vs circuit 12.9 s), GR5 3-alive p90 on both builds; spec a new lever only with fresh bars
 - Owner: game-designer · Source: DECISIONS 2026-12-07 'WK-256b RULED'; RESULTS.md + posthoc_output.txt in tools/out/wk/WK-256_data. Status: open.
 
