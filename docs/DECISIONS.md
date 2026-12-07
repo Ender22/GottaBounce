@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-270 BUILT OFF b1d78a1 + BATCH SEQUENCING RULED (director). wr_bumper_floor_rearm (brawl only; WK-135 tier rules on
+  FLOOR-class bumpers) drops every bumper-floor rest income to 10-12/s (bar <= 17.2) incl. the MOON PIT sandwich (42 -> 12), trampolines
+  and Trials/Sports unchanged, no level change needed. Known cost: ceiling-capped / oblique arcs only pay via the valve on current drift;
+  with WK-256d ON every real arc pays. Sequencing (pre-data; the WK-256d-b PREREG isn't frozen): WK-256d-b runs with GB_WK270=1 as a
+  fixed background in BOTH arms (the confirmed pump would otherwise contaminate ON, which routes dry goats to the cores); then WK-270's
+  own A/B (its proposed design: SCRAPWORKS + MAYHEM, 6 fresh seeds/arm, human starved share delta <= +3 pp primary, guards as proposed)
+  runs with drift pinned to WK-256d-b's outcome. If WK-270 then fails, WK-256d's ON decision is re-read on that basis before shipping.
 - **2026-12-07** WK-256d CD FEEL LOOK = SHIP-ON (4ba7f09, docs/audit/2026-12-07_wk256d_cd_feel.md): ON plays like 'a well is a floor in the
   sky'; OFF's hang and straight-line slide past the pull read as wrong; fuelled steering identical; sideways KOs 9 -> 16, hangs 32/48 ->
   0/48; flat arena unchanged. The radial-stick variant is rejected (it brings the hang back). Goes to the WK-256d-b batch as specced,
