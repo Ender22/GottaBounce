@@ -2,6 +2,16 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-256d-b RULED: NOT SHIPPED YET - HOLD (director; tools/out/wk/WK-256d_data/RESULTS.md, 104/104 jobs, 0 exclusions; PREREG
+  amendment 1 = a pre-data one-token recorder parse fix). P1 PASS (wells first-wait > 15 s 48.3 -> 32.2 %, p 7e-6), P2 FAIL (S8 26.1 ->
+  20.6 %, p 0.047 but ratio 0.787 > 0.75), P3 FAIL (close-out gate; B2 arms diverge early - non-deterministic sim), every guardrail
+  PASS, T-FLAT/T-HANG PASS, GR4d FAIL as written (ON CPU mid-air hang 0.0106 s/stage BHB, 0.0262 MP vs <= 0.01; OFF 0.03-0.09). The
+  table gives NO ROW. QA's diagnosis that the residue is a near-empty-fuel boost stall (not the drift hang) rests on 1 of 4 episodes, so
+  reading GR4d as passed would be post-hoc - refused. Path, set now (prospective): fix the stall as WK-278 (it occurs in both arms); then
+  a fresh-seed GR4d recheck on the A2 wells (ON arm, same bar <= 0.01 s/stage, seeds from 25851 after a grep) + GR7 rendered recordings +
+  GR8 Trials g6. All pass -> row R3: WK-256d ships ON as the Pillar 2 / FEEL §1 defect fix only; WK-256 waits go back to the designer.
+  Any fail -> back to the designer. Side-edge share of stage-ending KOs 11.7 -> 30.0 % (the wells now kill sideways). WK-270's A/B waits
+  on this outcome (drift pinned).
 - **2026-12-07** WK-263 v2 RULED (designer, director accepts; spec '§ v2' V1-V10; all prospective, before any v2 data). F3 was mis-aimed
   (any seen prize is nearer the fight; CPUs don't chase bubbles) -> report R8; replaced by F2b (next-visible-spot predictability vs today,
   paired) + F3' (gift share: nearest goat <= 250 px with no rival able to reach first, vs today's visible spots). E5 'never the last

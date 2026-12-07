@@ -4960,6 +4960,9 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 ### [ ] WK-277 [P3][S] Sports: when two teammates stack, one player tag covers the other (seen once in ~30 Soak #5 stills)
 - Owner: ui-ux-designer (call) -> gameplay-programmer · Source: docs/audit/2026-12-07_soak5.md N1. Status: open.
 
+### [ ] WK-278 [P2][S] CPU freezes mid-air for 0.8-2 s when diving at a gravity core on near-empty fuel (boosting on ~1.7 fuel at exactly zero velocity ~118 px off the surface); ~1 episode per 60-120 CPU-stages on the wells, both drift arms; no deterministic repro
+- Owner: gameplay-programmer (InputBot boost/fuel logic near gravity cores) · Source: WK-256d-b RESULTS.md GR4d diagnosis (tools/out/wk/WK-256d_data/diag). Blocks the WK-256d GR4d recheck (DECISIONS 2026-12-07). Status: open.
+
 ### [ ] WK-256c [P3][S design] Re-diagnose MAYHEM long waits with the WK-256b data: escape model + lateral air brake (1300 px/s^2, also in stun), the premise gap (single-arena BHB A 7.74 s vs circuit 12.9 s), GR5 3-alive p90 on both builds; spec a new lever only with fresh bars
 - Owner: game-designer · Source: DECISIONS 2026-12-07 'WK-256b RULED'; RESULTS.md + posthoc_output.txt in tools/out/wk/WK-256_data. Status: open.
 
