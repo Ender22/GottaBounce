@@ -142,6 +142,20 @@ func _on_combat_ended() -> void:
 	if _state == ARMED or _state == TELEGRAPH:
 		_state = UNARMED
 
+## WK-268: the match runner's state (PartyMatch, the current scene: the same `state` InputBot's WK-262 live-play gate reads), or
+## "" when there is no match state machine (a dev scene; the combat_started latch / 6 s fallback alone gates the mine there).
+func _runner_state() -> String:
+	var cs: Node = get_tree().current_scene if is_inside_tree() else null
+	if cs == null or not ("state" in cs) or not ("players" in cs):
+		return ""
+	return str(cs.get("state"))
+
+## WK-268: is the match in live play (COMBAT / SUDDEN_DEATH)? true with no runner. Mines arm, trip, tick their fuse, beep and
+## blow only while this holds; STAGE_END / SCOREBOARD / MATCH_END / the next stage's intro + countdown are off play.
+func _match_live() -> bool:
+	var st: String = _runner_state()
+	return st == "" or st == "COMBAT" or st == "SUDDEN_DEATH"
+
 ## Enter the ARMED state fresh (initial arm and every re-arm on recur).
 func _arm() -> void:
 	_state = ARMED
@@ -157,21 +171,28 @@ func _physics_process(delta: float) -> void:
 	# match state machine), self-arm anyway so the bomb stays functional there. The wait (arm_delay + 6s)
 	# is DELIBERATELY longer than any real intro+countdown (~2-3s), so in a live match combat_started
 	# always latches _armed_started/_lethal first and this fallback NEVER pre-empts the pre-match gate.
-	if not _armed_started and _t >= maxf(arm_delay, 0.0) + 6.0:
+	if not _armed_started and _t >= maxf(arm_delay, 0.0) + 6.0 and _runner_state() == "":   # WK-268: never with a match runner
 		_armed_started = true
 		_lethal = true
+	var live: bool = _lethal and _match_live()   # WK-268: the match's live play only (COMBAT / SUDDEN_DEATH)
 	match _state:
 		UNARMED:
 			# arming requires combat to be live (the gate): never arm during STAGE_INTRO/COUNTDOWN.
-			if _armed_started and _lethal and _t >= arm_delay:
+			if _armed_started and live and _t >= arm_delay:
 				_arm()
 		ARMED:
-			_tick_armed(delta)
+			if live:   # WK-268: an armed mine never trips (or counts its fuse) off live play
+				_tick_armed(delta)
 		TELEGRAPH:
-			_tick_telegraph(delta)
+			if live:   # WK-268
+				_tick_telegraph(delta)
+			else:
+				_state = UNARMED   # WK-268: a warning cut by the end of play never beeps on or blows (same as _on_combat_ended)
 		SPENT:
 			_cool_left -= delta
-			if recur >= 0.0 and _cool_left <= 0.0:
+			# WK-268: re-arm only in live play. It used to re-arm on its recur clock during STAGE_END / SCOREBOARD, then beep and
+			# blow there (25 beeps on a brawl SCOREBOARD, 13 in a sports STAGE_END). A cooled mine waits SPENT for the next live frame.
+			if recur >= 0.0 and _cool_left <= 0.0 and live:
 				_arm()
 	_update_body()
 	queue_redraw()
