@@ -1453,6 +1453,10 @@ func _ready() -> void:  # WK-135: QA arm overrides from the environment ("1" ON,
 	if w256d == "1" or w256d == "0":  # WK-256d
 		drift_local_frame = w256d == "1"  # WK-256d
 		print("WK-256d: GB_WK256D=%s -> drift_local_frame=%s" % [w256d, drift_local_frame])  # WK-256d: arm proof in run logs
+	var w270: String = OS.get_environment("GB_WK270").strip_edges()  # WK-270: QA A/B ("1" = WR bumper floors re-arm, "0" = HEAD)
+	if w270 == "1" or w270 == "0":  # WK-270
+		wr_bumper_floor_rearm = w270 == "1"  # WK-270
+		print("WK-270: GB_WK270=%s -> wr_bumper_floor_rearm=%s" % [w270, wr_bumper_floor_rearm])  # WK-270: arm proof in run logs
 	var w201: String = OS.get_environment("GB_WK201").strip_edges()  # WK-201: QA arm override for sports_gate_open_mode ("1" B2, "0" timed)
 	if w201 != "":  # WK-201
 		sports_gate_open_mode = 1 if w201 == "1" else 0  # WK-201
@@ -2387,6 +2391,18 @@ var wk175_wall_rearm_px: float = 400.0         # px a WALL face needs before it 
 var wk175_wall_valve: bool = false             # WR: C4 liveness valve on WALL faces (false: gravity frees you; on walls the valve was income). WS/FULL keep P3's valve  # WK-175
 var wk175_deck_exempt: bool = true             # FULL only: tier-less moving-deck FLOOR faces re-arm at refund_rearm_frac x h without refund_rearm_min_px  # WK-175
 const WK175_SET_NAMES: Array[String] = ["OFF", "WR", "WS", "FULL"]   # index = effective set (0 = master off)  # WK-175
+# --- WK-270 bumper floors are a fuel pump under WR (spec docs/specs/wk256c_waits_rediagnosis_2026-12-07.md §3.2 + § WK-256d-b  # WK-270
+# bars re-set G; DECISIONS 2026-12-07 'WK-256c QA ANSWERS RULED' (b)). Under WR a FLOOR face always pays, so a resting goat on any  # WK-270
+# bumper floor kick-hops at the 48 px kick floor and is paid 20 on every hop: 10 x sqrt(g / 96) = 30.6-40.8 fuel/s at rest, over  # WK-270
+# normal_boost_drain() 28.6 (QA Q8: 30.8-41.4). Switch ON (WR effective, mode family in wr_bumper_floor_rearm_modes): FLOOR-class  # WK-270
+# BUMPER faces take the WK-135 tier rules - re-arm max(refund_rearm_min_px 60, refund_rearm_frac 0.9 x launch h), a blocked  # WK-270
+# contact re-bases, plus the refund_rearm_timeout 1.5 s liveness valve. Tier floors, decks and every WALL face are untouched;  # WK-270
+# WS / FULL unchanged (FULL already does this via bumper_floor_pays_as_tier). OFF = HEAD byte for byte. Default OFF until its A/B.  # WK-270
+# INVARIANTS (live only with the switch ON): #15 bumper_min_rebound_height (48) < refund_rearm_min_px (60) on bumper floors too;  # WK-270
+#   #16 a resting bumper-floor goat earns <= fuel_per_bumper / refund_rearm_timeout = 13.3 < natural trampoline income 17.2.  # WK-270
+# QA arm without an edit: env GB_WK270 = 1 / 0 (prints the arm in the run log).  # WK-270
+var wr_bumper_floor_rearm: bool = false          # WK-270 switch (false = HEAD: WR bumper floors pay every contact)  # WK-270
+var wr_bumper_floor_rearm_modes: Array[String] = ["brawl"]   # mode families the switch covers ("" = unresolved follows the switch). Spec scope = brawl; sports courts keep HEAD  # WK-270
 
 ## WK-175: apply a GB_WK175 arm string. off/0 -> master false; wr/1, ws/2, full/3 -> master true + that set. Else untouched.  # WK-175
 func _wk175_env(v: String) -> void:  # WK-175
@@ -2418,6 +2434,12 @@ func gate_rules(cls: int, is_bumper: bool, is_deck: bool, mode: StringName = &""
 		return r  # WK-175
 	var floor_cls: bool = cls == 0  # WK-175
 	if floor_cls and gs != 3:  # WK-175 G2: WR / WS floors always pay, exactly like OFF
+		if gs == 1 and is_bumper and wr_bumper_floor_rearm and (mode == &"" or wr_bumper_floor_rearm_modes.has(String(mode))):  # WK-270
+			r["e_min"] = refund_rearm_min_px  # WK-270: WK-135 tier rules on a WR bumper FLOOR (invariant #15)
+			r["e_frac"] = refund_rearm_frac  # WK-270
+			r["valve"] = true  # WK-270: refund_rearm_timeout liveness valve (invariant #16)
+			r["rebase"] = true  # WK-270
+			return r  # WK-270
 		r["gate"] = false  # WK-175
 		return r  # WK-175
 	if gs == 1:  # WK-175 G3/G4: WR wall (tier or bumper)
@@ -2446,6 +2468,7 @@ func wk175_meta() -> Dictionary:  # WK-175
 		"wk175_gate_modes": wk175_gate_modes.duplicate(),  # WK-175c
 		"wk175_wall_rearm_px": wk175_wall_rearm_px, "wk175_wall_valve": wk175_wall_valve, "wk175_deck_exempt": wk175_deck_exempt,  # WK-175
 		"refund_rearm_timeout": refund_rearm_timeout,  # WK-175
+		"wr_bumper_floor_rearm": wr_bumper_floor_rearm, "wr_bumper_floor_rearm_modes": wr_bumper_floor_rearm_modes.duplicate(),  # WK-270
 		"rules": {"floor_tier": gate_rules(0, false, false), "floor_bumper": gate_rules(0, true, false),  # WK-175
 			"floor_deck": gate_rules(0, false, true), "wall_tier": gate_rules(1, false, false),  # WK-175
 			"wall_bumper": gate_rules(1, true, false)}}  # WK-175
