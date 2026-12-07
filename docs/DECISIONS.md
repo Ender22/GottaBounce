@@ -2,6 +2,14 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-263 NOT SHIPPED (A/B vs frozen PREREG_263.json; tools/out/wk/WK-263_data/RESULTS.md; 164/164 runs, 0 exclusions,
+  n 1,465 ON main picks). The purpose bars pass: P1a 0/1,465 off-frame picks, P1b 98.4 % seen (OFF 62.6 %), F1, G5 (seen supply 1.94x
+  OFF on narrow-frame arenas), S1, F2 share, G1-G3. Fails: P2 (7.2 % live time off-frame vs <= 5 %; ~3.3 pts of it is the 4 s retirement
+  countdown), S2 (9.8 % of beats held >= 3 s vs 5 %), F2 relaxed (9.3 % vs 5 %; islands_void + pinball_pit at 3P - Step 0 surveyed 4P
+  only), F3 (+7.5 pts vs +5; prizes now spawn nearer the fight), G4 (4/104 golden drops in a hazard sweep, all foundry_smelter). Every
+  alternative reading gives the same verdict. Decision table: 'F2 or F3 fails' -> designer picks per-spot cooldown vs wider eligible
+  set; P2/S2 -> re-tune row; G4 -> remove foundry_smelter's WK-263 spawner. Switch stays OFF (b0ca150). Back to the game-designer for a
+  v2 spec with fresh bars/seeds (3P in the lane survey). CD13-02 (off-frame power-ups) stays open under WK-263.
 - **2026-12-07** WK-256d-b PREREG FROZEN (QA; tools/out/wk/WK-256d_data/PREREG_256d.txt md5 f06086c2): every guardrail chance-fail < 0.05, set
   0.048, P2 power 0.943 at 25 -> 15 %, no widening or seed additions; build pinned at e0c677f (WK-256d + WK-270; HEAD's later WK-275 is
   draw-only). Director notes, no bar change: GR4b (well-pinned) has 0.158 power at its stated harm because its base is ~0 (2/270 stages)
