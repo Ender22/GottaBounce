@@ -118,13 +118,6 @@
       "x": 2030,
       "y": 400,
       "_note": "WK-226e: moved from (3610,230) (WK-226d, above the right-island hammer hub): with the 4P spawns on the left island the live frame sits pinned at the left blast line (right edge ~x2735) and that spot was on screen 0.8 % of a bot round (the whole hammer island is off-frame then). Now on the crusher's centre line (the mirror axis), 680 px over the centre island (trampoline apex 270 -> a boost climb over the crusher), 360 px above the low centre spawner; on screen 100 %; clear of every sweep by 442 px. (was: WK-226d: hazard-clear right-island golden spot, moved from (3300,900) inside the hammer swing (the swing covers the whole right island): 250 px straight above the hub, outside the whole swing (+ golden radius + 60 pad) by 59 px at every phase; mirrors the left spawner's x about the crusher (450 / 3610))"
-    },
-    {
-      "type": "powerup_spawner",
-      "x": 3215,
-      "y": 900,
-      "wk263_only": true,
-      "_note": "WK-263: legal only under wk263_inview_on (LevelLoader loads it only with the switch on; GB_WK263=0far also loads it). Hammer-island prize: 100 px above seat 1 (3215,1000) on island C's left-edge refuge (deck x 3160-4060; 55 px in from the deck edge, >= deck-left + 36), the island's inner end nearest the crusher axis. Mirrors A's home prize (450,900). FI1 (spec §6, tools/out/wk/WK-263/fi1_scan.py = the WK-226d scan.py geometry, golden pad 103.2): clear of every sweep by +66 px (>= +60, the start point passes, no search step); 1,455 px inside the right blast line, 978 px above the bottom one. If the WK-263 A/B rules the switch OFF this point is removed in the same commit."
     }
   ],
   "backdrop_painting": "ember_foundry"

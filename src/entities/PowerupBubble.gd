@@ -169,11 +169,15 @@ func _wk263_tick(delta: float) -> void:   # WK-263
 		return   # WK-263
 	var vr: Rect2 = PowerupSpawnDirector.view_rect_of(cam, get_viewport_rect().size)   # WK-263
 	wk263_off = vr.size.x > 0.0 and vr.size.y > 0.0 and not vr.grow(RADIUS).has_point(global_position)   # WK-263
+	var dead := false   # WK-263 v2: off-frame and no living goat within keep_r (P2b)
 	if wk263_off:   # WK-263
 		wk263_rec["offframe_s"] = float(wk263_rec.get("offframe_s", 0.0)) + delta   # WK-263
+		dead = not _wk263_goat_near()   # WK-263 v2 (read-only: the OFF arm runs the same test, never retires)
+		if dead:   # WK-263 v2
+			wk263_rec["dead_s"] = float(wk263_rec.get("dead_s", 0.0)) + delta   # WK-263 v2
 	if not Tuning.wk263_inview_on:   # WK-263: OFF = HEAD (never despawns)
 		return   # WK-263
-	if not wk263_off or _wk263_goat_near():   # WK-263
+	if not dead:   # WK-263: on screen or a goat near -> the clock resets
 		_wk263_clk = 0.0   # WK-263
 		return   # WK-263
 	_wk263_clk += delta   # WK-263
@@ -181,6 +185,14 @@ func _wk263_tick(delta: float) -> void:   # WK-263
 		wk263_rec["retire_clk"] = snappedf(_wk263_clk, 0.001)   # WK-263
 		_wk263_finish("retired_offframe")   # WK-263
 		pop()   # WK-263
+
+## WK-263 v2: is the bubble fully off-frame right now (§3.2 test; no camera / zero-size view = on screen)?
+func _wk263_offframe_now() -> bool:   # WK-263 v2
+	var cam := get_viewport().get_camera_2d()   # WK-263 v2
+	if cam == null:   # WK-263 v2
+		return false   # WK-263 v2
+	var vr: Rect2 = PowerupSpawnDirector.view_rect_of(cam, get_viewport_rect().size)   # WK-263 v2
+	return vr.size.x > 0.0 and vr.size.y > 0.0 and not vr.grow(RADIUS).has_point(global_position)   # WK-263 v2
 
 ## WK-263: any living goat (in bounds or recovering off-screen) within wk263_offframe_keep_r of this bubble?
 func _wk263_goat_near() -> bool:   # WK-263
@@ -193,6 +205,8 @@ func _wk263_goat_near() -> bool:   # WK-263
 func _wk263_finish(end: String, who = null) -> void:   # WK-263
 	if wk263_rec.is_empty() or str(wk263_rec.get("end", "")) != "":   # WK-263
 		return   # WK-263
+	if end == "collected":   # WK-263 v2 R9: collected while fully off-frame (tested now, not last physics frame's flag)
+		wk263_rec["coll_off"] = _wk263_offframe_now()   # WK-263 v2
 	if wk263_end.is_valid():   # WK-263
 		wk263_end.call(self, end, who)   # WK-263
 	else:   # WK-263

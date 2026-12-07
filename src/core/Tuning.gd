@@ -2560,9 +2560,9 @@ var wk226b_banner_dim_a: float = 0.35         # banner alpha when neither a side
 var wk226b_banner_rate: float = 16.0          # 1/s exponential glide toward the dodge spot (the first frame snaps)  # WK-226b
 # --- WK-263 regular power-ups spawn only in view (spec docs/specs/wk263_powerup_inview_2026-12-06.md §3; lane G). Read by  # WK-263
 # PowerupSpawnDirector (pick / hold / telemetry), PowerupBubble (off-frame retirement), LevelLoader (switch-only far-island spawners).  # WK-263
-# ON: a regular beat picks uniformly among the spawners passing E1-E5 (not golden-claimed / no live regular bubble within  # WK-263
-# occupied_px / inside the live camera rect inset view_inset SCREEN px / not under a 1080p HUD corner card zone / not the last  # WK-263
-# point unless held >= relax_after_s and it is the only E1-E4 survivor); none -> hold, re-check every hold_retry_s, NEVER an  # WK-263
+# ON (v2, spec § v2): a regular beat picks uniformly among the spawners passing E1-E4 (not golden-claimed / no live regular bubble  # WK-263
+# within occupied_px / inside the live camera rect inset view_inset SCREEN px / not under a 1080p HUD corner card zone), the last  # WK-263
+# point included (v1's E5 + 3 s relax deleted); none -> hold, re-check every hold_retry_s, NEVER an  # WK-263
 # off-frame fallback. A live regular bubble fully off-frame for offframe_expire_s with no living goat within offframe_keep_r pops  # WK-263
 # (burst only). Golden drops unchanged. Level spawners tagged "wk263_only" load only with the switch on. false = HEAD byte for byte  # WK-263
 # (the §8 telemetry still logs in both arms). QA arm without an edit: env GB_WK263 = 1 / 0 (0far = rule OFF + the far spawners).  # WK-263
@@ -2572,9 +2572,8 @@ var wk263_view_inset_px: float = 120.0        # SCREEN px (/ zoom = world) the i
 var wk263_card_zone_w_px: float = 340.0       # 1080p SCREEN px: HUD corner card zone width (WK-226e's "under a card" zones)  # WK-263
 var wk263_card_zone_h_px: float = 200.0       # 1080p SCREEN px: HUD corner card zone height  # WK-263
 var wk263_hold_retry_s: float = 0.5           # s between re-checks of a held beat (= PowerupSpawnDirector.CAP_RETRY)  # WK-263
-var wk263_relax_after_s: float = 3.0          # s a beat must be held before the last point may be picked again (only E1-E4 survivor)  # WK-263
 var wk263_occupied_px: float = 72.0           # WORLD px: a live regular bubble this close occupies the point (one bubble diameter)  # WK-263
-var wk263_offframe_expire_s: float = 4.0      # s continuously fully off-frame (no goat near) before a live regular bubble retires  # WK-263
+var wk263_offframe_expire_s: float = 2.0      # s continuously fully off-frame (no goat near) before a live regular bubble retires (covers a KO re-frame: respawn 1.0 s + re-expand)  # WK-263 v2 (was 4.0)
 var wk263_offframe_keep_r: float = 700.0      # WORLD px: a living goat this close resets the retirement clock (mid-approach guard)  # WK-263
 var wk263_seen_inset_px: float = 40.0         # SCREEN px telemetry inset for a "seen" telegraph second (spec §8 seen_tel_s)  # WK-263
 var wk263_dec_reach_px: float = 800.0         # WORLD px telemetry: "decided" = d2 > max(d1, reach) + margin (WK-226 §3.1 race model, 1.0 s at 800 px/s)  # WK-263

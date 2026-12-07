@@ -37,8 +37,8 @@ var _wk263_done: Array = []        # WK-263: finished stage records of this matc
 var _wk263_clock := 0.0            # WK-263: the director's COMBAT clock (physics delta: pause / hit-stop aware)
 var _wk263_hold_since := -1.0      # WK-263: clock at this beat's first view hold (-1 = not holding)
 var _wk263_beat: Dictionary = {}   # WK-263: the beat record of the telegraph in progress
-var _wk263_kind := ""              # WK-263: the ON pick's kind (inview / relaxed / noview)
-var _wk263_ev: Dictionary = {}     # WK-263: the last E1-E5 evaluation (_wk263_eval)
+var _wk263_kind := ""              # WK-263: the ON pick's kind (inview / noview)
+var _wk263_ev: Dictionary = {}     # WK-263: the last E1-E4 evaluation (_wk263_eval)
 
 func setup(arena_ref, spawn_points: Array) -> void:
 	arena = arena_ref
@@ -116,7 +116,7 @@ func _start_telegraph() -> void:
 		_timer = CAP_RETRY   # WK-169c
 		wk169c_claim_waits += 1   # WK-169c
 		return   # WK-169c
-	if _pending_point == -3:   # WK-263: no spawner passes E1-E5 -> hold the beat (never an off-frame fallback, no catch-up)
+	if _pending_point == -3:   # WK-263: no spawner passes E1-E4 -> hold the beat (never an off-frame fallback, no catch-up)
 		_pending_point = -1   # WK-263
 		_timer = Tuning.wk263_hold_retry_s   # WK-263
 		_wk263_hold_check()   # WK-263
@@ -190,7 +190,7 @@ func _cancel_telegraph() -> void:
 
 ## Random spawner point, excluding the most recently used one (unless there's only one).
 ## WK-169c: with a golden claim live, claimed points are excluded; -2 = every point is claimed (the caller waits).
-## WK-263: switch ON -> the E1-E5 in-view pick (-3 = hold). OFF -> _pick_today, HEAD's pick byte for byte.
+## WK-263: switch ON -> the E1-E4 in-view pick (-3 = hold). OFF -> _pick_today, HEAD's pick byte for byte.
 func _pick_point() -> int:
 	if Tuning.wk263_inview_on:   # WK-263
 		return _wk263_pick()   # WK-263
@@ -303,12 +303,13 @@ func _wk263_is_new(p: Vector2) -> bool:   # WK-263: one of this level's "wk263_o
 			return true   # WK-263
 	return false   # WK-263
 
-## WK-263 §3.1 (switch ON): uniform over the E1-E5 survivors; -2 = every spawner claimed (WK-169c wait, unchanged); -3 = hold.
+## WK-263 v2 (spec § v2 V3, switch ON): uniform over the E1-E4 survivors, the last point INCLUDED (E5 + its 3 s relax deleted);
+## -2 = every spawner claimed (WK-169c wait, unchanged); -3 = hold (no visible, card-clear, unclaimed, empty spot).
 func _wk263_pick() -> int:   # WK-263
 	if points.is_empty():   # WK-263
 		return -1   # WK-263
 	_wk263_ev = _wk263_eval()   # WK-263
-	if not bool(_wk263_ev["ok"]):   # WK-263 §4.1: no camera / zero-size view -> today's rule exactly (E1 + E5), logged "noview"
+	if not bool(_wk263_ev["ok"]):   # WK-263 §4.1: no camera / zero-size view -> today's rule exactly (E1 + not-last), logged "noview"
 		_wk263_kind = "noview"   # WK-263
 		return _pick_today()   # WK-263
 	var e14: Array = []   # WK-263: E1-E4 survivors
@@ -321,17 +322,10 @@ func _wk263_pick() -> int:   # WK-263
 			e14.append(int(row["i"]))   # WK-263
 	if not any_free:   # WK-263 §4.4: every spawner claimed -> the WK-169c wait, unchanged
 		return -2   # WK-263
-	var surv: Array = e14.duplicate()   # WK-263
-	if points.size() > 1:   # WK-263 E5 (§4.2: never on a one-spawner level)
-		surv.erase(_last_point)   # WK-263
 	_wk263_kind = "inview"   # WK-263
-	if surv.is_empty():   # WK-263
-		if points.size() > 1 and e14.size() == 1 and int(e14[0]) == _last_point and _wk263_held() >= Tuning.wk263_relax_after_s - 0.0001:   # WK-263 E5 relax
-			surv = e14   # WK-263
-			_wk263_kind = "relaxed"   # WK-263
-		else:   # WK-263: nothing the players can see -> hold (never an off-frame fallback)
-			return -3   # WK-263
-	return int(surv[randi() % surv.size()])   # WK-263
+	if e14.is_empty():   # WK-263 v2: nowhere visible to spawn -> hold (never an off-frame fallback)
+		return -3   # WK-263
+	return int(e14[randi() % e14.size()])   # WK-263 v2: uniform, repeats of the last point allowed (E2 stops stacking)
 
 ## WK-263: seconds the current beat has been held (0 = not holding).
 func _wk263_held() -> float:   # WK-263
@@ -371,7 +365,7 @@ func _wk263_rec() -> Dictionary:   # WK-263: this stage's record (lazily opened)
 			np.append([roundi((q as Vector2).x), roundi((q as Vector2).y)])   # WK-263
 		_wk263 = {"on": Tuning.wk263_inview_on, "far_in_off": Tuning.wk263_far_in_off,   # WK-263
 			"arena": str(arena.get("level_name")) if arena != null else "", "n": _wk263_n(), "n_points": points.size(), "new_points": np,   # WK-263
-			"beats": [], "bubbles": [], "picks": 0, "holds": 0, "hold_checks": 0, "hold_s": 0.0, "hold_max_s": 0.0, "relaxed": 0,   # WK-263
+			"beats": [], "bubbles": [], "picks": 0, "holds": 0, "hold_checks": 0, "hold_s": 0.0, "hold_max_s": 0.0,   # WK-263
 			"noview": 0, "stacked": 0, "cap_off_s": 0.0, "combat_s": 0.0}   # WK-263
 	return _wk263   # WK-263
 
@@ -416,8 +410,8 @@ func _wk263_mean_dec(idx: Array, gs: Array) -> Variant:   # WK-263
 	return snappedf(float(n) / float(idx.size()), 0.0001)   # WK-263
 
 ## WK-263 §8: the beat record at telegraph start (both arms). The paired expectations: e_today_dec over HEAD's candidate set (all
-## minus claimed minus last, without this level's WK-263 points), e_rule_dec over the E1-E5 set, e_today_off = the share of
-## HEAD's set failing E3 or E4.
+## minus claimed minus last, without this level's WK-263 points), e_rule_dec over the E1-E4 set (v2: the last point included, both
+## arms), e_today_off = the share of HEAD's set failing E3 or E4.
 func _wk263_on_pick(idx: int) -> void:   # WK-263
 	var on: bool = Tuning.wk263_inview_on   # WK-263
 	var ev: Dictionary = _wk263_ev if on and not _wk263_ev.is_empty() else _wk263_eval()   # WK-263
@@ -429,14 +423,12 @@ func _wk263_on_pick(idx: int) -> void:   # WK-263
 	r["picks"] = int(r["picks"]) + 1   # WK-263
 	if kind == "noview":   # WK-263
 		r["noview"] = int(r["noview"]) + 1   # WK-263
-	elif kind == "relaxed":   # WK-263
-		r["relaxed"] = int(r["relaxed"]) + 1   # WK-263
 	var ok: bool = ev["ok"]   # WK-263
 	var vr: Rect2 = ev["rect"]   # WK-263
 	var sp: Array = ev["sp"]   # WK-263
 	var gs: Array = _wk263_goats()   # WK-263
 	var today: Array = []   # WK-263: HEAD's candidate set
-	var rule: Array = []   # WK-263: the E1-E5 set (OFF arm: the strict set, no hold / relax)
+	var rule: Array = []   # WK-263: the E1-E4 set (ON: what the pick drew from; OFF: the v2 set it would have drawn from)
 	var n_off := 0   # WK-263
 	for row in sp:   # WK-263
 		var i: int = int(row["i"])   # WK-263
@@ -448,8 +440,6 @@ func _wk263_on_pick(idx: int) -> void:   # WK-263
 			rule.append(i)   # WK-263
 	if today.size() > 1:   # WK-263
 		today.erase(_last_point)   # WK-263
-	if kind != "relaxed" and points.size() > 1:   # WK-263
-		rule.erase(_last_point)   # WK-263
 	for i in today:   # WK-263
 		var row: Dictionary = sp[int(i)]   # WK-263
 		if not bool(row["inview"]) or bool(row["card"]):   # WK-263
@@ -498,7 +488,7 @@ func _wk263_live_rec(pos: Vector2) -> Dictionary:   # WK-263
 	var on_live: Variant = (v["rect"] as Rect2).grow(PowerupBubble.RADIUS).has_point(pos) if bool(v["ok"]) else null   # WK-263
 	var rec := {"i": int(beat["pick"]), "x": roundi(pos.x), "y": roundi(pos.y), "kind": beat["kind"], "t_tel": beat["t"],   # WK-263
 		"t_live": snappedf(_wk263_clock, 0.001), "seen_tel_s": snappedf(float(beat["seen_tel_s"]), 0.001), "onscreen_live": on_live,   # WK-263
-		"life_s": 0.0, "offframe_s": 0.0, "end": "", "collector": -1, "coll_d_tel": null, "tel_d": beat["tel_d"], "stacked": stacked,   # WK-263
+		"life_s": 0.0, "offframe_s": 0.0, "dead_s": 0.0, "coll_off": false, "end": "", "collector": -1, "coll_d_tel": null, "tel_d": beat["tel_d"], "stacked": stacked,   # WK-263
 		"new": beat["p_new"]}   # WK-263
 	(r["bubbles"] as Array).append(rec)   # WK-263
 	wk263_event.emit("pu_live", {"i": rec["i"], "x": rec["x"], "y": rec["y"], "onscreen": on_live, "seen_tel_s": rec["seen_tel_s"]})   # WK-263
@@ -520,7 +510,8 @@ func _wk263_bubble_end(b, end: String, who) -> void:   # WK-263
 		if td.has(str(ci)):   # WK-263
 			rec["coll_d_tel"] = td[str(ci)]   # WK-263
 	wk263_event.emit("pu_end", {"i": rec["i"], "end": end, "life_s": snappedf(float(rec["life_s"]), 0.001),   # WK-263
-		"offframe_s": snappedf(float(rec["offframe_s"]), 0.001), "collector": rec["collector"]})   # WK-263
+		"offframe_s": snappedf(float(rec["offframe_s"]), 0.001), "dead_s": snappedf(float(rec.get("dead_s", 0.0)), 0.001),   # WK-263 v2
+		"coll_off": rec.get("coll_off", false), "collector": rec["collector"]})   # WK-263 v2
 
 ## WK-263 per COMBAT tick (both arms, read-only): the clock, seen telegraph seconds (inside the view inset wk263_seen_inset_px and
 ## outside E4), seconds at cap with >= 1 fully off-frame regular bubble.
@@ -577,7 +568,7 @@ func wk263_qa() -> Dictionary:   # WK-263
 			var rr: Dictionary = b.get("wk263_rec") if b.get("wk263_rec") != null else {}   # WK-263
 			live.append({"x": roundi((b as Node2D).global_position.x), "y": roundi((b as Node2D).global_position.y), "off": bool(b.get("wk263_off")),   # WK-263
 				"clk": snappedf(float(b.get("_wk263_clk")), 0.001), "life_s": snappedf(float(rr.get("life_s", 0.0)), 0.001),   # WK-263
-				"offframe_s": snappedf(float(rr.get("offframe_s", 0.0)), 0.001)})   # WK-263
+				"offframe_s": snappedf(float(rr.get("offframe_s", 0.0)), 0.001), "dead_s": snappedf(float(rr.get("dead_s", 0.0)), 0.001)})   # WK-263
 	var bt: Array = cur.get("beats", [])   # WK-263
 	var v: Dictionary = _wk263_view()   # WK-263
 	var vr: Rect2 = v["rect"]   # WK-263
@@ -588,24 +579,29 @@ func wk263_qa() -> Dictionary:   # WK-263
 		"stage": _wk263_summary([cur] if not cur.is_empty() else []), "run": _wk263_summary(all), "live": live,   # WK-263
 		"last_beats": bt.slice(maxi(0, bt.size() - 6))}   # WK-263
 
-## WK-263: roll-up of stage records (holds, picks with the paired race values, relaxed / stacked, seen / unseen telegraphs, bubble
-## on-screen seconds, ends).
+## WK-263: roll-up of stage records (holds, picks with the paired race values, stacked, seen / unseen telegraphs, bubble
+## on-screen / off-frame / dead seconds, off-frame grabs, ends, same-spot repeats).
 func _wk263_summary(recs: Array) -> Dictionary:   # WK-263
-	var s := {"stages": recs.size(), "picks": 0, "holds": 0, "hold_checks": 0, "hold_s": 0.0, "hold_max_s": 0.0, "relaxed": 0, "noview": 0,   # WK-263
+	var s := {"stages": recs.size(), "picks": 0, "holds": 0, "hold_checks": 0, "hold_s": 0.0, "hold_max_s": 0.0, "noview": 0,   # WK-263
 		"stacked": 0, "cap_off_s": 0.0, "combat_s": 0.0, "tel_cancel": 0, "p1a_fail": 0, "bubbles": 0, "tel_seen": 0, "tel_unseen": 0,   # WK-263
-		"live_s": 0.0, "onscreen_s": 0.0, "offframe_s": 0.0, "ends": {}, "dec_pick": 0, "dec_n": 0, "e_today_dec": 0.0, "e_rule_dec": 0.0,   # WK-263
+		"live_s": 0.0, "onscreen_s": 0.0, "offframe_s": 0.0, "dead_s": 0.0, "coll_off": 0, "repeats": 0, "held_3s": 0, "ends": {}, "dec_pick": 0, "dec_n": 0, "e_today_dec": 0.0, "e_rule_dec": 0.0,   # WK-263
 		"paired_n": 0, "e_today_off": 0.0, "off_n": 0}   # WK-263
 	for r in recs:   # WK-263
-		for k in ["picks", "holds", "hold_checks", "relaxed", "noview", "stacked"]:   # WK-263
+		for k in ["picks", "holds", "hold_checks", "noview", "stacked"]:   # WK-263
 			s[k] = int(s[k]) + int(r.get(k, 0))   # WK-263
 		for k in ["hold_s", "cap_off_s", "combat_s"]:   # WK-263
 			s[k] = float(s[k]) + float(r.get(k, 0.0))   # WK-263
 		s["hold_max_s"] = maxf(float(s["hold_max_s"]), float(r.get("hold_max_s", 0.0)))   # WK-263
 		for bt in r.get("beats", []):   # WK-263
+			if float(bt.get("held_s", 0.0)) >= 3.0:   # WK-263 v2 S2: a beat held >= 3 s (a pick, or a hold cut by SD / stage end)
+				s["held_3s"] = int(s["held_3s"]) + 1   # WK-263 v2
 			if int(bt.get("pick", -1)) < 0:   # WK-263
 				continue   # WK-263
 			if bool(bt.get("cancel", false)):   # WK-263
 				s["tel_cancel"] = int(s["tel_cancel"]) + 1   # WK-263
+			for row in bt.get("sp", []):   # WK-263 v2 R10: a pick of the last point used (same-spot repeat)
+				if int(row.get("i", -9)) == int(bt["pick"]) and bool(row.get("last", false)):   # WK-263 v2
+					s["repeats"] = int(s["repeats"]) + 1   # WK-263 v2
 			if str(bt.get("kind", "")) != "noview" and (not bool(bt.get("p_inview", true)) or bool(bt.get("p_card", false))):   # WK-263
 				s["p1a_fail"] = int(s["p1a_fail"]) + 1   # WK-263: a pick failing E3 / E4 at telegraph start (ON must be 0; OFF = today's off-frame picks)
 			if bt.get("dec_pick") != null:   # WK-263
@@ -626,6 +622,9 @@ func _wk263_summary(recs: Array) -> Dictionary:   # WK-263
 				s["tel_unseen"] = int(s["tel_unseen"]) + 1   # WK-263
 			s["live_s"] = float(s["live_s"]) + float(b.get("life_s", 0.0))   # WK-263
 			s["offframe_s"] = float(s["offframe_s"]) + float(b.get("offframe_s", 0.0))   # WK-263
+			s["dead_s"] = float(s["dead_s"]) + float(b.get("dead_s", 0.0))   # WK-263 v2 P2b
+			if bool(b.get("coll_off", false)):   # WK-263 v2 R9
+				s["coll_off"] = int(s["coll_off"]) + 1   # WK-263 v2
 			s["onscreen_s"] = float(s["onscreen_s"]) + float(b.get("life_s", 0.0)) - float(b.get("offframe_s", 0.0))   # WK-263
 			var e: String = str(b.get("end", ""))   # WK-263
 			var ends: Dictionary = s["ends"]   # WK-263
@@ -635,6 +634,6 @@ func _wk263_summary(recs: Array) -> Dictionary:   # WK-263
 		s["e_rule_dec"] = snappedf(float(s["e_rule_dec"]) / float(s["paired_n"]), 0.0001)   # WK-263
 	if int(s["off_n"]) > 0:   # WK-263
 		s["e_today_off"] = snappedf(float(s["e_today_off"]) / float(s["off_n"]), 0.0001)   # WK-263
-	for k in ["hold_s", "hold_max_s", "cap_off_s", "combat_s", "live_s", "onscreen_s", "offframe_s"]:   # WK-263
+	for k in ["hold_s", "hold_max_s", "cap_off_s", "combat_s", "live_s", "onscreen_s", "offframe_s", "dead_s"]:   # WK-263
 		s[k] = snappedf(float(s[k]), 0.001)   # WK-263
 	return s   # WK-263
