@@ -2,6 +2,11 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-07** WK-256d-b PREREG FROZEN (QA; tools/out/wk/WK-256d_data/PREREG_256d.txt md5 f06086c2): every guardrail chance-fail < 0.05, set
+  0.048, P2 power 0.943 at 25 -> 15 %, no widening or seed additions; build pinned at e0c677f (WK-256d + WK-270; HEAD's later WK-275 is
+  draw-only). Director notes, no bar change: GR4b (well-pinned) has 0.158 power at its stated harm because its base is ~0 (2/270 stages)
+  - it stays as written and reads as a monitor; the mid-air pinning risk is covered by T-HANG / GR4d. Chance/power figures are planning
+  estimates from pre-WK-270 baselines. GO after the WK-263 A/B finishes.
 - **2026-12-07** WK-270 BUILT OFF b1d78a1 + BATCH SEQUENCING RULED (director). wr_bumper_floor_rearm (brawl only; WK-135 tier rules on
   FLOOR-class bumpers) drops every bumper-floor rest income to 10-12/s (bar <= 17.2) incl. the MOON PIT sandwich (42 -> 12), trampolines
   and Trials/Sports unchanged, no level change needed. Known cost: ceiling-capped / oblique arcs only pay via the valve on current drift;
