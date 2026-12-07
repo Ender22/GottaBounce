@@ -192,3 +192,88 @@ a code-drawn ring standing in for the sprite.
   core r 120. Refresh the text when you next touch the file.
 - The moons (TWIN MOONS, trampoline tier) carry no tier read either. They are not wrong-looking the way this core is, so no
   action now. If CD playthroughs show players misjudging the moon's bounce, the same rim language is the fix.
+
+---
+
+## § Grade (2026-12-07)
+
+Graded build: 965a809. Captures `tools/out/wk/WK-275/accept/` (A1-A3, B1, B1+2f, B2, C1, C2, D1 ×3, F1, G1 sheet and core
+strip f176-199), recording `tools/out/rec/WK-275_on_black_hole_brawl`. I read every capture at 1080 and made 3× crops of the core
+from A1-A3, B1/B1+2f/B2 and D1. I graded from those crops and the full frames, not from the asset file.
+
+### Verdict: **FIX** (3 small items, then a fresh blind read). The direction is right and the WK-275 defect is gone.
+
+**What ships as built (no change):**
+- **The defect is fixed.** In A1/A2/A3 the goat's body sits entirely on sky. Its feet meet the blue pillows at the top, the side
+  and the bottom. No hot paint sits behind any goat in any capture, including the 24-frame motion strip. Nobody reads as "inside the
+  hole" any more.
+- **The rim is good polish.** D1: round, no seams, no stretching, no sky gap between swirl and rim at three spin angles, and the
+  underlay is never visible as a flat disc. The X-stitches survive at close zoom. It never rotates. Up close the pillows read a
+  little like beads, but at play zoom the ring reads as the same blue-over-yellow strip as the island mats in C1/C2. Accepted.
+- **C1/C2 wide shots:** all 4 goats found in under 1 s. The core reads at a glance and is still a continuous ring at the widest
+  camera. No opaque paint outside r 128.
+- **The haze is faint, and that is correct.** It reads as a violet bloom in C1 and never as a surface. Do not raise it.
+- **Sparkles:** visible and riding inward. No strobing at the loop seam in the strip.
+- **A1-A3 as pre-contact frames:** accepted. A trampoline-tier goat never settles; the frame before contact is the honest "resting"
+  pose.
+- **F1 SINGULARITY:** the old draw is intact and nothing broke. The missing bumper rim is the allowed fallback (§4.3). File it as
+  WK-275b [P3]. It is not a gate.
+
+**Fix list (gameplay-programmer; presentation only, constants in `Tuning.gd` `wk275_*`):**
+
+1. **Separate the gold swirl from the yellow canvas band (inner lip shadow).** At some spin angles the swirl's gold arms run
+   straight into the yellow band, so only the blue pillows carry the trampoline read (D1 frames 1 and 3, B1 left side). Draw a
+   static shading annulus AFTER the swirl and BEFORE the rim:
+   - inner radius 0.70 × body_r (84), outer radius 0.84 × body_r (101, tucks under the rim's inner chocolate line);
+   - colour `#1A0524` (the underlay colour);
+   - per-vertex alpha 0.0 at the inner edge rising to 0.9 at the outer edge, 64 segments (`draw_polygon` with vertex colours);
+   - new constants `wk275_lip_r0_mult` 0.70, `wk275_lip_r1_mult` 0.84, `wk275_lip_alpha` 0.9.
+
+   It reads as the trampoline bed dipping under the frame, and it gives the yellow band a dark edge on its inside at every angle.
+   Pass: in a 3-frame close strip (D1 method, ~0.5 s apart), a dark band of at least 3 screen px separates gold from yellow all the
+   way round in every frame, and the yellow band shows as a continuous ring in a 3× crop of the C1-zoom core. The shading must not
+   read as a hard-edged disc (it is a gradient).
+
+2. **Orient the core's ring flash to the contact.** `_ring_flash` is a fixed horizontal oval (scale 22×16 → 95×62), which suits a
+   flat island top. On the round core, side and bottom contacts show a horizontal oval floating across the rim (G1 strip row 3:
+   large ovals beside the core that look like stray debug ellipses).
+   - For the core path only, rotate the flash so its short axis lies along the contact normal: `rotation = n.angle() - PI/2`.
+     A top contact then matches an island flash exactly.
+   - Add an optional `n` parameter (default = no rotation) so island calls are unchanged.
+
+   Pass: B1-style contact frames at the top, side and bottom of the core. The oval lies tangent to the rim at the contact point in
+   all three.
+
+3. **Make the rim pulse visible.** At 0.95 → 1.03, A1 and B1 are indistinguishable at play zoom. Set `wk275_pulse_lo` 0.92 and
+   `wk275_pulse_hi` 1.06; keep the timings (0.07 + 0.05 s) and the 100 ms throttle. Pass: in a B1 contact frame vs the A1 frame at
+   the same camera zoom, the rim's outer diameter differs by at least 4 screen px. In a resting-pogo recording (≥ 5 s) the rim
+   must not read as a constant flicker; if it does, raise the throttle to 150 ms rather than cutting the amplitude.
+
+Not changing: swirl tone/brightness, rim art, haze, sparkles, sizes. Do not dim the swirl in this round (see E1).
+
+### E1 blind read: not a pass, not a fail. It targets the read through Fix 1 + 3, then re-run as below.
+
+The answer, "gets pulled in or flung … a hazard or bouncy pad", does not hit my fail words ("dies", "falls inside"). "Pulled in"
+is literally true here: it is a gravity well. "Flung" and "bouncy pad" are the read I asked for. The hedge "hazard" comes from the
+black pupil inside hot gold. It is a black hole and it does pull, so that is partly on-fantasy ("avoid the hungry core" is the
+level's original premise). What makes it a hedge rather than a read is that the only trampoline cue in a still is the blue pillow
+ring: the yellow band drowns in the gold (Fix 1), and in motion the pulse is invisible (Fix 3). Fix those two cues before touching
+the swirl.
+
+**Re-run protocol (after Fixes 1-3, fresh captures):**
+- 3 independent no-context agents: fresh context, no repo access, no game name, never the words "black hole", "trampoline" or
+  "gravity".
+- **Still:** a 600×400 crop around the core from a C1-zoom 1080 frame, with one goat on the rim. Question: "In this game, what
+  happens to a character that touches the round object in the middle? One sentence."
+- **Motion:** then a labelled 4-frame strip (approach, contact, contact+2f, apex) of one goat bouncing on the core top, at C1
+  zoom. Same question.
+- **Pass:** for the still, ≥ 2 of 3 name bounce / land on / pad / trampoline as the outcome, with no death or damage word
+  ("pulled toward it" is fine). For the strip, 3 of 3 say it bounces.
+- If the still fails but the strip passes 3/3, I accept: one contact teaches it, and a slightly menacing black hole at rest fits the
+  arena.
+- If the strip fails, the next round dims the swirl (`modulate` ~0.8 value) so the rim becomes the brightest thing in the core.
+  That is a FIX on swirl tone, not a redesign.
+
+**Gate:** the WK-275 defect ("goat inside the black hole") is resolved in 965a809. Fixes 1-3 are small and should land with the
+E1 re-run before WK-256d ON reaches a player build. QA captures for the regrade: D1-style close strip (Fix 1), B1 at top/side/bottom
+(Fix 2), A1 vs B1 same zoom (Fix 3), ≥ 5 s resting-pogo recording, and the E1 answers verbatim.

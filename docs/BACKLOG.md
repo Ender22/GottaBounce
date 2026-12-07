@@ -4951,6 +4951,9 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 ### [ ] WK-275 [P2][S art] BLACK HOLE BRAWL core art reads wrong: the swirl is drawn to 264 px vs the 120 px collider, so a goat resting/pogoing on the core (centre ~164 px) sits on the hot swirl and looks 'inside the black hole' (WK-256d ON makes this frequent)
 - Owner: art-director (option A: swirl ends ~164 + bright bouncy rim at the collider edge) or game-designer (option B: grow the collider to the art). Gate for WK-256d ON reaching players. Source: docs/audit/2026-12-07_wk256d_cd_feel.md, tools/out/wk256d/cd/vis_black_hole_brawl_1_0080.png. Status: open.
 
+### [ ] WK-275b [P3][S art] SINGULARITY's bumper core has no rim sprite yet (core_rim_bumper.png, grey per the WK-275 brief §4.3); keeps today's draw until then
+- Owner: art operator -> gameplay-programmer (lookup already exists) · Source: WK-275 AD grade. Status: open.
+
 ### [ ] WK-256c [P3][S design] Re-diagnose MAYHEM long waits with the WK-256b data: escape model + lateral air brake (1300 px/s^2, also in stun), the premise gap (single-arena BHB A 7.74 s vs circuit 12.9 s), GR5 3-alive p90 on both builds; spec a new lever only with fresh bars
 - Owner: game-designer · Source: DECISIONS 2026-12-07 'WK-256b RULED'; RESULTS.md + posthoc_output.txt in tools/out/wk/WK-256_data. Status: open.
 
