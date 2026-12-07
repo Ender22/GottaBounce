@@ -221,6 +221,9 @@ func _draw_rimmed_core() -> void:
 		draw_set_transform(Vector2.ZERO, _t * Tuning.wk275_swirl_spin, Vector2.ONE)
 		draw_texture_rect(_bh_tex, Rect2(Vector2(-sw * 0.5, -sh * 0.5), Vector2(sw, sh)), false)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# 3b. inner lip shadow (AD grade Fix 1): a static violet-black gradient annulus, clear at r0 -> lip_alpha at r1,
+	# so the trampoline bed dips under the frame and the gold swirl never runs straight into the yellow canvas band.
+	_draw_lip_shadow()
 	# 4. the rim: static (no rotation), uniform bounce pulse only
 	var outer := body_r * Tuning.wk275_rim_outer_mult * _rim_pulse_scale()
 	var half := outer / maxf(0.5, Tuning.wk275_rim_tex_outer_frac)
@@ -247,6 +250,21 @@ func _draw_rimmed_core() -> void:
 		c.a *= clampf(al, 0.0, 1.0)
 		var p := Vector2.from_angle(ang) * r
 		draw_texture_rect(_sparkle_tex, Rect2(p - Vector2(ss, ss) * 0.5, Vector2(ss, ss)), false, c)
+
+## WK-275 Fix 1: gradient annulus r0..r1 (per-vertex alpha 0 -> lip_alpha), one quad per segment.
+func _draw_lip_shadow() -> void:
+	var r0 := body_r * Tuning.wk275_lip_r0_mult
+	var r1 := body_r * Tuning.wk275_lip_r1_mult
+	var segs := maxi(8, Tuning.wk275_lip_segments)
+	var c_in: Color = Tuning.wk275_underlay_color
+	c_in.a = 0.0
+	var c_out: Color = Tuning.wk275_underlay_color
+	c_out.a = Tuning.wk275_lip_alpha
+	var cols := PackedColorArray([c_in, c_out, c_out, c_in])
+	for i in range(segs):
+		var u0 := Vector2.from_angle(TAU * float(i) / float(segs))
+		var u1 := Vector2.from_angle(TAU * float(i + 1) / float(segs))
+		draw_polygon(PackedVector2Array([u0 * r0, u0 * r1, u1 * r1, u1 * r0]), cols)
 
 ## Planetoid render: bespoke sprite when it lands; until then a glossy toy moon — pale body,
 ## chocolate outline, three craters, top-left shine (Glossy Toybox lighting).

@@ -3010,6 +3010,10 @@ var wk275_underlay_r_mult: float = 0.87       # backing disc radius = body_r x t
 var wk275_underlay_color: Color = Color8(0x1A, 0x05, 0x24)   # the hole's own violet-black #1A0524  # WK-275
 var wk275_swirl_w_mult: float = 2.0           # swirl (objects/black_hole.png) width = body_r x this [240]; height keeps the texture aspect [222]  # WK-275
 var wk275_swirl_spin: float = 0.5             # rad/s swirl spin (today's)  # WK-275
+var wk275_lip_r0_mult: float = 0.70           # AD grade Fix 1: inner lip shadow (static annulus after the swirl, before the rim) inner radius = body_r x this [84]; alpha 0 here  # WK-275
+var wk275_lip_r1_mult: float = 0.84           # lip shadow outer radius = body_r x this [101], tucks under the rim's inner chocolate line  # WK-275
+var wk275_lip_alpha: float = 0.9              # lip shadow alpha at the outer edge (gradient from 0 at r0), colour = wk275_underlay_color  # WK-275
+var wk275_lip_segments: int = 64              # lip shadow segments  # WK-275
 var wk275_rim_outer_mult: float = 1.0667      # rim band OUTER edge radius = body_r x this [128] (rises 8 past the collider, like MAT_RISE)  # WK-275
 var wk275_rim_tex_outer_frac: float = 0.996   # measured at intake: ring outer radius / texture half-size (core_rim_trampoline.png 512 px)  # WK-275
 var wk275_sparkle_count: int = 3              # infall sparkles (fx/star_sparkle.png)  # WK-275
@@ -3021,8 +3025,8 @@ var wk275_sparkle_trip_s: float = 1.4         # s per inward trip; sparkles stag
 var wk275_sparkle_turns: float = 0.75         # turns swept per trip (same sense as the swirl spin)  # WK-275
 var wk275_sparkle_fade_out_frac: float = 0.3  # alpha fades to 0 over the last 30% of the trip  # WK-275
 var wk275_sparkle_fade_in_frac: float = 0.12  # alpha rises from 0 over the first 12% (no pop-in strobe at the loop seam)  # WK-275
-var wk275_pulse_lo: float = 0.95              # rim bounce pulse: uniform scale lo -> hi -> 1.0 (standard mat pulse timing)  # WK-275
-var wk275_pulse_hi: float = 1.03              # WK-275
+var wk275_pulse_lo: float = 0.92              # rim bounce pulse: uniform scale lo -> hi -> 1.0 (standard mat pulse timing); AD grade Fix 3: 0.95 -> 0.92  # WK-275
+var wk275_pulse_hi: float = 1.06              # AD grade Fix 3: 1.03 -> 1.06 (A1 vs B1 must differ >= 4 screen px)  # WK-275
 var wk275_pulse_in_s: float = 0.07            # s lo -> hi  # WK-275
 var wk275_pulse_out_s: float = 0.05           # s hi -> 1.0  # WK-275
 var wk275_pulse_throttle_ms: int = 100        # min ms between core pulses / ring flashes (islands' throttle; resting contact would flicker)  # WK-275

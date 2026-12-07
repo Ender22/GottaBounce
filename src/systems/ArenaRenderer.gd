@@ -1679,7 +1679,7 @@ func _on_surface_bounced(surface: Object, _player: Node, n: Vector2, contact: Ve
 		var core: Object = surface.get_meta("core_fx")
 		if is_instance_valid(core) and bool(core.call("on_core_bounce")):
 			var ctier := str(core.get("tier"))
-			_ring_flash(contact, TIERS.get(ctier, TIERS["marshmallow"])["primary"])
+			_ring_flash(contact, TIERS.get(ctier, TIERS["marshmallow"])["primary"], n)   # oriented along the rim (AD Fix 2)
 		return
 	var info: Dictionary = _surfaces.get(surface, {})
 	if info.is_empty():
@@ -1728,7 +1728,9 @@ func _on_surface_bounced(surface: Object, _player: Node, n: Vector2, contact: Ve
 	_ring_flash(contact, primary)
 
 ## Tier-colored expanding ring flash (primary hex, additive, 0.2s).
-func _ring_flash(contact: Vector2, col: Color) -> void:
+## WK-275 (AD grade Fix 2): optional contact normal `n`; when given (round cores only) the oval is rotated so its
+## short axis lies along the normal, i.e. tangent to the rim. Default ZERO = no rotation (every island call).
+func _ring_flash(contact: Vector2, col: Color, n: Vector2 = Vector2.ZERO) -> void:
 	var ring := Line2D.new()
 	ring.closed = true
 	var pts := PackedVector2Array()
@@ -1743,6 +1745,8 @@ func _ring_flash(contact: Vector2, col: Color) -> void:
 	ring.material = m
 	ring.z_index = 6
 	ring.scale = Vector2(22.0, 16.0)
+	if n != Vector2.ZERO:
+		ring.rotation = n.angle() - PI / 2.0   # WK-275: top contact (n up) == the island flash exactly
 	add_child(ring)
 	ring.global_position = contact
 	var tw := ring.create_tween().set_parallel(true)
