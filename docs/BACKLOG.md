@@ -4930,7 +4930,7 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 ### [ ] WK-268 [P3][S] Mines keep beeping/exploding after combat ends: 25 beeps during brawl SCOREBOARD, 13 in sports STAGE_END, one blast on SCOREBOARD (pre-existing)
 - Owner: gameplay-programmer (Bomb.gd: gate warnings/blasts on match-running state) · Source: WK-266b 0a1a623 report. Status: open.
 
-### [ ] WK-269 [P3][S audio] NEW sfx set: a power shot (ball_power + ball body) pushed the SFX bus to +0.9 dBFS; re-check the NEW-set ball_power offsets (+4..+6 dB)
+### [ ] WK-269 [P3][S audio] (Soak #5: worse, +1.89 dBFS Rocketball / +1.91 Dropshot; master limiter held at -1.95, no output clip) NEW sfx set: a power shot (ball_power + ball body) pushed the SFX bus to +0.9 dBFS; re-check the NEW-set ball_power offsets (+4..+6 dB)
 - Owner: sound-designer · Source: WK-266b 0a1a623 report. Status: open.
 
 ### [ ] WK-270 [P3][S] DEFECT CONFIRMED (bumper floors pay 30.8-41.4/s at rest > 28.6 drain; build wr_bumper_floor_rearm + A/B, verify incl. MOON PIT top sandwich) - Gravity-well cores are refuel perches: a 0-fuel goat resting on a trampoline OR bumper core refuels to 100 in ~2-6 s (BLACK HOLE BRAWL, shipped GRAVITY GAUNTLET, MOON PIT)
@@ -4956,6 +4956,9 @@ wall-clock interval read +0.44/+0.55 ms (noisy, not binding) - uncapped p95 fram
 
 ### [ ] WK-276 [P3][S] Golden drops can land inside a hazard sweep: synthetic gap points between finalists on either side of a hammer pass the shipped WK-226 check (current hammer position only); WK-226b's whole-sweep check never shipped (wk226b_on false). 5/5 bad drops in WK-263's batch were on foundry_smelter
 - Owner: gameplay-programmer (measure at HEAD first: rate of golden drops inside any hazard's sweep across brawl arenas) · Source: WK-263 v2 spec V-section, tools/out/wk/WK-263_data/analysis/an263_diag.txt. Status: open.
+
+### [ ] WK-277 [P3][S] Sports: when two teammates stack, one player tag covers the other (seen once in ~30 Soak #5 stills)
+- Owner: ui-ux-designer (call) -> gameplay-programmer · Source: docs/audit/2026-12-07_soak5.md N1. Status: open.
 
 ### [ ] WK-256c [P3][S design] Re-diagnose MAYHEM long waits with the WK-256b data: escape model + lateral air brake (1300 px/s^2, also in stun), the premise gap (single-arena BHB A 7.74 s vs circuit 12.9 s), GR5 3-alive p90 on both builds; spec a new lever only with fresh bars
 - Owner: game-designer · Source: DECISIONS 2026-12-07 'WK-256b RULED'; RESULTS.md + posthoc_output.txt in tools/out/wk/WK-256_data. Status: open.
