@@ -1673,6 +1673,14 @@ func _on_surface_bounced(surface: Object, _player: Node, n: Vector2, contact: Ve
 			spd = (_player as CharacterBody2D).velocity.length()
 		if is_instance_valid(fx) and bool(fx.call("on_contact", contact, spd, true)):
 			return
+	# WK-275: a solid black-hole core (GravitySource, meta "core_fx") pulses its own static rim and gets the SAME
+	# tier ring flash as an island bounce. The core throttles itself (on_core_bounce returns false when throttled).
+	if surface != null and is_instance_valid(surface) and surface.has_meta("core_fx"):
+		var core: Object = surface.get_meta("core_fx")
+		if is_instance_valid(core) and bool(core.call("on_core_bounce")):
+			var ctier := str(core.get("tier"))
+			_ring_flash(contact, TIERS.get(ctier, TIERS["marshmallow"])["primary"])
+		return
 	var info: Dictionary = _surfaces.get(surface, {})
 	if info.is_empty():
 		return

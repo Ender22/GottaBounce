@@ -3000,3 +3000,29 @@ var r2_hammer_glow_r_mult: float = 1.45       # glow disc radius = head radius x
 var r2_hammer_trail_color: Color = Color(1.0, 0.86, 0.80, 0.85)  # motion streaks behind the head while lethal (alpha fades to the tail)  # WK-112 R2
 var r2_hammer_trail_s: float = 0.25          # s of hammer clock the motion streaks span (~300 px at peak speed, so they clear the ~170 px mallet head; clock-based so hit-stop slow-mo keeps them)  # WK-112 R2
 var r2_hammer_arc_parked_color: Color = Color(1.0, 1.0, 1.0, 0.08)  # swept-arc guide while parked (neutral; hazard red returns while lethal)  # WK-112 R2
+
+# --- WK-275 BLACK HOLE BRAWL core art (brief docs/briefs/wk275_bhb_core_art_2026-12-07.md §3/§5). PRESENTATION ONLY: read by  # WK-275
+# GravitySource._draw_black_hole for a SOLID core (body_r > 0) whose tier has assets/objects/core_rim_<tier>.png; otherwise the  # WK-275
+# pre-WK-275 draw. Sizes are multiples of body_r (brief numbers at body_r 120 in brackets). Collider / physics untouched.  # WK-275
+var wk275_haze_d_mult: float = 4.0            # outer haze (particles/glow_01.png) diameter = body_r x this [480]  # WK-275
+var wk275_haze_color: Color = Color(0.62, 0.45, 1.0, 0.55)   # haze modulate: field-ring violet #9E73FF at alpha 0.55  # WK-275
+var wk275_underlay_r_mult: float = 0.87       # backing disc radius = body_r x this [104]; never seen as a shape  # WK-275
+var wk275_underlay_color: Color = Color8(0x1A, 0x05, 0x24)   # the hole's own violet-black #1A0524  # WK-275
+var wk275_swirl_w_mult: float = 2.0           # swirl (objects/black_hole.png) width = body_r x this [240]; height keeps the texture aspect [222]  # WK-275
+var wk275_swirl_spin: float = 0.5             # rad/s swirl spin (today's)  # WK-275
+var wk275_rim_outer_mult: float = 1.0667      # rim band OUTER edge radius = body_r x this [128] (rises 8 past the collider, like MAT_RISE)  # WK-275
+var wk275_rim_tex_outer_frac: float = 0.996   # measured at intake: ring outer radius / texture half-size (core_rim_trampoline.png 512 px)  # WK-275
+var wk275_sparkle_count: int = 3              # infall sparkles (fx/star_sparkle.png)  # WK-275
+var wk275_sparkle_size_mult: float = 0.2      # sparkle size = body_r x this [24]  # WK-275
+var wk275_sparkle_color: Color = Color(1.0, 0.9, 0.6, 1.0)   # sparkle cream #FFE699  # WK-275
+var wk275_sparkle_r0_mult: float = 1.9        # sparkle trip start radius = body_r x this [228]  # WK-275
+var wk275_sparkle_r1_mult: float = 1.0667     # sparkle trip end radius = body_r x this [128] = the rim's outer edge  # WK-275
+var wk275_sparkle_trip_s: float = 1.4         # s per inward trip; sparkles staggered by trip / count and 360 / count degrees  # WK-275
+var wk275_sparkle_turns: float = 0.75         # turns swept per trip (same sense as the swirl spin)  # WK-275
+var wk275_sparkle_fade_out_frac: float = 0.3  # alpha fades to 0 over the last 30% of the trip  # WK-275
+var wk275_sparkle_fade_in_frac: float = 0.12  # alpha rises from 0 over the first 12% (no pop-in strobe at the loop seam)  # WK-275
+var wk275_pulse_lo: float = 0.95              # rim bounce pulse: uniform scale lo -> hi -> 1.0 (standard mat pulse timing)  # WK-275
+var wk275_pulse_hi: float = 1.03              # WK-275
+var wk275_pulse_in_s: float = 0.07            # s lo -> hi  # WK-275
+var wk275_pulse_out_s: float = 0.05           # s hi -> 1.0  # WK-275
+var wk275_pulse_throttle_ms: int = 100        # min ms between core pulses / ring flashes (islands' throttle; resting contact would flicker)  # WK-275
