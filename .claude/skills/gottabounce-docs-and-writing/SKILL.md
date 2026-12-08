@@ -1,12 +1,12 @@
 ---
 name: gottabounce-docs-and-writing
-description: Load when writing or updating any GottaBounce doc of record — updating docs/STATUS.md after a commit, adding a docs/DECISIONS.md entry, authoring a new spec in docs/specs/, writing an art/eval brief in docs/briefs/, recording owner feedback, or resolving a conflict between two docs (which doc wins). Also the home of the known-stale-docs list and the doc maintenance backlog. Do NOT load for what gates a change (see gottabounce-change-control), how to run QA or what counts as evidence (see gottabounce-validation-and-qa), or brief CONTENT specifics like palettes and prompts (see gottabounce-art-pipeline).
+description: Load when writing or updating any GottaBounce doc of record — keeping docs/STATUS.md a current snapshot, adding a docs/DECISIONS.md entry, authoring a new spec in docs/specs/, writing an art/eval brief in docs/briefs/, recording owner feedback, or resolving a conflict between two docs (which doc wins). Also the home of the known-stale-docs list and the doc maintenance backlog. Do NOT load for what gates a change (see gottabounce-change-control), how to run QA or what counts as evidence (see gottabounce-validation-and-qa), or brief CONTENT specifics like palettes and prompts (see gottabounce-art-pipeline).
 ---
 
 # GottaBounce — Docs of Record and House Writing Style
 
 **What this covers:** the map of `docs/`, the authority order when docs conflict, the
-STATUS.md-after-every-commit ritual, DECISIONS.md entry format, the house spec template, the
+STATUS.md snapshot rules, DECISIONS.md entry format, the house spec template, the
 brief template, the owner-feedback pattern, house prose style, and the known-drift maintenance
 backlog. All templates below are extracted from the REAL shipped docs, not invented.
 **When NOT to use this:** what review/gate a change needs → skill `gottabounce-change-control`;
@@ -21,7 +21,7 @@ All paths relative to repo root `D:\Projects\GottaBounce`.
 | Path | What it is | Update cadence |
 |---|---|---|
 | `CLAUDE.md` | Studio operating manual: non-negotiables, run commands, read order | Rare; Director only |
-| `docs/STATUS.md` | THE handoff doc — where we are, what's next | **After EVERY commit** |
+| `docs/STATUS.md` | THE handoff doc — a <= 150-line snapshot of where we are, what's next | **Edit in place when the state changes** (never a per-commit log) |
 | `docs/DECISIONS.md` | Decision log, newest first | On every significant/irreversible choice |
 | `docs/VISION.md` | Game identity, pillars, art direction | Rare |
 | `docs/STUDIO.md` | Roles, the loop, review rules | Rare |
@@ -49,55 +49,29 @@ Highest wins. Cite the winner; if you notice the conflict, add it to the drift b
 via a DECISIONS.md entry after designer evaluation. Cite the DECISIONS entry, not the raw
 feedback, when arguing a point is closed.
 
-## 2. STATUS.md — the after-every-commit ritual
+## 2. STATUS.md — a snapshot, edited in place (DISK-1d, 2026-12-08)
 
-The post-commit hook (`.git/hooks/post-commit`) prints this after every commit — it does NOT
-enforce anything (it only echoes; discipline is social, and git history shows it is followed:
-code commits are routinely paired with a STATUS commit):
+Until 2026-12-08 STATUS was an after-every-commit log: it reached 837 lines (~40k tokens) that every fresh
+context read before working, and its July sections had gone stale (a removed GAUNTLET mode, one game on
+port 9090). The log is archived verbatim at `docs/archive/STATUS_log_2026-07-02_to_2026-12-08.md`.
 
-```
-==============================================================
- STUDIO RULE: update docs/STATUS.md to reflect this commit
- (and docs/DECISIONS.md if a significant choice was made)
-==============================================================
-```
-
-### Observed structure (keep it — a fresh context reads this file FIRST)
-
-1. **Header block:** title, the one-line contract ("The single always-current handoff doc.
-   Update after EVERY commit."), and a `**Last updated:**` line. Keep the date line current —
-   it has drifted before (§8).
-2. **`## Where we are`** — 5–8 lines: what the game IS right now, with screenshot pointers
-   (`tools/out/*.png`).
-3. **`## What exists (all validated, all committed)`** — numbered inventory: studio, validation
-   stack, art pipeline, core game.
-4. **`## Session N progress (LATEST at bottom)`** — one `## Session N progress` section per
-   working session; checkbox bullets `- [x]`, appended in chronological order so the LAST bullet
-   is the newest work. Never reorder; never rewrite history in old bullets.
-5. **`## NEXT STEPS in priority order`** — numbered; item 1 is what a fresh session does first.
-   Re-rank when priorities change; delete items only when done or explicitly retired.
-6. **`## Watch out for (hard-won this session)`** — traps and gotchas worth a fresh context's
-   attention.
-
-### What a good session bullet looks like (real example, commit e57db01)
-
-A bullet is a compressed report: bold headline verdict, evidence pointers, measured numbers vs
-targets, and the explicit NEXT. E.g. STATUS's QA re-verification bullet leads with
-"**QA RE-VERIFICATION COMPLETE — verdict: NOT clean-ship yet.**", names the evidence
-(`tools/out/qa5_*.png`), lists PASS/FAIL per numbered criterion with the numbers
-("test 11 FAIL (SD 27-33% vs ≤25%)"), states the single suspected root cause, and ends with
-"NEXT: designer ruling …". Copy that shape.
+### Structure (keep it; a fresh context reads this file FIRST)
+1. Header: the snapshot contract + `**Last updated:**` date.
+2. `## RESUME HERE` — is the studio running or paused, what is in flight, the queue in order, the branch.
+3. `## The game today` — modes, content, cast, front-end, quality signals, what is unverified by design.
+4. `## Where things are written down` — the doc map.
+5. `## Standing rules a fresh context trips on` — ports, commits, A/B builds, evidence, constants.
+6. `## Watch out for (hard-won, still true)` — delete a line once it stops being true.
 
 ### Rules
-
-- Update STATUS in the SAME session as the commit it records, as its own commit
-  (observed convention: `STATUS: <what changed>` commit messages).
-- Record verdicts honestly, including FAILs and open items — STATUS is a truth log, not a
-  changelog of wins. Unresolved investigations get flagged as blocking
-  (e.g. "NOT QA-signed-off").
-- If the commit closed or opened a "Watch out for" item, edit that section too.
-- If a significant/irreversible choice was made, ALSO add a DECISIONS.md entry (§3) —
-  the hook text says so.
+- When a commit changes the state (an item shipped, the queue moved, a pause / resume), REWRITE the affected
+  lines in place. Do not append "X DONE <hash>" lines: the commit message, the BACKLOG tick and DECISIONS
+  carry that. A commit that changes nothing a fresh context needs leaves STATUS alone.
+- <= 150 lines / 24 KB. `tools/docs_budget.py` (post-commit + SessionStart hooks) warns when over.
+- Record verdicts honestly, including FAILs and open risks, in the line that describes that area.
+- If a significant/irreversible choice was made, ALSO add a DECISIONS.md entry (§3).
+- BACKLOG: `[x]` items leave the live file at every producer re-rank (`python tools/backlog_archive.py --apply`
+  -> `docs/archive/BACKLOG_closed.md`); "In flight" / "Next up" are rewritten in place, no "done since" logs.
 
 ## 3. DECISIONS.md — the decision log
 
@@ -229,7 +203,7 @@ becomes binding) → spec. Do not skip the middle.
 
 Observed consistently across CLAUDE.md, STATUS, DECISIONS, specs, briefs:
 
-1. **Imperative runbook voice.** "Update after EVERY commit." Not "it is recommended that…".
+1. **Imperative runbook voice.** "Edit it in place when the state changes." Not "it is recommended that…".
 2. **Numbers, not adjectives.** "SD 27–33% vs ≤25% target", never "sudden death is too common".
 3. **Evidence citations inline**: commit hashes (587d0a1), file paths with § refs
    (`docs/specs/v0_combat_lethality.md` §2.3a), screenshot names (`tools/out/qa5_*.png`).

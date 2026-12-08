@@ -49,8 +49,8 @@ launches the game, and every role stops it (`tools/stop_game.ps1`) before the ne
 
 ## 4. Land (Director only)
 - `git add` the specific files, commit on the current branch with a message naming the BL id.
-- Update `docs/STATUS.md` (mandatory after every commit) and move the item to `## Done (recent)`
-  in `docs/BACKLOG.md` with the hash. Add new findings surfaced during the work via `bug-triage`.
+- Mark the item `[x] ... — <hash>` in `docs/BACKLOG.md` (the producer archives `[x]` items at re-rank) and, if the
+  state changed, edit `docs/STATUS.md` in place (a snapshot, never a per-commit log). Add new findings surfaced during the work via `bug-triage`.
 - Every few items, or after anything touching match flow, run `soak-test` (short form).
 
 ## Failure modes to watch

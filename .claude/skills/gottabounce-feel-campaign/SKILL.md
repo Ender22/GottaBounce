@@ -63,7 +63,7 @@ past incidents in depth → `gottabounce-failure-archaeology`; change gates and 
 
 Operating rules for every phase: one game instance at a time (port 9090 is exclusive — see skill
 `gottabounce-run-and-playtest`); every commit routes through `gottabounce-change-control`
-(reviewer pushback, STATUS.md update after every commit); every verdict needs evidence per
+(reviewer pushback, STATUS.md kept a current snapshot); every verdict needs evidence per
 `gottabounce-validation-and-qa` (screenshots + measured numbers vs numbered criteria, never
 "looks fine").
 

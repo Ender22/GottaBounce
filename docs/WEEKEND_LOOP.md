@@ -17,12 +17,12 @@ start of every loop tick (it survives context compaction; your memory of earlier
 - LESSONS: append anything non-obvious you learn to `docs/WEEKEND_LESSONS.md` the moment you learn it (context
   can be lost at any time). Read it on fresh context right after this file.
 - Bookkeeping helper: `python tools/wk_mark.py done <hash> "<line>" WK-NN ...` (or `tried "<reason>" WK-NN`).
-- After each commit: update `docs/STATUS.md` (top block "WEEKEND POLISH RUN") + tick the item in
-  `docs/BACKLOG.md`. Commit both.
+- After each commit: tick the item in `docs/BACKLOG.md`; if the state changed, edit `docs/STATUS.md` IN PLACE (RESUME HERE /
+  the game today). STATUS is a snapshot <= 150 lines, never a per-commit log (DISK-1d; `tools/docs_budget.py` warns).
 - Respect `CLAUDE.md` non-negotiables, `Tuning.gd` DO-NOT-TOUCH list (skill
   `gottabounce-change-control`), INV contract (skill `gottabounce-architecture-contract`).
-- One rendered game PER PORT (WK-130). Each agent picks its own port — 9100 + agent slot (9101,
-  9102, ...) — and passes it everywhere: `run_game.ps1 -Port N`, `gbplay.py --port N`,
+- One rendered game PER PORT (WK-130). Each agent picks its own port in **9102-9105** (9101 belongs to another
+  project, BeatSamurai: never use or stop it) and passes it everywhere: `run_game.ps1 -Port N`, `gbplay.py --port N`,
   `stop_game.ps1 -Port N` (or `GB_PORT=N`). Never run no-arg `stop_game.ps1` / `run_game.ps1 -KillAll`
   while other agents run — they kill every Godot. Recordings bind no port (`--gb-port=0`). Take
   perf/feel timings with no other rendered game running (CPU sharing).
@@ -48,11 +48,12 @@ start of every loop tick (it survives context compaction; your memory of earlier
    (`powershell -File tools/record_match.ps1 -Name <item-id>_<what> ...`, fixed-fps Movie Maker, see the
    run-and-playtest skill "Match recordings") with its contact sheet / aim report LOOKED at — stills
    and outcome stats miss motion pathologies. Before/after recordings when the change alters motion.
-5. Only on a pass: commit with message `weekend: <ID> <summary>`, update STATUS + BACKLOG.
+5. Only on a pass: commit with message `weekend: <ID> <summary>`, tick BACKLOG (and STATUS only if the state changed).
    On a fail: fix once or twice; if still failing, revert the item's files, mark it
    `[~] attempted — <why>` in BACKLOG, move on. Never loop forever on one item.
-5b. Disk hygiene after each commit: delete the item's raw recording frames (keep sheets/reports/data.json) and any
-   scratchpad project copy it made (check `df -h /c /d`; keep >= 20 GB free on both).
+5b. Disk hygiene (DISK-1, 2026-12-08: this rule existed and was not followed; `tools/out` reached 52.8 GB). Now automated:
+   `record_match.ps1` deletes raw frames after the sheets; closing an item prunes its media (post-commit + SessionStart hooks).
+   Still yours: delete any scratchpad project copy you made; never put one in `tools/out` (docs/PIPELINE.md §5).
 6. Every ~6 items (or when the backlog's top is exhausted): a fresh `creative-director` cold
    playthrough of the integrated build; new findings go to BACKLOG via `producer` re-rank. Every
    ~12 items: a `soak-test` bot-match run for crashes/leaks.

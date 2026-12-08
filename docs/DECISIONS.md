@@ -2,6 +2,13 @@
 
 One line per significant/irreversible decision. Newest first.
 
+- **2026-12-08** DISK-1 (owner ask: "why is this project over 55gb ... is something wrong with the processes?"): **the doc is the
+  record, `tools/out` is scratch.** Closing an item deletes its tools/out media (post-commit + SessionStart hooks, json/md/txt kept;
+  keepers <= 3 JPEGs in docs/evidence/<ITEM>/); bulk capture is JPEG; recorder frames are deleted after the sheets; 5 GB budget.
+  **STATUS.md is a <= 150-line snapshot edited in place, not a per-commit log** (837-line log archived); **BACKLOG.md keeps open work
+  only**: the producer runs tools/backlog_archive.py at each re-rank ([x]/[>] -> docs/archive/BACKLOG_closed.md, verbatim); long [~]
+  items are condensed to a "Now:" line with the full history archived. Why: 56 GB on disk (24 GB of it evidence for closed items) and
+  ~175k tokens of history read at every session start. PIPELINE §5, CLAUDE.md, tools/docs_budget.py.
 - **2026-12-07** WK-256d-b RULED: NOT SHIPPED YET - HOLD (director; tools/out/wk/WK-256d_data/RESULTS.md, 104/104 jobs, 0 exclusions; PREREG
   amendment 1 = a pre-data one-token recorder parse fix). P1 PASS (wells first-wait > 15 s 48.3 -> 32.2 %, p 7e-6), P2 FAIL (S8 26.1 ->
   20.6 %, p 0.047 but ratio 0.787 > 0.75), P3 FAIL (close-out gate; B2 arms diverge early - non-deterministic sim), every guardrail

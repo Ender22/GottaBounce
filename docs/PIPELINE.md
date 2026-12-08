@@ -36,7 +36,8 @@ powershell -File tools/stop_game.ps1                         # ALWAYS stop when 
 
 ## 3. Git & docs discipline
 - Small commits, one per working slice/fix. No `--no-verify`.
-- **After every commit: update `docs/STATUS.md`** (post-commit hook prints a reminder).
+- **Keep `docs/STATUS.md` a current snapshot**: edit it in place when a commit changes the state; no per-commit log lines
+  (post-commit hook reminds; `tools/docs_budget.py` warns over 150 lines).
 - `docs/DECISIONS.md` gets one line per irreversible/architectural choice.
 - Known Godot 4 gotchas live in CLAUDE.md — check before debugging "weird" failures.
 

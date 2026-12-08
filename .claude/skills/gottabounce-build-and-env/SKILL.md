@@ -218,8 +218,8 @@ Rationale per entry:
   a Python file added outside `tools/` would need its own entry.
 
 Repo hygiene facts: single linear `master` branch, no CI, small commits, never
-`--no-verify`; the `.git/hooks/post-commit` hook only PRINTS a reminder ("STUDIO RULE:
-update docs/STATUS.md to reflect this commit") — it enforces nothing. Change discipline
+`--no-verify`; the `.git/hooks/post-commit` hook prints a STATUS reminder, prunes closed
+items' `tools/out` media and runs the disk / docs budget checks (DISK-1) — it blocks nothing. Change discipline
 → skill `gottabounce-change-control`.
 
 ## 9. Godot environment facts (quick card)

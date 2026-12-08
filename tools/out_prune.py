@@ -15,7 +15,8 @@ What bloats tools/out (and what this prunes):
                results are never deleted. Scope it to one item with --only wk/WK-249 when the item closes.
   --closed     EVIDENCE (not part of --all): image/audio/video files of backlog items that are DONE. The item id
                comes from the folder name (wk/WK-244c_data -> WK-244c, cd13 -> WK-CD13, rec/AUD-2_x -> AUD-2); it is
-               done when its own `### [x]` / `### [>]` header in docs/BACKLOG.md (or its parent's: WK-244c -> WK-244)
+               done when its own `### [x]` / `### [>]` header in docs/BACKLOG.md or docs/archive/BACKLOG_closed.md
+               (the live file wins; else its parent's: WK-244c -> WK-244)
                says so AND the id is not named in BACKLOG's "In flight" or "Next 10" sections. Folders with no
                recognisable id, and open / partial / deferred items, are kept. json/md/txt results are never deleted.
                `--list` prints the per-item classification. The post-commit and SessionStart hooks run
@@ -93,6 +94,13 @@ def backlog_status():
     state = {}
     for m in re.finditer(r"^### \[(.)\] ((?:WK|AUD)-[A-Za-z0-9]+)", text, re.M):
         state.setdefault(m.group(2).upper(), m.group(1))
+    # closed items move to the archive at each re-rank (tools/backlog_archive.py); the live file wins on conflict
+    # (the archive also keeps full histories of still-open [~] items)
+    arch = REPO / "docs" / "archive" / "BACKLOG_closed.md"
+    if arch.exists():
+        for m in re.finditer(r"^### \[(.)\] ((?:WK|AUD)-[A-Za-z0-9]+)",
+                             arch.read_text(encoding="utf-8"), re.M):
+            state.setdefault(m.group(2).upper(), m.group(1))
     live = set()
     # Only the FIRST id on each line of those sections counts: that is the item a line schedules. Later ids on a
     # line are context ("after WK-CD12 (a029697)", "the epic closed with WK-244") and must not pin done evidence.

@@ -7,7 +7,7 @@ jetpacks are movement AND weapon, last one flying wins. Godot 4.7 / GDScript. St
 review. All validation is ours. See `docs/STUDIO.md` for roles, `docs/STATUS.md` for current state.
 
 ## Read order on fresh context
-1. `docs/STATUS.md` — where we are, what's next (ALWAYS current — see enforcement below)
+1. `docs/STATUS.md` — where we are, what's next (a short snapshot — see the rule below); then `docs/BACKLOG.md` "Next up"
 2. `docs/VISION.md` — game identity, pillars, art direction
 3. `docs/GAME_ESSENCE.md` — what the game IS + the fantasy-fit check EVERY role must run (guards
    against building spec-correct components that aren't the game we're making)
@@ -23,7 +23,8 @@ review. All validation is ours. See `docs/STUDIO.md` for roles, `docs/STATUS.md`
   "art". If an asset doesn't exist yet, generate it properly (see `docs/PIPELINE.md` art pipeline).
 - **All feel constants in `src/core/Tuning.gd`.** Levels are data (JSON), never hardcoded.
 - **UI is built as .tscn scenes + Theme resource**, never imperative `Button.new()` walls.
-- **After every commit: update `docs/STATUS.md`** (enforced by post-commit hook reminder).
+- **Keep `docs/STATUS.md` a current snapshot** (<= 150 lines): when a commit changes the state, edit the RESUME / state lines
+  in place; never append a per-commit log line (git log + `docs/archive/` are the history). Hooks warn via `tools/docs_budget.py`.
 - **Disk budget: `tools/out/` <= 5 GB** (it hit 52.8 GB). `tools/out` is scratch; **the doc is the record**:
   write numbers + verdict so they stand without pictures (keepers: <= 3 JPEGs in `docs/evidence/<ITEM>/`).
   Capture bulk as JPEG; name folders `wk/<ITEM-ID>...` - closing an item auto-deletes its media (post-commit).

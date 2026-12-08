@@ -31,7 +31,7 @@ spec (designer) → visual brief (art director, if visual) → build (programmer
 art grade vs brief (art director, from screenshots) →
 **fantasy-fit pass (creative director): play the INTEGRATED build as a human, verify the core
 fantasy actually happens (`docs/GAME_ESSENCE.md`), not just that criteria pass** →
-Director integrates, commits, updates STATUS.
+Director integrates, commits, and keeps STATUS a current snapshot (edit in place).
 
 ## Non-negotiable: every role reads `docs/GAME_ESSENCE.md` and runs its fantasy-fit obligation
 Roles are specialists who verify a slice against a spec/brief — that structure once let a bounce-and-

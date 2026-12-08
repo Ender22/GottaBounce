@@ -48,7 +48,7 @@ Source of the rules: `CLAUDE.md` ("Non-negotiables") + `docs/STUDIO.md` + `docs/
 | 3 | **Look like a real game from day one.** No debug rectangles, no OS-default widgets, no SVG-circle art. | Programmer art makes everything read as a tech demo and masks readability problems. | Old project rendered surfaces as flat `Polygon2D` rectangles and built menus from `OptionButton`/`SpinBox` walls; the owner "(rightly) hated it." |
 | 4 | **All feel constants in `src/core/Tuning.gd`. Levels are data (JSON), never hardcoded.** | One tunable surface = live tuning via gbplay eval, reviewable diffs, and reachability audits across constants. | The founding rebuild bug was found BY reading Tuning.gd as one block: `smash_impact_min` (then 800) > `normal_boost_max_speed` (760) — the kill gate was mathematically unreachable by boost-rams (spec commit d262686). Hardcoded values can't be audited like that. |
 | 5 | **UI is built as .tscn scenes + Theme resource**, never imperative `Button.new()` walls. | UI is a design surface; imperative widget code is ungradeable by the art director and unfixable without rewrites. | Old-project default-widget menus (see rule 3); DECISIONS.md 2026-07-02 locked ".tscn+Theme" in. |
-| 6 | **After every commit: update `docs/STATUS.md`.** | STATUS is the single always-current handoff doc; a fresh context reads it first. Sessions die mid-task (one QA agent died at 81 tool calls) — STATUS is how the next session resumes. | Enforced socially by the post-commit hook reminder (see §7 — it prints, it does not block). Followed in practice: git log shows a STATUS commit paired with nearly every code commit. |
+| 6 | **Keep `docs/STATUS.md` a current snapshot** (edit in place when a commit changes the state; never a per-commit log line). | A fresh context reads it first; it must be short and true. The 837-line append log it became cost ~40k tokens per session and went stale (DISK-1d, 2026-12-08). |
 | 7 | **Small commits, one per working slice/fix. No `--no-verify`.** | Per-phase commits were one of the few things the old project got right ("easy rollback"). | `docs/PIPELINE.md` §3 verbatim; LESSONS_LEARNED "What was actually good: one commit per phase." |
 | 8 | **Reviewers must push back. Rubber stamps are failure.** | A role that grades its own work reverts to the lone-coder collapse. | `docs/STUDIO.md` Rules; LESSONS_LEARNED "disagreement between them is the feature, not friction." |
 
@@ -139,23 +139,14 @@ Rules of use:
    courses are SPECCED, not built — as of 2026-07-03).
 4. Format details and house style: skill `gottabounce-docs-and-writing`.
 
-## 7. STATUS.md after every commit
+## 7. STATUS.md — snapshot, not log (DISK-1d, 2026-12-08)
 
-The post-commit hook (`.git/hooks/post-commit`) prints, verbatim:
-
-```
-==============================================================
- STUDIO RULE: update docs/STATUS.md to reflect this commit
- (and docs/DECISIONS.md if a significant choice was made)
-==============================================================
-```
-
-It **only prints** — it cannot block a commit and enforces nothing. The discipline is social, and
-history shows it is followed: the log alternates code commits with STATUS commits (03894ac→74953c0,
-587d0a1→bff3fd1, ea0c133→0e315b9, etc.). Treat "commit landed, STATUS not updated" as an
-incomplete task, full stop. Known cosmetic drift: STATUS.md's "Last updated" header still says
-2026-07-02 while recording 2026-07-03 commits (as of 2026-07-03) — fix it when you next update
-STATUS, through a normal commit.
+The post-commit hook prints a reminder ("if this commit changed the state, edit docs/STATUS.md IN PLACE"),
+prunes the media of items whose `### [x]` header just landed, and runs the `tools/out` and docs budget checks
+(`tools/out_prune.py --check`, `tools/docs_budget.py`); the SessionStart hook in `.claude/settings.json` runs
+the same. It blocks nothing. "Commit changed the state, STATUS still describes the old state" = an incomplete
+task. Appending a "X DONE <hash>" line instead of rewriting the state = also wrong: that is how STATUS
+reached 837 lines (archived at `docs/archive/STATUS_log_2026-07-02_to_2026-12-08.md`).
 
 What a STATUS update contains and the doc authority order (Tuning.gd live values > DECISIONS >
 newest spec > STATUS > older specs > docs/reference/): skill `gottabounce-docs-and-writing`. Note
