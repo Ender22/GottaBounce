@@ -56,6 +56,7 @@ post-commit hook run `python tools/out_prune.py --check` and warn when it is ove
 - **Stale import cache (2.8 GB in `.godot/imported`).** Godot imported thousands of `tools/out` screenshots before
   `tools/out/.gdignore` existed. Never delete a `.gdignore`; any new output folder outside `tools/out` needs one.
 - **Evidence screenshots.** Keep what a doc cites; when an item closes, trim its uncited stills and frame bursts
-  (`python tools/scratch_clean.py tools/out/wk/<item>/<thing>`). Text results (json/md/txt) are cheap; keep them.
+  (`python tools/out_prune.py --uncited --only wk/<item>` dry run, then `--apply`; 2026-12-08 sweep freed 5.9 GB).
+  Text results (json/md/txt) are cheap; keep them. Cite evidence as `tools/out/<path>` so the pruner sees it.
 Pruning regenerable bulk: `python tools/out_prune.py --all` (dry run) then `--all --apply`. It deletes only
 project copies, recorder frames and recorder audio; screenshots, sheets and text are never touched.

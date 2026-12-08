@@ -8,14 +8,19 @@ What bloats tools/out (and what this prunes):
                movie.avi. The contact sheets, overlay, aim/traj reports and data.json that rec_sheet.py built
                from them are KEPT. Stills elsewhere in tools/out are evidence and never touched.
   --audio      audio.wav / f.wav Movie Maker audio under tools/out/rec/ (re-record to regenerate).
-  --all        all three.
-Nothing else is ever deleted: screenshots, sheets, json/md/txt results stay.
+  --all        all three (all regenerable).
+  --uncited    EVIDENCE (not part of --all): image/audio/video files that no doc cites. A file is kept if any
+               docs/, .claude/, src/, tools/, levels/ text or CLAUDE.md mentions `tools/out/<path>` for it or for any
+               folder above it (prefix match, so citing tools/out/wk/WK-249 keeps all of WK-249). json/md/txt/csv/log
+               results are never deleted. Scope it to one item with --only wk/WK-249 when the item closes.
+Without --uncited, screenshots, sheets and json/md/txt results are never deleted.
 
 Usage (from the repo root):
   python tools/out_prune.py                     # report only: size of tools/out vs the budget, top folders
   python tools/out_prune.py --all               # DRY RUN: what --all would delete
   python tools/out_prune.py --all --apply       # delete it
   python tools/out_prune.py --check             # exit 1 (and say so) if tools/out is over budget
+  python tools/out_prune.py --uncited [--only wk/WK-249] [--apply]   # uncited evidence media (dry run first)
 Options: --budget-gb N (default 5), --keep-days N (skip files modified in the last N days; default 0).
 """
 import os
@@ -30,6 +35,34 @@ OUT = (REPO / "tools" / "out").resolve()
 # Movie Maker names frames <base><8-digit counter>.<ext> (frame00000000.jpg, raw/f00000000.png, ...).
 FRAME_RE = re.compile(r"^[a-z_]*\d{8}\.(jpg|jpeg|png)$", re.I)
 GB = 1024 ** 3
+MEDIA_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".wav", ".mp3", ".ogg", ".avi", ".mp4", ".webm",
+             ".ctex", ".mp3str", ".sample", ".import"}
+CITE_RE = re.compile(r"tools[/\\]out[/\\]([A-Za-z0-9_.\-/\\* ]+)")
+
+
+def citations():
+    """Every tools/out/<category>/<...> path mentioned in the repo's text (docs, skills, code, levels)."""
+    cites = set()
+    for base in ("docs", ".claude", "src", "tools", "levels", "CLAUDE.md"):
+        p = REPO / base
+        walk = [(str(p.parent), [], [p.name])] if p.is_file() else os.walk(p)
+        for d, ds, fs in walk:
+            if Path(d).resolve().is_relative_to(OUT):
+                ds[:] = []
+                continue
+            for f in fs:
+                if not f.endswith((".md", ".txt", ".py", ".gd", ".ps1", ".json", ".jsonl")):
+                    continue
+                try:
+                    text = open(os.path.join(d, f), encoding="utf-8", errors="replace").read()
+                except OSError:
+                    continue
+                for m in CITE_RE.finditer(text):
+                    c = m.group(1).replace("\\", "/").strip().rstrip(".,)/ ")
+                    c = c.split("*")[0].rstrip("/_- ")
+                    if "/" in c:   # at least <category>/<thing>; a bare "wk" protects nothing
+                        cites.add(c)
+    return cites
 
 
 def tree_size(p: Path) -> int:
@@ -53,9 +86,10 @@ def tree_size(p: Path) -> int:
     return total
 
 
-def find_targets(want, keep_days):
+def find_targets(want, keep_days, only=""):
     """Yield (path, kind) for every prunable item. Snapshot folders are yielded whole and not descended."""
     cutoff = time.time() - keep_days * 86400 if keep_days > 0 else None
+    cites = citations() if "uncited" in want else set()
     for root, dirs, files in os.walk(OUT):
         rp = Path(root)
         in_rec = rp.is_relative_to(OUT / "rec")   # frames/audio: recorder output only (stills elsewhere are evidence)
@@ -70,6 +104,12 @@ def find_targets(want, keep_days):
                 kind = "frames"
             elif "audio" in want and in_rec and f.lower() in ("audio.wav", "f.wav"):
                 kind = "audio"
+            elif "uncited" in want and os.path.splitext(f)[1].lower() in MEDIA_EXT and f != ".gdignore":
+                rel = (rp / f).relative_to(OUT).as_posix()
+                if only and not rel.startswith(only):
+                    continue
+                if not any(rel.startswith(c) for c in cites):
+                    kind = "uncited"
             if kind:
                 p = rp / f
                 if cutoff is not None:
@@ -115,20 +155,24 @@ def main(argv):
     if "--check" in argv:
         total = tree_size(OUT)
         if total > budget * GB:
-            print("tools/out is %.1f GB (budget %.0f GB): run `python tools/out_prune.py --all` (dry run), then "
-                  "--apply; delete your own finished evidence with tools/scratch_clean.py." % (total / GB, budget))
+            print("tools/out is %.1f GB (budget %.0f GB): run `python tools/out_prune.py --all` (regenerable bulk) "
+                  "and, for a closed item, `--uncited --only wk/<item>` (dry run, then --apply). Remaining cited "
+                  "evidence: trim with tools/scratch_clean.py when no open item needs it." % (total / GB, budget))
             return 1
         return 0
     want = set()
     for k in ("snapshots", "frames", "audio"):
         if "--" + k in argv or "--all" in argv:
             want.add(k)
-    if not want:
+    if not want and "--uncited" not in argv:
         report(budget)
         return 0
     apply = "--apply" in argv
     sums = {}
-    for p, kind in find_targets(want, keep_days):
+    only = argv[argv.index("--only") + 1].strip("/") if "--only" in argv else ""
+    if "--uncited" in argv:
+        want.add("uncited")
+    for p, kind in find_targets(want, keep_days, only):
         n = tree_size(p) if p.is_dir() else p.stat().st_size
         c = sums.setdefault(kind, [0, 0])
         c[0] += n
