@@ -24,6 +24,10 @@ review. All validation is ours. See `docs/STUDIO.md` for roles, `docs/STATUS.md`
 - **All feel constants in `src/core/Tuning.gd`.** Levels are data (JSON), never hardcoded.
 - **UI is built as .tscn scenes + Theme resource**, never imperative `Button.new()` walls.
 - **After every commit: update `docs/STATUS.md`** (enforced by post-commit hook reminder).
+- **Disk budget: `tools/out/` <= 5 GB** (it hit 52.8 GB). Never copy the project into `tools/out` (pinned
+  builds: `git archive` into your scratchpad, delete after). Raw frames/wav are intermediates: delete once the
+  sheet/numbers exist. Never delete a `.gdignore`. Hooks warn when over; fix with `python tools/out_prune.py
+  --all --apply` + `tools/scratch_clean.py`. Details: `docs/PIPELINE.md` section 5.
 
 ## How to run & validate
 - Godot console exe: `C:\Godot_v4.7-stable_win64.exe\Godot_v4.7-stable_win64_console.exe`

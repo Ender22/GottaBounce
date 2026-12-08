@@ -43,3 +43,19 @@ powershell -File tools/stop_game.ps1                         # ALWAYS stop when 
 ## 4. Zombie process hygiene
 Stray Godot instances hog CPU, steal port 9090, and hit stale windows. `run_game.ps1` kills them
 before launch; run `tools/stop_game.ps1` after every playtest session.
+
+## 5. Disk hygiene (DISK-1, 2026-12-08: the repo folder reached 56 GB, 52.8 GB of it in tools/out)
+`tools/out/` is gitignored scratch with a **5 GB budget**. A SessionStart hook (`.claude/settings.json`) and the
+post-commit hook run `python tools/out_prune.py --check` and warn when it is over. What filled it, and the rule now:
+- **Full project copies (4 GB).** A/B harnesses left `tools/out/wk/<item>_data/build*/proj/` trees, each with its
+  own `.godot` cache. Rule: `git archive` pinned builds into your **session scratchpad**, never into `tools/out`, and
+  delete the copy when the run ends (write the hash in BUILD.txt / the audit doc so it can be rebuilt).
+- **Raw Movie Maker frames (11 GB + 1.2 GB wav).** `record_match.ps1` now deletes `frameNNNNNNNN.*` / `movie.avi`
+  once `sheet.png` exists. Pass `-KeepFrames` only for a re-cut (`--strobe`, `--range`), and delete the frames after.
+  Any other harness that writes `--write-movie` frames must do the same.
+- **Stale import cache (2.8 GB in `.godot/imported`).** Godot imported thousands of `tools/out` screenshots before
+  `tools/out/.gdignore` existed. Never delete a `.gdignore`; any new output folder outside `tools/out` needs one.
+- **Evidence screenshots.** Keep what a doc cites; when an item closes, trim its uncited stills and frame bursts
+  (`python tools/scratch_clean.py tools/out/wk/<item>/<thing>`). Text results (json/md/txt) are cheap; keep them.
+Pruning regenerable bulk: `python tools/out_prune.py --all` (dry run) then `--all --apply`. It deletes only
+project copies, recorder frames and recorder audio; screenshots, sheets and text are never touched.

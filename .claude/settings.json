@@ -21,5 +21,14 @@
       "PowerShell(Format-Volume*)", "PowerShell(Clear-Disk*)",
       "Read(**/.env*)", "Edit(**/.env*)"
     ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "python -I \"$CLAUDE_PROJECT_DIR/tools/out_prune.py\" --check || true", "timeout": 60 }
+        ]
+      }
+    ]
   }
 }

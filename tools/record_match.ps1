@@ -4,7 +4,7 @@
 # Usage (from repo root):
 #   powershell -File tools/record_match.ps1 -Name brawl20 [-Mode brawl] [-Arena pendulum_heights]
 #       [-Levels 3,3,3,3] [-Seconds 20] [-Fps 30] [-Seed 7] [-AimLegacy] [-HazardLegacy]
-#       [-PendulumTest 5] [-Every 10] [-Format avi|png] [-KeepPng] [-NoStamp] [-Force] [-Music 1..4] [-NoMusicTrim]
+#       [-PendulumTest 5] [-Every 10] [-Format avi|png] [-KeepPng] [-KeepFrames] [-NoStamp] [-Force] [-Music 1..4] [-NoMusicTrim]
 #       [-Sfx old|new]   (AUD-3: sets env GB_SFX for the recording = the Options SFX SET; default = the saved/authored set)
 #       [-Kits blue:0,aqua:0,pink:1,wine:1]   (WK-244c: sports seats skin:team, all CPUs; env GB_WK244C=1 for the team rim)
 #       [-KeepHuman | -KeepHumans N]   (WK-220 / WK-245: seat 0 / seats 0..N-1 keep their persistent P# tags, bot-driven)
@@ -12,6 +12,7 @@
 #
 # -Format avi (default): Movie Maker writes MJPEG movie.avi (fast: JPEG per frame), rec_sheet.py splits it
 #   into frameNNNNNNNN.jpg. -Format png: lossless frameNNNNNNNN.png (slow, ~1 s/frame at 1080p; huge).
+# DISK-1: raw frames are DELETED after the sheets are built unless -KeepFrames (or -KeepPng) is passed.
 # Output: tools/out/rec/<Name>/frame00000000.jpg ... (png kept only with -Format png -KeepPng), data.json,
 #         sheet.png (contact sheet), sheet_overlay.png (with per-player markers/aim lines), aim_report.png,
 #         plus a text summary from rec_sheet.py.
@@ -34,6 +35,7 @@ param(
     [int]$Every = 10,
     [ValidateSet("avi", "png")][string]$Format = "avi",
     [switch]$KeepPng,
+    [switch]$KeepFrames,   # DISK-1: keep the raw frame JPEGs/PNGs after the sheets are built (default: delete them)
     [switch]$NoStamp,
     [switch]$Force,
     [ValidateSet("on", "baa", "off")][string]$Ghosts = "on",
@@ -148,3 +150,17 @@ $py = @("tools/rec_sheet.py", $outDir, "--every", "$Every", "--overlay", "--repo
 if (-not $KeepPng) { $py += "--compact" }
 Push-Location $proj
 try { & python @py } finally { Pop-Location }
+
+# DISK-1 (2026-12-08): raw frames are an intermediate, not evidence. Kept, they filled tools/out with 11 GB
+# (~1450 JPEGs / 200+ MB per clip). Delete them once the sheets exist unless -KeepFrames (or -KeepPng) is passed.
+# Re-cut later (--strobe / --range) by re-recording with -KeepFrames, then delete the frames when done.
+if (-not ($KeepFrames -or $KeepPng)) {
+    if (Test-Path (Join-Path $outDir "sheet.png")) {
+        $raw = @(Get-ChildItem -Path $outDir -File | Where-Object { $_.Name -match '^frame\d{8}\.(jpg|png)$' -or $_.Name -eq "movie.avi" })
+        $mb = ($raw | Measure-Object -Property Length -Sum).Sum / 1MB
+        $raw | Remove-Item -Force
+        Write-Output ("Deleted {0} raw frames ({1:N0} MB); sheets/data kept. Use -KeepFrames to keep them." -f $raw.Count, $mb)
+    } else {
+        Write-Output "sheet.png missing - raw frames KEPT so the recording is not lost."
+    }
+}
