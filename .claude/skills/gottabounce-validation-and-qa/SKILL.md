@@ -79,8 +79,10 @@ From docs/STUDIO.md and `.claude/agents/qa-playtester.md`:
   fixes; QA re-verifies. (qa-playtester.md, last line.)
 - **Judgments need numbers too**: feel judgments must be supported with frame numbers,
   positions, velocities (qa-playtester.md step 5).
-- Evidence artifacts live in `tools/out/` (naming conventions → skill
-  `gottabounce-run-and-playtest`). Metrics come from the PartyMatch QA surface — one-liner:
+- Evidence artifacts live in `tools/out/wk/<ITEM-ID>...` (naming conventions → skill
+  `gottabounce-run-and-playtest`). They are SCRATCH: deleted automatically when the item closes (DISK-1,
+  docs/PIPELINE.md s5). Write the finding so it stands without the pictures (numbers, what the frame showed);
+  capture bulk as JPEG (`burst` default, `screenshot x.jpg`); keepers go to `docs/evidence/<ITEM>/` (<= 3 JPEGs). Metrics come from the PartyMatch QA surface — one-liner:
   `python tools/gbplay.py eval "return get_tree().current_scene.round_stats"` (Arena.tscn's
   root script is src/modes/PartyMatch.gd; field shape and interpretation → skill
   `gottabounce-diagnostics-and-tooling`).

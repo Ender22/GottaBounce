@@ -26,7 +26,7 @@
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "python -I \"$CLAUDE_PROJECT_DIR/tools/out_prune.py\" --check || true", "timeout": 60 }
+          { "type": "command", "command": "python -I \"$CLAUDE_PROJECT_DIR/tools/out_prune.py\" --closed --apply --keep-days 2; python -I \"$CLAUDE_PROJECT_DIR/tools/out_prune.py\" --check || true", "timeout": 60 }
         ]
       }
     ]

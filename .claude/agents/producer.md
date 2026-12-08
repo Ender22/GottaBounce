@@ -20,7 +20,8 @@ One file, ranked top-to-bottom, four sections `## P0` / `## P1` / `## P2` / `## 
 ```
 ### [P1][M] BL-042 Short imperative title
 - Area: brawl | trials | sports | menus | HUD | audio | perf | art | a11y | tooling
-- Evidence: tools/out/<file>.png, repro steps, or metric — no evidence = mark "unverified"
+- Evidence: metric / repro steps / what a still showed, stated in words (tools/out/wk/<ITEM-ID>/ is scratch and is
+  pruned when the item closes; durable stills: docs/evidence/<ITEM-ID>/) — no evidence = mark "unverified"
 - Impact: who notices, how often, which core verb / pillar it hurts
 - Owner: gameplay-programmer | level-designer | art-director | ui-ux-designer | sound-designer | ...
 - Source: qa-playtester 2026-11-14 | creative-director | owner_<date>.md | soak-test

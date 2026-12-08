@@ -5,7 +5,7 @@ The game must be running WINDOWED (not headless) with the McpInteractionServer a
 Start it with:  tools/run_game.ps1   (or godot console exe --path . <scene>)
 
 Usage (one-shot commands):
-  python tools/gbplay.py screenshot out.png
+  python tools/gbplay.py screenshot out.png      # lossless PNG (art grading); out.jpg = JPEG q88, ~10x smaller
   python tools/gbplay.py key SPACE                 # tap a key
   python tools/gbplay.py hold RIGHT --ms 500       # hold key for duration
   python tools/gbplay.py action jump               # tap an input action
@@ -18,7 +18,7 @@ Usage (one-shot commands):
   python tools/gbplay.py perf --samples 1          # single sample, no fps probe
   python tools/gbplay.py raw '{"command":"gamepad","params":{...}}'
   python tools/gbplay.py script demo.jsonl         # run a sequence of raw commands
-  python tools/gbplay.py burst out_dir 10 --interval 0.5   # screenshot burst -> frames
+  python tools/gbplay.py burst out_dir 10 --interval 0.5   # screenshot burst -> frame_NNN.jpg (--png: lossless)
 
 Port (WK-130): --port N (anywhere on the line), else env GB_PORT, else 9090. Parallel agents each
 launch their own game on their own port (run_game.ps1 -Port N) and pass the same port here:
@@ -88,6 +88,14 @@ class GameClient:
             return resp
         data = base64.b64decode(resp["data"])
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        if path.lower().endswith((".jpg", ".jpeg")):
+            # DISK-1: a 1080p PNG is ~1.5-2 MB; JPEG q88 is ~0.15-0.3 MB and plenty for motion/layout review.
+            # Keep PNG for art grading (alpha edges, colour banding) - pass a .png path.
+            import io
+            from PIL import Image
+            buf = io.BytesIO()
+            Image.open(io.BytesIO(data)).convert("RGB").save(buf, "JPEG", quality=88)
+            data = buf.getvalue()
         with open(path, "wb") as f:
             f.write(data)
         return {"success": True, "path": path,
@@ -176,6 +184,7 @@ def main():
     p.add_argument("args", nargs="*")
     p.add_argument("--ms", type=int, default=0, help="hold duration in ms")
     p.add_argument("--interval", type=float, default=0.5)
+    p.add_argument("--png", action="store_true", help="burst: lossless PNG frames (default JPEG; DISK-1)")
     p.add_argument("--samples", type=int, default=4, help="perf: fps samples for the display check")
     p.add_argument("--port", type=int, default=PORT,
                    help="game server port (default: env GB_PORT, else 9090)")
@@ -240,7 +249,8 @@ def main():
             os.makedirs(outdir, exist_ok=True)
             shots = []
             for i in range(count):
-                shots.append(c.screenshot(os.path.join(outdir, f"frame_{i:03d}.png")))
+                ext = "png" if a.png else "jpg"   # DISK-1: bursts are motion review -> JPEG unless --png
+                shots.append(c.screenshot(os.path.join(outdir, f"frame_{i:03d}.{ext}")))
                 time.sleep(a.interval)
             out({"success": True, "frames": [s.get("path") for s in shots]})
         else:

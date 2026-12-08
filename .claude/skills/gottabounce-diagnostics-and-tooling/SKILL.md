@@ -153,7 +153,7 @@ state via `git log --oneline -1 -- src/entities/Player.gd` and docs/STATUS.md be
 python tools/gbplay.py burst tools/out/<name>_burst 12 --interval 0.5
 ```
 
-Writes `frame_000.png … frame_011.png` into the directory. Interval guidance: `--interval` is the
+Writes `frame_000.jpg … frame_011.jpg` into the directory (JPEG since DISK-1, ~5x smaller; `--png` for lossless). Interval guidance: `--interval` is the
 sleep BETWEEN captures; each capture also costs a full request round-trip (the server waits one
 process frame, encodes a PNG, base64s it), so effective spacing is longer than the nominal value —
 treat frame timestamps as approximate (verified: static). Pick:
@@ -164,8 +164,8 @@ treat frame timestamps as approximate (verified: static). Pick:
   ~12 frames), turnaround.
 - **1.0+** — match-level pacing / soak checks.
 
-LOOK at the frames (Read tool renders PNGs). Existing burst artifacts follow the
-`tools/out/<name>/frame_NNN.png` convention (e.g. `tools/out/qa5_fight/`). Naming taxonomy →
+LOOK at the frames (Read tool renders JPG/PNG). Burst artifacts follow the
+`tools/out/<name>/frame_NNN.jpg` convention (older ones: `.png`) (e.g. `tools/out/qa5_fight/`). Naming taxonomy →
 skill gottabounce-run-and-playtest.
 
 ## 5. Headless Playtest summary

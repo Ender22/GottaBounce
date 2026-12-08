@@ -55,8 +55,18 @@ post-commit hook run `python tools/out_prune.py --check` and warn when it is ove
   Any other harness that writes `--write-movie` frames must do the same.
 - **Stale import cache (2.8 GB in `.godot/imported`).** Godot imported thousands of `tools/out` screenshots before
   `tools/out/.gdignore` existed. Never delete a `.gdignore`; any new output folder outside `tools/out` needs one.
-- **Evidence screenshots.** Keep what a doc cites; when an item closes, trim its uncited stills and frame bursts
-  (`python tools/out_prune.py --uncited --only wk/<item>` dry run, then `--apply`; 2026-12-08 sweep freed 5.9 GB).
-  Text results (json/md/txt) are cheap; keep them. Cite evidence as `tools/out/<path>` so the pruner sees it.
+- **Evidence screenshots (the 2026-12-08 sweep deleted 30 GB, 24 GB of it from items already closed).** Lifecycle:
+  1. **While open:** media lives in `tools/out/wk/<ITEM-ID>...` (start the folder name with the backlog id, e.g.
+     `WK-281_blind/`: the pruner maps folder -> item). Capture bulk as JPEG: `gbplay burst` writes `.jpg` by default,
+     `gbplay screenshot x.jpg` is ~5x smaller than `.png`. PNG only for art grading (alpha edges, banding).
+     Sample, don't flood: a readability/blind test needs dozens of stills, not thousands.
+  2. **The doc is the record, not the folder.** The BACKLOG entry / audit states the numbers, the verdict and
+     what the stills showed, so it stands without the pictures. `tools/out` is scratch: never in git, gone on
+     any other machine. If a picture must outlive the item (an art/UX reference), copy at most 3 JPEGs
+     (<= 400 KB each) to `docs/evidence/<ITEM-ID>/`, commit them, and cite that path.
+  3. **On close:** when the item's `### [x]` header is committed, the post-commit hook runs
+     `out_prune.py --closed --apply --keep-days 2`: that item's images/audio/video in `tools/out` are deleted
+     (json/md/txt kept; open, partial and deferred items untouched). Reopening means re-measuring on the
+     current build, which every deferred item here already requires.
 Pruning regenerable bulk: `python tools/out_prune.py --all` (dry run) then `--all --apply`. It deletes only
 project copies, recorder frames and recorder audio; screenshots, sheets and text are never touched.
